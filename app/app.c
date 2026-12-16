@@ -50,6 +50,8 @@
 #include "lcd.c"
 #include "gfx.c"
 #include "core.h"            /* (Tessera's header: HALF_FRAMES, the audio profiler; types only, for now) */
+#define MIDI_TIME_NOW() fm1_ticks()                    /* MIDI in timed in TIMER4 ticks (as Tessera): the audio */
+#define MIDI_TICKS_PER_MS (1000u * FM1_TICKS_PER_US)    /* plays each event at its block, the clock's pulses measured */
 #include "usb.c"
 #include "midi_uart.c"
 
@@ -95,9 +97,10 @@ static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256
 
 /* ---- what the panel does (until the knob pages): one fixed page ---- */
 
-#define BPM 110u
-#define STEP_S (60.0f / (float)BPM / 4.0f)             /* a 16th, seconds */
+#define BPM 110u                                        /* the tempo at power-on; a MIDI clock sets it (sw_f16) */
 #define FRAMES_16TH_Q8 ((uint32_t)(44100u * 60u * 256u / (BPM * 4u)))   /* 6013.6 frames, Q8 */
+static volatile uint32_t sw_f16 = FRAMES_16TH_Q8;       /* a 16th now: frames, Q8 (the audio's; the follower sets it) */
+static float sw_step_s = 60.0f / (float)BPM / 4.0f;     /* a 16th as the delay lines take it, seconds (main loop) */
 
 enum { K_FEEDBACK, K_SEND, K_ECHO_TONE, K_CUTOFF, K_ROUTE, K_CHORD, K_ENGINE, K_COUNT };
 static const char *const K_NAME[K_COUNT] = {"FEEDBACK", "SEND", "ECHO TONE", "CUTOFF", "ROUTE", "CHORD", "ENGINE"};
@@ -130,6 +133,9 @@ static void ev_put(uint32_t type, uint32_t arg)
 
 static volatile uint32_t sw_groove, sw_root = 48u;     /* PLAY: offbeat stabs at 110 BPM on the last root played */
 static uint32_t sw_hold, sw_rev;
+static volatile uint8_t sw_cc_knob[K_COUNT];            /* the audio's CCs for the main loop: value + 1 */
+static volatile uint8_t sw_cc_hold, sw_cc_rev;          /* 1 off, 2 on (main loop takes them) */
+static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static void sw_apply(void)
@@ -139,7 +145,7 @@ static void sw_apply(void)
     uint32_t i, r = knob[K_ROUTE];
     float fb = 0.02f * (float)knob[K_FEEDBACK];
     for (i = 0; i < 4u; i++) {
-        d->l[i].time = ROUTE_LINES[r][i][0] * STEP_S;
+        d->l[i].time = ROUTE_LINES[r][i][0] * sw_step_s;
         d->l[i].level = ROUTE_LINES[r][i][1];
         d->l[i].pan = ROUTE_LINES[r][i][2];
         d->l[i].fb = r == DM_CASCADE ? fb * (0.5f + 0.15f * (float)i) : fb;
@@ -273,7 +279,14 @@ static void sw_draw(void)
     sw_frame_ms = now;
     str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
     str_cpy(REC.label + str_len(REC.label), CHORD_LABEL[knob[K_CHORD]], 6);
-    str_cpy(REC.tempo, "110", 4);
+    {                                                   /* the tempo: a 16th's frames */
+        uint32_t bpm10 = (uint32_t)(44100.0f * 60.0f * 256.0f * 10.0f / 4.0f / (float)sw_f16 + 0.5f);
+        fmt_int(REC.tempo, (int32_t)(bpm10 / 10u));
+        if (sw_sync && bpm10 % 10u) {
+            uint32_t n = str_len(REC.tempo);
+            REC.tempo[n] = '.'; REC.tempo[n + 1] = (char)('0' + bpm10 % 10u); REC.tempo[n + 2] = 0;
+        }
+    }
     REC.hold = (uint8_t)sw_hold; REC.rev = (uint8_t)sw_rev; REC.purge = (uint8_t)(E.delay.purge != 0);
     fmt_int(REC.corner[0], (int32_t)cpu);
     str_cpy(REC.corner[0] + str_len(REC.corner[0]), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
@@ -284,7 +297,8 @@ static void sw_draw(void)
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), ROUTE_NAME[knob[K_ROUTE]], 10);
     if (sw_turned && now - sw_turned_ms < 1500u) sw_knob_text(sw_turned - 1u, REC.corner[2]);
     else str_cpy(REC.corner[2], "SOFT WAX", 10);
-    str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_groove ? "PLAY" : "", 8);
+    str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_sync == 2u ? (sw_groove ? "PLAY TRS" : "TRS") :
+            sw_sync == 1u ? (sw_groove ? "PLAY USB" : "USB") : sw_groove ? "PLAY" : "", 10);
     t = fm1_ms;
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
@@ -339,6 +353,20 @@ static void app_frame(uint32_t m)
             if (sw_key_black(k) && p++ == i)
                 fm1_led_key(14u + k, (i == MV_HOLD && sw_hold) || (i == MV_REVERSE && sw_rev));
     }
+    for (i = 0; i < K_COUNT; i++) {                     /* MIDI CCs (sw_midi): a knob's range from 0..127 */
+        uint32_t v = sw_cc_knob[i];
+        if (!v) continue;
+        sw_cc_knob[i] = 0;
+        knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u);
+        sw_turned = i + 1u; sw_turned_ms = fm1_ms;
+    }
+    if (sw_cc_hold) { sw_hold = sw_cc_hold == 2u; sw_cc_hold = 0; }
+    if (sw_cc_rev) { sw_rev = sw_cc_rev == 2u; sw_cc_rev = 0; }
+    {   /* the delay lines follow the tempo, smoothed; a change under 0.3 % is let be (a clock's jitter would bend
+         * TAPE's echoes all the time) */
+        float s16 = (float)sw_f16 * (1.0f / (256.0f * 44100.0f)), d = s16 - sw_step_s;
+        if (fm_fabsf(d) > 0.003f * sw_step_s) sw_step_s += d * (fm_fabsf(d) > 0.05f * sw_step_s ? 1.0f : 0.25f);
+    }
     sw_apply();
     if (fm1_ms - load_ms >= 500u) { load_ms = fm1_ms; sw_cpu_peak_q8 = sw_cpu_q8; }
     sw_draw();
@@ -351,7 +379,8 @@ static void app_audio_half(void) {}
 static uint32_t sw_q8, sw_step;                         /* the bar's clock: frames into the 16th (Q8), the 16th */
 SW_INLINE uint32_t sw_pos16(void)                       /* where in the bar: 65536 a bar */
 {
-    return (uint32_t)((float)(sw_step * FRAMES_16TH_Q8 + sw_q8) * (65536.0f / (16.0f * (float)FRAMES_16TH_Q8))) & 0xFFFFu;
+    uint32_t f = sw_f16;
+    return (uint32_t)((float)(sw_step * f + (sw_q8 < f ? sw_q8 : f - 1u)) * (65536.0f / 16.0f) / (float)f) & 0xFFFFu;
 }
 static float sw_L[BLOCK], sw_R[BLOCK];
 /* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders the odd ones
@@ -380,6 +409,140 @@ static SW_HOT void sw_render(void)
     chord_grit(&E.chord, sw_cl, sw_cr, BLOCK);
     engine_post(&E, sw_cl, sw_cr, sw_L, sw_R);
 }
+/* ---- the MIDI follower: USB and TRS MIDI in, all channels (the platform's ring, timed: each event plays at its own
+ * block, a fixed ~6 ms after it came, as in Tessera).
+ *   Clock (24 a beat): the bar follows its pulses, six a 16th; the tempo is their interval, smoothed, and sets the
+ *     record, PLAY's groove and the delay lines' times. No pulses for half a second: the bar runs on alone, at the
+ *     last tempo.
+ *   Start: PLAY from the top; Continue: PLAY from where it is; Stop: PLAY off. Song Position: where the next pulse
+ *     lands.
+ *   Notes: a chord stabs (its lowest note is the root; the notes of a chord gathered for 3 ms); all released: the
+ *     stab released. With PLAY on, notes set the groove's root, as the keys do.
+ *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 74 CUTOFF;
+ *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE (64 and up: on / do it). 123: all notes off. ---- */
+enum { MC_THROW = 20, MC_HOLD, MC_REVERSE, MC_PURGE };
+static const uint8_t MIDI_CC_KNOB[K_COUNT] = {12, 13, 14, 74, 15, 16, 17};   /* in K_ order */
+static struct {
+    uint32_t last;                                      /* the last pulse's time (ticks) */
+    float iv;                                           /* the pulses' interval, smoothed (ticks) */
+    uint32_t pc;                                        /* pulses into the 16th (0..5) */
+    uint32_t held[4], low_vel, last_note;               /* the notes held; the gathered chord's loudest; the last */
+    uint32_t gather, stabbed;                           /* blocks left to gather a chord; the notes stabbed */
+} mf;
+#define MF_TICKS_FRAME 544u                             /* TIMER4 ticks a frame (24 MHz / 44,117.6 Hz) */
+#define MF_LOST (500u * MIDI_TICKS_PER_MS)
+
+static void sw_step_on(void)                            /* the next 16th: PLAY's groove */
+{
+    sw_step = (sw_step + 1u) & 15u;
+    if (sw_groove && (sw_step & 3u) == 2u) {
+        engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
+        rec_stab(&REC, sw_pos16());
+    } else if (sw_groove && (sw_step & 3u) == 3u)
+        engine_release(&E);
+}
+static uint32_t mf_lowest(void)
+{
+    uint32_t w;
+    for (w = 0; w < 4u; w++)
+        if (mf.held[w]) return w * 32u + (uint32_t)__builtin_ctz(mf.held[w]);
+    return 128u;
+}
+static void mf_notes_off(void)
+{
+    mf.held[0] = mf.held[1] = mf.held[2] = mf.held[3] = 0;
+    mf.gather = 0;
+    if (mf.stabbed && !sw_groove) engine_release(&E);
+    mf.stabbed = 0;
+}
+static void mf_pulse(uint32_t t, uint32_t src)
+{
+    uint32_t d = t - mf.last;
+    if (sw_sync == src && d < MF_LOST) {
+        float iv = (float)d;
+        mf.iv = mf.iv > 0.0f ? mf.iv + (iv - mf.iv) * 0.08f : iv;   /* about a beat's pulses */
+        float f = 6.0f * mf.iv * (256.0f / (float)MF_TICKS_FRAME);
+        f = fm_clampf(f, 44100.0f * 60.0f * 256.0f / (300.0f * 4.0f), 44100.0f * 60.0f * 256.0f / (30.0f * 4.0f));
+        sw_f16 = (uint32_t)f;
+    } else if (sw_sync != src) {
+        if (sw_sync && t - mf.last < MF_LOST) return;  /* another source is followed: this one waits */
+        sw_sync = src; mf.iv = 0.0f;
+    }
+    mf.last = t;
+    if (++mf.pc >= 6u) { mf.pc = 0; sw_q8 = 0; sw_step_on(); }
+    else sw_q8 = mf.pc * (sw_f16 / 6u);
+}
+static void mf_cc(uint32_t c, uint32_t v)
+{
+    uint32_t k;
+    for (k = 0; k < K_COUNT; k++)
+        if (MIDI_CC_KNOB[k] == c) { sw_cc_knob[k] = (uint8_t)(v + 1u); return; }
+    if (c == MC_THROW && v >= 64u) engine_throw(&E);
+    else if (c == MC_PURGE && v >= 64u) delay_purge(&E.delay);
+    else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(v >= 64u ? 2u : 1u);
+    else if (c == MC_REVERSE) sw_cc_rev = (uint8_t)(v >= 64u ? 2u : 1u);
+    else if (c == 123u) mf_notes_off();
+}
+static void sw_midi(void)                               /* the events due by this block */
+{
+    uint32_t left = 64u;
+    if (midi_in_overflow) {                             /* a lost note-off must never leave a chord ringing */
+        mi_r = mi_w;
+        mf_notes_off();
+        RING_PUBLISH();
+        midi_in_overflow = 0;
+    }
+    while (mi_r != mi_w && left--) {
+        uint32_t at = mi_r % MQ, pkt = midi_in_q[at], st = (pkt >> 8) & 0xFFu, t = midi_in_time[at];
+        uint32_t src = midi_in_source[at] == 2u ? 2u : 1u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
+        if (midi_render_timed && (int32_t)(t - midi_render_time) > 0)
+            break;                                      /* (not yet: a later block's) */
+        mi_r++;
+        if (st == 0xF8u) mf_pulse(t, src);
+        else if (st == 0xFAu || st == 0xFBu) {          /* Start, Continue */
+            if (sw_sync && sw_sync != src && t - mf.last < MF_LOST) continue;
+            sw_sync = src;
+            if (st == 0xFAu) { sw_step = 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u; }   /* the next pulse: the top */
+            sw_groove = 1;
+        } else if (st == 0xFCu) {                       /* Stop */
+            if (sw_sync && sw_sync != src) continue;
+            sw_groove = 0;
+            engine_release(&E);
+        } else if (st == 0xF2u) {                       /* Song Position: in 16ths */
+            sw_step = ((d1 | d2 << 7) + 15u) & 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u;
+        } else if ((st & 0xF0u) == 0x90u && d2) {
+            mf.held[d1 >> 5] |= 1u << (d1 & 31u);
+            if (!mf.gather) mf.low_vel = 0;
+            if (d2 > mf.low_vel) mf.low_vel = d2;
+            mf.last_note = d1;
+            mf.gather = 4u;                             /* ~3 ms: the chord's other notes */
+        } else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) {
+            mf.held[d1 >> 5] &= ~(1u << (d1 & 31u));
+            if (mf_lowest() == 128u && !mf.gather) {
+                if (mf.stabbed && !sw_groove) engine_release(&E);
+                mf.stabbed = 0;
+            }
+        } else if ((st & 0xF0u) == 0xB0u)
+            mf_cc(d1, d2);
+        RING_PUBLISH();
+    }
+    if (mf.gather && !--mf.gather) {                    /* the chord gathered: its lowest note is the root */
+        uint32_t r = mf_lowest();
+        if (r == 128u) r = mf.last_note;                /* (a chord shorter than the gathering) */
+        while (r < 36u) r += 12u;
+        while (r > 71u) r -= 12u;
+        sw_root = r;
+        if (!sw_groove) {
+            engine_stab(&E, (int)r, 0.5f + 0.5f * (float)mf.low_vel / 127.0f);
+            rec_stab(&REC, sw_pos16());
+            mf.stabbed = 1;
+            if (mf_lowest() == 128u) { engine_release(&E); mf.stabbed = 0; }
+        }
+    }
+    if (sw_sync && (int32_t)(midi_render_time - mf.last) > (int32_t)MF_LOST)
+        sw_sync = 0;                                    /* the clock stopped: the bar runs on at its tempo */
+}
+
 static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     uint32_t i, j;
@@ -394,17 +557,20 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         default: delay_purge(&E.delay); break;
         }
     }
+    sw_midi();
     float vol = (float)sw_master * (32767.0f / 1024.0f);
     for (j = 0; j + BLOCK <= n; j += BLOCK) {
-        sw_q8 += BLOCK * 256u;                          /* the bar turns always (the record); PLAY: stabs on the */
-        if (sw_q8 >= FRAMES_16TH_Q8) {                  /* offbeat eighths (16ths 2, 6, 10, 14), a 16th long */
-            sw_q8 -= FRAMES_16TH_Q8;
-            sw_step = (sw_step + 1u) & 15u;
-            if (sw_groove && (sw_step & 3u) == 2u) {
-                engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
-                rec_stab(&REC, sw_pos16());
-            } else if (sw_groove && (sw_step & 3u) == 3u)
-                engine_release(&E);
+        /* the bar turns always (the record); PLAY: stabs on the offbeat eighths (16ths 2, 6, 10, 14), a 16th long.
+         * Following a clock, its pulses turn the 16ths (mf_pulse): the frames only move the needle between them */
+        uint32_t f = sw_f16;
+        sw_q8 += BLOCK * 256u;
+        if (sw_sync) {
+            uint32_t lim = (mf.pc + 1u) * (f / 6u);
+            if (sw_q8 >= lim) sw_q8 = lim - 1u;
+        } else if (sw_q8 >= f) {
+            sw_q8 -= f;
+            if (sw_q8 >= f) sw_q8 = 0;
+            sw_step_on();
         }
         sw_render();
         rec_cut(&REC, sw_pos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
