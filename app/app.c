@@ -26,6 +26,7 @@
 #include "libc.c"
 #include "lcd.c"
 #include "gfx.c"
+#include "core.h"            /* (Tessera's header: HALF_FRAMES, the audio profiler; types only, for now) */
 #include "usb.c"
 #include "midi_uart.c"
 
