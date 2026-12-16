@@ -60,6 +60,8 @@ static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the
     b[8] = 0;
 }
 
+static void scr_wake_now(void) {}                       /* the crash screen wakes a dimmed screen: no dimming yet */
+
 /* ---- the test voice: a minor 9th stab on the offbeats, 110 BPM, from a sine table ---- */
 
 #define SW_SR 44100u
