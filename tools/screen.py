@@ -17,6 +17,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 W = 240
@@ -49,6 +50,22 @@ def text(img, font, s, x, y, v=1.0, scale=1):
 
 def text_w(s, scale=1):
     return 6 * scale * len(s) - scale
+
+
+LS = 4                                     # the label is drawn this many times finer, then turned and brought down
+
+
+def make_label(font, chord, bpm, grain):
+    """the label as a texture: ink with a fixed grain, the chord and the tempo printed on it, LS times finer"""
+    n = (2 * LABEL_R + 2) * LS
+    c = n / 2
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    r = np.hypot(xx + 0.5 - c, yy + 0.5 - c)
+    lab = np.where(r <= LABEL_R * LS, 0.92, 0.0).astype(np.float32)
+    lab *= 1.0 - grain
+    text(lab, font, chord, int(c - text_w(chord, 2 * LS) / 2), int(c - 18 * LS), 0.0, 2 * LS)
+    text(lab, font, bpm, int(c - text_w(bpm, LS) / 2), int(c + 8 * LS), 0.0, LS)
+    return lab
 
 
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16.0
@@ -93,6 +110,9 @@ def main():
     steps = np.zeros(16, np.float32)
     last_pos = 0.0
     chord = "C" + a.chord
+    label_chord, label_tex = None, None
+    g1 = rng.normal(0, 0.09, ((2 * LABEL_R + 2), (2 * LABEL_R + 2))).astype(np.float32)
+    label_grain = np.clip(np.repeat(np.repeat(np.abs(g1), LS, 0), LS, 1), 0, 0.5)   # fixed to the label
 
     W3 = W * SCALE
     wav = a.base + ".wav"
@@ -141,12 +161,18 @@ def main():
             v = 1.0 if steps[s] > 0.3 else 0.5
             img[int(y) - k:int(y) + k + 1, int(x) - k:int(x) + k + 1] = np.maximum(
                 img[int(y) - k:int(y) + k + 1, int(x) - k:int(x) + k + 1], v)
-        # the label: ink, the chord in black
-        img[label] = 0.92
+        # the label turns with the record: its grain, the chord and the tempo printed on it
+        if chord != label_chord:
+            label_tex, label_chord = make_label(font, chord, "110", label_grain), chord
+        n = label_tex.shape[0]
+        M = cv2.getRotationMatrix2D((n / 2, n / 2), -bar_pos * 360.0, 1.0)
+        turned = cv2.warpAffine(label_tex, M, (n, n), flags=cv2.INTER_LINEAR, borderValue=0.0)
+        small = cv2.resize(turned, (n // LS, n // LS), interpolation=cv2.INTER_AREA)
+        y0, x0 = CY - n // LS // 2, CX - n // LS // 2
+        sub = img[y0:y0 + n // LS, x0:x0 + n // LS]
+        lm = label[y0:y0 + n // LS, x0:x0 + n // LS]
+        sub[lm] = small[lm]
         img[hole] = 0.0
-        cw = text_w(chord, 2)
-        text(img, font, chord, CX - cw // 2, CY - 18, 0.0, 2)
-        text(img, font, "110", CX - text_w("110") // 2, CY + 8, 0.0)
         # the needle: fixed at the top
         img[2:CY - LABEL_R - 2, CX] = 1.0
         img[2:6, CX - 2:CX + 3] = 1.0
@@ -158,7 +184,7 @@ def main():
         if purge:
             text(img, font, "PURGE", W - text_w("PURGE") - 4, W - 10, 1.0)
         # 1-bit: grain, then ordered dither
-        grain = rng.normal(0, 0.06, img.shape).astype(np.float32) * (img > 0.02)   # grain only where there is ink
+        grain = rng.normal(0, 0.06, img.shape).astype(np.float32) * (img > 0.02) * ~label   # the label has its own
         img = np.clip(img + grain, 0, 1)
         bits = img > np.tile(BAYER, (W // 4, W // 4))
         rgb = np.where(bits[..., None], ink, bg).astype(np.uint8)
