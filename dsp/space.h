@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the space after the delay: reverb (four all-pass diffusers into a four-line feedback network), a
+ * Soft Wax: the space after the delay: reverb (four all-pass diffusers into a four-line feedback network), a
  * stereo chorus, and the tape stage (wow, flutter, saturation, hiss) with a limiter at the end. */
-#ifndef CHORDANT_SPACE_H
-#define CHORDANT_SPACE_H
+#ifndef SOFTWAX_SPACE_H
+#define SOFTWAX_SPACE_H
 #include "dsp.h"
 
 enum { RV_ROOM, RV_PLATE, RV_HALL, RV_TYPES };

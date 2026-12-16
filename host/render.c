@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: render the demo scenes to WAV files (host only).
+ * Soft Wax: render the demo scenes to WAV files (host only).
  *   render OUT_DIR [scene]     every scene, or the one named; prints each file's peak, RMS and the time taken */
 #include "../dsp/engine.h"
 #include <stdio.h>

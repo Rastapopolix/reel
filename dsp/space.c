@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: reverb, chorus, tape. */
+ * Soft Wax: reverb, chorus, tape. */
 #include "space.h"
 #include <string.h>
 

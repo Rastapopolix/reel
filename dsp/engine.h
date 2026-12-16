@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the whole signal path, a block at a time.
+ * Soft Wax: the whole signal path, a block at a time.
  *   chord voice -> chorus -> dry
  *                         -> delay send (+ THROW: the next stab at full send) -> four-line delay
  *   dry + delay -> reverb send -> reverb
  *   dry + delay + reverb -> tape (wow, flutter, saturation, hiss) -> limiter -> out */
-#ifndef CHORDANT_ENGINE_H
-#define CHORDANT_ENGINE_H
+#ifndef SOFTWAX_ENGINE_H
+#define SOFTWAX_ENGINE_H
 #include "chord.h"
 #include "delay.h"
 #include "space.h"

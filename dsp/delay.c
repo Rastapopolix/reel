@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the four-line delay. */
+ * Soft Wax: the four-line delay. */
 #include "delay.h"
 #include <string.h>
 

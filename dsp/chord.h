@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the chord voice. One stab is a chord of up to six notes, each a voice from one of three engines (VA, FM,
+ * Soft Wax: the chord voice. One stab is a chord of up to six notes, each a voice from one of three engines (VA, FM,
  * ORGAN), then DRIVE, a 12 or 24 dB filter with its own envelope, and an amp envelope; GRIT on the sum; one LFO. */
-#ifndef CHORDANT_CHORD_H
-#define CHORDANT_CHORD_H
+#ifndef SOFTWAX_CHORD_H
+#define SOFTWAX_CHORD_H
 #include "dsp.h"
 
 #define VOICES 16

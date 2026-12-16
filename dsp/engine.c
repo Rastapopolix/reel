@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the signal path. */
+ * Soft Wax: the signal path. */
 #include "engine.h"
 #include <string.h>
 

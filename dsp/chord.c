@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the chord voice. */
+ * Soft Wax: the chord voice. */
 #include "chord.h"
 
 static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the count */

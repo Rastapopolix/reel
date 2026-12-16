@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: dub chords and a four-line delay for the M-VAVE FM-1.
+ * Soft Wax: dub chords and a four-line delay for the M-VAVE FM-1.
  * dsp.h: shared constants and small helpers (float, no libc beyond math). */
-#ifndef CHORDANT_DSP_H
-#define CHORDANT_DSP_H
+#ifndef SOFTWAX_DSP_H
+#define SOFTWAX_DSP_H
 #include <stdint.h>
 #include <math.h>
 

@@ -1,8 +1,11 @@
-# Chordant
+# Soft Wax
 
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
-Chordant is a single-purpose firmware: one chord voice, made for the offbeat stab, and a delay that is the instrument.
+The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. Soft Wax has no connection to it:
+just respect, and a softer sound.
+
+Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat stab, and a delay that is the instrument.
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
 one another. Around them sit a reverb, a chorus and a tape stage.
 
@@ -61,5 +64,5 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 ## License
 
-GPL-3.0-only (`LICENSE`). Samarkanda is Xaoc Devices' module: Chordant borrows its idea of four routable delay lines,
+GPL-3.0-only (`LICENSE`). Samarkanda is Xaoc Devices' module: Soft Wax borrows its idea of four routable delay lines,
 not its design or code.

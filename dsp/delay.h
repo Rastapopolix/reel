@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the four-line delay, after Samarkanda's idea of four independent delays that can be routed into one
+ * Soft Wax: the four-line delay, after Samarkanda's idea of four independent delays that can be routed into one
  * another. The lines run at 22.05 kHz from one pool of 16-bit memory (as on the FM-1), each with its own time,
  * feedback, level and pan, HOLD and REVERSE. Unlike a eurorack module, the FM-1 has no patch points, so the
  * feedback path's processing is built in: a high-pass and a 12 dB low-pass, drive, and a soft limit that lets
  * feedback past 100 % swell without running away. */
-#ifndef CHORDANT_DELAY_H
-#define CHORDANT_DELAY_H
+#ifndef SOFTWAX_DELAY_H
+#define SOFTWAX_DELAY_H
 #include "dsp.h"
 
 #define LINES 4
