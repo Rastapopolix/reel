@@ -23,12 +23,11 @@ void engine_stab(Engine *e, int root, float vel)
 void engine_release(Engine *e) { chord_off(&e->chord); }
 void engine_throw(Engine *e) { e->throw_armed = 1; }
 
-SW_HOT void engine_block(Engine *e, float *L, float *R)
+SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
-    static float cl[BLOCK], cr[BLOCK], sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK];
-    memset(cl, 0, sizeof cl); memset(cr, 0, sizeof cr); memset(wl, 0, sizeof wl); memset(wr, 0, sizeof wr);
-    chord_block(&e->chord, cl, cr, BLOCK);
+    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK];
+    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; }
     chorus_block(&e->chorus, cl, cr, BLOCK);
     float target = fm_maxf(e->m.send, e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
@@ -48,4 +47,12 @@ SW_HOT void engine_block(Engine *e, float *L, float *R)
         R[i] = (R[i] + wr[i] * e->m.rv_level) * e->m.master;
     }
     tape_block(&e->tape, L, R, BLOCK);
+}
+
+SW_HOT void engine_block(Engine *e, float *L, float *R)
+{
+    static float cl[BLOCK], cr[BLOCK];
+    for (int i = 0; i < BLOCK; i++) { cl[i] = 0.0f; cr[i] = 0.0f; }
+    chord_block(&e->chord, cl, cr, BLOCK);
+    engine_post(e, cl, cr, L, R);
 }

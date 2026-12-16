@@ -40,6 +40,8 @@ typedef struct { int stage; float v; } Env;               /* 0 off, 1 attack, 2 
 
 typedef struct {
     int on, chord, age;
+    int choke;                                            /* a new stab came: fade out in ~5 ms */
+    Rng rng;                                              /* its own noise (ORGAN's click, VA's noise): either core */
     float note, freq, vel, pan;
     float p1, p2, psub;                                   /* phases 0..1 */
     float ic1[2], ic2[2];                                 /* two SVF stages */
@@ -51,8 +53,14 @@ typedef struct {
     float perc, clk;                                      /* ORGAN: percussion and click envelopes */
 } Voice;
 
+typedef struct {                                          /* a block's control-rate values (chord_prep) */
+    float cut_lfo, pitch_lfo, pan_lfo, amp_lfo;
+    float ai, dc, rc, rck, fai, fkd, fkr, detune, pw, index, fbk, kidc, pdc, cdc, k, gain, dg, tb, dn;
+} ChordBlock;
+
 typedef struct {
     ChordParams p;
+    ChordBlock blk;
     Voice v[VOICES];
     int chord_id, age;
     float lfo_ph, lfo_v, lfo_sh;
@@ -64,6 +72,9 @@ void chord_init(Chord *c);
 int  chord_notes(const ChordParams *p, int root, float *out);      /* MIDI notes of the chord on root */
 void chord_on(Chord *c, int root, float vel);                     /* a stab: the chord's notes start */
 void chord_off(Chord *c);                                         /* the stab's notes release */
-void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R */
+void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R: the three below */
+void chord_prep(Chord *c, int n);                                  /* the block's control-rate values */
+void chord_voices(Chord *c, float *L, float *R, int n, int first, int step);   /* those voices, adds into L, R */
+void chord_grit(Chord *c, float *L, float *R, int n);              /* GRIT on the sum, in place */
 
 #endif

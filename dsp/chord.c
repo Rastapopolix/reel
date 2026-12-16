@@ -30,6 +30,7 @@ void chord_init(Chord *c)
     *c = (Chord){0};
     if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = fm_sinf(TWO_PI * (float)i / (float)SIN_N);
     c->rng.s = 0x2545F491u;
+    for (int k = 0; k < VOICES; k++) c->v[k].rng.s = 0x2545F491u + 0x9E3779B9u * (uint32_t)k;
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
     p->engine = ENG_VA;
@@ -95,6 +96,9 @@ void chord_on(Chord *c, int root, float vel)
     float notes[CHORD_MAX];
     int n = chord_notes(&c->p, root, notes);
     chord_off(c);
+    /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
+     * keeps the echoes, and the FM-1 never renders two chords at once */
+    for (int k = 0; k < VOICES; k++) if (c->v[k].on) c->v[k].choke = 1;
     c->chord_id++;
     for (int i = 0; i < n; i++) {
         int best = -1, best_age = -1;
@@ -105,7 +109,7 @@ void chord_on(Chord *c, int root, float vel)
         }
         Voice *v = &c->v[best];
         int fresh = !v->on;
-        v->on = 1; v->chord = c->chord_id; v->age = ++c->age;
+        v->on = 1; v->chord = c->chord_id; v->age = ++c->age; v->choke = 0;
         v->note = notes[i]; v->freq = mtof(notes[i]); v->vel = vel;
         float spread = n > 1 ? (float)i / (float)(n - 1) * 2.0f - 1.0f : 0.0f;
         v->pan = spread * c->p.width * ((i & 1) ? -1.0f : 1.0f);
@@ -161,9 +165,11 @@ SW_INLINE float va(int wave, float ph, float dt, float pw, float *tri)
     }
 }
 
-SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
+/* the block's control-rate values, for every voice (chord_voices reads them on either core) */
+SW_HOT void chord_prep(Chord *c, int n)
 {
     ChordParams *p = &c->p;
+    ChordBlock *b = &c->blk;
     /* the LFO, at control rate */
     c->lfo_ph += p->lfo_rate * (float)n / SR;
     if (c->lfo_ph >= 1.0f) { c->lfo_ph -= 1.0f; c->lfo_sh = rng_f(&c->rng); }
@@ -173,28 +179,42 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
     default:      c->lfo_v = fm_sinf(TWO_PI * c->lfo_ph); break;
     }
     float lfo = c->lfo_v * p->lfo_depth;
-    float cut_lfo = p->lfo_dest == LD_CUTOFF ? lfo : 0.0f;           /* octaves */
-    float pitch_lfo = p->lfo_dest == LD_PITCH ? fm_exp2f(lfo / 12.0f) : 1.0f;
-    float pan_lfo = p->lfo_dest == LD_PAN ? lfo : 0.0f;
-    float amp_lfo = p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f;
+    b->cut_lfo = p->lfo_dest == LD_CUTOFF ? lfo : 0.0f;           /* octaves */
+    b->pitch_lfo = p->lfo_dest == LD_PITCH ? fm_exp2f(lfo / 12.0f) : 1.0f;
+    b->pan_lfo = p->lfo_dest == LD_PAN ? lfo : 0.0f;
+    b->amp_lfo = p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f;
 
-    float ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR), dc = tc(p->d * 0.4f, SR), rc = tc(p->r * 0.4f, SR);
-    float fai = 1.0f / (fm_maxf(p->fa, 0.0005f) * SR), fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
-    float fkd = 1.0f, fkr = 1.0f;
-    for (int i = 0; i < n; i++) { fkd *= 1.0f - fdc; fkr *= 1.0f - frc; }
-    float detune = fm_exp2f(p->detune / 1200.0f);
-    float pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
-    float index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
-    float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR), fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
-    float kidc = 1.0f;
-    for (int i = 0; i < n; i++) kidc *= 1.0f - idc;
-    float pdc = tc(0.12f, SR), cdc = tc(0.004f, SR);
-    float k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);         /* SVF damping: 2 (flat) .. 0.05 */
-    float gain = p->level * 0.35f;
-    float dg = 1.0f + 6.0f * clampf(p->drive, 0.0f, 1.0f), tb = tanh_a(0.35f), dn = 1.0f / (dg * (1.0f - tb * tb));
-    /* dn: quiet signals stay at unity, loud ones fold over */
+    b->ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR); b->dc = tc(p->d * 0.4f, SR); b->rc = tc(p->r * 0.4f, SR);
+    b->rck = fm_maxf(b->rc, tc(0.002f, SR));                         /* a choked voice's release */
+    b->fai = 1.0f / (fm_maxf(p->fa, 0.0005f) * SR);
+    float fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
+    b->fkd = 1.0f; b->fkr = 1.0f;
+    for (int i = 0; i < n; i++) { b->fkd *= 1.0f - fdc; b->fkr *= 1.0f - frc; }
+    b->detune = fm_exp2f(p->detune / 1200.0f);
+    b->pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
+    b->index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
+    float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR);
+    b->fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
+    b->kidc = 1.0f;
+    for (int i = 0; i < n; i++) b->kidc *= 1.0f - idc;
+    b->pdc = tc(0.12f, SR); b->cdc = tc(0.004f, SR);
+    b->k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);           /* SVF damping: 2 (flat) .. 0.05 */
+    b->gain = p->level * 0.35f;
+    b->dg = 1.0f + 6.0f * clampf(p->drive, 0.0f, 1.0f); b->tb = tanh_a(0.35f);
+    b->dn = 1.0f / (b->dg * (1.0f - b->tb * b->tb));               /* dn: quiet signals stay at unity, loud ones fold over */
+}
 
-    for (int vi = 0; vi < VOICES; vi++) {
+/* the voices first, first + step, .. into L, R (adds). On the FM-1 the odd ones run on CPU1 beside the even ones:
+ * a voice touches only its own state (its own noise too) and the block's values, read-only */
+SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int step)
+{
+    const ChordParams *p = &c->p;
+    const ChordBlock *b = &c->blk;
+    const float cut_lfo = b->cut_lfo, pitch_lfo = b->pitch_lfo, pan_lfo = b->pan_lfo, amp_lfo = b->amp_lfo;
+    const float ai = b->ai, dc = b->dc, rc = b->rc, rck = b->rck, detune = b->detune, pw = b->pw, index = b->index;
+    const float fbk = b->fbk, kidc = b->kidc, pdc = b->pdc, cdc = b->cdc, k = b->k, gain = b->gain;
+    const float dg = b->dg, tb = b->tb, dn = b->dn;
+    for (int vi = first; vi < VOICES; vi += step) {
         Voice *v = &c->v[vi];
         if (!v->on) continue;
         /* the filter's cutoff this block, from the filter envelope's value now */
@@ -208,7 +228,7 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
         float fmi_step = (p->isus + (v->fmi - p->isus) * kidc - v->fmi) / (float)n;
         float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
-            float e = env_tick(&v->amp, ai, dc, p->s, rc);
+            float e = env_tick(&v->amp, ai, dc, p->s, v->choke ? rck : rc);
             float x;
             switch (p->engine) {
             case ENG_FM: {                                         /* two operator pairs, the second detuned */
@@ -229,7 +249,7 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
                 x = 0.6f * (p->bar[0] * sin_t(ph) + p->bar[1] * sin_t(2.0f * ph) + p->bar[2] * sin_t(3.0f * ph));
                 x += p->perc * v->perc * 0.6f * sin_t(2.0f * v->p2);   /* on the detuned phase: a little beating */
                 v->perc -= v->perc * pdc;
-                if (v->clk > 0.001f) { x += p->click * v->clk * 0.5f * rng_f(&c->rng); v->clk -= v->clk * cdc; }
+                if (v->clk > 0.001f) { x += p->click * v->clk * 0.5f * rng_f(&v->rng); v->clk -= v->clk * cdc; }
                 break;
             }
             default:
@@ -237,7 +257,7 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
                 break;
             }
             if (p->sub > 0.0f) x += p->sub * 0.6f * (v->psub < 0.5f ? 1.0f : -1.0f) * 0.7f;
-            if (p->noise > 0.0f) x += p->noise * 0.5f * rng_f(&c->rng);
+            if (p->noise > 0.0f) x += p->noise * 0.5f * rng_f(&v->rng);
             if (dg > 1.0f) x = (tanh_a(x * dg + 0.35f) - tb) * dn;   /* asymmetric: even harmonics, weight */
             {   /* DC blocked (10 Hz): DRIVE's, FM's (carrier and modulator out of phase), the triangle's drift */
                 float y = x - v->dcx + 0.9986f * v->dcy;
@@ -259,9 +279,15 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
             x *= e;
             L[i] += x * gl; R[i] += x * gr;
         }
-        env_skip(&v->fe, fai, fkd, p->fs, fkr, n);        /* the filter envelope, a block on */
+        env_skip(&v->fe, b->fai, b->fkd, p->fs, b->fkr, n);        /* the filter envelope, a block on */
         if (v->amp.stage == 0) v->on = 0;
     }
+}
+
+/* GRIT on the voices' sum */
+SW_HOT void chord_grit(Chord *c, float *L, float *R, int n)
+{
+    const ChordParams *p = &c->p;
     if (p->grit > 0.0f) {
         /* GRIT: an old sampler's rate (44.1 kHz down to ~5 kHz) and bits (16 down to 6), held, unfiltered */
         float g = clampf(p->grit, 0.0f, 1.0f);
@@ -277,4 +303,11 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
             L[i] = c->hold[0]; R[i] = c->hold[1];
         }
     }
+}
+
+SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
+{
+    chord_prep(c, n);
+    chord_voices(c, L, R, n, 0, 1);
+    chord_grit(c, L, R, n);
 }

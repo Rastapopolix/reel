@@ -240,7 +240,8 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 /* ---- the screen, until the record: the page's knobs, the moves that are on, the audio's load ---- */
 
-static uint32_t sw_dirty = 0xFFFFFFFFu, sw_shown_cpu = 999u;
+static uint32_t sw_dirty = 0xFFFFFFFFu, sw_shown_cpu = 99999u;
+static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static void sw_line(uint32_t row, const char *label, const char *value)
 {
     char b[32];
@@ -253,7 +254,7 @@ static void sw_line(uint32_t row, const char *label, const char *value)
 }
 static void sw_draw(void)
 {
-    char v[16];
+    char v[24];
     uint32_t i;
     for (i = 0; i < K_COUNT; i++) {
         if (!((sw_dirty >> i) & 1u)) continue;
@@ -272,17 +273,17 @@ static void sw_draw(void)
         if (sw_rev) str_cpy(m + str_len(m), "REVERSE", 8);
         draw_text_line(8, 8 + 8u * 21u, 224, &AF_M, m[0] ? m : "-", T_THEME, T_BG, 0);
     }
-    uint32_t cpu = sw_cpu_peak_q8 * 100u >> 8;
-    if (cpu != sw_shown_cpu) {                          /* the audio's load: the most in the last half second */
-        sw_shown_cpu = cpu;
+    uint32_t cpu = sw_cpu_peak_q8 * 100u >> 8, cores = sw_cores;
+    if (cpu + 1000u * cores != sw_shown_cpu) {          /* the audio's load: the most in the last half second */
+        sw_shown_cpu = cpu + 1000u * cores;
         fmt_int(v, (int32_t)cpu);
-        str_cpy(v + str_len(v), "% PEAK", 8);
+        str_cpy(v + str_len(v), cores == 2u ? "% PEAK 2 CORES" : "% PEAK 1 CORE", 16);
         sw_line(10, "AUDIO LOAD", v);
     }
     sw_dirty = 0;
 }
 
-static void app_redraw(void) { sw_dirty = 0xFFFFFFFFu; sw_shown_cpu = 999u; }
+static void app_redraw(void) { sw_dirty = 0xFFFFFFFFu; sw_shown_cpu = 99999u; }
 static void app_frame(uint32_t m)
 {
     static uint32_t load_ms;
@@ -335,6 +336,32 @@ static void app_frame(uint32_t m)
 static void app_audio_half(void) {}
 static uint32_t sw_q8, sw_step;                         /* the groove's clock: frames into the 16th (Q8), the 16th */
 static float sw_L[BLOCK], sw_R[BLOCK];
+/* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders the odd ones
+ * while this core renders the even ones. CPU1 runs only RAM code: this kernel and chord_voices are in
+ * .audio_text, with every helper inlined (tools/audio_calls.py checks it). If CPU1 is offline, busy,
+ * faulted or stalled, this core renders every voice: one core, as before. */
+static float sw_cl[BLOCK], sw_cr[BLOCK], sw_L1[BLOCK], sw_R1[BLOCK];
+static SW_HOT void sw_core1(void *ctx)
+{
+    (void)ctx;
+    for (int i = 0; i < BLOCK; i++) { sw_L1[i] = 0.0f; sw_R1[i] = 0.0f; }
+    chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, 1, 2);
+}
+static SW_HOT void sw_render(void)
+{
+    int i, on1;
+    for (i = 0; i < BLOCK; i++) { sw_cl[i] = 0.0f; sw_cr[i] = 0.0f; }
+    chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
+    on1 = audio_worker_submit(sw_core1, 0);
+    chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, 0, on1 ? 2 : 1);
+    if (on1 && audio_worker_join()) {
+        for (i = 0; i < BLOCK; i++) { sw_cl[i] += sw_L1[i]; sw_cr[i] += sw_R1[i]; }
+        sw_cores = 2;
+    } else
+        sw_cores = 1;                                   /* (a stalled CPU1's half block is dropped, once) */
+    chord_grit(&E.chord, sw_cl, sw_cr, BLOCK);
+    engine_post(&E, sw_cl, sw_cr, sw_L, sw_R);
+}
 static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     uint32_t i, j;
@@ -361,7 +388,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             }
         } else
             sw_q8 = sw_step = 0;
-        engine_block(&E, sw_L, sw_R);
+        sw_render();
         for (i = 0; i < BLOCK; i++) {                   /* Q15 (the platform's -6 dBFS ceiling), the master knob */
             out[2u * (j + i)] = (int32_t)(fm_clampf(sw_L[i], -1.0f, 1.0f) * vol);
             out[2u * (j + i) + 1u] = (int32_t)(fm_clampf(sw_R[i], -1.0f, 1.0f) * vol);
