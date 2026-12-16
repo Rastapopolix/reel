@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Chordant: the chord voice. One stab is a chord of up to six notes, each a voice with two oscillators, a
- * sub, noise, a 12 or 24 dB filter with its own envelope, and an amp envelope; one LFO for the lot. */
+ * Chordant: the chord voice. One stab is a chord of up to six notes, each a voice from one of three engines (VA, FM,
+ * ORGAN), then DRIVE, a 12 or 24 dB filter with its own envelope, and an amp envelope; GRIT on the sum; one LFO. */
 #ifndef CHORDANT_CHORD_H
 #define CHORDANT_CHORD_H
 #include "dsp.h"
@@ -9,14 +9,21 @@
 #define CHORD_MAX 6
 
 enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_TYPES };
-enum { TB_SAW, TB_PULSE, TB_ORGAN, TB_FM, TB_TYPES };
+enum { ENG_VA, ENG_FM, ENG_ORGAN, ENG_TYPES };
+enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
 enum { LFO_SINE, LFO_TRI, LFO_SH };
-enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP };
+enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX };
 enum { SP_CLOSE, SP_DROP2, SP_OPEN };
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;
-    /* TONE  */ int timbre; float detune, noise, sub;     /* detune in cents; noise, sub 0..1 */
+    /* ENGINE*/ int engine;
+    /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
+                                                             noise, sub 0..1. detune also spreads FM's two carriers */
+    /* FM    */ float ratio, index, idecay, isus, fmfb;   /* the modulator's ratio to the note; index (0..8); its envelope:
+                                                             decay (s) to isus (0..1) of index; the modulator's feedback 0..1 */
+    /* ORGAN */ float bar[3], perc, click;                /* drawbars 8', 4', 2 2/3' (0..1); percussion (2nd harmonic,
+                                                             decaying) and key click, 0..1 */
     /* GRIT  */ float drive, grit;                        /* drive: before the filter, asymmetric (0..1);
                                                              grit: a sampler's lower rate and fewer bits (0..1) */
     /* AMP   */ float a, d, s, r;                         /* seconds, sustain 0..1 */
@@ -36,6 +43,9 @@ typedef struct {
     Env amp, fe;
     float g, k;                                           /* the filter's coefficients this block */
     float dcx, dcy;                                       /* DRIVE's DC blocker */
+    float pm[2], fbz[2], fmi;                             /* FM: each carrier's modulator (phase, last output); the index envelope */
+    float tri[2];                                         /* VA: the triangles' integrators */
+    float perc, clk;                                      /* ORGAN: percussion and click envelopes */
 } Voice;
 
 typedef struct {

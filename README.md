@@ -14,10 +14,10 @@ platform ([Tessera](https://github.com/Rastapopolix/tessera)), as a separate fir
 | | |
 | --- | --- |
 | **Chord** | m7, m9, m11, sus2, sus4, quartal, maj7, add9; close, drop-2 or open voicing; inversions |
-| **Tone** | saw, pulse, organ (three drawbars) or a soft two-operator FM; detune, noise, a sub octave |
+| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click |
 | **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
-| **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan or level |
+| **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan, level, pulse width or FM index |
 | **Delay** | four lines, A to D, each with time, feedback, level and pan, HOLD and REVERSE |
 | **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network |
 | **Character** | how a time change sounds. RESAMPLE: the read head glides and the echoes bend in pitch. TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: the new time crossfades in |
@@ -36,7 +36,7 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 | Scene | What it shows |
 | --- | --- |
-| 00_voice_timbres | the chord voice alone: SAW, PULSE, ORGAN, FM, four bars each |
+| 00_voice_engines | the voice alone, four bars each: VA saw, square with PWM, triangle; FM piano, FM bell; ORGAN |
 | 01_multi_tape | MULTI, TAPE: taps at 3/16 left, 1/4 right, 1/2 and 3/8; the filter breathing slowly |
 | 02_dual_pingpong | DUAL: a quick bright ping-pong and a slow dark one |
 | 03_cascade | CASCADE: one stab a bar, each echo echoed again |
@@ -53,7 +53,7 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 | | |
 | --- | --- |
-| `dsp/chord.c` | the chord voice: notes, oscillators, filter, envelopes, LFO |
+| `dsp/chord.c` | the chord voice: notes, the three engines, drive, filter, envelopes, LFO, grit |
 | `dsp/delay.c` | the four-line delay |
 | `dsp/space.c` | reverb, chorus, tape stage, limiter |
 | `dsp/engine.c` | the signal path, a block of 32 samples at a time |

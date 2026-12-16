@@ -13,13 +13,28 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
     [CH_ADD9]    = {4, 0, 4, 7, 14},
 };
 
+/* a sine table, phase in cycles: FM and ORGAN read it (no sinf per sample, as on the FM-1) */
+#define SIN_N 1024
+static float SIN_T[SIN_N + 1];
+static inline float sin_t(float ph)
+{
+    ph -= floorf(ph);
+    float x = ph * (float)SIN_N;
+    int i = (int)x;
+    return lerpf(SIN_T[i], SIN_T[i + 1], x - (float)i);
+}
+
 void chord_init(Chord *c)
 {
     *c = (Chord){0};
+    if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = sinf(TWO_PI * (float)i / (float)SIN_N);
     c->rng.s = 0x2545F491u;
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
-    p->timbre = TB_SAW; p->detune = 7.0f; p->noise = 0.0f; p->sub = 0.0f;
+    p->engine = ENG_VA;
+    p->wave = W_SAW; p->pw = 0.5f; p->detune = 7.0f; p->noise = 0.0f; p->sub = 0.0f;
+    p->ratio = 1.0f; p->index = 2.5f; p->idecay = 0.25f; p->isus = 0.3f; p->fmfb = 0.0f;
+    p->bar[0] = 1.0f; p->bar[1] = 0.6f; p->bar[2] = 0.4f; p->perc = 0.5f; p->click = 0.3f;
     p->drive = 0.0f; p->grit = 0.0f;
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
@@ -81,8 +96,13 @@ void chord_on(Chord *c, int root, float vel)
         v->note = notes[i]; v->freq = mtof(notes[i]); v->vel = vel;
         float spread = n > 1 ? (float)i / (float)(n - 1) * 2.0f - 1.0f : 0.0f;
         v->pan = spread * c->p.width * ((i & 1) ? -1.0f : 1.0f);
+        v->fmi = 1.0f; v->perc = 1.0f; v->clk = 1.0f;                /* FM's index and ORGAN's percussion start again */
         if (fresh) {
             v->p1 = 0.25f * (float)i; v->p2 = 0.5f + 0.13f * (float)i; v->psub = 0.0f;
+            v->fbz[0] = v->fbz[1] = 0.0f; v->tri[0] = v->tri[1] = 0.0f;
+            /* each modulator in phase with its carrier: at a ratio of 1, no DC */
+            v->pm[0] = v->p1 * c->p.ratio; v->pm[0] -= floorf(v->pm[0]);
+            v->pm[1] = v->p2 * c->p.ratio; v->pm[1] -= floorf(v->pm[1]);
             v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f; v->dcx = v->dcy = 0.0f;
             v->amp.v = 0.0f;
         }
@@ -109,17 +129,20 @@ static inline float blep(float t, float dt)
 
 static inline float saw(float ph, float dt) { return 2.0f * ph - 1.0f - blep(ph, dt); }
 
-static inline float osc(int timbre, float ph, float dt)
+/* VA: one oscillator; tri: its triangle's integrator (a leaky integral of a band-limited square) */
+static inline float va(int wave, float ph, float dt, float pw, float *tri)
 {
-    switch (timbre) {
-    case TB_PULSE: {
-        float ph2 = ph + 0.5f; if (ph2 >= 1.0f) ph2 -= 1.0f;
-        return 0.9f * (saw(ph, dt) - saw(ph2, dt));
+    switch (wave) {
+    case W_SQUARE: {
+        float ph2 = ph + pw; if (ph2 >= 1.0f) ph2 -= 1.0f;
+        return 0.8f * (saw(ph, dt) - saw(ph2, dt));
     }
-    case TB_ORGAN:                                              /* three drawbars: 8', 4', 2 2/3' */
-        return 0.7f * sinf(TWO_PI * ph) + 0.35f * sinf(2.0f * TWO_PI * ph) + 0.25f * sinf(3.0f * TWO_PI * ph);
-    case TB_FM:                                                 /* two operators 1:1, a soft electric-piano bell */
-        return sinf(TWO_PI * ph + 1.3f * sinf(TWO_PI * ph));
+    case W_TRI: {
+        float ph2 = ph + 0.5f; if (ph2 >= 1.0f) ph2 -= 1.0f;
+        float sq = 0.5f * (saw(ph, dt) - saw(ph2, dt));
+        *tri = 0.9995f * *tri + 4.0f * dt * sq;
+        return 1.7f * *tri;
+    }
     default:
         return saw(ph, dt);
     }
@@ -145,6 +168,10 @@ void chord_block(Chord *c, float *L, float *R, int n)
     float ai = 1.0f / (fmaxf(p->a, 0.0005f) * SR), dc = tc(p->d * 0.4f, SR), rc = tc(p->r * 0.4f, SR);
     float fai = 1.0f / (fmaxf(p->fa, 0.0005f) * SR), fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
     float detune = exp2f(p->detune / 1200.0f);
+    float pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
+    float index = fmaxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
+    float idc = tc(fmaxf(p->idecay, 0.005f) * 0.4f, SR), fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
+    float pdc = tc(0.12f, SR), cdc = tc(0.004f, SR);
     float k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);         /* SVF damping: 2 (flat) .. 0.05 */
     float gain = p->level * 0.35f;
     float dg = 1.0f + 6.0f * clampf(p->drive, 0.0f, 1.0f), tb = tanh_a(0.35f), dn = 1.0f / (dg * (1.0f - tb * tb));
@@ -164,12 +191,38 @@ void chord_block(Chord *c, float *L, float *R, int n)
         for (int i = 0; i < n; i++) {
             float e = env_tick(&v->amp, ai, dc, p->s, rc);
             env_tick(&v->fe, fai, fdc, p->fs, frc);
-            float x = 0.5f * (osc(p->timbre, v->p1, dt1) + osc(p->timbre, v->p2, dt2));
+            float x;
+            switch (p->engine) {
+            case ENG_FM: {                                         /* two operator pairs, the second detuned */
+                v->fmi += (p->isus - v->fmi) * idc;
+                float ix = index * v->fmi;
+                const float cp[2] = { v->p1, v->p2 }, cd[2] = { dt1, dt2 };
+                x = 0.0f;
+                for (int o = 0; o < 2; o++) {
+                    float m = sin_t(v->pm[o] + fbk * v->fbz[o]);
+                    v->fbz[o] = 0.5f * (v->fbz[o] + m);               /* feedback, averaged: steadier, still gritty */
+                    x += 0.5f * sin_t(cp[o] + ix * m);
+                    v->pm[o] += p->ratio * cd[o]; v->pm[o] -= floorf(v->pm[o]);
+                }
+                break;
+            }
+            case ENG_ORGAN: {                                      /* drawbars, percussion, click */
+                float ph = v->p1;
+                x = 0.6f * (p->bar[0] * sin_t(ph) + p->bar[1] * sin_t(2.0f * ph) + p->bar[2] * sin_t(3.0f * ph));
+                x += p->perc * v->perc * 0.6f * sin_t(2.0f * v->p2);   /* on the detuned phase: a little beating */
+                v->perc -= v->perc * pdc;
+                if (v->clk > 0.001f) { x += p->click * v->clk * 0.5f * rng_f(&c->rng); v->clk -= v->clk * cdc; }
+                break;
+            }
+            default:
+                x = 0.5f * (va(p->wave, v->p1, dt1, pw, &v->tri[0]) + va(p->wave, v->p2, dt2, pw, &v->tri[1]));
+                break;
+            }
             if (p->sub > 0.0f) x += p->sub * 0.6f * (v->psub < 0.5f ? 1.0f : -1.0f) * 0.7f;
             if (p->noise > 0.0f) x += p->noise * 0.5f * rng_f(&c->rng);
-            if (dg > 1.0f) {                                       /* asymmetric: even harmonics, weight */
-                x = (tanh_a(x * dg + 0.35f) - tb) * dn;
-                float y = x - v->dcx + 0.9986f * v->dcy;             /* the DC it makes, blocked (10 Hz) */
+            if (dg > 1.0f) x = (tanh_a(x * dg + 0.35f) - tb) * dn;   /* asymmetric: even harmonics, weight */
+            {   /* DC blocked (10 Hz): DRIVE's, FM's (carrier and modulator out of phase), the triangle's drift */
+                float y = x - v->dcx + 0.9986f * v->dcy;
                 v->dcx = x; v->dcy = y; x = y;
             }
             v->p1 += dt1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;

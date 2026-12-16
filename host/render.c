@@ -46,14 +46,26 @@ static void lines(float t0, float t1, float t2, float t3)
     if (!delay_alloc(&E.delay, mx)) { fprintf(stderr, "delay times do not fit the pool\n"); exit(1); }
 }
 
-/* 00: the chord voice alone, through its four timbres */
+/* 00: the chord voice alone, through its engines, four bars each: VA saw, VA square with PWM, VA triangle,
+ * FM (an electric piano), FM (a bell, with feedback), ORGAN */
 static void s_dry_setup(void)
 {
+    E.chord.p.d = 0.25f; E.chord.p.fenv = 1.0f;
     E.m.send = 0.0f; E.m.rv_dry = 0.12f; E.m.rv_wet = 0.0f;
 }
 static void s_dry_step(int bar, int st)
 {
-    if (st == 0) E.chord.p.timbre = (bar / 4) % TB_TYPES;
+    ChordParams *c = &E.chord.p;
+    if (st == 0 && bar % 4 == 0) {
+        int k = bar / 4;
+        c->engine = k < 3 ? ENG_VA : k < 5 ? ENG_FM : ENG_ORGAN;
+        c->wave = k == 1 ? W_SQUARE : k == 2 ? W_TRI : W_SAW;
+        c->lfo_dest = k == 1 ? LD_PW : LD_CUTOFF; c->lfo_rate = k == 1 ? 0.6f : 0.1f; c->lfo_depth = k == 1 ? 0.8f : 0.0f;
+        c->cutoff = k == 2 ? 3000.0f : k >= 3 ? 4000.0f : 1400.0f;
+        if (k == 3) { c->ratio = 1.0f; c->index = 2.5f; c->idecay = 0.3f; c->isus = 0.2f; c->fmfb = 0.0f; c->detune = 4.0f; }
+        if (k == 4) { c->ratio = 3.5f; c->index = 3.0f; c->idecay = 0.5f; c->isus = 0.1f; c->fmfb = 0.4f; }
+        if (k == 5) { c->d = 0.3f; c->detune = 3.0f; }
+    }
     offbeats(bar, st);
 }
 
@@ -192,7 +204,7 @@ static void s_reso_step(int bar, int st)
 static void s_dark_setup(void)
 {
     ChordParams *c = &E.chord.p;
-    c->type = CH_M7; c->spread = SP_CLOSE; c->timbre = TB_SAW; c->detune = 9.0f; c->sub = 0.25f;
+    c->type = CH_M7; c->spread = SP_CLOSE; c->engine = ENG_VA; c->wave = W_SAW; c->detune = 9.0f; c->sub = 0.25f;
     c->drive = 0.6f; c->grit = 0.35f; c->level = 0.85f;
     c->a = 0.001f; c->d = 0.22f; c->s = 0.0f; c->r = 0.1f;
     c->poles = 4; c->cutoff = 420.0f; c->reso = 0.3f; c->fenv = 1.6f; c->keytrack = 0.2f;
@@ -218,7 +230,7 @@ static void s_dark_step(int bar, int st)
 }
 
 static const Scene SCENES[] = {
-    {"00_voice_timbres", "the chord voice alone: SAW, PULSE, ORGAN, FM", 16, s_dry_setup, s_dry_step},
+    {"00_voice_engines", "the voice alone: VA saw, square (PWM), triangle; FM piano, FM bell; ORGAN", 24, s_dry_setup, s_dry_step},
     {"01_multi_tape", "MULTI, TAPE: four taps, the filter breathing", 16, s_multi_setup, offbeats},
     {"02_dual_pingpong", "DUAL: two ping-pong pairs", 12, s_dual_setup, offbeats},
     {"03_cascade", "CASCADE: one stab a bar, each echo echoed again", 12, s_cascade_setup, sparse},
