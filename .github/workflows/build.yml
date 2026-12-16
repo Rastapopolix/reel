@@ -1,0 +1,65 @@
+name: Device build
+
+# Builds Soft Wax's FM-1 package with Tessera's platform (the tessera/ submodule: its toolchain step, build.py and
+# packager), as Tessera's own CI does, and keeps the package as an artifact. Nothing is published.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      JIELI_TOOLCHAIN: ${{ github.workspace }}/.deps/jieli/toolchain
+      AC79_SDK: ${{ github.workspace }}/.deps/sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
+          python -m pip install Pillow
+      - uses: actions/cache@v4
+        with:
+          path: .deps
+          key: jieli-linux-sdk-d179b448-v1
+      - name: Fetch pinned SDK and toolchain
+        run: |
+          if [ ! -x "$JIELI_TOOLCHAIN/pi32v2/bin/clang" ]; then
+            tessera/tools/get_toolchain.sh "$GITHUB_WORKSPACE/.deps/jieli"
+          fi
+          if [ ! -d "$AC79_SDK/.git" ]; then
+            git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$AC79_SDK"
+          fi
+      - name: Build Soft Wax (dual core)
+        env:
+          MELODEE_DUAL_CORE: '1'
+        run: |
+          set -o pipefail
+          python3 tessera/tools/build.py --app . 2>&1 | tee build.log
+      - name: Sizes as notices
+        if: always()
+        run: |
+          grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build.log | head -20 | while IFS= read -r line; do
+            echo "::notice title=size::$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: softwax
+          path: |
+            tessera/build/softwax*.fwsc
+            build.log

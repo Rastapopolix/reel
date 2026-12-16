@@ -2,6 +2,7 @@
  * Soft Wax: render the demo scenes to WAV files (host only).
  *   render OUT_DIR [scene]     every scene, or the one named; prints each file's peak, RMS and the time taken */
 #include "../dsp/engine.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,7 @@
 #define T(steps) ((float)(steps) * STEP)    /* a delay time in 16ths */
 
 static Engine E;
+static int16_t POOL[POOL_SAMPLES];        /* the delay's pool (on the FM-1, its audio arena) */
 
 /* ---- the groove: offbeat stabs, a bar of 16 steps ---- */
 static const int ROOTS[8] = {48, 48, 48, 48, 53, 53, 48, 48};          /* C minor: Cm9 x4, Fm9 x2, Cm9 x2 */
@@ -261,7 +263,7 @@ static void stab_hook(int root) { stab_flag = 1; stab_root = root; }
 
 static int render(const Scene *sc, const char *dir)
 {
-    engine_init(&E);
+    engine_init(&E, POOL, POOL_SAMPLES);
     sc->setup();
     float tail = 3.0f;
     int frames = (int)((float)sc->bars * 16.0f * STEP * SR + tail * SR);

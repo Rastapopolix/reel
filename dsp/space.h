@@ -15,15 +15,18 @@ typedef struct { float drive, wow, flutter, hiss, crackle; } TapeParams;   /* 0.
 #define RV_LINES 4
 #define RV_MAX 3400
 #define RV_APMAX 800
+#define RV_ONE 8192.0f          /* 1.0 in the reverb's memory: room for 4 */
 #define CH_MAX 1024
 #define TP_MAX 512
 
 typedef struct {
     ReverbParams p;
-    float ap[RV_AP][RV_APMAX]; int apw[RV_AP], apn[RV_AP];
-    float ln[RV_LINES][RV_MAX]; int lw[RV_LINES], ll[RV_LINES];
+    /* 16-bit memory, as the delay's (half the RAM: the FM-1's .bss): 1.0 is RV_ONE, cut toward zero, so a tail
+     * decays to silence and never hangs on at the last step */
+    int16_t ap[RV_AP][RV_APMAX]; int apw[RV_AP], apn[RV_AP];
+    int16_t ln[RV_LINES][RV_MAX]; int lw[RV_LINES], ll[RV_LINES];
     float lp[RV_LINES];
-    float pre[2048]; int prew;
+    int16_t pre[2048]; int prew;
     Phasor mod;
     int cfg_size, cfg_type;
 } Reverb;

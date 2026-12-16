@@ -1,14 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the signal path. */
 #include "engine.h"
-#include <string.h>
 
-void engine_init(Engine *e)
+void engine_init(Engine *e, int16_t *pool, int pool_samples)
 {
     memset(e, 0, sizeof *e);
     chord_init(&e->chord);
     chorus_init(&e->chorus);
-    delay_init(&e->delay);
+    delay_init(&e->delay, pool, pool_samples);
     reverb_init(&e->reverb);
     tape_init(&e->tape);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
@@ -24,12 +23,14 @@ void engine_stab(Engine *e, int root, float vel)
 void engine_release(Engine *e) { chord_off(&e->chord); }
 void engine_throw(Engine *e) { e->throw_armed = 1; }
 
-void engine_block(Engine *e, float *L, float *R)
+SW_HOT void engine_block(Engine *e, float *L, float *R)
 {
-    float cl[BLOCK] = {0}, cr[BLOCK] = {0}, sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK];
+    /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
+    static float cl[BLOCK], cr[BLOCK], sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK];
+    memset(cl, 0, sizeof cl); memset(cr, 0, sizeof cr); memset(wl, 0, sizeof wl); memset(wr, 0, sizeof wr);
     chord_block(&e->chord, cl, cr, BLOCK);
     chorus_block(&e->chorus, cl, cr, BLOCK);
-    float target = fmaxf(e->m.send, e->throw_g);
+    float target = fm_maxf(e->m.send, e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
         e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
         sl[i] = cl[i] * e->send_now; sr[i] = cr[i] * e->send_now;
@@ -41,7 +42,6 @@ void engine_block(Engine *e, float *L, float *R)
         L[i] = e->m.dry * cl[i] + dl[i];
         R[i] = e->m.dry * cr[i] + dr[i];
     }
-    float wl[BLOCK] = {0}, wr[BLOCK] = {0};
     reverb_block(&e->reverb, rv, wl, wr, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
         L[i] = (L[i] + wl[i] * e->m.rv_level) * e->m.master;

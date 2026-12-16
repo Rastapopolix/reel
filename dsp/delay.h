@@ -9,7 +9,8 @@
 #include "dsp.h"
 
 #define LINES 4
-#define POOL_SAMPLES 153600         /* 300 KiB of 16-bit samples at 22.05 kHz: 6.97 s for the four lines */
+#define POOL_SAMPLES 153600         /* the PC's pool: 300 KiB of 16-bit samples at 22.05 kHz, 6.97 s for the four lines.
+                                     * The FM-1's is what its audio arena holds (about 6 s): delay_init takes it */
 
 enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES };
 /* MULTI: four parallel taps of the input. DUAL: two ping-pong pairs (A-B, C-D), each echo crossing to the other
@@ -54,21 +55,22 @@ typedef struct {
 typedef struct {
     DelayParams p;
     Line ln[LINES];
-    int16_t pool[POOL_SAMPLES];
+    int16_t *pool; int pool_n;     /* the pool: its samples, given to delay_init */
     float dec_l, dec_r;     /* the decimator's last odd sample */
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
-    float purge_g; int purge;
+    float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
+    int purge_at;
     float vis[LINES]; int vis_n;    /* each line's output energy since the screen last read it */
     Rng rng;
 } Delay;
 
-void delay_init(Delay *d);
+void delay_init(Delay *d, int16_t *pool, int samples);       /* the lines share the pool evenly */
 int  delay_alloc(Delay *d, const float max_sec[LINES]);       /* split the pool; 0 if it does not fit */
 void delay_purge(Delay *d);                                   /* every line silenced and emptied */
 /* n output samples (44.1 kHz, n even): in -> out (wet only) */
 void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n);
-int  delay_ram_bytes(void);
+int  delay_ram_bytes(void);                                  /* without the pool */
 
 #endif
