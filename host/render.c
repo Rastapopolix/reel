@@ -17,7 +17,8 @@ static Engine E;
 static const int ROOTS[8] = {48, 48, 48, 48, 53, 53, 48, 48};          /* C minor: Cm9 x4, Fm9 x2, Cm9 x2 */
 static int gate_left;
 
-static void stab(int root, float vel, int gate) { engine_stab(&E, root, vel); gate_left = gate; }
+static void stab_hook(int root);
+static void stab(int root, float vel, int gate) { engine_stab(&E, root, vel); gate_left = gate; stab_hook(root); }
 
 static void offbeats(int bar, int st)              /* the classic: every offbeat eighth */
 {
@@ -253,6 +254,11 @@ static void wav_header(FILE *f, int frames)
     fwrite("data", 1, 4, f); fwrite(&data, 4, 1, f);
 }
 
+/* SW_VIS=1: OUT_DIR/NAME.vis beside each WAV, 30 frames a second for the screen sketches (tools/screen.py):
+ * per frame 16 floats: time, step position, the 4 lines' RMS, stab (0/1), root, purge, 4 holds, 4 reverses... */
+static int stab_flag, stab_root;
+static void stab_hook(int root) { stab_flag = 1; stab_root = root; }
+
 static int render(const Scene *sc, const char *dir)
 {
     engine_init(&E);
@@ -263,6 +269,12 @@ static int render(const Scene *sc, const char *dir)
     char path[512]; snprintf(path, sizeof path, "%s/%s.wav", dir, sc->name);
     FILE *f = fopen(path, "wb"); if (!f) { perror(path); return 1; }
     wav_header(f, frames);
+    FILE *vf = NULL; double next_frame = 0.0;
+    if (getenv("SW_VIS")) {
+        char vp[512]; snprintf(vp, sizeof vp, "%s/%s.vis", dir, sc->name);
+        vf = fopen(vp, "wb");
+    }
+    stab_flag = 0;
     double next_step = 0.0; int step = 0, nan = 0, clip = 0; double sum2 = 0.0; float peak = 0.0f;
     float L[BLOCK], R[BLOCK]; short pcm[BLOCK * 2];
     clock_t t0 = clock();
@@ -275,6 +287,21 @@ static int render(const Scene *sc, const char *dir)
             step++; next_step = step * (double)STEP;
         }
         engine_block(&E, L, R);
+        if (vf && now >= next_frame) {
+            float fr[16] = {0};
+            fr[0] = (float)now; fr[1] = (float)(now / STEP);
+            for (int i = 0; i < 4; i++) {
+                fr[2 + i] = sqrtf(E.delay.vis[i] / (float)(E.delay.vis_n > 0 ? E.delay.vis_n : 1)) * E.m.wet;
+                E.delay.vis[i] = 0.0f;
+                fr[8 + i] = (float)E.delay.p.l[i].hold;
+                fr[12 + i] = (float)E.delay.p.l[i].rev;
+            }
+            E.delay.vis_n = 0;
+            fr[6] = (float)stab_flag; fr[7] = (float)stab_root + 0.001f * (float)E.delay.purge;
+            stab_flag = 0;
+            fwrite(fr, sizeof fr, 1, vf);
+            next_frame += 1.0 / 30.0;
+        }
         for (int i = 0; i < BLOCK; i++) {
             float l = L[i], r = R[i];
             if (l != l || r != r) { nan++; l = r = 0.0f; }
@@ -286,6 +313,7 @@ static int render(const Scene *sc, const char *dir)
         fwrite(pcm, sizeof pcm, 1, f);
     }
     fclose(f);
+    if (vf) fclose(vf);
     double secs = (double)frames / SR, cpu = (double)(clock() - t0) / CLOCKS_PER_SEC;
     printf("%-24s %5.1f s  peak %6.1f dBFS  rms %6.1f dBFS  nan %d  clip %d  render %.2f s (%.0fx real time)  %s\n",
            sc->name, secs, 20.0 * log10(fmax(peak, 1e-9)), 10.0 * log10(fmax(sum2 / frames, 1e-12)), nan, clip, cpu,

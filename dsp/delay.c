@@ -157,10 +157,12 @@ static void tick(Delay *d, float inl, float inr, float *ol, float *or_)
 
         float pan = clampf(lp->pan, -1.0f, 1.0f);
         float o = (lp->hold ? raw[i] : l->y) * lp->level * d->purge_g;
+        d->vis[i] += o * o;
         acc_l += o * sqrtf(0.5f * (1.0f - pan));
         acc_r += o * sqrtf(0.5f * (1.0f + pan));
     }
     *ol = acc_l; *or_ = acc_r;
+    d->vis_n++;
 
     if (d->purge) {                                     /* fade out over ~40 ms, then empty the pool */
         d->purge_g -= 1.0f / (0.04f * DR);

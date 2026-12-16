@@ -60,6 +60,7 @@ typedef struct {
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
     float purge_g; int purge;
+    float vis[LINES]; int vis_n;    /* each line's output energy since the screen last read it */
     Rng rng;
 } Delay;
 
