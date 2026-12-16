@@ -9,7 +9,7 @@ enum { RV_ROOM, RV_PLATE, RV_HALL, RV_TYPES };
 
 typedef struct { float size, decay, damp; int type; } ReverbParams;   /* size 0..1, decay seconds, damp Hz */
 typedef struct { float rate, depth, mix; } ChorusParams;              /* Hz, 0..1, 0..1 */
-typedef struct { float drive, wow, flutter, hiss; } TapeParams;        /* 0..1 each */
+typedef struct { float drive, wow, flutter, hiss, crackle; } TapeParams;   /* 0..1 each */
 
 #define RV_AP 4
 #define RV_LINES 4
@@ -37,7 +37,7 @@ typedef struct {
     TapeParams p;
     float b[2][TP_MAX]; int w; Phasor wow, flut;
     float hp[2], lp[2], hx[2];
-    float env;
+    float env, ck, ckf[2];
     Rng rng;
 } Tape;
 

@@ -15,14 +15,15 @@ platform ([Tessera](https://github.com/Rastapopolix/tessera)), as a separate fir
 | --- | --- |
 | **Chord** | m7, m9, m11, sus2, sus4, quartal, maj7, add9; close, drop-2 or open voicing; inversions |
 | **Tone** | saw, pulse, organ (three drawbars) or a soft two-operator FM; detune, noise, a sub octave |
+| **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan or level |
 | **Delay** | four lines, A to D, each with time, feedback, level and pan, HOLD and REVERSE |
 | **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network |
 | **Character** | how a time change sounds. RESAMPLE: the read head glides and the echoes bend in pitch. TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: the new time crossfades in |
-| **Feedback path** | high-pass, 12 dB low-pass and drive in the loop, so each repeat gets thinner and darker; a soft limit lets feedback past 100 % swell without running away |
+| **Feedback path** | a low cut, a resonant filter (LP, BP or HP) and drive in the loop, so each repeat gets thinner and darker. RESO makes the echoes ring at the cutoff: sweep it while they repeat. The peak is held, so high RESO rings and decays, and the loop sings on by itself only with FEEDBACK past about 80 %. A soft limit lets feedback past 100 % swell without running away |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
-| **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation and hiss, a limiter |
+| **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, hiss and crackle, a limiter |
 
 The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the FM-1. The pool is 300 KiB: about
 7 seconds shared by the four lines, each given what its longest time needs.
@@ -30,7 +31,7 @@ The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the F
 ## Building the demos
 
 ```
-make demos        # build/render, then out/*.wav: eight scenes at 110 BPM in C minor
+make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C minor
 ```
 
 | Scene | What it shows |
@@ -43,6 +44,8 @@ make demos        # build/render, then out/*.wav: eight scenes at 110 BPM in C m
 | 05_throws_swell_purge | a dry groove with throws; a RESAMPLE glide (bars 7-8); feedback past 100 % (bars 11-13); PURGE |
 | 06_digital_vs_tape | the same time jumps in DIGITAL (bars 1-8), then TAPE (9-16) |
 | 07_hold_reverse | HOLD (bars 5-8) keeps A's loop with the stabs stopped; REVERSE (9-12) plays B backwards |
+| 08_reso_sweeps | the resonant filter in the loop: a low-pass sweep (bars 1-8), band-pass sweeps (9-12), a ringing loop (13-16) |
+| 09_dark_basic | dark and gritty: a minor 7th, 24 dB at 420 Hz, DRIVE, GRIT, a dark resonant echo, hiss and crackle |
 
 `build/render` prints each file's peak and RMS, NaN and clip counts, and the memory each part takes.
 

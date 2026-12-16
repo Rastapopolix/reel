@@ -134,6 +134,16 @@ void tape_block(Tape *t, float *L, float *R, int n)
             }
             out[ch] = x;
         }
+        if (t->p.crackle > 0.0f) {
+            /* CRACKLE: sparse clicks of random size, a little dull, mostly in the middle */
+            float r = 0.5f + 0.5f * rng_f(&t->rng);
+            if (r < t->p.crackle * 0.0012f) t->ck = rng_f(&t->rng) * (0.02f + 0.1f * (0.5f + 0.5f * rng_f(&t->rng)));
+            else t->ck *= 0.6f;
+            for (int ch = 0; ch < 2; ch++) {
+                t->ckf[ch] += (t->ck * (ch ? 0.8f : 1.0f) - t->ckf[ch]) * 0.5f;
+                out[ch] += t->ckf[ch];
+            }
+        }
         if (++t->w >= TP_MAX) t->w = 0;
         /* the limiter: -1 dBFS, fast attack, slow release, then a soft clip for what slips through */
         float pk = fmaxf(fabsf(out[0]), fabsf(out[1]));

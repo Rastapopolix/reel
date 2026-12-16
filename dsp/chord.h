@@ -17,6 +17,8 @@ enum { SP_CLOSE, SP_DROP2, SP_OPEN };
 typedef struct {
     /* CHORD */ int type, spread, inversion;
     /* TONE  */ int timbre; float detune, noise, sub;     /* detune in cents; noise, sub 0..1 */
+    /* GRIT  */ float drive, grit;                        /* drive: before the filter, asymmetric (0..1);
+                                                             grit: a sampler's lower rate and fewer bits (0..1) */
     /* AMP   */ float a, d, s, r;                         /* seconds, sustain 0..1 */
     /* FILTER*/ float cutoff, reso, fenv, keytrack; int poles;  /* cutoff Hz, reso 0..1, fenv octaves, keytrack 0..1, 2 or 4 */
     /* FENV  */ float fa, fd, fs, fr;
@@ -33,6 +35,7 @@ typedef struct {
     float ic1[2], ic2[2];                                 /* two SVF stages */
     Env amp, fe;
     float g, k;                                           /* the filter's coefficients this block */
+    float dcx, dcy;                                       /* DRIVE's DC blocker */
 } Voice;
 
 typedef struct {
@@ -40,6 +43,7 @@ typedef struct {
     Voice v[VOICES];
     int chord_id, age;
     float lfo_ph, lfo_v, lfo_sh;
+    float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
     Rng rng;
 } Chord;
 

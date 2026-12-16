@@ -20,6 +20,7 @@ void chord_init(Chord *c)
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
     p->timbre = TB_SAW; p->detune = 7.0f; p->noise = 0.0f; p->sub = 0.0f;
+    p->drive = 0.0f; p->grit = 0.0f;
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
     p->fa = 0.001f; p->fd = 0.12f; p->fs = 0.0f; p->fr = 0.1f;
@@ -82,7 +83,7 @@ void chord_on(Chord *c, int root, float vel)
         v->pan = spread * c->p.width * ((i & 1) ? -1.0f : 1.0f);
         if (fresh) {
             v->p1 = 0.25f * (float)i; v->p2 = 0.5f + 0.13f * (float)i; v->psub = 0.0f;
-            v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f;
+            v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f; v->dcx = v->dcy = 0.0f;
             v->amp.v = 0.0f;
         }
         env_gate(&v->amp, 1); env_gate(&v->fe, 1);
@@ -146,6 +147,8 @@ void chord_block(Chord *c, float *L, float *R, int n)
     float detune = exp2f(p->detune / 1200.0f);
     float k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);         /* SVF damping: 2 (flat) .. 0.05 */
     float gain = p->level * 0.35f;
+    float dg = 1.0f + 6.0f * clampf(p->drive, 0.0f, 1.0f), tb = tanh_a(0.35f), dn = 1.0f / (dg * (1.0f - tb * tb));
+    /* dn: quiet signals stay at unity, loud ones fold over */
 
     for (int vi = 0; vi < VOICES; vi++) {
         Voice *v = &c->v[vi];
@@ -164,6 +167,11 @@ void chord_block(Chord *c, float *L, float *R, int n)
             float x = 0.5f * (osc(p->timbre, v->p1, dt1) + osc(p->timbre, v->p2, dt2));
             if (p->sub > 0.0f) x += p->sub * 0.6f * (v->psub < 0.5f ? 1.0f : -1.0f) * 0.7f;
             if (p->noise > 0.0f) x += p->noise * 0.5f * rng_f(&c->rng);
+            if (dg > 1.0f) {                                       /* asymmetric: even harmonics, weight */
+                x = (tanh_a(x * dg + 0.35f) - tb) * dn;
+                float y = x - v->dcx + 0.9986f * v->dcy;             /* the DC it makes, blocked (10 Hz) */
+                v->dcx = x; v->dcy = y; x = y;
+            }
             v->p1 += dt1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
             v->p2 += dt2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
             v->psub += dts; if (v->psub >= 1.0f) v->psub -= 1.0f;
@@ -181,5 +189,20 @@ void chord_block(Chord *c, float *L, float *R, int n)
             L[i] += x * gl; R[i] += x * gr;
         }
         if (v->amp.stage == 0) v->on = 0;
+    }
+    if (p->grit > 0.0f) {
+        /* GRIT: an old sampler's rate (44.1 kHz down to ~5 kHz) and bits (16 down to 6), held, unfiltered */
+        float g = clampf(p->grit, 0.0f, 1.0f);
+        float step = exp2f(-3.1f * g);                       /* the held rate, as a fraction of 44.1 kHz */
+        float q = exp2f(15.0f - 9.0f * g), iq = 1.0f / q;
+        for (int i = 0; i < n; i++) {
+            c->hold_ph += step;
+            if (c->hold_ph >= 1.0f) {
+                c->hold_ph -= 1.0f;
+                c->hold[0] = floorf(L[i] * q + 0.5f) * iq;
+                c->hold[1] = floorf(R[i] * q + 0.5f) * iq;
+            }
+            L[i] = c->hold[0]; R[i] = c->hold[1];
+        }
     }
 }

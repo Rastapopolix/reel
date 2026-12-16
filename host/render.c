@@ -95,7 +95,7 @@ static void s_cross_setup(void)
     lines(T(3), T(4), T(5), T(7));
     LineParams l[4] = { {T(3), 0.8f, 0.4f, -0.7f}, {T(4), 0.8f, 0.4f, 0.7f}, {T(5), 0.8f, 0.4f, -0.3f}, {T(7), 0.8f, 0.4f, 0.3f} };
     for (int i = 0; i < 4; i++) E.delay.p.l[i] = l[i];
-    E.delay.p.lp = 2600.0f;
+    E.delay.p.cutoff = 2600.0f;
     E.m.send = 0.6f;
 }
 
@@ -114,7 +114,7 @@ static void s_throw_step(int bar, int st)
     if (bar < 14 && bar % 2 == 1 && st == 13) engine_throw(&E);
     if (bar == 6 && st == 0) E.delay.p.l[0].time = T(4);           /* the glide */
     if (bar == 8 && st == 0) E.delay.p.l[0].time = T(3);
-    if (bar >= 10 && bar < 13) { for (int i = 0; i < 3; i++) E.delay.p.l[i].fb = 1.12f; E.delay.p.lp = 2200.0f; }
+    if (bar >= 10 && bar < 13) { for (int i = 0; i < 3; i++) E.delay.p.l[i].fb = 1.12f; E.delay.p.cutoff = 2200.0f; }
     if (bar == 13 && st == 8) { delay_purge(&E.delay); for (int i = 0; i < 3; i++) E.delay.p.l[i].fb = 0.5f; }
     if (bar < 10 || bar >= 14) offbeats(bar, st);
     else if (bar == 10 && st == 14) { engine_throw(&E); stab(ROOTS[bar % 8], 0.9f, 1); }
@@ -155,6 +155,68 @@ static void s_hold_step(int bar, int st)
     if (bar < 4 || bar >= 8) offbeats(bar, st);
 }
 
+/* 08: RESO: resonant sweeps on the echoes, by hand as a dub engineer would. Bars 1-8 low-pass: a slow sweep down
+ * and up with RESO rising; bars 9-12 band-pass, swept quickly; bars 13-16 one stab a bar into a ringing loop, the cutoff falling */
+static void s_reso_setup(void)
+{
+    E.delay.p.mode = DM_MULTI; E.delay.p.character = DC_TAPE;
+    lines(T(3), T(4), T(8), T(6));
+    LineParams l[4] = { {T(3), 0.7f, 0.6f, -0.7f}, {T(4), 0.65f, 0.55f, 0.7f}, {T(8), 0.4f, 0.3f, 0.0f}, {T(6), 0.0f, 0.0f, 0.0f} };
+    for (int i = 0; i < 4; i++) E.delay.p.l[i] = l[i];
+    E.delay.p.reso = 0.5f; E.delay.p.cutoff = 2500.0f;
+    E.m.send = 0.45f;
+}
+static void s_reso_step(int bar, int st)
+{
+    float pos = (float)bar + (float)st / 16.0f;
+    if (bar < 8) {                                   /* LP: 2.5 kHz down to 300 Hz and back, RESO 0.5 -> 0.85 */
+        float u = pos / 8.0f, sweep = 0.5f - 0.5f * cosf(TWO_PI * u);
+        E.delay.p.fmode = DF_LP; E.delay.p.reso = 0.5f + 0.35f * u;
+        E.delay.p.cutoff = 2500.0f * exp2f(-3.0f * sweep);
+    } else if (bar < 12) {                            /* BP: one sweep a bar, 400 Hz to 3.2 kHz */
+        float u = pos - (float)bar;
+        E.delay.p.fmode = DF_BP; E.delay.p.reso = 0.8f;
+        E.delay.p.cutoff = 400.0f * exp2f(3.0f * (0.5f - 0.5f * cosf(TWO_PI * u)));
+    } else {                                          /* one stab a bar into a ringing loop: LP, RESO high, 78 % */
+        E.delay.p.fmode = DF_LP; E.delay.p.reso = 0.88f;
+        E.delay.p.cutoff = 1400.0f * exp2f(-1.5f * (pos - 12.0f) / 4.0f);
+        E.delay.p.l[0].fb = E.delay.p.l[1].fb = 0.78f;
+        E.m.send = 0.9f;
+    }
+    if (bar < 12) offbeats(bar, st); else sparse(bar, st);
+}
+
+/* 09: DARK: Basic Channel / Rhythm & Sound territory. A minor 7th through a 24 dB low-pass at a few hundred hertz
+ * with a short filter thwack, DRIVE before it and GRIT after; a dark, slightly resonant echo; hiss and crackle.
+ * Bars 9-16 the cutoff opens a little and closes again, by hand */
+static void s_dark_setup(void)
+{
+    ChordParams *c = &E.chord.p;
+    c->type = CH_M7; c->spread = SP_CLOSE; c->timbre = TB_SAW; c->detune = 9.0f; c->sub = 0.25f;
+    c->drive = 0.6f; c->grit = 0.35f; c->level = 0.85f;
+    c->a = 0.001f; c->d = 0.22f; c->s = 0.0f; c->r = 0.1f;
+    c->poles = 4; c->cutoff = 420.0f; c->reso = 0.3f; c->fenv = 1.6f; c->keytrack = 0.2f;
+    c->fa = 0.001f; c->fd = 0.09f; c->fs = 0.0f; c->fr = 0.08f;
+    c->lfo_rate = 0.05f; c->lfo_depth = 0.3f; c->lfo_dest = LD_CUTOFF; c->width = 0.4f;
+    E.chorus.p.mix = 0.35f; E.chorus.p.rate = 0.25f;
+    E.delay.p.mode = DM_MULTI; E.delay.p.character = DC_TAPE; E.delay.p.tape = 0.6f;
+    lines(T(3), T(4), T(8), T(6));
+    LineParams l[4] = { {T(3), 0.6f, 0.6f, -0.7f}, {T(4), 0.55f, 0.5f, 0.7f}, {T(8), 0.35f, 0.3f, 0.0f}, {T(6), 0.0f, 0.0f, 0.0f} };
+    for (int i = 0; i < 4; i++) E.delay.p.l[i] = l[i];
+    E.delay.p.hp = 220.0f; E.delay.p.cutoff = 1300.0f; E.delay.p.reso = 0.4f; E.delay.p.drive = 0.5f;
+    E.reverb.p.type = RV_HALL; E.reverb.p.size = 0.7f; E.reverb.p.decay = 3.5f; E.reverb.p.damp = 2500.0f;
+    E.m.send = 0.5f; E.m.rv_dry = 0.2f; E.m.rv_wet = 0.4f;
+    E.tape.p.drive = 0.5f; E.tape.p.wow = 0.4f; E.tape.p.flutter = 0.3f; E.tape.p.hiss = 0.22f; E.tape.p.crackle = 0.4f;
+}
+static void s_dark_step(int bar, int st)
+{
+    if (bar >= 8) {
+        float u = ((float)(bar - 8) + (float)st / 16.0f) / 8.0f;
+        E.chord.p.cutoff = 420.0f * exp2f(1.3f * sinf(PI * u));       /* up about an octave and a third, then back */
+    }
+    offbeats(bar, st);
+}
+
 static const Scene SCENES[] = {
     {"00_voice_timbres", "the chord voice alone: SAW, PULSE, ORGAN, FM", 16, s_dry_setup, s_dry_step},
     {"01_multi_tape", "MULTI, TAPE: four taps, the filter breathing", 16, s_multi_setup, offbeats},
@@ -164,6 +226,8 @@ static const Scene SCENES[] = {
     {"05_throws_swell_purge", "THROWS, a RESAMPLE glide, a swell past 100 %, PURGE", 16, s_throw_setup, s_throw_step},
     {"06_digital_vs_tape", "time jumps: DIGITAL (bars 1-8), then TAPE (9-16)", 16, s_char_setup, s_char_step},
     {"07_hold_reverse", "HOLD (bars 5-8), then REVERSE (9-12)", 16, s_hold_setup, s_hold_step},
+    {"09_dark_basic", "dark and gritty: minor 7th, 24 dB at 420 Hz, DRIVE, GRIT, hiss and crackle", 16, s_dark_setup, s_dark_step},
+    {"08_reso_sweeps", "the resonant filter in the loop: LP sweep, BP sweeps, a ringing loop", 16, s_reso_setup, s_reso_step},
 };
 
 static void wav_header(FILE *f, int frames)
