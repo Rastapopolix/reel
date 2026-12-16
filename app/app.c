@@ -103,8 +103,19 @@ static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256
 static volatile uint32_t sw_f16 = FRAMES_16TH_Q8;       /* a 16th now: frames, Q8 (the audio's; the follower sets it) */
 static float sw_step_s = 60.0f / (float)BPM / 4.0f;     /* a 16th as the delay lines take it, seconds (main loop) */
 
+/* ROUTE: the delay's four routings and PING-PONG, one stereo pair (A left, B right, each echo crossing over; C and
+ * D silent). TIME's synced divisions, in 16ths (T: triplet, D: dotted) */
+#define ROUTES (DM_MODES + 1)
+#define RT_PINGPONG DM_MODES
+#define DIVS 16
+static const float DIV16[DIVS] = {0.5f, 2.0f / 3.0f, 1, 4.0f / 3.0f, 1.5f, 2, 8.0f / 3.0f, 3, 4, 5, 16.0f / 3.0f, 6, 7, 8,
+                                  12, 16};
+static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
+                                           "5/16", "1/2T", "1/4D", "7/16", "1/2", "1/2D", "1 BAR"};
+
 enum {
     K_FEEDBACK, K_SEND, K_ECHO_TONE, K_ROUTE,            /* DELAY */
+    K_LINE, K_LTIME, K_LSYNC, K_LREV,                    /* TIME: the line LINE picks (each line keeps its own) */
     K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
     K_CHORD, K_ENGINE, K_SPREAD, K_INVERSION,            /* CHORD */
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
@@ -117,19 +128,19 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
 static const char *const K_NAME[K_COUNT] = {
-    "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
+    "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "LINE", "TIME", "SYNC", "REVERSE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
     "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT"};
 static uint8_t K_MAX[K_COUNT] = {
-    55, 50, 42, DM_MODES - 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
+    55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
     CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     48, 20, 5, 20, 20, 40, 20, 20};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
-    30, 25, 22, DM_MULTI, DF_LP, 8, 10, DC_TAPE,
+    30, 25, 22, DM_MULTI, 0, 0, 1, 0, DF_LP, 8, 10, DC_TAPE,
     CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7};
@@ -185,19 +196,42 @@ static int32_t mc_offset(uint32_t k)                    /* the macros' move on k
     return (int32_t)(o * (float)K_MAX[k] + (o < 0.0f ? -0.5f : 0.5f));
 }
 static uint8_t sw_kv[K_COUNT];                          /* the knobs as the sound takes them: + the macros' moves */
-static const char *const ROUTE_NAME[DM_MODES] = {"MULTI", "DUAL", "CASCADE", "CROSS"};
+static const char *const ROUTE_NAME[ROUTES] = {"MULTI", "DUAL", "CASCADE", "CROSS", "PINGPONG"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9", "SCALE"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 
-/* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan */
-static const float ROUTE_LINES[DM_MODES][4][3] = {
+/* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan. A route turned to
+ * sets the lines' synced times to its own (TIME then changes them) */
+static const float ROUTE_LINES[ROUTES][4][3] = {
     [DM_MULTI]   = {{3, 0.6f, -0.7f}, {4, 0.5f, 0.7f}, {8, 0.3f, 0.0f}, {6, 0.0f, 0.0f}},
     [DM_DUAL]    = {{3, 0.5f, -1.0f}, {3, 0.5f, 1.0f}, {8, 0.35f, -0.5f}, {8, 0.35f, 0.5f}},
     [DM_CASCADE] = {{2, 0.45f, -0.6f}, {3, 0.45f, 0.6f}, {4, 0.45f, -0.3f}, {8, 0.5f, 0.3f}},
     [DM_CROSS]   = {{3, 0.4f, -0.7f}, {4, 0.4f, 0.7f}, {5, 0.4f, -0.3f}, {7, 0.4f, 0.3f}},
+    [RT_PINGPONG] = {{3, 0.6f, -1.0f}, {3, 0.6f, 1.0f}, {8, 0.0f, 0.0f}, {8, 0.0f, 0.0f}},
 };
+
+/* TIME: each line's own. SYNCED: a division of the tempo (too long for the line: halved till it fits, shown "/2");
+ * FREE: milliseconds, 20 ms to the line's most. REVERSE: the line plays backwards (the REVERSE key: all four) */
+static uint8_t ln_div[4], ln_ms[4], ln_sync[4] = {1, 1, 1, 1}, ln_rev[4];
+static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
+static uint8_t ln_fold[4];                              /* SYNCED halved this many times to fit */
+static float ln_ms_of(uint32_t v) { return 20.0f * fm_exp2f((float)v * (1.0f / 16.0f)); }   /* FREE's steps */
+static float ln_max_s(uint32_t i) { return (float)(E.delay.ln[i].len - 8) / DR; }
+static uint8_t ln_ms_max(uint32_t i)                    /* FREE's top step for line i */
+{
+    uint32_t v = 0;
+    while (v < 250u && ln_ms_of(v + 1u) <= 1000.0f * ln_max_s(i)) v++;
+    return (uint8_t)v;
+}
+static uint8_t ln_div_of(float s16)                     /* the division nearest a time in 16ths */
+{
+    uint32_t i, b = 0;
+    for (i = 1; i < DIVS; i++) if (fm_fabsf(DIV16[i] - s16) < fm_fabsf(DIV16[b] - s16)) b = i;
+    return (uint8_t)b;
+}
+static int sw_no_macro(uint32_t k) { return k == K_CHORD || k == K_ENGINE || (k >= K_LINE && k <= K_LREV); }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
 enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE };
@@ -233,20 +267,55 @@ static void sw_apply(void)
     for (i = 0; i < 4u; i++) vknob[eng][i] = knob[K_V1 + i];
     edrive[eng] = knob[K_DRIVE];
     for (i = 0; i < K_COUNT; i++) {
-        int32_t v = (int32_t)knob[i] + (i == K_ENGINE || i == K_CHORD ? 0 : mc_offset(i));
+        int32_t v = (int32_t)knob[i] + (sw_no_macro(i) ? 0 : mc_offset(i));
         kv[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v);
+    }
+    if (knob[K_ROUTE] != route_shown) {                 /* a route turned to: its times */
+        route_shown = knob[K_ROUTE];
+        for (i = 0; i < 4u; i++) ln_div[i] = ln_div_of(ROUTE_LINES[route_shown][i][0]);
+        ln_shown = 99u;
+    }
+    {   /* TIME's knobs: the line LINE picks */
+        uint32_t l = knob[K_LINE] & 3u;
+        if (l != ln_shown) {
+            ln_shown = l;
+            knob[K_LSYNC] = ln_sync[l]; knob[K_LREV] = ln_rev[l];
+            ln_sync_shown = 99u;
+        }
+        ln_rev[l] = knob[K_LREV];
+        if (knob[K_LSYNC] != ln_sync_shown) {
+            if (ln_sync_shown == 1u && !knob[K_LSYNC]) {    /* to FREE: from where SYNCED had it */
+                float ms = 1000.0f * DIV16[ln_div[l]] * sw_step_s, m = 0.0f;
+                uint8_t v = 0, top = ln_ms_max(l);
+                while (v < top && ln_ms_of(v + 1u) <= ms) v++;
+                m = ln_ms_of(v);
+                if (v < top && ln_ms_of(v + 1u) - ms < ms - m) v++;
+                ln_ms[l] = v;
+            }
+            ln_sync[l] = knob[K_LSYNC]; ln_sync_shown = ln_sync[l];
+            K_MAX[K_LTIME] = ln_sync[l] ? (uint8_t)(DIVS - 1) : ln_ms_max(l);
+            knob[K_LTIME] = ln_sync[l] ? ln_div[l] : ln_ms[l];
+        }
+        if (ln_sync[l]) ln_div[l] = knob[K_LTIME]; else ln_ms[l] = knob[K_LTIME];
     }
     r = kv[K_ROUTE];
     fb = 0.02f * (float)kv[K_FEEDBACK];
     for (i = 0; i < 4u; i++) {
-        d->l[i].time = ROUTE_LINES[r][i][0] * sw_step_s;
+        float t, top = ln_max_s(i);
+        uint8_t f = 0;
+        if (ln_sync[i]) {
+            t = DIV16[ln_div[i]] * sw_step_s;
+            while (t > top && f < 4u) { t *= 0.5f; f++; }
+        } else t = 0.001f * ln_ms_of(ln_ms[i]);
+        ln_fold[i] = f;
+        d->l[i].time = t;
         d->l[i].level = ROUTE_LINES[r][i][1];
         d->l[i].pan = ROUTE_LINES[r][i][2];
         d->l[i].fb = r == DM_CASCADE ? fb * (0.5f + 0.15f * (float)i) : fb;
         d->l[i].hold = (int)sw_hold;
-        d->l[i].rev = (int)sw_rev;
+        d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
-    d->mode = (int)r;
+    d->mode = r == RT_PINGPONG ? DM_DUAL : (int)r;       /* PING-PONG: DUAL's A-B pair alone */
     E.m.send = 0.02f * (float)kv[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * (float)kv[K_ECHO_TONE]);
     d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
@@ -313,6 +382,24 @@ static uint32_t sw_key_place(uint32_t k)
 enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PURGE, MV_COUNT };
 static uint32_t sw_key_down;                            /* the white key that sounds now, + 1 */
 #define SW_BTN_PLAY 12u                                  /* PLAY's matrix id (Tessera's panel default) */
+#define SW_BTN_TAP 13u                                   /* REC's: TAP, the tempo */
+
+/* TAP (REC): the tempo from the last taps' average (up to four gaps; a gap over 2 s starts again), 40-240 BPM.
+ * Not while a MIDI clock is followed: the clock sets it */
+static uint32_t tap_ms, tap_on, tap_k, tap_at, tap_gap[4];   /* last tap; a run started; gaps held; next place */
+static void sw_tap(void)
+{
+    uint32_t now = fm1_ms, g = now - tap_ms, i, sum = 0;
+    tap_ms = now;
+    if (!tap_on || g > 2000u) { tap_on = 1u; tap_k = 0; tap_at = 0; return; }
+    tap_gap[tap_at] = g; tap_at = (tap_at + 1u) & 3u;
+    if (tap_k < 4u) tap_k++;
+    for (i = 0; i < tap_k; i++) sum += tap_gap[i];
+    g = sum / tap_k;
+    if (g < 250u) g = 250u;
+    if (g > 1500u) g = 1500u;
+    if (!sw_sync) sw_f16 = g * 44100u / 1000u * 64u;    /* a beat's frames / 4, Q8 */
+}
 
 /* ---- the platform's hooks: boot ---- */
 
@@ -371,6 +458,16 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     const char *n = 0;
     switch (i) {
     case K_ROUTE: n = ROUTE_NAME[k]; break;
+    case K_LINE: v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
+    case K_LSYNC: n = k ? "SYNCED" : "FREE"; break;
+    case K_LREV: n = k ? "ON" : "OFF"; break;
+    case K_LTIME: {
+        uint32_t l = knob[K_LINE] & 3u;
+        if (!ln_sync[l]) { fmt_int(v, (int32_t)(ln_ms_of(k) + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
+        str_cpy(v, DIV_NAME[k < DIVS ? k : DIVS - 1u], 8);
+        if (ln_fold[l]) { str_cpy(v + str_len(v), " /", 3); fmt_int(v + str_len(v), 1 << ln_fold[l]); }
+        return;
+    }
     case K_FB_FILTER: n = FB_FILTER_NAME[k]; break;
     case K_CHARACTER: n = CHARACTER_NAME[k]; break;
     case K_CHORD: n = CHORD_NAME[k]; break;
@@ -526,6 +623,7 @@ static void app_frame(uint32_t m)
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     (void)rel;
     static uint32_t mc_ms;                              /* (the glide's clock) */
+    if ((press >> SW_BTN_TAP) & 1u) sw_tap();
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
@@ -603,7 +701,7 @@ static void app_frame(uint32_t m)
                 else if (i == 1u) { v = (int32_t)mc_edit_slot + st; mc_edit_slot = (uint32_t)(v < 0 ? 0 : v > 3 ? 3 : v); }
                 else if (i == 2u) {
                     v = (int32_t)mc_dest[mc_edit_key][mc_edit_slot];
-                    do { v += st > 0 ? 1 : -1; } while (v >= 0 && v < (int32_t)K_COUNT && (v == K_CHORD || v == K_ENGINE));
+                    do { v += st > 0 ? 1 : -1; } while (v >= 0 && v < (int32_t)K_COUNT && sw_no_macro((uint32_t)v));
                     if (v >= 0 && v < (int32_t)K_COUNT) mc_dest[mc_edit_key][mc_edit_slot] = (uint8_t)v;
                 } else {
                     v = (int32_t)mc_depth[mc_edit_key][mc_edit_slot] + 5 * st;
