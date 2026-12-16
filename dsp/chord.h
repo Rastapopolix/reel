@@ -9,18 +9,22 @@
 #define SW_VOICES 16
 #endif
 #define VOICES SW_VOICES
-#define CHORD_MAX 6
+#define CHORD_MAX 8
 
-enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_TYPES };
+enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_SCALE, CH_TYPES };
+/* CH_SCALE (after 4ms's Ensemble Oscillator): the chord is built in a scale: the note played, moved down to the scale,
+ * then every STACK-th degree above it (2 thirds, 3 fourths, 4 fifths), NOTES of them */
+enum { SC_MINOR, SC_DORIAN, SC_PHRYGIAN, SC_MAJOR, SC_MIXOLYDIAN, SC_LYDIAN, SC_HARMONIC, SC_PENT_MIN, SC_PENT_MAJ, SC_TYPES };
 enum { ENG_VA, ENG_FM, ENG_ORGAN, ENG_TYPES };
 enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
 enum { LFO_SINE, LFO_TRI, LFO_SH };
 enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX };
-enum { SP_CLOSE, SP_DROP2, SP_OPEN };
+enum { SP_CLOSE, SP_DROP2, SP_OPEN, SP_WIDE };          /* WIDE: across three octaves */
 enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB) */
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;
+    /* SCALE */ int scale, key, notes, stack;               /* CH_SCALE: the scale, its key (0 C .. 11 B), 2..8 notes, 2..4 */
     /* ENGINE*/ int engine;
     /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
                                                              noise, sub 0..1. detune also spreads FM's two carriers */

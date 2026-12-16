@@ -107,6 +107,7 @@ enum {
     K_FEEDBACK, K_SEND, K_ECHO_TONE, K_ROUTE,            /* DELAY */
     K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
     K_CHORD, K_ENGINE, K_SPREAD, K_INVERSION,            /* CHORD */
+    K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
     K_V1, K_V2, K_V3, K_V4,                              /* VOICE: the engine's */
     K_CUTOFF, K_RESO, K_ENV_AMT, K_FTYPE,                /* FILTER */
     K_ATTACK, K_DECAY, K_SUSTAIN, K_RELEASE,             /* SHAPE */
@@ -115,20 +116,20 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "SCALE", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
-    "CHORD", "ENGINE", "SPREAD", "INVERSION", "", "", "", "",
+    "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, DM_MODES - 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
-    CH_TYPES - 1, ENG_TYPES - 1, 2, 5, 0, 0, 0, 0,
+    CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     48, 20, 5, 20, 20, 40, 20, 20};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, DF_LP, 8, 10, DC_TAPE,
-    CH_M7, ENG_VA, SP_CLOSE, 0, 0, 0, 0, 0,
+    CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7};
 /* VOICE: each engine's four, their ranges and power-on values */
@@ -142,7 +143,12 @@ static const char *const FM_RATIO_NAME[8] = {"0.5", "1", "1.5", "2", "3", "4", "
 static const char *const WAVE_NAME[W_TYPES] = {"SAW", "SQUARE", "TRI"};
 static const char *const FB_FILTER_NAME[DF_TYPES] = {"LP", "BP", "HP"};
 static const char *const CHARACTER_NAME[DC_TYPES] = {"RESAMPLE", "TAPE", "DIGITAL"};
-static const char *const SPREAD_NAME[3] = {"CLOSE", "DROP 2", "OPEN"};
+static const char *const SPREAD_NAME[4] = {"CLOSE", "DROP 2", "OPEN", "WIDE"};
+static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYGIAN", "MAJOR", "MIXOLYD", "LYDIAN", "HARM MIN",
+                                                 "PENT MIN", "PENT MAJ"};
+static const char *const SCALE_LABEL[SC_TYPES] = {"min", "dor", "phr", "maj", "mix", "lyd", "hm", "pm", "pM"};
+static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
+static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 static uint32_t sw_page, sw_engine_shown = 99u;
@@ -178,9 +184,9 @@ static int32_t mc_offset(uint32_t k)                    /* the macros' move on k
 }
 static uint8_t sw_kv[K_COUNT];                          /* the knobs as the sound takes them: + the macros' moves */
 static const char *const ROUTE_NAME[DM_MODES] = {"MULTI", "DUAL", "CASCADE", "CROSS"};
-static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9"};
+static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9", "SCALE"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
-static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9"};
+static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 
 /* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan */
@@ -244,6 +250,10 @@ static void sw_apply(void)
     d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
     d->character = kv[K_CHARACTER];
     c->type = kv[K_CHORD]; c->engine = (int)eng; c->spread = kv[K_SPREAD]; c->inversion = kv[K_INVERSION];
+    K_MAX[K_NOTES] = (uint8_t)(NOTES_MAX[eng] - 1u);
+    if (knob[K_NOTES] > K_MAX[K_NOTES]) knob[K_NOTES] = K_MAX[K_NOTES];
+    c->scale = kv[K_SCALE]; c->key = kv[K_KEY]; c->notes = 1 + (int)(kv[K_NOTES] > K_MAX[K_NOTES] ? K_MAX[K_NOTES] : kv[K_NOTES]);
+    c->stack = 2 + kv[K_STACK];
     if (eng == ENG_VA) {
         c->wave = kv[K_V1]; c->detune = (float)kv[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(kv[K_V4] + 1u);
     } else if (eng == ENG_FM) {
@@ -364,6 +374,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_CHORD: n = CHORD_NAME[k]; break;
     case K_ENGINE: n = ENGINE_NAME[k]; break;
     case K_SPREAD: n = SPREAD_NAME[k]; break;
+    case K_SCALE: n = SCALE_NAME[k]; break;
+    case K_KEY: n = NOTE_NAME[k % 12u]; break;
+    case K_NOTES: fmt_int(v, (int32_t)k + 1); return;
+    case K_STACK: n = STACK_NAME[k]; break;
     case K_FTYPE: n = FTYPE_NAME[k]; break;
     case K_LFO_DEST: n = LFO_DEST_NAME[k]; break;
     case K_ECHO_TONE: fmt_int(v, (int32_t)E.delay.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
@@ -433,7 +447,13 @@ static void sw_draw(void)
     rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
     str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
-    str_cpy(REC.label + str_len(REC.label), CHORD_LABEL[knob[K_CHORD]], 6);
+    if (knob[K_CHORD] == CH_SCALE) {                    /* the chord's lowest note and the scale */
+        float nt[CHORD_MAX];
+        int nn = chord_notes(&E.chord.p, (int)sw_root, nt);
+        str_cpy(REC.label, NOTE_NAME[(uint32_t)(nn > 0 ? (int)nt[0] : (int)sw_root) % 12u], 4);
+        str_cpy(REC.label + str_len(REC.label), SCALE_LABEL[knob[K_SCALE]], 4);
+    } else
+        str_cpy(REC.label + str_len(REC.label), CHORD_LABEL[knob[K_CHORD]], 6);
     {                                                   /* the tempo: a 16th's frames */
         uint32_t bpm10 = (uint32_t)(44100.0f * 60.0f * 256.0f * 10.0f / 4.0f / (float)sw_f16 + 0.5f);
         fmt_int(REC.tempo, (int32_t)(bpm10 / 10u));
@@ -459,7 +479,10 @@ static void sw_draw(void)
         for (j = 0; j < 4u; j++) sw_macro_cell(REC.panel[1 + j / 2u], 20u * (j & 1u), mc_dest[mm][j],
                                                (int32_t)(mc_amt[mm][j] * (float)mc_depth[mm][j]));
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {   /* PERFORM: a macro's target and depth */
-        str_cpy(REC.panel[0], "PERFORM 9/9  KEY ", 20);
+        str_cpy(REC.panel[0], "PERFORM ", 10);
+        fmt_int(REC.panel[0] + 8, PAGES + 1); str_cpy(REC.panel[0] + str_len(REC.panel[0]), "/", 2);
+        fmt_int(REC.panel[0] + str_len(REC.panel[0]), PAGES + 1);
+        str_cpy(REC.panel[0] + str_len(REC.panel[0]), "  KEY ", 8);
         str_cpy(REC.panel[0] + str_len(REC.panel[0]), MACRO_NAME[mc_edit_key], 10);
         str_cpy(REC.panel[0] + str_len(REC.panel[0]), " KNOB ", 8);
         fmt_int(REC.panel[0] + str_len(REC.panel[0]), (int32_t)mc_edit_slot + 1);
@@ -471,8 +494,9 @@ static void sw_draw(void)
         if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
         str_cpy(REC.panel[0], PAGE_NAME[k0 / 4u], 12);
         n = str_len(REC.panel[0]);
-        REC.panel[0][n++] = ' '; REC.panel[0][n++] = (char)('1' + k0 / 4u); REC.panel[0][n++] = '/';
-        REC.panel[0][n++] = (char)('1' + PAGES); REC.panel[0][n] = 0;
+        REC.panel[0][n++] = ' '; REC.panel[0][n] = 0;
+        fmt_int(REC.panel[0] + n, (int32_t)(k0 / 4u) + 1); str_cpy(REC.panel[0] + str_len(REC.panel[0]), "/", 2);
+        fmt_int(REC.panel[0] + str_len(REC.panel[0]), PAGES + 1);
         sw_panel_cell(REC.panel[1], 0, k0, tk == k0);
         sw_panel_cell(REC.panel[1], 20, k0 + 1u, tk == k0 + 1u);
         sw_panel_cell(REC.panel[2], 0, k0 + 2u, tk == k0 + 2u);
