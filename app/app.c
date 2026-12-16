@@ -7,6 +7,28 @@
  * test voice, a chord stab from a sine table on the offbeats at 110 BPM, to find what the platform still needs
  * from Tessera and to boot. The real engine (dsp/) comes next, its buffers in the audio arena. */
 #include "build_options.h"
+/* the platform's switches (Tessera sets its own in melodee.c). The update entry stays on in every build: an FM-1
+ * running Soft Wax must always take an update over USB */
+#ifndef MELODEE_CACHE_RAM
+#define MELODEE_CACHE_RAM 0
+#endif
+#ifndef MELODEE_CORE1_TEST
+#define MELODEE_CORE1_TEST 0                /* (fault injection: never released) */
+#endif
+#define MELODEE_FLASH 1                     /* the flash driver: the update entry needs it */
+#define MELODEE_OTA 1                       /* the M-UPGRADE update entry */
+#define MELODEE_OTA_DRYRUN 0
+#define MELODEE_USB_AUDIO 0                 /* not yet: USB audio in and out */
+#define MELODEE_USB_HOST 0                  /* not needed: Soft Wax is not the hub */
+#define MELODEE_CDC 0
+#define MELODEE_UART 1                      /* TRS MIDI IN */
+#ifndef MELODEE_ID
+#define MELODEE_ID "FM-1_382"               /* "DUB" on a phone's keys */
+#endif
+#ifndef MELODEE_VERSION
+#define MELODEE_VERSION "v0.1-dev"
+#endif
+#define TESS_BIG_SCREEN 0
 #include <stdint.h>
 #include "fm1_time.h"
 #include "fm1_sys.h"
@@ -29,6 +51,14 @@
 #include "core.h"            /* (Tessera's header: HALF_FRAMES, the audio profiler; types only, for now) */
 #include "usb.c"
 #include "midi_uart.c"
+
+static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the platform's crash screen) */
+{
+    uint32_t i;
+    for (i = 0; i < 8u; i++)
+        b[i] = "0123456789ABCDEF"[(v >> (28u - 4u * i)) & 15u];
+    b[8] = 0;
+}
 
 /* ---- the test voice: a minor 9th stab on the offbeats, 110 BPM, from a sine table ---- */
 
