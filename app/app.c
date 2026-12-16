@@ -108,6 +108,7 @@ enum {
     K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
     K_CHORD, K_ENGINE, K_SPREAD, K_INVERSION,            /* CHORD */
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
+    K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
     K_V1, K_V2, K_V3, K_V4,                              /* VOICE: the engine's */
     K_CUTOFF, K_RESO, K_ENV_AMT, K_FTYPE,                /* FILTER */
     K_ATTACK, K_DECAY, K_SUSTAIN, K_RELEASE,             /* SHAPE */
@@ -116,20 +117,20 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "SCALE", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
-    "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "", "", "", "",
+    "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, DM_MODES - 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
-    CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 0, 0, 0, 0,
+    CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     48, 20, 5, 20, 20, 40, 20, 20};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, DF_LP, 8, 10, DC_TAPE,
-    CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 0, 0, 0,
+    CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7};
 /* VOICE: each engine's four, their ranges and power-on values */
@@ -148,6 +149,7 @@ static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYGIAN", 
                                                  "PENT MIN", "PENT MAJ"};
 static const char *const SCALE_LABEL[SC_TYPES] = {"min", "dor", "phr", "maj", "mix", "lyd", "hm", "pm", "pM"};
 static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
+static const char *const AN_MODE_NAME[4] = {"OFF", "AS PLAYED", "REVERSE", "SHUFFLE"};
 static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
@@ -378,6 +380,9 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_KEY: n = NOTE_NAME[k % 12u]; break;
     case K_NOTES: fmt_int(v, (int32_t)k + 1); return;
     case K_STACK: n = STACK_NAME[k]; break;
+    case K_AN_MODE: n = AN_MODE_NAME[k & 3u]; break;
+    case K_AN_SPACE: fmt_int(v, (int32_t)k); str_cpy(v + str_len(v), " 16THS", 7); return;
+    case K_AN_FADE: if (k >= K_MAX[i]) n = "NEVER"; else { fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), " X", 3); return; } break;
     case K_FTYPE: n = FTYPE_NAME[k]; break;
     case K_LFO_DEST: n = LFO_DEST_NAME[k]; break;
     case K_ECHO_TONE: fmt_int(v, (int32_t)E.delay.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
@@ -695,6 +700,8 @@ static SW_HOT void sw_render(void)
  *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 18 SPREAD, 19 INVERSION, 74 CUTOFF,
  *     71 RESO, 73 ATTACK, 75 DECAY, 72 RELEASE, 76 LFO RATE, 77 LFO DEPTH, 91 REVERB, 93 CHORUS, 94 DRIVE, 95 GRIT;
  *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE (64 and up: on / do it). 123: all notes off. ---- */
+#include "answer.c"
+
 enum { MC_THROW = 20, MC_HOLD, MC_REVERSE, MC_PURGE };
 static const uint8_t MIDI_CC_KNOB[][2] = {             /* CC, knob */
     {12, K_FEEDBACK}, {13, K_SEND}, {14, K_ECHO_TONE}, {15, K_ROUTE}, {16, K_CHORD}, {17, K_ENGINE}, {18, K_SPREAD},
@@ -710,9 +717,10 @@ static struct {
 #define MF_TICKS_FRAME 544u                             /* TIMER4 ticks a frame (24 MHz / 44,117.6 Hz) */
 #define MF_LOST (500u * MIDI_TICKS_PER_MS)
 
-static void sw_step_on(void)                            /* the next 16th: PLAY's groove */
+static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
     sw_step = (sw_step + 1u) & 15u;
+    an_tick();
     if (sw_groove && (sw_step & 3u) == 2u) {
         engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
         rec_stab(&REC, sw_pos16());
@@ -797,7 +805,7 @@ static void sw_midi(void)                               /* the events due by thi
         } else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) {
             mf.held[d1 >> 5] &= ~(1u << (d1 & 31u));
             if (mf_lowest() == 128u && !mf.gather) {
-                if (mf.stabbed && !sw_groove) engine_release(&E);
+                if (mf.stabbed && !sw_groove) { engine_release(&E); an_release(); }
                 mf.stabbed = 0;
             }
         } else if ((st & 0xF0u) == 0xB0u)
@@ -814,6 +822,7 @@ static void sw_midi(void)                               /* the events due by thi
             engine_stab(&E, (int)r, 0.5f + 0.5f * (float)mf.low_vel / 127.0f);
             rec_stab(&REC, sw_pos16());
             mf.stabbed = 1;
+            an_hear(r, mf.low_vel);
             if (mf_lowest() == 128u) { engine_release(&E); mf.stabbed = 0; }
         }
     }
@@ -829,8 +838,8 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         uint32_t e = ev_q[ev_r & 15u];
         ev_r++;
         switch (e >> 8) {
-        case EV_STAB: engine_stab(&E, (int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_pos16()); break;
-        case EV_RELEASE: engine_release(&E); break;
+        case EV_STAB: engine_stab(&E, (int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_pos16()); an_hear(e & 0xFFu, 108u); break;
+        case EV_RELEASE: engine_release(&E); an_release(); break;
         case EV_THROW: engine_throw(&E); break;
         default: delay_purge(&E.delay); break;
         }
