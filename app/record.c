@@ -35,6 +35,8 @@ typedef struct {
     char label[8], tempo[12];           /* printed on the label */
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
     char corner2[24];                   /* a second line under the top left */
+    char panel[3][41];                  /* the knob page, over the record's foot while a knob turns */
+    uint8_t panel_on;
 } Record;
 
 /* the octant table: pixels (ax, ay), 0 <= ay <= ax < 120 (pixel centres at + 0.5 from the centre):
@@ -257,6 +259,12 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     rec_strip_text(px, y0, h, 4, 4, r->corner[0], ink);
     rec_strip_text(px, y0, h, 4, 14, r->corner2, ink);
     rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[1], 1), 4, r->corner[1], ink);
+    if (r->panel_on) {                                              /* the knob page: three lines at the foot */
+        rec_strip_box(px, y0, h, 0, 196, 240, 44, bg);
+        rec_strip_box(px, y0, h, 0, 196, 240, 1, ink);
+        for (s = 0; s < 3; s++) rec_strip_text(px, y0, h, 1, 201 + 12 * s, r->panel[s], ink);
+        return;
+    }
     rec_strip_text(px, y0, h, 4, 229, r->corner[2], ink);
     rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[3], 1), 229, r->corner[3], ink);
 }

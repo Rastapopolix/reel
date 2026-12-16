@@ -17,6 +17,7 @@ enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
 enum { LFO_SINE, LFO_TRI, LFO_SH };
 enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX };
 enum { SP_CLOSE, SP_DROP2, SP_OPEN };
+enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB) */
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;
@@ -30,7 +31,7 @@ typedef struct {
     /* GRIT  */ float drive, grit;                        /* drive: before the filter, asymmetric (0..1);
                                                              grit: a sampler's lower rate and fewer bits (0..1) */
     /* AMP   */ float a, d, s, r;                         /* seconds, sustain 0..1 */
-    /* FILTER*/ float cutoff, reso, fenv, keytrack; int poles;  /* cutoff Hz, reso 0..1, fenv octaves, keytrack 0..1, 2 or 4 */
+    /* FILTER*/ float cutoff, reso, fenv, keytrack; int poles, ftype;  /* cutoff Hz, reso 0..1, fenv octaves, keytrack 0..1, 2 or 4 */
     /* FENV  */ float fa, fd, fs, fr;
     /* LFO   */ float lfo_rate; int lfo_shape; float lfo_depth; int lfo_dest;   /* Hz; depth: octaves / semitones / 0..1 */
     float level, width;                                   /* width: the notes spread across the stereo field */

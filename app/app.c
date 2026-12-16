@@ -95,19 +95,57 @@ static Engine E;
 static Record REC;                                      /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
 
-/* ---- what the panel does (until the knob pages): one fixed page ---- */
+/* ---- the knob pages: eight pages of four knobs. SELECT turns the pages; ALGORITHM is CHORD and PRESETS ENGINE on
+ * every page. VOICE's four are the engine's own (each engine keeps its own) ---- */
 
 #define BPM 110u                                        /* the tempo at power-on; a MIDI clock sets it (sw_f16) */
 #define FRAMES_16TH_Q8 ((uint32_t)(44100u * 60u * 256u / (BPM * 4u)))   /* 6013.6 frames, Q8 */
 static volatile uint32_t sw_f16 = FRAMES_16TH_Q8;       /* a 16th now: frames, Q8 (the audio's; the follower sets it) */
 static float sw_step_s = 60.0f / (float)BPM / 4.0f;     /* a 16th as the delay lines take it, seconds (main loop) */
 
-enum { K_FEEDBACK, K_SEND, K_ECHO_TONE, K_CUTOFF, K_ROUTE, K_CHORD, K_ENGINE, K_COUNT };
-static const char *const K_NAME[K_COUNT] = {"FEEDBACK", "SEND", "ECHO TONE", "CUTOFF", "ROUTE", "CHORD", "ENGINE"};
-static const uint8_t K_MAX[K_COUNT] = {55, 50, 42, 48, DM_MODES - 1, CH_TYPES - 1, ENG_TYPES - 1};
-/* the matrix encoders as Tessera's panel maps them by default: KNOB 1-4 = 2..5, SELECT 0, ALGORITHM 1, PRESETS 6 */
-static const uint8_t K_ENC[K_COUNT] = {2, 3, 4, 5, 0, 1, 6};
-static uint8_t knob[K_COUNT] = {30, 25, 22, 17, DM_MULTI, CH_M7, ENG_VA};
+enum {
+    K_FEEDBACK, K_SEND, K_ECHO_TONE, K_ROUTE,            /* DELAY */
+    K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
+    K_CHORD, K_ENGINE, K_SPREAD, K_INVERSION,            /* CHORD */
+    K_V1, K_V2, K_V3, K_V4,                              /* VOICE: the engine's */
+    K_CUTOFF, K_RESO, K_ENV_AMT, K_FTYPE,                /* FILTER */
+    K_ATTACK, K_DECAY, K_SUSTAIN, K_RELEASE,             /* SHAPE */
+    K_LFO_RATE, K_LFO_DEPTH, K_LFO_DEST, K_DRIVE,        /* MOVE */
+    K_REVERB, K_REV_DECAY, K_CHORUS, K_GRIT,             /* SPACE */
+    K_COUNT
+};
+#define PAGES (K_COUNT / 4)
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "DUB", "CHORD", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
+static const char *const K_NAME[K_COUNT] = {
+    "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
+    "CHORD", "ENGINE", "SPREAD", "INVERSION", "", "", "", "",
+    "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
+    "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT"};
+static uint8_t K_MAX[K_COUNT] = {
+    55, 50, 42, DM_MODES - 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
+    CH_TYPES - 1, ENG_TYPES - 1, 2, 5, 0, 0, 0, 0,
+    48, 20, 40, 3, 48, 48, 20, 48,
+    48, 20, 5, 20, 20, 40, 20, 20};
+static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
+    30, 25, 22, DM_MULTI, DF_LP, 8, 10, DC_TAPE,
+    CH_M7, ENG_VA, SP_CLOSE, 0, 0, 0, 0, 0,
+    17, 6, 16, 0, 0, 31, 0, 27,
+    0, 6, LD_CUTOFF, 12, 10, 28, 7, 7};
+/* VOICE: each engine's four, their ranges and power-on values */
+static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
+                                                 {"8'", "4'", "2 2/3'", "PERC"}};
+static const uint8_t V_MAX[ENG_TYPES][4] = {{W_TYPES - 1, 40, 20, 18}, {7, 32, 40, 20}, {8, 8, 8, 8}};
+static uint8_t vknob[ENG_TYPES][4] = {{W_SAW, 9, 5, 9}, {3, 16, 29, 3}, {8, 5, 3, 4}};
+static uint8_t edrive[ENG_TYPES] = {12, 8, 0};          /* DRIVE: each engine keeps its own too */
+static const float FM_RATIO[8] = {0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f};
+static const char *const FM_RATIO_NAME[8] = {"0.5", "1", "1.5", "2", "3", "4", "5", "7"};
+static const char *const WAVE_NAME[W_TYPES] = {"SAW", "SQUARE", "TRI"};
+static const char *const FB_FILTER_NAME[DF_TYPES] = {"LP", "BP", "HP"};
+static const char *const CHARACTER_NAME[DC_TYPES] = {"RESAMPLE", "TAPE", "DIGITAL"};
+static const char *const SPREAD_NAME[3] = {"CLOSE", "DROP 2", "OPEN"};
+static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
+static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
+static uint32_t sw_page, sw_engine_shown = 99u;
 static const char *const ROUTE_NAME[DM_MODES] = {"MULTI", "DUAL", "CASCADE", "CROSS"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
@@ -137,13 +175,23 @@ static volatile uint8_t sw_cc_knob[K_COUNT];            /* the audio's CCs for t
 static volatile uint8_t sw_cc_hold, sw_cc_rev;          /* 1 off, 2 on (main loop takes them) */
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
+static float sw_time(uint32_t v) { return 0.001f * fm_exp2f(0.25f * (float)v); }   /* 1 ms .. 4 s */
+static float sw_k20(uint32_t k) { return 0.05f * (float)knob[k]; }
+
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static void sw_apply(void)
 {
     ChordParams *c = &E.chord.p;
     DelayParams *d = &E.delay.p;
-    uint32_t i, r = knob[K_ROUTE];
+    uint32_t i, r = knob[K_ROUTE], eng = knob[K_ENGINE];
     float fb = 0.02f * (float)knob[K_FEEDBACK];
+    if (eng != sw_engine_shown) {                       /* VOICE's four: the engine's own */
+        sw_engine_shown = eng;
+        for (i = 0; i < 4u; i++) { knob[K_V1 + i] = vknob[eng][i]; K_MAX[K_V1 + i] = V_MAX[eng][i]; }
+        knob[K_DRIVE] = edrive[eng];
+    }
+    for (i = 0; i < 4u; i++) vknob[eng][i] = knob[K_V1 + i];
+    edrive[eng] = knob[K_DRIVE];
     for (i = 0; i < 4u; i++) {
         d->l[i].time = ROUTE_LINES[r][i][0] * sw_step_s;
         d->l[i].level = ROUTE_LINES[r][i][1];
@@ -155,30 +203,41 @@ static void sw_apply(void)
     d->mode = (int)r;
     E.m.send = 0.02f * (float)knob[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * (float)knob[K_ECHO_TONE]);
-    c->cutoff = 100.0f * fm_exp2f(0.125f * (float)knob[K_CUTOFF]);
-    c->type = knob[K_CHORD];
-    if (c->engine != (int)knob[K_ENGINE]) {
-        c->engine = knob[K_ENGINE];
-        c->drive = c->engine == ENG_VA ? 0.6f : c->engine == ENG_FM ? 0.4f : 0.0f;
+    d->fmode = knob[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
+    d->character = knob[K_CHARACTER];
+    c->type = knob[K_CHORD]; c->engine = (int)eng; c->spread = knob[K_SPREAD]; c->inversion = knob[K_INVERSION];
+    if (eng == ENG_VA) {
+        c->wave = knob[K_V1]; c->detune = (float)knob[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(knob[K_V4] + 1u);
+    } else if (eng == ENG_FM) {
+        c->ratio = FM_RATIO[knob[K_V1] & 7u]; c->index = 0.25f * (float)knob[K_V2];
+        c->idecay = 0.01f * fm_exp2f(0.125f * (float)knob[K_V3]); c->fmfb = sw_k20(K_V4);
+    } else {
+        c->bar[0] = 0.125f * (float)knob[K_V1]; c->bar[1] = 0.125f * (float)knob[K_V2];
+        c->bar[2] = 0.125f * (float)knob[K_V3]; c->perc = 0.125f * (float)knob[K_V4];
     }
+    c->cutoff = 100.0f * fm_exp2f(0.125f * (float)knob[K_CUTOFF]);
+    c->reso = sw_k20(K_RESO); c->fenv = 0.1f * (float)knob[K_ENV_AMT];
+    c->ftype = knob[K_FTYPE] <= 1u ? FT_LP : knob[K_FTYPE] == 2u ? FT_BP : FT_HP;
+    c->poles = knob[K_FTYPE] == 0u ? 4 : 2;
+    c->a = sw_time(knob[K_ATTACK]); c->d = sw_time(knob[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(knob[K_RELEASE]);
+    c->lfo_rate = 0.05f * fm_exp2f((float)knob[K_LFO_RATE] * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
+    c->lfo_dest = knob[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
+    E.m.rv_level = 0.06f * (float)knob[K_REVERB];
+    E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * (float)knob[K_REV_DECAY]);
+    E.chorus.p.mix = sw_k20(K_CHORUS); c->grit = sw_k20(K_GRIT);
 }
 
-/* the sound at power-on: the PC's "dark basic" scene (09), without its hiss and crackle; FM is its stab (ratio 2,
- * a quick index), not the bell */
+/* the sound at power-on: the PC's "dark basic" scene (09), without its hiss and crackle (what the knobs don't set);
+ * FM is its stab (ratio 2, a quick index), not the bell */
 static void sw_preset(void)
 {
     ChordParams *c = &E.chord.p;
-    c->type = CH_M7; c->spread = SP_CLOSE; c->engine = ENG_VA; c->wave = W_SAW; c->detune = 9.0f; c->sub = 0.25f;
-    c->drive = 0.6f; c->grit = 0.35f; c->level = 0.85f;
-    c->a = 0.001f; c->d = 0.22f; c->s = 0.0f; c->r = 0.1f;
-    c->poles = 4; c->cutoff = 420.0f; c->reso = 0.3f; c->fenv = 1.6f; c->keytrack = 0.2f;
+    c->level = 0.85f; c->keytrack = 0.2f; c->width = 0.4f;
     c->fa = 0.001f; c->fd = 0.09f; c->fs = 0.0f; c->fr = 0.08f;
-    c->lfo_rate = 0.05f; c->lfo_depth = 0.3f; c->lfo_dest = LD_CUTOFF; c->width = 0.4f;
-    c->ratio = 2.0f; c->index = 4.0f; c->idecay = 0.12f; c->isus = 0.15f; c->fmfb = 0.15f;
-    E.chorus.p.mix = 0.35f; E.chorus.p.rate = 0.25f;
-    E.delay.p.character = DC_TAPE; E.delay.p.tape = 0.6f;
-    E.delay.p.hp = 220.0f; E.delay.p.reso = 0.4f; E.delay.p.drive = 0.5f;
-    E.reverb.p.type = RV_HALL; E.reverb.p.size = 0.7f; E.reverb.p.decay = 3.5f; E.reverb.p.damp = 2500.0f;
+    c->isus = 0.15f;
+    E.chorus.p.rate = 0.25f;
+    E.delay.p.tape = 0.6f; E.delay.p.hp = 220.0f;
+    E.reverb.p.type = RV_HALL; E.reverb.p.size = 0.7f; E.reverb.p.damp = 2500.0f;
     E.m.rv_dry = 0.2f; E.m.rv_wet = 0.4f;
     E.tape.p.drive = 0.5f; E.tape.p.wow = 0.4f; E.tape.p.flutter = 0.3f; E.tape.p.hiss = 0.0f; E.tape.p.crackle = 0.0f;
     sw_apply();
@@ -253,23 +312,68 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 /* ---- the screen: the record (record.c). Its corners: the audio's load, the engine and route, a knob's value as it
  * turns (else SOFT WAX), PLAY ---- */
 
-static uint32_t sw_dirty = 0xFFFFFFFFu;                 /* (bit i: knob i turned; K_COUNT: the moves) */
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
+{
+    uint32_t k = knob[i], eng = knob[K_ENGINE];
+    const char *n = 0;
+    switch (i) {
+    case K_ROUTE: n = ROUTE_NAME[k]; break;
+    case K_FB_FILTER: n = FB_FILTER_NAME[k]; break;
+    case K_CHARACTER: n = CHARACTER_NAME[k]; break;
+    case K_CHORD: n = CHORD_NAME[k]; break;
+    case K_ENGINE: n = ENGINE_NAME[k]; break;
+    case K_SPREAD: n = SPREAD_NAME[k]; break;
+    case K_FTYPE: n = FTYPE_NAME[k]; break;
+    case K_LFO_DEST: n = LFO_DEST_NAME[k]; break;
+    case K_ECHO_TONE: fmt_int(v, (int32_t)E.delay.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
+    case K_CUTOFF: fmt_int(v, (int32_t)E.chord.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
+    case K_INVERSION: fmt_int(v, (int32_t)k); return;
+    case K_ENV_AMT: fmt_int(v, (int32_t)k / 10); str_cpy(v + str_len(v), ".", 2);
+                    fmt_int(v + str_len(v), (int32_t)k % 10); str_cpy(v + str_len(v), " OCT", 5); return;
+    case K_ATTACK: case K_DECAY: case K_RELEASE: {
+        uint32_t ms = (uint32_t)(sw_time(k) * 1000.0f + 0.5f);
+        fmt_int(v, (int32_t)ms); str_cpy(v + str_len(v), "MS", 3); return;
+    }
+    case K_REV_DECAY: fmt_int(v, (int32_t)(E.reverb.p.decay * 10.0f + 0.5f) / 10); str_cpy(v + str_len(v), " S", 3); return;
+    case K_LFO_RATE: {
+        uint32_t c = (uint32_t)(E.chord.p.lfo_rate * 100.0f + 0.5f);
+        fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
+        if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
+        fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "HZ", 3); return;
+    }
+    case K_V1: if (eng == ENG_VA) n = WAVE_NAME[k]; else if (eng == ENG_FM) n = FM_RATIO_NAME[k & 7u]; break;
+    case K_V2: if (eng == ENG_VA) { fmt_int(v, (int32_t)k); str_cpy(v + str_len(v), " CT", 4); return; } break;
+    case K_V3: if (eng == ENG_FM) { fmt_int(v, (int32_t)(E.chord.p.idecay * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; } break;
+    default: break;
+    }
+    if (n) { str_cpy(v, n, 10); return; }
+    fmt_int(v, (int32_t)(k * 100u / (K_MAX[i] ? K_MAX[i] : 1u)));
+    str_cpy(v + str_len(v), "%", 2);
+}
+static const char *sw_knob_name(uint32_t i)
+{
+    return i >= K_V1 && i <= K_V4 ? V_NAME[knob[K_ENGINE]][i - K_V1] : K_NAME[i];
+}
 static void sw_knob_text(uint32_t i, char *v)           /* "FEEDBACK 60%" */
 {
+    str_cpy(v, sw_knob_name(i), 12);
+    str_cpy(v + str_len(v), " ", 2);
+    sw_val_text(i, v + str_len(v));
+}
+static void sw_panel_cell(char *line, uint32_t at, uint32_t i, int mark)   /* "NAME     VALUE" in 19 places from at */
+{
+    char v[16];
     uint32_t n;
-    str_cpy(v, K_NAME[i], 16);
-    n = str_len(v);
-    v[n++] = ' ';
-    v += n;
-    if (i == K_ROUTE) str_cpy(v, ROUTE_NAME[knob[i]], 12);
-    else if (i == K_CHORD) str_cpy(v, CHORD_NAME[knob[i]], 12);
-    else if (i == K_ENGINE) str_cpy(v, ENGINE_NAME[knob[i]], 12);
-    else if (i == K_ECHO_TONE) fmt_int(v, (int32_t)E.delay.p.cutoff);
-    else if (i == K_CUTOFF) fmt_int(v, (int32_t)E.chord.p.cutoff);
-    else { fmt_int(v, (int32_t)knob[i] * 2); str_cpy(v + str_len(v), "%", 2); }
+    const char *nm = sw_knob_name(i);
+    for (n = 0; n < 19u; n++) line[at + n] = ' ';
+    if (mark) line[at] = '>';
+    for (n = 0; nm[n] && n < 10u; n++) line[at + 1u + n] = nm[n];
+    sw_val_text(i, v);
+    for (n = 0; v[n] && n < 8u; n++) line[at + 11u + n] = v[n];
+    line[at + 19u] = 0;
 }
 static void sw_draw(void)
 {
@@ -295,8 +399,20 @@ static void sw_draw(void)
     str_cpy(REC.corner[1], ENGINE_NAME[knob[K_ENGINE]], 8);
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), " ", 2);
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), ROUTE_NAME[knob[K_ROUTE]], 10);
-    if (sw_turned && now - sw_turned_ms < 1500u) sw_knob_text(sw_turned - 1u, REC.corner[2]);
-    else str_cpy(REC.corner[2], "SOFT WAX", 10);
+    str_cpy(REC.corner[2], "SOFT WAX", 10);
+    REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < 2500u);
+    if (REC.panel_on) {                                 /* the page: its name, its four knobs (the one turned: >) */
+        uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 99u, n;
+        if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
+        str_cpy(REC.panel[0], PAGE_NAME[k0 / 4u], 12);
+        n = str_len(REC.panel[0]);
+        REC.panel[0][n++] = ' '; REC.panel[0][n++] = (char)('1' + k0 / 4u); REC.panel[0][n++] = '/';
+        REC.panel[0][n++] = (char)('0' + PAGES); REC.panel[0][n] = 0;
+        sw_panel_cell(REC.panel[1], 0, k0, tk == k0);
+        sw_panel_cell(REC.panel[1], 20, k0 + 1u, tk == k0 + 1u);
+        sw_panel_cell(REC.panel[2], 0, k0 + 2u, tk == k0 + 2u);
+        sw_panel_cell(REC.panel[2], 20, k0 + 3u, tk == k0 + 3u);
+    }
     str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_sync == 2u ? (sw_groove ? "PLAY TRS" : "TRS") :
             sw_sync == 1u ? (sw_groove ? "PLAY USB" : "USB") : sw_groove ? "PLAY" : "", 10);
     t = fm1_ms;
@@ -307,26 +423,36 @@ static void sw_draw(void)
     }
     sw_frames++;
     sw_draw_ms = fm1_ms - t;
-    sw_dirty = 0;
 }
 
-static void app_redraw(void) { sw_dirty = 0xFFFFFFFFu; gfx_forget(); }
+static void app_redraw(void) { gfx_forget(); }
 static void app_frame(uint32_t m)
 {
     static uint32_t load_ms;
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     (void)rel;
-    for (i = 0; i < K_COUNT; i++) {                     /* the knobs: one step a detent */
-        int32_t st = fm1_enc_take(K_ENC[i]), v = (int32_t)knob[i] + st;
-        if (!st) continue;
-        v = v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v;
-        if ((uint8_t)v != knob[i]) knob[i] = (uint8_t)v;
-        sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_dirty |= 1u << i;
+    {   /* SELECT: the page; KNOB 1-4 (encoders 2..5): its four; ALGORITHM: CHORD, PRESETS: ENGINE (encoders as
+         * Tessera's panel maps them by default). One step a detent */
+        int32_t pg = fm1_enc_take(0);
+        if (pg) {
+            pg += (int32_t)sw_page;
+            sw_page = (uint32_t)(pg < 0 ? 0 : pg >= (int32_t)PAGES ? (int32_t)PAGES - 1 : pg);
+            sw_turned = 0; sw_turned_ms = fm1_ms;
+        }
+        for (i = 0; i < 6u; i++) {
+            uint32_t k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
+            int32_t st = fm1_enc_take(i < 4u ? 2u + i : i == 4u ? 1u : 6u), v = (int32_t)knob[k] + st;
+            if (!st) continue;
+            v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
+            knob[k] = (uint8_t)v;
+            sw_turned = k + 1u; sw_turned_ms = fm1_ms;
+            if (k == K_ENGINE) sw_apply();              /* (VOICE's four follow the engine at once) */
+        }
     }
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
-        sw_dirty |= 1u << K_COUNT;
+       
     }
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
@@ -337,7 +463,7 @@ static void app_frame(uint32_t m)
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) sw_hold = !sw_hold;
             else sw_rev = !sw_rev;
-            sw_dirty |= 1u << K_COUNT;
+           
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
             sw_root = 41u + i;
             sw_key_down = i + 1u;
@@ -418,10 +544,14 @@ static SW_HOT void sw_render(void)
  *     lands.
  *   Notes: a chord stabs (its lowest note is the root; the notes of a chord gathered for 3 ms); all released: the
  *     stab released. With PLAY on, notes set the groove's root, as the keys do.
- *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 74 CUTOFF;
+ *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 18 SPREAD, 19 INVERSION, 74 CUTOFF,
+ *     71 RESO, 73 ATTACK, 75 DECAY, 72 RELEASE, 76 LFO RATE, 77 LFO DEPTH, 91 REVERB, 93 CHORUS, 94 DRIVE, 95 GRIT;
  *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE (64 and up: on / do it). 123: all notes off. ---- */
 enum { MC_THROW = 20, MC_HOLD, MC_REVERSE, MC_PURGE };
-static const uint8_t MIDI_CC_KNOB[K_COUNT] = {12, 13, 14, 74, 15, 16, 17};   /* in K_ order */
+static const uint8_t MIDI_CC_KNOB[][2] = {             /* CC, knob */
+    {12, K_FEEDBACK}, {13, K_SEND}, {14, K_ECHO_TONE}, {15, K_ROUTE}, {16, K_CHORD}, {17, K_ENGINE}, {18, K_SPREAD},
+    {19, K_INVERSION}, {74, K_CUTOFF}, {71, K_RESO}, {73, K_ATTACK}, {75, K_DECAY}, {72, K_RELEASE}, {76, K_LFO_RATE},
+    {77, K_LFO_DEPTH}, {91, K_REVERB}, {93, K_CHORUS}, {94, K_DRIVE}, {95, K_GRIT}};
 static struct {
     uint32_t last;                                      /* the last pulse's time (ticks) */
     float iv;                                           /* the pulses' interval, smoothed (ticks) */
@@ -475,8 +605,8 @@ static void mf_pulse(uint32_t t, uint32_t src)
 static void mf_cc(uint32_t c, uint32_t v)
 {
     uint32_t k;
-    for (k = 0; k < K_COUNT; k++)
-        if (MIDI_CC_KNOB[k] == c) { sw_cc_knob[k] = (uint8_t)(v + 1u); return; }
+    for (k = 0; k < sizeof MIDI_CC_KNOB / sizeof MIDI_CC_KNOB[0]; k++)
+        if (MIDI_CC_KNOB[k][0] == c) { sw_cc_knob[MIDI_CC_KNOB[k][1]] = (uint8_t)(v + 1u); return; }
     if (c == MC_THROW && v >= 64u) engine_throw(&E);
     else if (c == MC_PURGE && v >= 64u) delay_purge(&E.delay);
     else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(v >= 64u ? 2u : 1u);

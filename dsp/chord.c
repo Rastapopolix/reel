@@ -214,6 +214,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
     const float ai = b->ai, dc = b->dc, rc = b->rc, rck = b->rck, detune = b->detune, pw = b->pw, index = b->index;
     const float fbk = b->fbk, kidc = b->kidc, pdc = b->pdc, cdc = b->cdc, k = b->k, gain = b->gain;
     const float dg = b->dg, tb = b->tb, dn = b->dn;
+    const int ftype = p->ftype;
     for (int vi = first; vi < VOICES; vi += step) {
         Voice *v = &c->v[vi];
         if (!v->on) continue;
@@ -268,15 +269,15 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             v->p1 += dt1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
             v->p2 += dt2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
             v->psub += dts; if (v->psub >= 1.0f) v->psub -= 1.0f;
-            /* TPT state-variable filter, low pass; twice for 24 dB */
-            for (int s = 0; s < (p->poles == 4 ? 2 : 1); s++) {
+            /* TPT state-variable filter: low pass (twice for 24 dB), band pass or high pass (12 dB) */
+            for (int s = 0; s < (ftype == FT_LP && p->poles == 4 ? 2 : 1); s++) {
                 float *ic = s ? v->ic2 : v->ic1;
                 float v3 = x - ic[1];
                 float v1 = a1 * ic[0] + a2 * v3;
                 float v2 = ic[1] + a2 * ic[0] + a3 * v3;
                 ic[0] = 2.0f * v1 - ic[0];
                 ic[1] = 2.0f * v2 - ic[1];
-                x = v2;
+                x = ftype == FT_LP ? v2 : ftype == FT_BP ? v1 * k : x - k * v1 - v2;   /* (BP: unity at its peak) */
             }
             x *= e;
             L[i] += x * gl; R[i] += x * gr;
