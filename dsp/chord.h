@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Chordant: the chord voice. One stab is a chord of up to six notes, each a voice with two oscillators, a
+ * sub, noise, a 12 or 24 dB filter with its own envelope, and an amp envelope; one LFO for the lot. */
+#ifndef CHORDANT_CHORD_H
+#define CHORDANT_CHORD_H
+#include "dsp.h"
+
+#define VOICES 16
+#define CHORD_MAX 6
+
+enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_TYPES };
+enum { TB_SAW, TB_PULSE, TB_ORGAN, TB_FM, TB_TYPES };
+enum { LFO_SINE, LFO_TRI, LFO_SH };
+enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP };
+enum { SP_CLOSE, SP_DROP2, SP_OPEN };
+
+typedef struct {
+    /* CHORD */ int type, spread, inversion;
+    /* TONE  */ int timbre; float detune, noise, sub;     /* detune in cents; noise, sub 0..1 */
+    /* AMP   */ float a, d, s, r;                         /* seconds, sustain 0..1 */
+    /* FILTER*/ float cutoff, reso, fenv, keytrack; int poles;  /* cutoff Hz, reso 0..1, fenv octaves, keytrack 0..1, 2 or 4 */
+    /* FENV  */ float fa, fd, fs, fr;
+    /* LFO   */ float lfo_rate; int lfo_shape; float lfo_depth; int lfo_dest;   /* Hz; depth: octaves / semitones / 0..1 */
+    float level, width;                                   /* width: the notes spread across the stereo field */
+} ChordParams;
+
+typedef struct { int stage; float v; } Env;               /* 0 off, 1 attack, 2 decay/sustain, 3 release */
+
+typedef struct {
+    int on, chord, age;
+    float note, freq, vel, pan;
+    float p1, p2, psub;                                   /* phases 0..1 */
+    float ic1[2], ic2[2];                                 /* two SVF stages */
+    Env amp, fe;
+    float g, k;                                           /* the filter's coefficients this block */
+} Voice;
+
+typedef struct {
+    ChordParams p;
+    Voice v[VOICES];
+    int chord_id, age;
+    float lfo_ph, lfo_v, lfo_sh;
+    Rng rng;
+} Chord;
+
+void chord_init(Chord *c);
+int  chord_notes(const ChordParams *p, int root, float *out);      /* MIDI notes of the chord on root */
+void chord_on(Chord *c, int root, float vel);                     /* a stab: the chord's notes start */
+void chord_off(Chord *c);                                         /* the stab's notes release */
+void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R */
+
+#endif

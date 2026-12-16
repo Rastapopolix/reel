@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Chordant: the four-line delay, after Samarkanda's idea of four independent delays that can be routed into one
+ * another. The lines run at 22.05 kHz from one pool of 16-bit memory (as on the FM-1), each with its own time,
+ * feedback, level and pan, HOLD and REVERSE. Unlike a eurorack module, the FM-1 has no patch points, so the
+ * feedback path's processing is built in: a high-pass and a 12 dB low-pass, drive, and a soft limit that lets
+ * feedback past 100 % swell without running away. */
+#ifndef CHORDANT_DELAY_H
+#define CHORDANT_DELAY_H
+#include "dsp.h"
+
+#define LINES 4
+#define POOL_SAMPLES 153600         /* 300 KiB of 16-bit samples at 22.05 kHz: 6.97 s for the four lines */
+
+enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES };
+/* MULTI: four parallel taps of the input. DUAL: two ping-pong pairs (A-B, C-D), each echo crossing to the other
+ * side. CASCADE: A into B into C into D, each echo echoed again. CROSS: every line feeds all four (a feedback delay
+ * network): the echoes smear into a wash. */
+enum { DC_RESAMPLE, DC_TAPE, DC_DIGITAL, DC_TYPES };
+/* how a time change sounds. RESAMPLE: the read head glides, so the echoes bend in pitch, as a tape echo's.
+ * TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: a new time crossfades in, no pitch change. */
+
+typedef struct {
+    float time;             /* seconds */
+    float fb;               /* 0 .. 1.25 */
+    float level;            /* 0 .. 1 */
+    float pan;              /* -1 .. 1 */
+    int hold, rev;
+} LineParams;
+
+typedef struct {
+    LineParams l[LINES];
+    int mode, character;
+    float hp, lp;           /* the feedback path's filters, Hz */
+    float drive;            /* 0 .. 1 */
+    float glide;            /* seconds: a time change's glide (RESAMPLE, TAPE) */
+    float tape;             /* 0 .. 1: wow and flutter (TAPE) */
+} DelayParams;
+
+typedef struct {
+    int16_t *buf;
+    int len, w;
+    float d, dold, xf;      /* the read delay in samples now, the old one while DIGITAL crossfades */
+    float hpx, hpy, lp1, lp2;
+    float y;                /* this sample's output, after the feedback path's filters */
+    float rev_ph;
+    int was_hold;
+} Line;
+
+typedef struct {
+    DelayParams p;
+    Line ln[LINES];
+    int16_t pool[POOL_SAMPLES];
+    float dec_l, dec_r;     /* the decimator's last odd sample */
+    float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
+    Phasor wow, flut;
+    float k_gl, k_hpa, k_lpa, k_drv;    /* this block's coefficients */
+    float purge_g; int purge;
+    Rng rng;
+} Delay;
+
+void delay_init(Delay *d);
+int  delay_alloc(Delay *d, const float max_sec[LINES]);       /* split the pool; 0 if it does not fit */
+void delay_purge(Delay *d);                                   /* every line silenced and emptied */
+/* n output samples (44.1 kHz, n even): in -> out (wet only) */
+void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n);
+int  delay_ram_bytes(void);
+
+#endif

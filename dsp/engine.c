@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Chordant: the signal path. */
+#include "engine.h"
+#include <string.h>
+
+void engine_init(Engine *e)
+{
+    memset(e, 0, sizeof *e);
+    chord_init(&e->chord);
+    chorus_init(&e->chorus);
+    delay_init(&e->delay);
+    reverb_init(&e->reverb);
+    tape_init(&e->tape);
+    e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
+}
+
+void engine_stab(Engine *e, int root, float vel)
+{
+    e->throw_g = e->throw_armed ? 1.0f : 0.0f;          /* a throw lasts this stab, until the next */
+    e->throw_armed = 0;
+    chord_on(&e->chord, root, vel);
+}
+
+void engine_release(Engine *e) { chord_off(&e->chord); }
+void engine_throw(Engine *e) { e->throw_armed = 1; }
+
+void engine_block(Engine *e, float *L, float *R)
+{
+    float cl[BLOCK] = {0}, cr[BLOCK] = {0}, sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK];
+    chord_block(&e->chord, cl, cr, BLOCK);
+    chorus_block(&e->chorus, cl, cr, BLOCK);
+    float target = fmaxf(e->m.send, e->throw_g);
+    for (int i = 0; i < BLOCK; i++) {
+        e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
+        sl[i] = cl[i] * e->send_now; sr[i] = cr[i] * e->send_now;
+    }
+    delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
+    for (int i = 0; i < BLOCK; i++) {
+        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]);
+        dl[i] *= e->m.wet; dr[i] *= e->m.wet;
+        L[i] = e->m.dry * cl[i] + dl[i];
+        R[i] = e->m.dry * cr[i] + dr[i];
+    }
+    float wl[BLOCK] = {0}, wr[BLOCK] = {0};
+    reverb_block(&e->reverb, rv, wl, wr, BLOCK);
+    for (int i = 0; i < BLOCK; i++) {
+        L[i] = (L[i] + wl[i] * e->m.rv_level) * e->m.master;
+        R[i] = (R[i] + wr[i] * e->m.rv_level) * e->m.master;
+    }
+    tape_block(&e->tape, L, R, BLOCK);
+}

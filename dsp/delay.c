@@ -1,0 +1,192 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Chordant: the four-line delay. */
+#include "delay.h"
+#include <string.h>
+
+#define SCALE   16384.0f            /* 1.0 in the buffer: room for the soft limit's 1.8 */
+#define LIMIT   1.8f
+#define XFADE   (0.03f * DR)        /* DIGITAL's crossfade, samples */
+
+int delay_ram_bytes(void) { return (int)sizeof(Delay); }
+
+void delay_init(Delay *d)
+{
+    memset(d, 0, sizeof *d);
+    d->rng.s = 0x1234567u;
+    d->purge_g = 1.0f;
+    DelayParams *p = &d->p;
+    p->mode = DM_MULTI; p->character = DC_TAPE;
+    p->hp = 180.0f; p->lp = 3200.0f; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
+    for (int i = 0; i < LINES; i++)
+        p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f };
+    const float eq[LINES] = {1.74f, 1.74f, 1.74f, 1.74f};
+    delay_alloc(d, eq);
+}
+
+int delay_alloc(Delay *d, const float max_sec[LINES])
+{
+    int need[LINES], total = 0;
+    for (int i = 0; i < LINES; i++) { need[i] = (int)(max_sec[i] * DR) + 8; total += need[i]; }
+    if (total > POOL_SAMPLES) return 0;
+    int off = 0;
+    for (int i = 0; i < LINES; i++) {
+        Line *l = &d->ln[i];
+        l->buf = d->pool + off; l->len = need[i]; l->w = 0;
+        memset(l->buf, 0, (size_t)need[i] * sizeof(int16_t));
+        off += need[i];
+        float t = clampf(d->p.l[i].time * DR, 2.0f, (float)(l->len - 4));
+        l->d = l->dold = t; l->xf = 1.0f;
+    }
+    return 1;
+}
+
+void delay_purge(Delay *d) { d->purge = 1; }
+
+/* cubic (Hermite) read at w - off, wrapping */
+static inline float rd(const Line *l, float off)
+{
+    float pos = (float)l->w - off;
+    while (pos < 0.0f) pos += (float)l->len;
+    int i = (int)pos;
+    float t = pos - (float)i;
+    int im = i - 1 < 0 ? i - 1 + l->len : i - 1;
+    int i1 = i + 1 >= l->len ? i + 1 - l->len : i + 1;
+    int i2 = i1 + 1 >= l->len ? i1 + 1 - l->len : i1 + 1;
+    float y0 = l->buf[im], y1 = l->buf[i], y2 = l->buf[i1], y3 = l->buf[i2];
+    float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+    return (((c3 * t + c2) * t + c1) * t + y1) * (1.0f / SCALE);
+}
+
+/* one sample at 22.05 kHz for every line; in: the input (mono and its stereo sides) */
+static void tick(Delay *d, float inl, float inr, float *ol, float *or_)
+{
+    DelayParams *p = &d->p;
+    const float mono = 0.5f * (inl + inr);
+    const int tape = p->character == DC_TAPE;
+    const float gl = d->k_gl, hpa = d->k_hpa, lpa = d->k_lpa, drv = d->k_drv;
+
+    /* wow and flutter (TAPE): a slow and a quick wobble of the read heads, each line a quarter turn apart */
+    phasor_tick(&d->wow); phasor_tick(&d->flut);
+    const float ws[LINES] = { d->wow.s, d->wow.c, -d->wow.s, -d->wow.c };
+    const float fs[LINES] = { d->flut.s, d->flut.c, -d->flut.s, -d->flut.c };
+
+    float raw[LINES];
+    for (int i = 0; i < LINES; i++) {
+        Line *l = &d->ln[i];
+        LineParams *lp = &p->l[i];
+        float tgt = clampf(lp->time * DR, 2.0f, (float)(l->len - 8));
+        if (lp->rev) tgt = fminf(tgt, 0.5f * (float)(l->len - 8));
+        if (p->character == DC_DIGITAL) {
+            if (fabsf(tgt - l->d) > 1.0f && l->xf >= 1.0f) { l->dold = l->d; l->d = tgt; l->xf = 0.0f; }
+        } else {
+            float step = (tgt - l->d) * gl;
+            l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
+        }
+        float off = l->d;
+        if (tape) {
+            off += p->tape * (40.0f * ws[i] + 2.5f * fs[i]);
+            off = fmaxf(off, 2.0f);
+        }
+        float x;
+        if (lp->rev) {
+            /* the last `d` samples played backwards: two heads half a window apart, crossfaded (triangles) */
+            l->rev_ph += 1.0f; if (l->rev_ph >= l->d) l->rev_ph -= l->d;
+            float a = l->rev_ph / l->d, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
+            float wa = 1.0f - fabsf(2.0f * a - 1.0f);
+            x = wa * rd(l, 2.0f + 2.0f * l->d * a) + (1.0f - wa) * rd(l, 2.0f + 2.0f * l->d * b);
+        } else {
+            x = rd(l, off);
+            if (l->xf < 1.0f) {
+                x = lerpf(rd(l, l->dold), x, l->xf);
+                l->xf += 1.0f / XFADE;
+            }
+        }
+        raw[i] = x;
+        /* the feedback path: high-pass, 12 dB low-pass, drive */
+        float y = hpa * (l->hpy + x - l->hpx); l->hpx = x; l->hpy = y;
+        l->lp1 += (y - l->lp1) * lpa; l->lp2 += (l->lp1 - l->lp2) * lpa;
+        y = tanh_a(l->lp2 * drv) / drv;
+        l->y = y;
+    }
+
+    /* the routing: each line's input and what is fed back into it */
+    static const float H[LINES][LINES] = { {1, 1, 1, 1}, {1, -1, 1, -1}, {1, 1, -1, -1}, {1, -1, -1, 1} };
+    float acc_l = 0.0f, acc_r = 0.0f;
+    for (int i = 0; i < LINES; i++) {
+        Line *l = &d->ln[i];
+        LineParams *lp = &p->l[i];
+        float in, fb;
+        switch (p->mode) {
+        case DM_DUAL:                                   /* A-B and C-D ping-pong: the input into A and C */
+            in = (i & 1) ? 0.0f : mono;
+            fb = d->ln[i ^ 1].y * lp->fb;
+            break;
+        case DM_CASCADE:
+            in = i == 0 ? mono : d->ln[i - 1].y;
+            fb = l->y * lp->fb;
+            break;
+        case DM_CROSS: {
+            float s = 0.0f;
+            for (int j = 0; j < LINES; j++) s += H[i][j] * d->ln[j].y;
+            in = mono;
+            fb = 0.5f * s * lp->fb;
+            break;
+        }
+        default:
+            in = mono;
+            fb = l->y * lp->fb;
+            break;
+        }
+        float wv;
+        if (lp->hold) {
+            /* HOLD: the loop as it is, sample for sample, no input; the read point is the loop's length */
+            int back = (int)(l->d + 0.5f);
+            int ri = l->w - back; if (ri < 0) ri += l->len;
+            wv = (float)l->buf[ri] * (1.0f / SCALE);
+        } else {
+            wv = LIMIT * soft((in + fb) * (1.0f / LIMIT));
+            if (tape) wv += 0.0004f * rng_f(&d->rng);       /* a little tape hiss in the loop */
+        }
+        wv *= d->purge_g;
+        l->buf[l->w] = (int16_t)clampf(wv * SCALE, -32767.0f, 32767.0f);
+        if (++l->w >= l->len) l->w = 0;
+
+        float pan = clampf(lp->pan, -1.0f, 1.0f);
+        float o = (lp->hold ? raw[i] : l->y) * lp->level * d->purge_g;
+        acc_l += o * sqrtf(0.5f * (1.0f - pan));
+        acc_r += o * sqrtf(0.5f * (1.0f + pan));
+    }
+    *ol = acc_l; *or_ = acc_r;
+
+    if (d->purge) {                                     /* fade out over ~40 ms, then empty the pool */
+        d->purge_g -= 1.0f / (0.04f * DR);
+        if (d->purge_g <= 0.0f) {
+            memset(d->pool, 0, sizeof d->pool);
+            for (int i = 0; i < LINES; i++) { Line *l = &d->ln[i]; l->hpx = l->hpy = l->lp1 = l->lp2 = l->y = 0.0f; }
+            d->purge_g = 1.0f; d->purge = 0;
+        }
+    }
+}
+
+void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
+{
+    const DelayParams *p = &d->p;
+    const int tape = p->character == DC_TAPE;
+    d->k_gl = tc(fmaxf(p->glide, 0.005f), DR);
+    d->k_hpa = 1.0f / (1.0f + TWO_PI * p->hp / DR);
+    d->k_lpa = onepole(tape ? p->lp * 0.8f : p->lp, DR);
+    d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
+    phasor_set(&d->wow, 0.43f, DR); phasor_set(&d->flut, 6.7f, DR);
+    for (int i = 0; i + 1 < n; i += 2) {
+        /* down to 22.05 kHz: a [1 2 1] / 4 low-pass and every other sample */
+        float xl = 0.25f * (d->dec_l + 2.0f * inL[i] + inL[i + 1]);
+        float xr = 0.25f * (d->dec_r + 2.0f * inR[i] + inR[i + 1]);
+        d->dec_l = inL[i + 1]; d->dec_r = inR[i + 1];
+        float ol, or_;
+        tick(d, xl, xr, &ol, &or_);
+        /* back up to 44.1 kHz: linear */
+        outL[i] = 0.5f * (d->o_l + ol); outR[i] = 0.5f * (d->o_r + or_);
+        outL[i + 1] = ol; outR[i + 1] = or_;
+        d->o_l = ol; d->o_r = or_;
+    }
+}
