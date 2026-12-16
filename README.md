@@ -25,7 +25,8 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan, level, pulse width or FM index |
 | **Delay** | four lines, A to D, each with time, feedback, level and pan, HOLD and REVERSE |
-| **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network |
+| **Times** | each line SYNCED (1/32 to 1 bar, triplets and dotted; halved till it fits the line's memory) or FREE (20 ms up to about 1.3 s on the FM-1), and its own REVERSE. TAP (the REC button) sets the tempo when no MIDI clock is followed |
+| **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network. PINGPONG: one stereo pair, A left and B right, each echo crossing over |
 | **Character** | how a time change sounds. RESAMPLE: the read head glides and the echoes bend in pitch. TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: the new time crossfades in |
 | **Feedback path** | a low cut, a resonant filter (LP, BP or HP) and drive in the loop, so each repeat gets thinner and darker. RESO makes the echoes ring at the cutoff: sweep it while they repeat. The peak is held, so high RESO rings and decays, and the loop sings on by itself only with FEEDBACK past about 80 %. A soft limit lets feedback past 100 % swell without running away |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
