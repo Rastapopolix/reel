@@ -12,6 +12,9 @@ one another. Around them sit a reverb, a chorus and a tape stage.
 **Status:** a sound prototype on the PC. Nothing runs on the FM-1 yet. The firmware will be built on Tessera's
 platform ([Tessera](https://github.com/Rastapopolix/tessera)), as a separate firmware with its own identity.
 
+**The newest build** (from `main`, replaced at every merge): [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
+Install it with Tessera's web installer, as a local file. It is a test build, not a release.
+
 ## The sound
 
 | | |

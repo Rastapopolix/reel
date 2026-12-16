@@ -63,3 +63,35 @@ jobs:
           path: |
             tessera/build/softwax*.fwsc
             build.log
+
+  # Every merge to main: the package on a pre-release named "dev" (one link for the newest build, replaced each
+  # time): https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc
+  # A pre-release is never the repository's latest release, so the Firmware Hub and other lists don't take it.
+  publish-dev:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: dev-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: softwax
+      - name: Publish the dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          f=$(find . -name 'softwax*.fwsc' | head -1)
+          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
+          cp "$f" softwax.fwsc
+          notes="The newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc with the web installer's local file option."
+          if gh release view dev >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit dev --prerelease --title "Soft Wax dev build" --notes "$notes"
+            gh release upload dev softwax.fwsc --clobber
+          else
+            gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax dev build" --notes "$notes"
+          fi
