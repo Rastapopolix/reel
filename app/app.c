@@ -84,9 +84,13 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/delay.c"
 #include "../dsp/space.c"
 #include "../dsp/engine.c"
+#define REC_POOL __attribute__((section(".pool")))
+#define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
+#include "record.c"
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
+static Record REC;                                      /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
 
 /* ---- what the panel does (until the knob pages): one fixed page ---- */
@@ -104,6 +108,8 @@ static uint8_t knob[K_COUNT] = {30, 25, 22, 17, DM_MULTI, CH_M7, ENG_VA};
 static const char *const ROUTE_NAME[DM_MODES] = {"MULTI", "DUAL", "CASCADE", "CROSS"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
+static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9"};
+static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 
 /* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan */
 static const float ROUTE_LINES[DM_MODES][4][3] = {
@@ -207,7 +213,7 @@ static void app_boot_splash(void)
     draw_text_box(0, 96, 240, &AF_M, "SOFT WAX", T_THEME, 1);
     draw_text_box(0, 124, 240, &AF_S, MELODEE_VERSION, T_THEME, 1);
 }
-static void app_boot_state(void) { sw_engine_init(); }
+static void app_boot_state(void) { sw_engine_init(); rec_init(); }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
@@ -238,52 +244,59 @@ static void app_service(uint32_t ms) { (void)ms; }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
-/* ---- the screen, until the record: the page's knobs, the moves that are on, the audio's load ---- */
+/* ---- the screen: the record (record.c). Its corners: the audio's load, the engine and route, a knob's value as it
+ * turns (else SOFT WAX), PLAY ---- */
 
-static uint32_t sw_dirty = 0xFFFFFFFFu, sw_shown_cpu = 99999u;
+static uint32_t sw_dirty = 0xFFFFFFFFu;                 /* (bit i: knob i turned; K_COUNT: the moves) */
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
-static void sw_line(uint32_t row, const char *label, const char *value)
+static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
+static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+static void sw_knob_text(uint32_t i, char *v)           /* "FEEDBACK 60%" */
 {
-    char b[32];
-    str_cpy(b, label, 14);
-    uint32_t n = str_len(b);
-    while (n < 11u) b[n++] = ' ';
-    b[n] = 0;
-    str_cpy(b + n, value, (unsigned)(sizeof b - n));
-    draw_text_line(8, 8 + row * 21u, 224, &AF_M, b, T_THEME, T_BG, 0);
+    uint32_t n;
+    str_cpy(v, K_NAME[i], 16);
+    n = str_len(v);
+    v[n++] = ' ';
+    v += n;
+    if (i == K_ROUTE) str_cpy(v, ROUTE_NAME[knob[i]], 12);
+    else if (i == K_CHORD) str_cpy(v, CHORD_NAME[knob[i]], 12);
+    else if (i == K_ENGINE) str_cpy(v, ENGINE_NAME[knob[i]], 12);
+    else if (i == K_ECHO_TONE) fmt_int(v, (int32_t)E.delay.p.cutoff);
+    else if (i == K_CUTOFF) fmt_int(v, (int32_t)E.chord.p.cutoff);
+    else { fmt_int(v, (int32_t)knob[i] * 2); str_cpy(v + str_len(v), "%", 2); }
 }
 static void sw_draw(void)
 {
-    char v[24];
-    uint32_t i;
-    for (i = 0; i < K_COUNT; i++) {
-        if (!((sw_dirty >> i) & 1u)) continue;
-        if (i == K_ROUTE) str_cpy(v, ROUTE_NAME[knob[i]], 16);
-        else if (i == K_CHORD) str_cpy(v, CHORD_NAME[knob[i]], 16);
-        else if (i == K_ENGINE) str_cpy(v, ENGINE_NAME[knob[i]], 16);
-        else if (i == K_ECHO_TONE) fmt_int(v, (int32_t)E.delay.p.cutoff);
-        else if (i == K_CUTOFF) fmt_int(v, (int32_t)E.chord.p.cutoff);
-        else { fmt_int(v, (int32_t)knob[i] * 2); str_cpy(v + str_len(v), "%", 2); }
-        sw_line(i, K_NAME[i], v);
+    uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
+    if (now - sw_frame_ms < 33u) return;                /* about 30 frames a second */
+    rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
+    sw_frame_ms = now;
+    str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
+    str_cpy(REC.label + str_len(REC.label), CHORD_LABEL[knob[K_CHORD]], 6);
+    str_cpy(REC.tempo, "110", 4);
+    REC.hold = (uint8_t)sw_hold; REC.rev = (uint8_t)sw_rev; REC.purge = (uint8_t)(E.delay.purge != 0);
+    fmt_int(REC.corner[0], (int32_t)cpu);
+    str_cpy(REC.corner[0] + str_len(REC.corner[0]), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
+    str_cpy(REC.corner2, "DRAW ", 8);                   /* what a frame of the record takes (ms) */
+    fmt_int(REC.corner2 + 5, (int32_t)sw_draw_ms);
+    str_cpy(REC.corner[1], ENGINE_NAME[knob[K_ENGINE]], 8);
+    str_cpy(REC.corner[1] + str_len(REC.corner[1]), " ", 2);
+    str_cpy(REC.corner[1] + str_len(REC.corner[1]), ROUTE_NAME[knob[K_ROUTE]], 10);
+    if (sw_turned && now - sw_turned_ms < 1500u) sw_knob_text(sw_turned - 1u, REC.corner[2]);
+    else str_cpy(REC.corner[2], "SOFT WAX", 10);
+    str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_groove ? "PLAY" : "", 8);
+    t = fm1_ms;
+    for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
+        cv_begin(240, 120, T_BG);
+        rec_strip(&REC, cv_px, (int)y, 120, swap16(T_THEME), swap16(T_BG), sw_frames);
+        cv_blit(0, y);
     }
-    if ((sw_dirty >> K_COUNT) & 1u) {                   /* the moves that are on, the groove */
-        char m[32] = "";
-        if (sw_groove) str_cpy(m, "PLAY ", 32);
-        if (sw_hold) str_cpy(m + str_len(m), "HOLD ", 8);
-        if (sw_rev) str_cpy(m + str_len(m), "REVERSE", 8);
-        draw_text_line(8, 8 + 8u * 21u, 224, &AF_M, m[0] ? m : "-", T_THEME, T_BG, 0);
-    }
-    uint32_t cpu = sw_cpu_peak_q8 * 100u >> 8, cores = sw_cores;
-    if (cpu + 1000u * cores != sw_shown_cpu) {          /* the audio's load: the most in the last half second */
-        sw_shown_cpu = cpu + 1000u * cores;
-        fmt_int(v, (int32_t)cpu);
-        str_cpy(v + str_len(v), cores == 2u ? "% PEAK 2 CORES" : "% PEAK 1 CORE", 16);
-        sw_line(10, "AUDIO LOAD", v);
-    }
+    sw_frames++;
+    sw_draw_ms = fm1_ms - t;
     sw_dirty = 0;
 }
 
-static void app_redraw(void) { sw_dirty = 0xFFFFFFFFu; sw_shown_cpu = 99999u; }
+static void app_redraw(void) { sw_dirty = 0xFFFFFFFFu; gfx_forget(); }
 static void app_frame(uint32_t m)
 {
     static uint32_t load_ms;
@@ -293,7 +306,8 @@ static void app_frame(uint32_t m)
         int32_t st = fm1_enc_take(K_ENC[i]), v = (int32_t)knob[i] + st;
         if (!st) continue;
         v = v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v;
-        if ((uint8_t)v != knob[i]) { knob[i] = (uint8_t)v; sw_dirty |= 1u << i; }
+        if ((uint8_t)v != knob[i]) knob[i] = (uint8_t)v;
+        sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_dirty |= 1u << i;
     }
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
@@ -334,7 +348,11 @@ static void app_frame(uint32_t m)
 /* ---- the audio interrupt's hooks ---- */
 
 static void app_audio_half(void) {}
-static uint32_t sw_q8, sw_step;                         /* the groove's clock: frames into the 16th (Q8), the 16th */
+static uint32_t sw_q8, sw_step;                         /* the bar's clock: frames into the 16th (Q8), the 16th */
+SW_INLINE uint32_t sw_pos16(void)                       /* where in the bar: 65536 a bar */
+{
+    return (uint32_t)((float)(sw_step * FRAMES_16TH_Q8 + sw_q8) * (65536.0f / (16.0f * (float)FRAMES_16TH_Q8))) & 0xFFFFu;
+}
 static float sw_L[BLOCK], sw_R[BLOCK];
 /* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders the odd ones
  * while this core renders the even ones. CPU1 runs only RAM code: this kernel and chord_voices are in
@@ -370,7 +388,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         uint32_t e = ev_q[ev_r & 15u];
         ev_r++;
         switch (e >> 8) {
-        case EV_STAB: engine_stab(&E, (int)(e & 0xFFu), 0.85f); break;
+        case EV_STAB: engine_stab(&E, (int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_pos16()); break;
         case EV_RELEASE: engine_release(&E); break;
         case EV_THROW: engine_throw(&E); break;
         default: delay_purge(&E.delay); break;
@@ -378,17 +396,20 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
     }
     float vol = (float)sw_master * (32767.0f / 1024.0f);
     for (j = 0; j + BLOCK <= n; j += BLOCK) {
-        if (sw_groove) {                                /* stabs on the offbeat eighths (16ths 2, 6, 10, 14), a 16th long */
-            sw_q8 += BLOCK * 256u;
-            if (sw_q8 >= FRAMES_16TH_Q8) {
-                sw_q8 -= FRAMES_16TH_Q8;
-                sw_step = (sw_step + 1u) & 15u;
-                if ((sw_step & 3u) == 2u) engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
-                else if ((sw_step & 3u) == 3u) engine_release(&E);
-            }
-        } else
-            sw_q8 = sw_step = 0;
+        sw_q8 += BLOCK * 256u;                          /* the bar turns always (the record); PLAY: stabs on the */
+        if (sw_q8 >= FRAMES_16TH_Q8) {                  /* offbeat eighths (16ths 2, 6, 10, 14), a 16th long */
+            sw_q8 -= FRAMES_16TH_Q8;
+            sw_step = (sw_step + 1u) & 15u;
+            if (sw_groove && (sw_step & 3u) == 2u) {
+                engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
+                rec_stab(&REC, sw_pos16());
+            } else if (sw_groove && (sw_step & 3u) == 3u)
+                engine_release(&E);
+        }
         sw_render();
+        rec_cut(&REC, sw_pos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
+        E.delay.vis[0] = E.delay.vis[1] = E.delay.vis[2] = E.delay.vis[3] = 0.0f;
+        E.delay.vis_n = 0;
         for (i = 0; i < BLOCK; i++) {                   /* Q15 (the platform's -6 dBFS ceiling), the master knob */
             out[2u * (j + i)] = (int32_t)(fm_clampf(sw_L[i], -1.0f, 1.0f) * vol);
             out[2u * (j + i) + 1u] = (int32_t)(fm_clampf(sw_R[i], -1.0f, 1.0f) * vol);
