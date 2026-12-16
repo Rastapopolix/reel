@@ -36,7 +36,7 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 | Scene | What it shows |
 | --- | --- |
-| 00_voice_engines | the voice alone, four bars each: VA saw, square with PWM, triangle; FM piano, FM bell; ORGAN |
+| 00_voice_engines | the voice alone, four bars each: VA saw, square with PWM, triangle; FM piano, FM stab; ORGAN |
 | 01_multi_tape | MULTI, TAPE: taps at 3/16 left, 1/4 right, 1/2 and 3/8; the filter breathing slowly |
 | 02_dual_pingpong | DUAL: a quick bright ping-pong and a slow dark one |
 | 03_cascade | CASCADE: one stab a bar, each echo echoed again |
