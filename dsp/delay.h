@@ -16,6 +16,9 @@ enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES };
  * side. CASCADE: A into B into C into D, each echo echoed again. CROSS: every line feeds all four (a feedback delay
  * network): the echoes smear into a wash. */
 enum { DC_RESAMPLE, DC_TAPE, DC_DIGITAL, DC_TYPES };
+enum { DF_LP, DF_BP, DF_HP, DF_TYPES };
+/* the feedback path's resonant filter: LP darkens each repeat, BP thins it to a band, HP strips its low end.
+ * With RESO up, each pass rings more at the cutoff: sweep it while the echoes repeat; with high feedback it sings */
 /* how a time change sounds. RESAMPLE: the read head glides, so the echoes bend in pitch, as a tape echo's.
  * TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: a new time crossfades in, no pitch change. */
 
@@ -30,7 +33,9 @@ typedef struct {
 typedef struct {
     LineParams l[LINES];
     int mode, character;
-    float hp, lp;           /* the feedback path's filters, Hz */
+    float hp;               /* the feedback path's fixed low cut, Hz */
+    float cutoff, reso;     /* its resonant filter: Hz, 0..1 */
+    int fmode;              /* DF_LP, DF_BP, DF_HP */
     float drive;            /* 0 .. 1 */
     float glide;            /* seconds: a time change's glide (RESAMPLE, TAPE) */
     float tape;             /* 0 .. 1: wow and flutter (TAPE) */
@@ -40,7 +45,7 @@ typedef struct {
     int16_t *buf;
     int len, w;
     float d, dold, xf;      /* the read delay in samples now, the old one while DIGITAL crossfades */
-    float hpx, hpy, lp1, lp2;
+    float hpx, hpy, ic1, ic2;    /* the low cut; the SVF's two states */
     float y;                /* this sample's output, after the feedback path's filters */
     float rev_ph;
     int was_hold;
@@ -53,7 +58,7 @@ typedef struct {
     float dec_l, dec_r;     /* the decimator's last odd sample */
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
-    float k_gl, k_hpa, k_lpa, k_drv;    /* this block's coefficients */
+    float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
     float purge_g; int purge;
     Rng rng;
 } Delay;

@@ -16,7 +16,7 @@ void delay_init(Delay *d)
     d->purge_g = 1.0f;
     DelayParams *p = &d->p;
     p->mode = DM_MULTI; p->character = DC_TAPE;
-    p->hp = 180.0f; p->lp = 3200.0f; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
+    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
     for (int i = 0; i < LINES; i++)
         p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f };
     const float eq[LINES] = {1.74f, 1.74f, 1.74f, 1.74f};
@@ -63,7 +63,7 @@ static void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     DelayParams *p = &d->p;
     const float mono = 0.5f * (inl + inr);
     const int tape = p->character == DC_TAPE;
-    const float gl = d->k_gl, hpa = d->k_hpa, lpa = d->k_lpa, drv = d->k_drv;
+    const float gl = d->k_gl, hpa = d->k_hpa, drv = d->k_drv, a1 = d->k_a1, a2 = d->k_a2, a3 = d->k_a3, kk = d->k_k;
 
     /* wow and flutter (TAPE): a slow and a quick wobble of the read heads, each line a quarter turn apart */
     phasor_tick(&d->wow); phasor_tick(&d->flut);
@@ -102,10 +102,14 @@ static void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             }
         }
         raw[i] = x;
-        /* the feedback path: high-pass, 12 dB low-pass, drive */
+        /* the feedback path: a low cut, the resonant filter (TPT state-variable), drive */
         float y = hpa * (l->hpy + x - l->hpx); l->hpx = x; l->hpy = y;
-        l->lp1 += (y - l->lp1) * lpa; l->lp2 += (l->lp1 - l->lp2) * lpa;
-        y = tanh_a(l->lp2 * drv) / drv;
+        float v3 = y - l->ic2;
+        float v1 = a1 * l->ic1 + a2 * v3, v2 = l->ic2 + a2 * l->ic1 + a3 * v3;
+        l->ic1 = 2.0f * v1 - l->ic1; l->ic2 = 2.0f * v2 - l->ic2;
+        y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
+        y *= d->k_pk;
+        y = tanh_a(y * drv) / drv;
         l->y = y;
     }
 
@@ -162,7 +166,7 @@ static void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         d->purge_g -= 1.0f / (0.04f * DR);
         if (d->purge_g <= 0.0f) {
             memset(d->pool, 0, sizeof d->pool);
-            for (int i = 0; i < LINES; i++) { Line *l = &d->ln[i]; l->hpx = l->hpy = l->lp1 = l->lp2 = l->y = 0.0f; }
+            for (int i = 0; i < LINES; i++) { Line *l = &d->ln[i]; l->hpx = l->hpy = l->ic1 = l->ic2 = l->y = 0.0f; }
             d->purge_g = 1.0f; d->purge = 0;
         }
     }
@@ -174,7 +178,14 @@ void delay_block(Delay *d, const float *inL, const float *inR, float *outL, floa
     const int tape = p->character == DC_TAPE;
     d->k_gl = tc(fmaxf(p->glide, 0.005f), DR);
     d->k_hpa = 1.0f / (1.0f + TWO_PI * p->hp / DR);
-    d->k_lpa = onepole(tape ? p->lp * 0.8f : p->lp, DR);
+    {   /* the resonant filter: TAPE darkens it a little; RESO 1 is a Q of about 12 */
+        float fc = clampf(tape ? p->cutoff * 0.85f : p->cutoff, 40.0f, 0.45f * DR);
+        float g = tanf(PI * fc / DR), k = 2.0f - 1.92f * clampf(p->reso, 0.0f, 1.0f);
+        /* the peak's gain held to 1.25 (BP: its centre to 1.25): high RESO rings and decays; the echoes sing on by
+         * themselves only with FEEDBACK past about 80 % */
+        d->k_pk = p->fmode == DF_BP ? 1.25f : fminf(1.0f, 1.25f * k);
+        d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
+    }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
     phasor_set(&d->wow, 0.43f, DR); phasor_set(&d->flut, 6.7f, DR);
     for (int i = 0; i + 1 < n; i += 2) {
