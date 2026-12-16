@@ -5,7 +5,10 @@
 #define SOFTWAX_CHORD_H
 #include "dsp.h"
 
-#define VOICES 16
+#ifndef SW_VOICES
+#define SW_VOICES 16
+#endif
+#define VOICES SW_VOICES
 #define CHORD_MAX 6
 
 enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_TYPES };

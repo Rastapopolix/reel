@@ -31,7 +31,7 @@ typedef struct {
     float send_now;
 } Engine;
 
-void engine_init(Engine *e);
+void engine_init(Engine *e, int16_t *pool, int pool_samples);   /* pool: the delay's memory */
 void engine_stab(Engine *e, int root, float vel);      /* a chord on root */
 void engine_release(Engine *e);
 void engine_throw(Engine *e);

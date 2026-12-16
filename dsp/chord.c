@@ -18,7 +18,7 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
 static float SIN_T[SIN_N + 1];
 static inline float sin_t(float ph)
 {
-    ph -= floorf(ph);
+    ph -= fm_floorf(ph);
     float x = ph * (float)SIN_N;
     int i = (int)x;
     return lerpf(SIN_T[i], SIN_T[i + 1], x - (float)i);
@@ -27,7 +27,7 @@ static inline float sin_t(float ph)
 void chord_init(Chord *c)
 {
     *c = (Chord){0};
-    if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = sinf(TWO_PI * (float)i / (float)SIN_N);
+    if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = fm_sinf(TWO_PI * (float)i / (float)SIN_N);
     c->rng.s = 0x2545F491u;
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
@@ -101,8 +101,8 @@ void chord_on(Chord *c, int root, float vel)
             v->p1 = 0.25f * (float)i; v->p2 = 0.5f + 0.13f * (float)i; v->psub = 0.0f;
             v->fbz[0] = v->fbz[1] = 0.0f; v->tri[0] = v->tri[1] = 0.0f;
             /* each modulator in phase with its carrier: at a ratio of 1, no DC */
-            v->pm[0] = v->p1 * c->p.ratio; v->pm[0] -= floorf(v->pm[0]);
-            v->pm[1] = v->p2 * c->p.ratio; v->pm[1] -= floorf(v->pm[1]);
+            v->pm[0] = v->p1 * c->p.ratio; v->pm[0] -= fm_floorf(v->pm[0]);
+            v->pm[1] = v->p2 * c->p.ratio; v->pm[1] -= fm_floorf(v->pm[1]);
             v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f; v->dcx = v->dcy = 0.0f;
             v->amp.v = 0.0f;
         }
@@ -148,29 +148,29 @@ static inline float va(int wave, float ph, float dt, float pw, float *tri)
     }
 }
 
-void chord_block(Chord *c, float *L, float *R, int n)
+SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
 {
     ChordParams *p = &c->p;
     /* the LFO, at control rate */
     c->lfo_ph += p->lfo_rate * (float)n / SR;
     if (c->lfo_ph >= 1.0f) { c->lfo_ph -= 1.0f; c->lfo_sh = rng_f(&c->rng); }
     switch (p->lfo_shape) {
-    case LFO_TRI: c->lfo_v = 4.0f * fabsf(c->lfo_ph - 0.5f) - 1.0f; break;
+    case LFO_TRI: c->lfo_v = 4.0f * fm_fabsf(c->lfo_ph - 0.5f) - 1.0f; break;
     case LFO_SH:  c->lfo_v += (c->lfo_sh - c->lfo_v) * 0.3f; break;     /* stepped, slightly smoothed */
-    default:      c->lfo_v = sinf(TWO_PI * c->lfo_ph); break;
+    default:      c->lfo_v = fm_sinf(TWO_PI * c->lfo_ph); break;
     }
     float lfo = c->lfo_v * p->lfo_depth;
     float cut_lfo = p->lfo_dest == LD_CUTOFF ? lfo : 0.0f;           /* octaves */
-    float pitch_lfo = p->lfo_dest == LD_PITCH ? exp2f(lfo / 12.0f) : 1.0f;
+    float pitch_lfo = p->lfo_dest == LD_PITCH ? fm_exp2f(lfo / 12.0f) : 1.0f;
     float pan_lfo = p->lfo_dest == LD_PAN ? lfo : 0.0f;
     float amp_lfo = p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f;
 
-    float ai = 1.0f / (fmaxf(p->a, 0.0005f) * SR), dc = tc(p->d * 0.4f, SR), rc = tc(p->r * 0.4f, SR);
-    float fai = 1.0f / (fmaxf(p->fa, 0.0005f) * SR), fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
-    float detune = exp2f(p->detune / 1200.0f);
+    float ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR), dc = tc(p->d * 0.4f, SR), rc = tc(p->r * 0.4f, SR);
+    float fai = 1.0f / (fm_maxf(p->fa, 0.0005f) * SR), fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
+    float detune = fm_exp2f(p->detune / 1200.0f);
     float pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
-    float index = fmaxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
-    float idc = tc(fmaxf(p->idecay, 0.005f) * 0.4f, SR), fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
+    float index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
+    float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR), fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
     float pdc = tc(0.12f, SR), cdc = tc(0.004f, SR);
     float k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);         /* SVF damping: 2 (flat) .. 0.05 */
     float gain = p->level * 0.35f;
@@ -182,12 +182,12 @@ void chord_block(Chord *c, float *L, float *R, int n)
         if (!v->on) continue;
         /* the filter's cutoff this block, from the filter envelope's value now */
         float oct = p->fenv * v->fe.v + cut_lfo + p->keytrack * (v->note - 60.0f) / 12.0f;
-        float fc = clampf(p->cutoff * exp2f(oct), 20.0f, 16000.0f);
-        float g = tanf(PI * fc / SR);
+        float fc = clampf(p->cutoff * fm_exp2f(oct), 20.0f, 16000.0f);
+        float g = fm_tanf(PI * fc / SR);
         float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
         float f = v->freq * pitch_lfo, dt1 = f / SR, dt2 = f * detune / SR, dts = 0.5f * f / SR;
         float pan = clampf(v->pan + pan_lfo, -1.0f, 1.0f);
-        float gl = sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
+        float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
             float e = env_tick(&v->amp, ai, dc, p->s, rc);
             env_tick(&v->fe, fai, fdc, p->fs, frc);
@@ -202,7 +202,7 @@ void chord_block(Chord *c, float *L, float *R, int n)
                     float m = sin_t(v->pm[o] + fbk * v->fbz[o]);
                     v->fbz[o] = 0.5f * (v->fbz[o] + m);               /* feedback, averaged: steadier, still gritty */
                     x += 0.5f * sin_t(cp[o] + ix * m);
-                    v->pm[o] += p->ratio * cd[o]; v->pm[o] -= floorf(v->pm[o]);
+                    v->pm[o] += p->ratio * cd[o]; v->pm[o] -= fm_floorf(v->pm[o]);
                 }
                 break;
             }
@@ -246,14 +246,14 @@ void chord_block(Chord *c, float *L, float *R, int n)
     if (p->grit > 0.0f) {
         /* GRIT: an old sampler's rate (44.1 kHz down to ~5 kHz) and bits (16 down to 6), held, unfiltered */
         float g = clampf(p->grit, 0.0f, 1.0f);
-        float step = exp2f(-3.1f * g);                       /* the held rate, as a fraction of 44.1 kHz */
-        float q = exp2f(15.0f - 9.0f * g), iq = 1.0f / q;
+        float step = fm_exp2f(-3.1f * g);                       /* the held rate, as a fraction of 44.1 kHz */
+        float q = fm_exp2f(15.0f - 9.0f * g), iq = 1.0f / q;
         for (int i = 0; i < n; i++) {
             c->hold_ph += step;
             if (c->hold_ph >= 1.0f) {
                 c->hold_ph -= 1.0f;
-                c->hold[0] = floorf(L[i] * q + 0.5f) * iq;
-                c->hold[1] = floorf(R[i] * q + 0.5f) * iq;
+                c->hold[0] = fm_floorf(L[i] * q + 0.5f) * iq;
+                c->hold[1] = fm_floorf(R[i] * q + 0.5f) * iq;
             }
             L[i] = c->hold[0]; R[i] = c->hold[1];
         }

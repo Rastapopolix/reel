@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: reverb, chorus, tape. */
 #include "space.h"
-#include <string.h>
 
 /* ---- reverb ---- */
 
@@ -18,6 +17,8 @@ static void reverb_config(Reverb *r)
     r->cfg_size = (int)(r->p.size * 100.0f); r->cfg_type = r->p.type;
 }
 
+static inline int16_t rv_put(float x) { return (int16_t)clampf(x * RV_ONE, -32767.0f, 32767.0f); }
+
 void reverb_init(Reverb *r)
 {
     memset(r, 0, sizeof *r);
@@ -25,25 +26,25 @@ void reverb_init(Reverb *r)
     reverb_config(r);
 }
 
-void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n)
+SW_HOT void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n)
 {
     if (r->cfg_size != (int)(r->p.size * 100.0f) || r->cfg_type != r->p.type) reverb_config(r);
     float g[RV_LINES];
-    for (int i = 0; i < RV_LINES; i++) g[i] = powf(10.0f, -3.0f * (float)r->ll[i] / (SR * fmaxf(r->p.decay, 0.1f)));
+    for (int i = 0; i < RV_LINES; i++) g[i] = fm_powf(10.0f, -3.0f * (float)r->ll[i] / (SR * fm_maxf(r->p.decay, 0.1f)));
     float da = onepole(r->p.damp, SR);
     float apg = r->p.type == RV_PLATE ? 0.7f : 0.6f;
     phasor_set(&r->mod, 0.7f, SR);
     int pre = r->p.type == RV_HALL ? 1100 : r->p.type == RV_PLATE ? 350 : 120;
     for (int s = 0; s < n; s++) {
-        r->pre[r->prew] = in[s];
+        r->pre[r->prew] = rv_put(in[s]);
         int pi = r->prew - pre; if (pi < 0) pi += 2048;
-        float x = r->pre[pi];
+        float x = (float)r->pre[pi] * (1.0f / RV_ONE);
         if (++r->prew >= 2048) r->prew = 0;
         for (int a = 0; a < RV_AP; a++) {                   /* diffusers: Schroeder all-passes */
-            float *b = r->ap[a];
-            float d = b[r->apw[a]];
+            int16_t *b = r->ap[a];
+            float d = (float)b[r->apw[a]] * (1.0f / RV_ONE);
             float v = x + apg * d;
-            b[r->apw[a]] = v;
+            b[r->apw[a]] = rv_put(v);
             x = d - apg * v;
             if (++r->apw[a] >= r->apn[a]) r->apw[a] = 0;
         }
@@ -55,7 +56,7 @@ void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n)
             if (i == 1) off -= 6.0f + 5.0f * mod;     /* one line moves: no metallic ring */
             float pos = (float)r->lw[i] - off; if (pos < 0) pos += (float)RV_MAX;
             int k = (int)pos; float t = pos - (float)k; int k1 = k + 1 >= RV_MAX ? 0 : k + 1;
-            float v = lerpf(r->ln[i][k], r->ln[i][k1], t);
+            float v = lerpf((float)r->ln[i][k], (float)r->ln[i][k1], t) * (1.0f / RV_ONE);
             r->lp[i] += (v - r->lp[i]) * da;
             y[i] = r->lp[i] * g[i];
         }
@@ -63,7 +64,7 @@ void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n)
         float h2 = 0.5f * (y[0] + y[1] - y[2] - y[3]), h3 = 0.5f * (y[0] - y[1] - y[2] + y[3]);
         float h[RV_LINES] = {h0, h1, h2, h3};
         for (int i = 0; i < RV_LINES; i++) {
-            r->ln[i][r->lw[i]] = x + h[i];
+            r->ln[i][r->lw[i]] = rv_put(x + h[i]);
             if (++r->lw[i] >= RV_MAX) r->lw[i] = 0;
         }
         outL[s] += 0.6f * (y[0] + y[2]);
@@ -79,7 +80,7 @@ void chorus_init(Chorus *c)
     c->p = (ChorusParams){ .rate = 0.35f, .depth = 0.5f, .mix = 0.0f };
 }
 
-void chorus_block(Chorus *c, float *L, float *R, int n)
+SW_HOT void chorus_block(Chorus *c, float *L, float *R, int n)
 {
     if (c->p.mix <= 0.0f) return;
     float base = 0.008f * SR, depth = 0.003f * SR * c->p.depth;
@@ -109,7 +110,7 @@ void tape_init(Tape *t)
     t->rng.s = 0xC0FFEEu;
 }
 
-void tape_block(Tape *t, float *L, float *R, int n)
+SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
 {
     float base = 0.004f * SR;
     float wd = 0.0016f * SR * t->p.wow, fd = 0.00012f * SR * t->p.flutter;
@@ -146,7 +147,7 @@ void tape_block(Tape *t, float *L, float *R, int n)
         }
         if (++t->w >= TP_MAX) t->w = 0;
         /* the limiter: -1 dBFS, fast attack, slow release, then a soft clip for what slips through */
-        float pk = fmaxf(fabsf(out[0]), fabsf(out[1]));
+        float pk = fm_maxf(fm_fabsf(out[0]), fm_fabsf(out[1]));
         t->env = pk > t->env ? pk : t->env + (pk - t->env) * 0.0002f;
         float gl = t->env > 0.89f ? 0.89f / t->env : 1.0f;
         L[s] = 0.95f * soft(out[0] * gl / 0.95f);
