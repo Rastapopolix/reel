@@ -250,6 +250,8 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                 x += p->perc * v->perc * 0.6f * sin_t(2.0f * v->p2);   /* on the detuned phase: a little beating */
                 v->perc -= v->perc * pdc;
                 if (v->clk > 0.001f) { x += p->click * v->clk * 0.5f * rng_f(&v->rng); v->clk -= v->clk * cdc; }
+                x *= 0.4f;      /* to VA's and FM's level: the drawbars have no DRIVE to tame them, and the sum
+                                 * drove the tape stage into audible saturation at the envelope's peak */
                 break;
             }
             default:
