@@ -18,10 +18,10 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
 static float SIN_T[SIN_N + 1];
 SW_INLINE float sin_t(float ph)
 {
-    ph -= fm_floorf(ph);
-    float x = ph * (float)SIN_N;
-    int i = (int)x;
-    return lerpf(SIN_T[i], SIN_T[i + 1], x - (float)i);
+    /* the phase as an integer in 1/2^18 turns, so the wrap is a mask, not a floor (cheap on the FM-1); a 32-bit
+     * integer keeps the bits of a negative phase too. |ph| < 8192 turns */
+    uint32_t u = (uint32_t)(int32_t)(ph * 262144.0f), i = (u >> 8) & (SIN_N - 1u);
+    return lerpf(SIN_T[i], SIN_T[i + 1u], (float)(u & 255u) * (1.0f / 256.0f));
 }
 
 void chord_init(Chord *c)
@@ -64,6 +64,16 @@ int chord_notes(const ChordParams *p, int root, float *out)
     return n;
 }
 
+/* n samples of env_tick at once: the filter envelope, read once a block anyway. kd, kr: (1 - dc)^n, (1 - rc)^n */
+SW_INLINE void env_skip(Env *e, float ai, float kd, float s, float kr, int n)
+{
+    switch (e->stage) {
+    case 1: e->v += ai * (float)n; if (e->v >= 1.0f) { e->v = 1.0f; e->stage = 2; } break;
+    case 2: e->v = s + (e->v - s) * kd; break;
+    case 3: e->v *= kr; if (e->v < 1e-4f) { e->v = 0.0f; e->stage = 0; } break;
+    }
+}
+
 static void env_gate(Env *e, int on) { e->stage = on ? 1 : (e->stage ? 3 : 0); }
 
 /* per sample; a: attack time, d: decay time constant, s: sustain, r: release time constant */
@@ -72,7 +82,9 @@ SW_INLINE float env_tick(Env *e, float ai, float dc, float s, float rc)
     switch (e->stage) {
     case 1: e->v += ai; if (e->v >= 1.0f) { e->v = 1.0f; e->stage = 2; } break;
     case 2: e->v += (s - e->v) * dc; break;
-    case 3: e->v -= e->v * rc; if (e->v < 1e-4f) { e->v = 0.0f; e->stage = 0; } break;
+    /* released: off at -54 dB, under the next stab and its echoes. A voice ends about 0.25 s after its key, before
+     * the next offbeat at 110 BPM, so the chords overlap less (the FM-1's peak load is where they overlap) */
+    case 3: e->v -= e->v * rc; if (e->v < 2e-3f) { e->v = 0.0f; e->stage = 0; } break;
     }
     return e->v;
 }
@@ -167,6 +179,8 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
 
     float ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR), dc = tc(p->d * 0.4f, SR), rc = tc(p->r * 0.4f, SR);
     float fai = 1.0f / (fm_maxf(p->fa, 0.0005f) * SR), fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
+    float fkd = 1.0f, fkr = 1.0f;
+    for (int i = 0; i < n; i++) { fkd *= 1.0f - fdc; fkr *= 1.0f - frc; }
     float detune = fm_exp2f(p->detune / 1200.0f);
     float pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
     float index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
@@ -190,7 +204,6 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
         float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
             float e = env_tick(&v->amp, ai, dc, p->s, rc);
-            env_tick(&v->fe, fai, fdc, p->fs, frc);
             float x;
             switch (p->engine) {
             case ENG_FM: {                                         /* two operator pairs, the second detuned */
@@ -202,7 +215,7 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
                     float m = sin_t(v->pm[o] + fbk * v->fbz[o]);
                     v->fbz[o] = 0.5f * (v->fbz[o] + m);               /* feedback, averaged: steadier, still gritty */
                     x += 0.5f * sin_t(cp[o] + ix * m);
-                    v->pm[o] += p->ratio * cd[o]; v->pm[o] -= fm_floorf(v->pm[o]);
+                    v->pm[o] += p->ratio * cd[o]; while (v->pm[o] >= 1.0f) v->pm[o] -= 1.0f;   /* (a step < 1 turn: once) */
                 }
                 break;
             }
@@ -241,6 +254,7 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
             x *= e;
             L[i] += x * gl; R[i] += x * gr;
         }
+        env_skip(&v->fe, fai, fkd, p->fs, fkr, n);        /* the filter envelope, a block on */
         if (v->amp.stage == 0) v->on = 0;
     }
     if (p->grit > 0.0f) {
