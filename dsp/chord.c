@@ -14,14 +14,15 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
 };
 
 /* a sine table, phase in cycles: FM and ORGAN read it (no sinf per sample, as on the FM-1) */
-#define SIN_N 1024
+#define SIN_N 4096
 static float SIN_T[SIN_N + 1];
 SW_INLINE float sin_t(float ph)
 {
-    /* the phase as an integer in 1/2^18 turns, so the wrap is a mask, not a floor (cheap on the FM-1); a 32-bit
-     * integer keeps the bits of a negative phase too. |ph| < 8192 turns */
-    uint32_t u = (uint32_t)(int32_t)(ph * 262144.0f), i = (u >> 8) & (SIN_N - 1u);
-    return lerpf(SIN_T[i], SIN_T[i + 1u], (float)(u & 255u) * (1.0f / 256.0f));
+    /* the nearest of 4096 entries, no interpolation (its error, under -60 dB, goes on into the voice's low-pass).
+     * The phase as an integer in 1/2^20 turns, so the wrap is a mask, not a floor (cheap on the FM-1); a 32-bit
+     * integer keeps the bits of a negative phase too. |ph| < 2048 turns */
+    uint32_t u = (uint32_t)(int32_t)(ph * 1048576.0f);
+    return SIN_T[((u + 128u) >> 8) & (SIN_N - 1u)];
 }
 
 void chord_init(Chord *c)
@@ -185,6 +186,8 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
     float pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
     float index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
     float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR), fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
+    float kidc = 1.0f;
+    for (int i = 0; i < n; i++) kidc *= 1.0f - idc;
     float pdc = tc(0.12f, SR), cdc = tc(0.004f, SR);
     float k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);         /* SVF damping: 2 (flat) .. 0.05 */
     float gain = p->level * 0.35f;
@@ -201,13 +204,15 @@ SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
         float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
         float f = v->freq * pitch_lfo, dt1 = f / SR, dt2 = f * detune / SR, dts = 0.5f * f / SR;
         float pan = clampf(v->pan + pan_lfo, -1.0f, 1.0f);
+        /* FM's index envelope: its end of the block exactly, a straight line through the block */
+        float fmi_step = (p->isus + (v->fmi - p->isus) * kidc - v->fmi) / (float)n;
         float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
             float e = env_tick(&v->amp, ai, dc, p->s, rc);
             float x;
             switch (p->engine) {
             case ENG_FM: {                                         /* two operator pairs, the second detuned */
-                v->fmi += (p->isus - v->fmi) * idc;
+                v->fmi += fmi_step;
                 float ix = index * v->fmi;
                 const float cp[2] = { v->p1, v->p2 }, cd[2] = { dt1, dt2 };
                 x = 0.0f;
