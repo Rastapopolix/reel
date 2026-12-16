@@ -36,5 +36,8 @@ void engine_stab(Engine *e, int root, float vel);      /* a chord on root */
 void engine_release(Engine *e);
 void engine_throw(Engine *e);
 void engine_block(Engine *e, float *L, float *R);      /* BLOCK samples */
+/* after the chord (cl, cr: the voices' sum, GRIT done): chorus, delay, reverb, tape into L, R.
+ * engine_block = chord_block + engine_post; the FM-1 splits the voices over its two cores between them. */
+void engine_post(Engine *e, float *cl, float *cr, float *L, float *R);
 
 #endif
