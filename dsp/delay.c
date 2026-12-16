@@ -43,7 +43,7 @@ int delay_alloc(Delay *d, const float max_sec[LINES])
 void delay_purge(Delay *d) { if (!d->purge) d->purge = 1; }
 
 /* cubic (Hermite) read at w - off, wrapping */
-static inline float rd(const Line *l, float off)
+SW_INLINE float rd(const Line *l, float off)
 {
     float pos = (float)l->w - off;
     while (pos < 0.0f) pos += (float)l->len;
