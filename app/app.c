@@ -62,6 +62,13 @@ static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the
 
 static void scr_wake_now(void) {}                       /* the crash screen wakes a dimmed screen: no dimming yet */
 
+/* the crash screen's line: where it happened (Tessera names its page) */
+static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, uint32_t ms)
+{
+    (void)stage; (void)page; (void)ms;
+    str_cpy(b, audio ? "IN AUDIO" : "MAIN LOOP", 10);
+}
+
 /* ---- the test voice: a minor 9th stab on the offbeats, 110 BPM, from a sine table ---- */
 
 #define SW_SR 44100u
