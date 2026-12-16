@@ -93,11 +93,17 @@ static void sw_voice_init(void)
 
 /* ---- the platform's hooks: boot ---- */
 
-static void app_boot_settings(void) {}
+static void app_boot_settings(void)                    /* Soft Wax's ink, off-white on near black */
+{
+    ux.bg = RGB(8, 8, 8);
+    ux.theme = ux.text = ux.ink = RGB(0xE8, 0xE0, 0xCC);
+}
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void)
 {
-    lcd_fill(0, 0, 240, 240, 0);
+    lcd_fill(0, 0, 240, 240, T_BG);
+    draw_text_box(0, 96, 240, &AF_M, "SOFT WAX", T_THEME, 1);
+    draw_text_box(0, 124, 240, &AF_M, "TRACER", T_THEME, 1);
 }
 static void app_boot_state(void) { sw_voice_init(); }
 static void app_boot_cores(void) {}
@@ -123,8 +129,8 @@ static void app_uboot_countdown(uint32_t left) { (void)left; }
 static void app_uboot_screen(const char *what, uint32_t wake)
 {
     (void)wake;
-    lcd_fill(0, 0, 240, 240, 0);
-    (void)what;
+    lcd_fill(0, 0, 240, 240, T_BG);
+    draw_text_box(0, 110, 240, &AF_M, what, T_THEME, 1);
 }
 static void app_service(uint32_t ms) { (void)ms; }
 static void app_service_after(uint32_t ms) { (void)ms; }
