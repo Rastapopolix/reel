@@ -46,7 +46,16 @@ jobs:
       - name: Build Soft Wax (dual core)
         env:
           MELODEE_DUAL_CORE: '1'
-        run: python3 tessera/tools/build.py --app . 2>&1 | tee build.log
+        run: |
+          set -o pipefail
+          python3 tessera/tools/build.py --app . 2>&1 | tee build.log
+      - name: Sizes as notices
+        if: always()
+        run: |
+          grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build.log | head -20 | while IFS= read -r line; do
+            echo "::notice title=size::$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
