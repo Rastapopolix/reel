@@ -17,7 +17,7 @@ static void reverb_config(Reverb *r)
     r->cfg_size = (int)(r->p.size * 100.0f); r->cfg_type = r->p.type;
 }
 
-static inline int16_t rv_put(float x) { return (int16_t)clampf(x * RV_ONE, -32767.0f, 32767.0f); }
+SW_INLINE int16_t rv_put(float x) { return (int16_t)clampf(x * RV_ONE, -32767.0f, 32767.0f); }
 
 void reverb_init(Reverb *r)
 {

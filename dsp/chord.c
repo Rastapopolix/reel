@@ -16,7 +16,7 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
 /* a sine table, phase in cycles: FM and ORGAN read it (no sinf per sample, as on the FM-1) */
 #define SIN_N 1024
 static float SIN_T[SIN_N + 1];
-static inline float sin_t(float ph)
+SW_INLINE float sin_t(float ph)
 {
     ph -= fm_floorf(ph);
     float x = ph * (float)SIN_N;
@@ -67,7 +67,7 @@ int chord_notes(const ChordParams *p, int root, float *out)
 static void env_gate(Env *e, int on) { e->stage = on ? 1 : (e->stage ? 3 : 0); }
 
 /* per sample; a: attack time, d: decay time constant, s: sustain, r: release time constant */
-static inline float env_tick(Env *e, float ai, float dc, float s, float rc)
+SW_INLINE float env_tick(Env *e, float ai, float dc, float s, float rc)
 {
     switch (e->stage) {
     case 1: e->v += ai; if (e->v >= 1.0f) { e->v = 1.0f; e->stage = 2; } break;
@@ -120,17 +120,17 @@ void chord_off(Chord *c)
 }
 
 /* polyBLEP residual */
-static inline float blep(float t, float dt)
+SW_INLINE float blep(float t, float dt)
 {
     if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
     if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
     return 0.0f;
 }
 
-static inline float saw(float ph, float dt) { return 2.0f * ph - 1.0f - blep(ph, dt); }
+SW_INLINE float saw(float ph, float dt) { return 2.0f * ph - 1.0f - blep(ph, dt); }
 
 /* VA: one oscillator; tri: its triangle's integrator (a leaky integral of a band-limited square) */
-static inline float va(int wave, float ph, float dt, float pw, float *tri)
+SW_INLINE float va(int wave, float ph, float dt, float pw, float *tri)
 {
     switch (wave) {
     case W_SQUARE: {
