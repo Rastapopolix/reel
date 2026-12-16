@@ -94,7 +94,6 @@ static void sw_voice_init(void)
 /* ---- the platform's hooks: boot ---- */
 
 static void app_boot_settings(void) {}
-static void app_boot_storage(void) {}
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void)
 {
@@ -131,7 +130,6 @@ static void app_service(uint32_t ms) { (void)ms; }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { sw_env = 0; }
 static void app_redraw(void) {}
-static int app_flash_ok(void) { return 1; }
 static void app_frame(uint32_t m)
 {
     while (fm1_ms - m < 15u) {}
@@ -177,4 +175,18 @@ static uint32_t app_audio_done(uint32_t all)
 #include "storage_hw.c"
 #include "ota.c"
 #include "ota_hw.c"
+
+/* flash, as Tessera's persist_boot checks it: writes only on the expected 1 MiB parts (0x85 Puya, 0xB3 UCUN
+ * UC25HQ80), else RAM-only, and no update can write either; then what an interrupted update left */
+static void app_boot_storage(void)
+{
+    uint32_t f = irq_save();
+    uint32_t jid = FL_FAR(fl_jedec_ram)();
+    flash_ok = jid == 0x856014u || jid == 0xB36014u;
+    irq_restore(f);
+    if (flash_ok)
+        ota_boot_cleanup();
+}
+static int app_flash_ok(void) { return flash_ok; }
+
 #include "main.c"
