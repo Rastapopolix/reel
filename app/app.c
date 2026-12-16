@@ -146,6 +146,37 @@ static const char *const SPREAD_NAME[3] = {"CLOSE", "DROP 2", "OPEN"};
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 static uint32_t sw_page, sw_engine_shown = 99u;
+#define PAGE_PERFORM PAGES                              /* the ninth page: the macros' targets and depths */
+
+/* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
+ * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
+ * glides back (~0.2 s). Press HOLD while a macro key is held: that key's moves stay (they become the knobs'
+ * values). Two macro keys held: their moves add. PERFORM (the page after SPACE) sets each one's target and depth ---- */
+#define MACROS 7u
+static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "WOBBLE", "SWELL"};
+static uint8_t mc_dest[MACROS][4] = {
+    {K_FEEDBACK, K_ECHO_TONE, K_SEND, K_FB_RESO}, {K_CUTOFF, K_RESO, K_ENV_AMT, K_LFO_DEPTH},
+    {K_REVERB, K_REV_DECAY, K_CHORUS, K_SEND}, {K_DRIVE, K_GRIT, K_FB_DRIVE, K_FB_RESO},
+    {K_CUTOFF, K_ECHO_TONE, K_RELEASE, K_REVERB}, {K_LFO_RATE, K_LFO_DEPTH, K_CHORUS, K_V2},
+    {K_ATTACK, K_RELEASE, K_SUSTAIN, K_SEND}};
+static int8_t mc_depth[MACROS][4] = {
+    {60, -40, 60, 60}, {50, 60, 50, 60}, {60, 50, 60, 50}, {70, 70, 70, 40},
+    {-60, -60, 50, 40}, {50, 70, 50, 50}, {60, 60, 80, 40}};
+static float mc_amt[MACROS][4];                         /* each macro knob's turn: 0 .. 1 */
+static uint32_t mc_held, mc_keep, mc_last;              /* the macro keys down; HOLD pressed while they were; the last */
+static uint32_t mc_edit_key, mc_edit_slot;              /* PERFORM's: the key and knob being set */
+#define MC_STEPS 24.0f                                  /* detents from none to a whole move */
+
+static int32_t mc_offset(uint32_t k)                    /* the macros' move on knob k now, in its steps */
+{
+    uint32_t m, j;
+    float o = 0.0f;
+    for (m = 0; m < MACROS; m++)
+        for (j = 0; j < 4u; j++)
+            if (mc_dest[m][j] == k && mc_amt[m][j] > 0.0f) o += mc_amt[m][j] * 0.01f * (float)mc_depth[m][j];
+    return (int32_t)(o * (float)K_MAX[k] + (o < 0.0f ? -0.5f : 0.5f));
+}
+static uint8_t sw_kv[K_COUNT];                          /* the knobs as the sound takes them: + the macros' moves */
 static const char *const ROUTE_NAME[DM_MODES] = {"MULTI", "DUAL", "CASCADE", "CROSS"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
@@ -176,15 +207,16 @@ static volatile uint8_t sw_cc_hold, sw_cc_rev;          /* 1 off, 2 on (main loo
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
 static float sw_time(uint32_t v) { return 0.001f * fm_exp2f(0.25f * (float)v); }   /* 1 ms .. 4 s */
-static float sw_k20(uint32_t k) { return 0.05f * (float)knob[k]; }
+static float sw_k20(uint32_t k) { return 0.05f * (float)sw_kv[k]; }
 
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static void sw_apply(void)
 {
     ChordParams *c = &E.chord.p;
     DelayParams *d = &E.delay.p;
-    uint32_t i, r = knob[K_ROUTE], eng = knob[K_ENGINE];
-    float fb = 0.02f * (float)knob[K_FEEDBACK];
+    uint8_t *kv = sw_kv;
+    uint32_t i, r, eng = knob[K_ENGINE];
+    float fb;
     if (eng != sw_engine_shown) {                       /* VOICE's four: the engine's own */
         sw_engine_shown = eng;
         for (i = 0; i < 4u; i++) { knob[K_V1 + i] = vknob[eng][i]; K_MAX[K_V1 + i] = V_MAX[eng][i]; }
@@ -192,6 +224,12 @@ static void sw_apply(void)
     }
     for (i = 0; i < 4u; i++) vknob[eng][i] = knob[K_V1 + i];
     edrive[eng] = knob[K_DRIVE];
+    for (i = 0; i < K_COUNT; i++) {
+        int32_t v = (int32_t)knob[i] + (i == K_ENGINE || i == K_CHORD ? 0 : mc_offset(i));
+        kv[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v);
+    }
+    r = kv[K_ROUTE];
+    fb = 0.02f * (float)kv[K_FEEDBACK];
     for (i = 0; i < 4u; i++) {
         d->l[i].time = ROUTE_LINES[r][i][0] * sw_step_s;
         d->l[i].level = ROUTE_LINES[r][i][1];
@@ -201,29 +239,29 @@ static void sw_apply(void)
         d->l[i].rev = (int)sw_rev;
     }
     d->mode = (int)r;
-    E.m.send = 0.02f * (float)knob[K_SEND];
-    d->cutoff = 200.0f * fm_exp2f(0.125f * (float)knob[K_ECHO_TONE]);
-    d->fmode = knob[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
-    d->character = knob[K_CHARACTER];
-    c->type = knob[K_CHORD]; c->engine = (int)eng; c->spread = knob[K_SPREAD]; c->inversion = knob[K_INVERSION];
+    E.m.send = 0.02f * (float)kv[K_SEND];
+    d->cutoff = 200.0f * fm_exp2f(0.125f * (float)kv[K_ECHO_TONE]);
+    d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
+    d->character = kv[K_CHARACTER];
+    c->type = kv[K_CHORD]; c->engine = (int)eng; c->spread = kv[K_SPREAD]; c->inversion = kv[K_INVERSION];
     if (eng == ENG_VA) {
-        c->wave = knob[K_V1]; c->detune = (float)knob[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(knob[K_V4] + 1u);
+        c->wave = kv[K_V1]; c->detune = (float)kv[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(kv[K_V4] + 1u);
     } else if (eng == ENG_FM) {
-        c->ratio = FM_RATIO[knob[K_V1] & 7u]; c->index = 0.25f * (float)knob[K_V2];
-        c->idecay = 0.01f * fm_exp2f(0.125f * (float)knob[K_V3]); c->fmfb = sw_k20(K_V4);
+        c->ratio = FM_RATIO[kv[K_V1] & 7u]; c->index = 0.25f * (float)kv[K_V2];
+        c->idecay = 0.01f * fm_exp2f(0.125f * (float)kv[K_V3]); c->fmfb = sw_k20(K_V4);
     } else {
-        c->bar[0] = 0.125f * (float)knob[K_V1]; c->bar[1] = 0.125f * (float)knob[K_V2];
-        c->bar[2] = 0.125f * (float)knob[K_V3]; c->perc = 0.125f * (float)knob[K_V4];
+        c->bar[0] = 0.125f * (float)kv[K_V1]; c->bar[1] = 0.125f * (float)kv[K_V2];
+        c->bar[2] = 0.125f * (float)kv[K_V3]; c->perc = 0.125f * (float)kv[K_V4];
     }
-    c->cutoff = 100.0f * fm_exp2f(0.125f * (float)knob[K_CUTOFF]);
-    c->reso = sw_k20(K_RESO); c->fenv = 0.1f * (float)knob[K_ENV_AMT];
-    c->ftype = knob[K_FTYPE] <= 1u ? FT_LP : knob[K_FTYPE] == 2u ? FT_BP : FT_HP;
-    c->poles = knob[K_FTYPE] == 0u ? 4 : 2;
-    c->a = sw_time(knob[K_ATTACK]); c->d = sw_time(knob[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(knob[K_RELEASE]);
-    c->lfo_rate = 0.05f * fm_exp2f((float)knob[K_LFO_RATE] * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
-    c->lfo_dest = knob[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
-    E.m.rv_level = 0.06f * (float)knob[K_REVERB];
-    E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * (float)knob[K_REV_DECAY]);
+    c->cutoff = 100.0f * fm_exp2f(0.125f * (float)kv[K_CUTOFF]);
+    c->reso = sw_k20(K_RESO); c->fenv = 0.1f * (float)kv[K_ENV_AMT];
+    c->ftype = kv[K_FTYPE] <= 1u ? FT_LP : kv[K_FTYPE] == 2u ? FT_BP : FT_HP;
+    c->poles = kv[K_FTYPE] == 0u ? 4 : 2;
+    c->a = sw_time(kv[K_ATTACK]); c->d = sw_time(kv[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(kv[K_RELEASE]);
+    c->lfo_rate = 0.05f * fm_exp2f((float)kv[K_LFO_RATE] * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
+    c->lfo_dest = kv[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
+    E.m.rv_level = 0.06f * (float)kv[K_REVERB];
+    E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * (float)kv[K_REV_DECAY]);
     E.chorus.p.mix = sw_k20(K_CHORUS); c->grit = sw_k20(K_GRIT);
 }
 
@@ -317,7 +355,7 @@ static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned 
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
 {
-    uint32_t k = knob[i], eng = knob[K_ENGINE];
+    uint32_t k = sw_kv[i], eng = knob[K_ENGINE];
     const char *n = 0;
     switch (i) {
     case K_ROUTE: n = ROUTE_NAME[k]; break;
@@ -375,6 +413,19 @@ static void sw_panel_cell(char *line, uint32_t at, uint32_t i, int mark)   /* "N
     for (n = 0; v[n] && n < 8u; n++) line[at + 11u + n] = v[n];
     line[at + 19u] = 0;
 }
+static void sw_macro_cell(char *line, uint32_t at, uint32_t k, int32_t pct)   /* "TARGET    +40%" in 19 places */
+{
+    char v[12];
+    uint32_t n;
+    const char *nm = sw_knob_name(k);
+    for (n = 0; n < 19u; n++) line[at + n] = ' ';
+    for (n = 0; nm[n] && n < 10u; n++) line[at + 1u + n] = nm[n];
+    v[0] = pct < 0 ? '-' : '+';
+    fmt_int(v + 1, pct < 0 ? -pct : pct);
+    str_cpy(v + str_len(v), "%", 2);
+    for (n = 0; v[n] && n < 7u; n++) line[at + 11u + n] = v[n];
+    line[at + 19u] = 0;
+}
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -401,13 +452,27 @@ static void sw_draw(void)
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), ROUTE_NAME[knob[K_ROUTE]], 10);
     str_cpy(REC.corner[2], "SOFT WAX", 10);
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < 2500u);
-    if (REC.panel_on) {                                 /* the page: its name, its four knobs (the one turned: >) */
+    if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves */
+        uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held), j;
+        str_cpy(REC.panel[0], MACRO_NAME[mm], 12);
+        str_cpy(REC.panel[0] + str_len(REC.panel[0]), (mc_keep >> mm) & 1u ? "  KEEP" : "  (HOLD: KEEP)", 16);
+        for (j = 0; j < 4u; j++) sw_macro_cell(REC.panel[1 + j / 2u], 20u * (j & 1u), mc_dest[mm][j],
+                                               (int32_t)(mc_amt[mm][j] * (float)mc_depth[mm][j]));
+    } else if (REC.panel_on && sw_page == PAGE_PERFORM) {   /* PERFORM: a macro's target and depth */
+        str_cpy(REC.panel[0], "PERFORM 9/9  KEY ", 20);
+        str_cpy(REC.panel[0] + str_len(REC.panel[0]), MACRO_NAME[mc_edit_key], 10);
+        str_cpy(REC.panel[0] + str_len(REC.panel[0]), " KNOB ", 8);
+        fmt_int(REC.panel[0] + str_len(REC.panel[0]), (int32_t)mc_edit_slot + 1);
+        sw_macro_cell(REC.panel[1], 0, mc_dest[mc_edit_key][mc_edit_slot], mc_depth[mc_edit_key][mc_edit_slot]);
+        str_cpy(REC.panel[1] + 19, " (TARGET, DEPTH)", 20);
+        str_cpy(REC.panel[2], "HOLD THE KEY, TURN KNOB 1-4", 40);
+    } else if (REC.panel_on) {                          /* the page: its name, its four knobs (the one turned: >) */
         uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 99u, n;
         if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
         str_cpy(REC.panel[0], PAGE_NAME[k0 / 4u], 12);
         n = str_len(REC.panel[0]);
         REC.panel[0][n++] = ' '; REC.panel[0][n++] = (char)('1' + k0 / 4u); REC.panel[0][n++] = '/';
-        REC.panel[0][n++] = (char)('0' + PAGES); REC.panel[0][n] = 0;
+        REC.panel[0][n++] = (char)('1' + PAGES); REC.panel[0][n] = 0;
         sw_panel_cell(REC.panel[1], 0, k0, tk == k0);
         sw_panel_cell(REC.panel[1], 20, k0 + 1u, tk == k0 + 1u);
         sw_panel_cell(REC.panel[2], 0, k0 + 2u, tk == k0 + 2u);
@@ -431,39 +496,42 @@ static void app_frame(uint32_t m)
     static uint32_t load_ms;
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     (void)rel;
-    {   /* SELECT: the page; KNOB 1-4 (encoders 2..5): its four; ALGORITHM: CHORD, PRESETS: ENGINE (encoders as
-         * Tessera's panel maps them by default). One step a detent */
-        int32_t pg = fm1_enc_take(0);
-        if (pg) {
-            pg += (int32_t)sw_page;
-            sw_page = (uint32_t)(pg < 0 ? 0 : pg >= (int32_t)PAGES ? (int32_t)PAGES - 1 : pg);
-            sw_turned = 0; sw_turned_ms = fm1_ms;
-        }
-        for (i = 0; i < 6u; i++) {
-            uint32_t k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
-            int32_t st = fm1_enc_take(i < 4u ? 2u + i : i == 4u ? 1u : 6u), v = (int32_t)knob[k] + st;
-            if (!st) continue;
-            v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
-            knob[k] = (uint8_t)v;
-            sw_turned = k + 1u; sw_turned_ms = fm1_ms;
-            if (k == K_ENGINE) sw_apply();              /* (VOICE's four follow the engine at once) */
-        }
-    }
+    static uint32_t mc_ms;                              /* (the glide's clock) */
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
-       
     }
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
             uint32_t mv = sw_key_place(i);
+            if (mv >= MV_COUNT && mv < MV_COUNT + MACROS) {    /* a macro key: held, its knobs move */
+                uint32_t mk = 1u << (mv - MV_COUNT);
+                if (notes & bit) {
+                    if (!(mc_held & mk)) { mc_held |= mk; mc_last = mv - MV_COUNT; sw_turned_ms = fm1_ms; }
+                } else if (mc_held & mk) {
+                    mc_held &= ~mk;
+                    if (mc_keep & mk) {                 /* HOLD was pressed: the moves become the knobs' values */
+                        uint32_t j, k;
+                        for (j = 0; j < 4u; j++) {
+                            float o = mc_amt[mv - MV_COUNT][j] * 0.01f * (float)mc_depth[mv - MV_COUNT][j];
+                            int32_t v;
+                            k = mc_dest[mv - MV_COUNT][j];
+                            v = (int32_t)knob[k] + (int32_t)(o * (float)K_MAX[k] + (o < 0.0f ? -0.5f : 0.5f));
+                            knob[k] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v);
+                            mc_amt[mv - MV_COUNT][j] = 0.0f;
+                        }
+                        mc_keep &= ~mk;
+                    }
+                }
+                continue;
+            }
             if (!(down & bit) || mv >= MV_COUNT) continue;
+            if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
             if (mv == MV_THROW) ev_put(EV_THROW, 0);
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) sw_hold = !sw_hold;
             else sw_rev = !sw_rev;
-           
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
             sw_root = 41u + i;
             sw_key_down = i + 1u;
@@ -473,11 +541,67 @@ static void app_frame(uint32_t m)
             if (!sw_groove) ev_put(EV_RELEASE, 0);
         }
     }
-    for (i = 0; i < MV_COUNT; i++) {                    /* HOLD and REVERSE light their keys while on */
-        uint32_t k, p = 0;
+    {   /* the moves of macro keys let go glide back: a whole move in 0.2 s */
+        uint32_t mm, j, dt = fm1_ms - mc_ms;
+        float g = (float)(dt > 100u ? 100u : dt) * (1.0f / 200.0f);
+        mc_ms = fm1_ms;
+        for (mm = 0; mm < MACROS; mm++)
+            if (!((mc_held >> mm) & 1u))
+                for (j = 0; j < 4u; j++) mc_amt[mm][j] = mc_amt[mm][j] > g ? mc_amt[mm][j] - g : 0.0f;
+    }
+    {   /* SELECT: the page; KNOB 1-4 (encoders 2..5): its four, or with a macro key held, its four moves;
+         * ALGORITHM: CHORD, PRESETS: ENGINE (encoders as Tessera's panel maps them by default). One step a detent */
+        int32_t pg = fm1_enc_take(0);
+        if (pg) {
+            pg += (int32_t)sw_page;
+            sw_page = (uint32_t)(pg < 0 ? 0 : pg > (int32_t)PAGE_PERFORM ? (int32_t)PAGE_PERFORM : pg);
+            sw_turned = 0; sw_turned_ms = fm1_ms;
+        }
+        for (i = 0; i < 6u; i++) {
+            int32_t st = fm1_enc_take(i < 4u ? 2u + i : i == 4u ? 1u : 6u), v;
+            uint32_t k;
+            if (!st) continue;
+            sw_turned_ms = fm1_ms;
+            if (i < 4u && mc_held) {                    /* a macro key held: its move */
+                uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held);
+                float a = mc_amt[mm][i] + (float)st * (1.0f / MC_STEPS);
+                mc_amt[mm][i] = a < 0.0f ? 0.0f : a > 1.0f ? 1.0f : a;
+                sw_turned = 0;
+                continue;
+            }
+            if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
+                if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }
+                else if (i == 1u) { v = (int32_t)mc_edit_slot + st; mc_edit_slot = (uint32_t)(v < 0 ? 0 : v > 3 ? 3 : v); }
+                else if (i == 2u) {
+                    v = (int32_t)mc_dest[mc_edit_key][mc_edit_slot];
+                    do { v += st > 0 ? 1 : -1; } while (v >= 0 && v < (int32_t)K_COUNT && (v == K_CHORD || v == K_ENGINE));
+                    if (v >= 0 && v < (int32_t)K_COUNT) mc_dest[mc_edit_key][mc_edit_slot] = (uint8_t)v;
+                } else {
+                    v = (int32_t)mc_depth[mc_edit_key][mc_edit_slot] + 5 * st;
+                    mc_depth[mc_edit_key][mc_edit_slot] = (int8_t)(v < -100 ? -100 : v > 100 ? 100 : v);
+                }
+                sw_turned = 0;
+                continue;
+            }
+            k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
+            v = (int32_t)knob[k] + st;
+            v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
+            knob[k] = (uint8_t)v;
+            sw_turned = k + 1u;
+            if (k == K_ENGINE) sw_apply();              /* (VOICE's four follow the engine at once) */
+        }
+    }
+    for (i = 0; i < MV_COUNT + MACROS; i++) {           /* HOLD and REVERSE light their keys while on; a macro */
+        uint32_t k, p = 0, on;                          /* key while its moves are in */
+        if (i < MV_COUNT) on = (i == MV_HOLD && sw_hold) || (i == MV_REVERSE && sw_rev);
+        else {
+            uint32_t j;
+            on = (mc_held >> (i - MV_COUNT)) & 1u;
+            for (j = 0; j < 4u; j++) on |= mc_amt[i - MV_COUNT][j] > 0.0f;
+        }
         for (k = 0; k < 27u; k++)
             if (sw_key_black(k) && p++ == i)
-                fm1_led_key(14u + k, (i == MV_HOLD && sw_hold) || (i == MV_REVERSE && sw_rev));
+                fm1_led_key(14u + k, (int)on);
     }
     for (i = 0; i < K_COUNT; i++) {                     /* MIDI CCs (sw_midi): a knob's range from 0..127 */
         uint32_t v = sw_cc_knob[i];
