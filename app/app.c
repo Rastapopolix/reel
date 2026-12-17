@@ -145,10 +145,10 @@ static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
 enum {
-    K_FEEDBACK, K_SEND, K_ECHO_TONE, K_ROUTE,            /* DELAY */
+    K_FEEDBACK, K_ECHO_TONE, K_FB_RESO, K_FB_DRIVE,      /* DUB: what is ridden while the echoes run (FX's first) */
     K_LINE, K_LTIME, K_LSYNC, K_LREV,                    /* TIME: the line LINE picks (each line keeps its own) */
     K_LON_A, K_LON_B, K_LON_C, K_LON_D,                  /* LINES: each line heard or muted (its loop runs on) */
-    K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
+    K_SEND, K_ROUTE, K_FB_FILTER, K_CHARACTER,           /* DELAY: set and left */
     K_ENGINE, K_CHORD, K_SPREAD, K_INVERSION,            /* CHORD: ENGINE first (top left) */
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
     K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
@@ -163,21 +163,21 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "LINES", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "SONG", "FADERS"};
+static const char *const PAGE_NAME[PAGES] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "SONG", "FADERS"};
 static const char *const K_NAME[K_COUNT] = {
-    "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
+    "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
     "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "TEMPO", "PATTERN", "SWING", "GATE", "LENGTH", "SONG", "TRANSPOSE", "CHORDS", "SLOT", "CC", "SETS", "IN"};
 static uint8_t K_MAX[K_COUNT] = {
-    55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, 1, 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
+    55, 42, 20, 20, 3, DIVS - 1, 1, 1, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
     ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 20, 20, 40, 20, 20,
     200, PATTERNS - 1, 12, 3, 3, 1, 24, 1, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
-    30, 25, 22, DM_MULTI, 0, 0, 1, 0, 1, 1, 1, 1, DF_LP, 8, 10, DC_TAPE,
+    30, 22, 8, 10, 0, 0, 1, 0, 1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
     ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7,
@@ -204,7 +204,7 @@ static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
-    "FDBK", "SEND", "TONE", "ROUT", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "FILT", "RESO", "DRIV", "CHAR",
+    "FDBK", "TONE", "RESO", "DRIV", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "SEND", "ROUT", "FILT", "CHAR",
     "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "MODE", "SPAC", "VARY", "FADE",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "ATK", "DEC", "SUS", "REL",
     "RATE", "DPTH", "DEST", "DRIV", "REVB", "DCAY", "CHRS", "GRIT", "TMPO", "PATT", "SWNG", "GATE",
@@ -490,13 +490,13 @@ static uint32_t sw_key_down;                            /* the white key that so
 /* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE: kept for presets */
 #define PB_COUNT 9u
-enum { PG_DELAY, PG_TIME, PG_LINES, PG_DUB, PG_CHORD, PG_SCALE, PG_ANSWER, PG_VOICE, PG_FILTER, PG_SHAPE, PG_MOVE, PG_SPACE,
+enum { PG_DUB, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_ANSWER, PG_VOICE, PG_FILTER, PG_SHAPE, PG_MOVE, PG_SPACE,
        PG_GROOVE, PG_SONG, PG_FADERS, PG_PERFORM };
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][5] = {          /* its pages, 0xFF ends (five: none) */
-    {PG_DELAY, PG_TIME, PG_LINES, PG_DUB, PG_SPACE}, {PG_VOICE, PG_FILTER, 0xFF}, {PG_CHORD, PG_SCALE, 0xFF},
+    {PG_DUB, PG_DELAY, PG_TIME, PG_LINES, PG_SPACE}, {PG_VOICE, PG_FILTER, 0xFF}, {PG_CHORD, PG_SCALE, 0xFF},
     {PG_SCALE, 0xFF}, {PG_ANSWER, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, 0xFF}, {PG_PERFORM, PG_FADERS, 0xFF}, {PG_GROOVE, PG_SONG, 0xFF}};
-static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_CHORD, PG_SCALE, PG_ANSWER, PG_SHAPE, PG_MOVE, PG_PERFORM,
+static uint8_t pb_last[PB_COUNT] = {PG_DUB, PG_VOICE, PG_CHORD, PG_SCALE, PG_ANSWER, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
 {
