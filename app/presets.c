@@ -3,10 +3,10 @@
  * delay lines' times, the macros' targets and depths, the LOOP); with them, once for all slots, the FADERS' links and
  * POWER ON.
  *
- * Two copies, one flash sector each: PR_MAIN (app.c), the one sector free in Tessera and Tessera MIDI too, so the presets
- * outlive a change of firmware; and PR_BACK, at the app area's end, past Soft Wax's own body (the boot stub's CRC
- * stops at the body; ChoralRoot's experiment 2: the SPL checks nothing there). An install wipes PR_BACK; the next
- * power-on writes it again. A save writes PR_BACK, then PR_MAIN, so a power cut always leaves one whole copy.
+ * One flash sector, PR_MAIN (app.c): the one sector free in Tessera and Tessera MIDI too, so the presets outlive a
+ * change of firmware. There is no second copy: the only other room was the app area's end, and the FM-1's bootloader
+ * checks app.bin's CRC-16 over the whole app area (a backup at 0x8F000 made it refuse the app at the next power-on,
+ * "app incomplete"). A save is verified; a power cut during its erase (0.05 - 0.3 s) can lose the presets.
  *
  * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
  *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
@@ -44,10 +44,9 @@ static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
 static uint8_t flash_ok;
 static int pr_erase(uint32_t off);                      /* app.c, after the flash driver */
 static int pr_prog(uint32_t off, const void *src, uint32_t n);
-static int pr_back_room(void);
 static void sw_init(void);
 
-static uint32_t pr_at;                                  /* the copy to read: PR_MAIN, PR_BACK; 0: nothing saved yet */
+static uint32_t pr_at;                                  /* PR_MAIN once something is saved; 0: nothing yet */
 static uint32_t pr_log_n;                               /* the log's bytes used */
 
 static uint32_t pr_r16(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
@@ -187,12 +186,12 @@ static int pr_put(uint32_t off, const uint8_t *im)      /* im into a sector, rea
     }
     return 0;
 }
-static int pr_write(uint8_t *im)                        /* both copies, the spare first; 1: at least one is right */
+static int pr_write(uint8_t *im)                        /* the sector, verified; 1: it is right */
 {
-    int back = pr_back_room() && pr_put(PR_BACK, im), main_ok = pr_put(PR_MAIN, im);
+    int ok = pr_put(PR_MAIN, im);
     pr_log_n = 0;
-    pr_at = main_ok ? PR_MAIN : back ? PR_BACK : 0u;
-    return pr_at != 0u;
+    pr_at = ok ? PR_MAIN : 0u;
+    return ok;
 }
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
@@ -224,21 +223,15 @@ static void pr_note(uint32_t v)                         /* a byte into the log (
     pr_log_n++;
 }
 
-/* power-on, before the audio: which copy, what it holds. A copy missing or torn is written again from the other */
+/* power-on, before the audio: what the sector holds. Only read: nothing is written at power-on but a log half full */
 static void pr_boot(void)
 {
     uint8_t *im = cv_work();                            /* (the screen's canvas, free between two drawings) */
     uint16_t key[K_FD_SLOT];
-    uint32_t i, seq = 0, crc = 0, mend;
-    int m, b;
+    uint32_t i;
     if (!flash_ok) return;
-    b = pr_read(PR_BACK, im);
-    if (b) { seq = pr_r32(im + 4); crc = pr_r32(im + 8); }
-    m = pr_read(PR_MAIN, im);
-    if (m && b && (int32_t)(seq - pr_r32(im + 4)) > 0) m = 0;   /* a save cut off between the two: the newer */
-    mend = m ? (!b || crc != pr_r32(im + 8) ? PR_BACK : 0u) : b ? PR_MAIN : 0u;
-    if (!m && !(b && pr_read(PR_BACK, im))) return;     /* nothing saved yet */
-    pr_at = m ? PR_MAIN : PR_BACK;
+    if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
+    pr_at = PR_MAIN;
     sw_day = im[14] == 1u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
@@ -261,12 +254,6 @@ static void pr_boot(void)
     if (pr_log_n >= PR_LOG_N / 2u) {                    /* the log half full: both copies again, it cleared */
         pr_seal(im);
         (void)pr_write(im);
-    } else if (mend == PR_MAIN) {
-        memset(im + PR_LOG, 0xFF, PR_LOG_N);
-        if (pr_put(PR_MAIN, im)) { pr_at = PR_MAIN; pr_log_n = 0; }
-    } else if (mend == PR_BACK && pr_back_room()) {
-        memset(im + PR_LOG, 0xFF, PR_LOG_N);
-        (void)pr_put(PR_BACK, im);
     }
 }
 static int pr_load(uint32_t slot)

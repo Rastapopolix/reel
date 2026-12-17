@@ -37,12 +37,13 @@
 #endif
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
-/* the presets' two flash sectors (presets.c), and with them what the flash driver may write. Before the HAL: its files
- * are compiled with this (fm1_clock.h brings fm1_flash.h in) */
+/* the presets' flash sector (presets.c), and with it what the flash driver may write. Before the HAL: its files are
+ * compiled with this (fm1_clock.h brings fm1_flash.h in). Never anything in the app area [0x4000, 0x93000): the
+ * FM-1's bootloader checks app.bin's CRC-16 over all of it, padding included, and a write there (the old backup
+ * copy at 0x8F000) made it refuse the app at the next power-on ("app incomplete") */
 #define PR_MAIN 0xFB000u
-#define PR_BACK 0x8F000u
 #define FL_RANGE_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || \
-                             FL_IN(off, n, PR_MAIN, PR_MAIN + 0x1000u) || FL_IN(off, n, PR_BACK, PR_BACK + 0x1000u))
+                             FL_IN(off, n, PR_MAIN, PR_MAIN + 0x1000u))
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_power.h"
@@ -1682,7 +1683,7 @@ static int pr_erase(uint32_t off)                       /* as st_erase: the soun
 {
     uint32_t took, f;
     int rc;
-    if (off != PR_MAIN && off != PR_BACK) return -8;
+    if (off != PR_MAIN) return -8;
     f = irq_save();
     audio_silence();
     fm1__led_lines(0);
@@ -1692,15 +1693,8 @@ static int pr_erase(uint32_t off)                       /* as st_erase: the soun
 }
 static int pr_prog(uint32_t off, const void *src, uint32_t n)
 {
-    if (!FL_IN(off, n, PR_MAIN, PR_MAIN + PR_LEN) && !FL_IN(off, n, PR_BACK, PR_BACK + PR_LEN)) return -8;
+    if (!FL_IN(off, n, PR_MAIN, PR_MAIN + PR_LEN)) return -8;
     return fl_write(off, src, n);
-}
-static void space_report(uint32_t *flash, uint32_t *ram);   /* main.c */
-static int pr_back_room(void)                           /* the app ends before PR_BACK (the body may go up to 0x91000) */
-{
-    uint32_t room, ram;
-    space_report(&room, &ram);
-    return room > 0x91000u - PR_BACK;
 }
 #include "ota.c"
 #include "ota_hw.c"

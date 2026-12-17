@@ -15,7 +15,7 @@ static int sim_dead(void) { return C->cut && ++C->ops >= C->cut; }
 int sim_erase(uint32_t off)
 {
     int dead = sim_dead();
-    if (off != 0xFB000u && off != 0x8F000u) C->bad++;
+    if (off != 0xFB000u) C->bad++;
     for (uint32_t i = 0; i < 4096u; i++) C->nor[off + i] = dead ? (uint8_t)(C->nor[off + i] | rnd()) : 0xFFu;
     C->erases++;
     if (dead) _exit(99);
@@ -24,7 +24,7 @@ int sim_erase(uint32_t off)
 int sim_prog(uint32_t off, const uint8_t *p, uint32_t n)
 {
     int dead = sim_dead();
-    if (off >> 12 != 0xFBu && off >> 12 != 0x8Fu) C->bad++;
+    if (off >> 12 != 0xFBu) C->bad++;
     for (uint32_t i = 0; i < (dead ? n / 2u : n); i++) C->nor[off + i] &= p[i];
     if (dead) _exit(99);
     return 0;
@@ -179,10 +179,9 @@ int main(int argc, char **argv)
              ok(pr_msg == PM_SAVED && pr_at == 0xFB000u, "saved"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
              scramble(i + 100u); ui_load((int)s); ok(pr_msg == PM_LOADED, "loaded"); a = snap(); ok(same(&S[1], &a), "the preset comes back"));
         BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"));
-        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, 4096), "two equal copies");
     }
-    for (i = 0; i < 256u; i++) if (C->nor[0xFBF00u + i] != 0xFFu || C->nor[0x8FF00u + i] != 0xFFu) { ok(0, "the last 256 B stay erased"); break; }
-    ok(!C->bad, "no write outside the two sectors");
+    for (i = 0; i < 256u; i++) if (C->nor[0xFBF00u + i] != 0xFFu) { ok(0, "the last 256 B stay erased"); break; }
+    ok(!C->bad, "no write outside the presets' sector (never the app area: the bootloader checks it)");
     BOOT(sw_page = PG_PRESETS; turn(4, -1); frames(2); ok(!pr_start, "POWER ON INIT"));
     BOOT(Snap a = snap(); ok(!pr_start && same(&S[0], &a), "INIT at power-on");
          sw_page = PG_PRESETS; turn(4, 1));
@@ -194,23 +193,21 @@ int main(int argc, char **argv)
         BOOT(ok(pr_last == 4u && pr_log_n == 0u, "a long log: cleared, LAST kept"));
         BOOT(ok(pr_last == 4u, "and again"));
     }
-    {   /* an install wipes the spare; a torn main sector */
-        BOOT(S[2] = snap());
-        memset(C->nor + 0x8F000u, 0x77, 4096);
-        BOOT(Snap a = snap(); ok(same(&S[2], &a), "the spare wiped: all there"));
-        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, PR_LOG), "the spare written again");
+    {   /* the app area is never written (the FM-1's bootloader checks its CRC-16: "app incomplete"); a torn sector */
+        static uint8_t app[0x1000];
+        memset(C->nor + 0x8F000u, 0x77, 4096); memcpy(app, C->nor + 0x8F000u, sizeof app);
+        BOOT(S[2] = snap(); ui_save(6); ok(pr_msg == PM_SAVED, "saved"));
+        BOOT(Snap a = snap(); ok(same(&S[2], &a), "all there at power-on"));
+        ok(!memcmp(app, C->nor + 0x8F000u, sizeof app), "the app area's end untouched by saves and power-ons");
+        memcpy(app, C->nor + 0xFB000u, sizeof app);
         C->nor[0xFB000u + 900u] ^= 4u;
-        BOOT(Snap a = snap(); ok(same(&S[2], &a), "main torn: the spare loads"));
-        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, PR_LOG), "main written again");
-        memset(C->nor + 0x8F000u, 0x77, 4096);
-        BOOT(sim_room = 0x1800u);
-        BOOT(sim_room = 0x1800u; ui_save(6); ok(pr_msg == PM_SAVED, "an app too long for the spare: saved all the same"));
+        BOOT(ok(!pr_used && !pr_at, "torn: no presets, the unit starts"));
+        memcpy(C->nor + 0xFB000u, app, sizeof app);
     }
-    memset(C->nor + 0x8F000u, 0x77, 4096);
     BOOT(ui_load(3); S[3] = snap(); ui_load(0); S[4] = snap());
     {   /* the power cut at every step of a save */
         static uint8_t keep[0x100000];
-        int n, was = 0, now = 0;
+        int n, was = 0, now = 0, lost = 0;
         memcpy(keep, C->nor, sizeof keep);
         for (n = 1;; n++) {
             memcpy(C->nor, keep, sizeof keep);
@@ -218,13 +215,15 @@ int main(int argc, char **argv)
             BOOT(scramble(777u); S[5] = snap(); C->cut = n; C->ops = 0; ui_save(0));
             C->cut = 0;
             if (!died) break;
-            BOOT(ok(pr_used == 0x7Fu, "cut: seven slots still"); ui_load(3); Snap a = snap(); ok(same(&S[3], &a), "cut: another slot whole");
+            /* one copy: a cut in the erase can lose them all (the unit still starts); else old or new, whole */
+            BOOT(S[6].vk[1] = (uint8_t)(pr_used == 0u);
+                 if (!S[6].vk[1]) { ok(pr_used == 0x7Fu, "cut: seven slots still"); ui_load(3); Snap a = snap(); ok(same(&S[3], &a), "cut: another slot whole");
                  ui_load(0); a = snap(); int o = !memcmp(&a, &S[4], __builtin_offsetof(Snap, t)), w = !memcmp(&a, &S[5], __builtin_offsetof(Snap, t)); ok(o || w, "cut: the slot old or new");
-                 S[6].vk[0] = (uint8_t)w);
-            if (S[6].vk[0]) now++; else was++;
+                 S[6].vk[0] = (uint8_t)w; });
+            if (S[6].vk[1]) lost++; else if (S[6].vk[0]) now++; else was++;
         }
-        printf("a save cut at each of %d steps: %d times the old preset, %d the new, the rest always whole\n", n - 1, was, now);
-        ok(n > 20 && was && now, "the cuts covered the save");
+        printf("a save cut at each of %d steps: %d times the old preset, %d the new, %d lost (cut in the erase)\n", n - 1, was, now, lost);
+        ok(n > 10 && now, "the cuts covered the save");
     }
     BOOT(knob[K_ENGINE] = ENG_RESON; frames(3); key(7); static int32_t out[512]; for (i = 0; i < 300u; i++) app_audio_block(out, 32, 0); uint32_t on = 0; for (i = 0; i < sizeof E.chord.v / sizeof *E.chord.v; i++) on += E.chord.v[i].on;
          ok(on == 4u, "RESON: a key struck and let go rings on, four notes");
