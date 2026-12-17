@@ -95,6 +95,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define REC_POOL __attribute__((section(".pool")))
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
+#include "boot.c"
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
@@ -560,9 +561,7 @@ static void app_boot_settings(void)                    /* Soft Wax's ink, off-wh
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void)
 {
-    lcd_fill(0, 0, 240, 240, T_BG);
-    draw_text_box(0, 96, 240, &AF_M, "SOFT WAX", T_THEME, 1);
-    draw_text_box(0, 124, 240, &AF_S, MELODEE_VERSION, T_THEME, 1);
+    lcd_fill(0, 0, 240, 240, T_THEME);                  /* the paper; the record is drawn on it in the main loop (boot.c) */
 }
 static void app_boot_state(void) { sw_engine_init(); rec_init(); }
 static void app_boot_cores(void) {}
@@ -789,7 +788,21 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
+    static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     if (now - sw_frame_ms < 33u) return;                /* about 30 frames a second */
+    if (!boot_done) {
+        if (!boot_ms) boot_ms = now;
+        if (now - boot_ms >= BOOT_END || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;
+        else {
+            sw_frame_ms = now;
+            for (y = 0; y < 240u; y += 120u) {
+                cv_begin(240, 120, T_THEME);
+                boot_strip(cv_px, (int)y, 120, swap16(T_BG), swap16(T_THEME), now - boot_ms);
+                cv_blit(0, y);
+            }
+            return;
+        }
+    }
     rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
     str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
