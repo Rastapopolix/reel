@@ -9,10 +9,12 @@
  * power-on writes it again. A save writes PR_BACK, then PR_MAIN, so a power cut always leaves one whole copy.
  *
  * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
- *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot
+ *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
+ *         the theme (1: DAY)
  *     16  FADERS: 32 CCs, 32 setting keys (u16)
  *    128  seven slots of 512 B (PS_*)
- *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m), programmed without an erase, so a
+ *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
+ *         of the theme (0x2t), programmed without an erase, so a
  *         load doesn't cut the sound. The last one counts. A save clears it, a power-on finding it half full too
  *
  * A setting is kept by its KEY, a hash of its name: moving or adding settings doesn't disturb the presets (renaming
@@ -187,13 +189,28 @@ static int pr_write(uint8_t *im)                        /* both copies, the spar
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last;
+    im[12] = pr_start; im[13] = pr_last; im[14] = sw_day;
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
+}
+static void pr_links(uint8_t *im, const uint16_t *key)  /* the FADERS' links into the image */
+{
+    uint32_t i;
+    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, key[fd_tgt[i] < K_FD_SLOT ? fd_tgt[i] : 0u]); }
 }
 static void pr_note(uint32_t v)                         /* a byte into the log (full: no more till it is cleared) */
 {
     uint8_t b = (uint8_t)v;
+    if (!pr_at && flash_ok) {                           /* nothing saved yet: an image without presets, to keep it in */
+        uint8_t *im = cv_work();
+        uint16_t key[K_FD_SLOT];
+        memset(im, 0, PR_LEN);
+        pr_keys(key);
+        pr_links(im, key);
+        pr_seal(im);
+        (void)pr_write(im);
+        return;
+    }
     if (!pr_at || pr_log_n >= PR_LOG_N) return;
     (void)pr_prog(pr_at + PR_LOG + pr_log_n, &b, 1u);
     pr_log_n++;
@@ -214,13 +231,16 @@ static void pr_boot(void)
     mend = m ? (!b || crc != pr_r32(im + 8) ? PR_BACK : 0u) : b ? PR_MAIN : 0u;
     if (!m && !(b && pr_read(PR_BACK, im))) return;     /* nothing saved yet */
     pr_at = m ? PR_MAIN : PR_BACK;
+    sw_day = im[14] == 1u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
         uint32_t v = im[PR_LOG + i];
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
+        else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
     }
     pr_log_n = i;
+    sw_theme();
     for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
@@ -256,12 +276,11 @@ static int pr_save(uint32_t slot)
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
-    uint32_t i;
     if (slot >= PR_SLOTS || !flash_ok) return 0;
     if (pr_at) { if (!pr_read(pr_at, im)) return 0; }   /* (never over slots that can't be read now) */
     else memset(im, 0, PR_LEN);
     pr_keys(key);
-    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, key[fd_tgt[i] < K_FD_SLOT ? fd_tgt[i] : 0u]); }
+    pr_links(im, key);
     pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN, key);
     pr_last = (uint8_t)slot;
     pr_seal(im);

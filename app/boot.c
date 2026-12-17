@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the power-on animation. Black on paper: a brush goes round once and leaves a worn record
  * (boot_picture.h), the label comes up, then the ink runs out over the paper and the main screen's own dark record
- * stands there. It plays in the main loop, with the sound and the keys already live; touching anything ends it. */
+ * stands there (the DAY theme has no flood: the screen stays paper). It plays in the main loop, with the sound and the keys already live; touching anything ends it. */
 #include "boot_picture.h"
 #define BOOT_DRAW 1150u                                 /* the stroke's time round (ms) */
 #define BOOT_LABEL 1220u
