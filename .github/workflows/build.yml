@@ -153,16 +153,27 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      # Merges close together can finish out of order: a run no longer main's newest deploys nothing, so it can't put
+      # an older site over a newer one (pages-check.yml then makes sure the newest one did deploy)
+      - name: Still main's newest?
+        id: newest
+        run: |
+          head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "main is at $head now: not deploying $GITHUB_SHA"; fi
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/checkout@v4
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/download-artifact@v4
         with:
           name: softwax
           path: pkg
-      - uses: actions/download-artifact@v4
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/download-artifact@v4
         with:
           name: sim
           path: site/sim
       - name: Lay out the site
+        if: steps.newest.outputs.go == '1'
         env:
           NUMBER: ${{ needs.build.outputs.number }}
         run: |
@@ -173,8 +184,10 @@ jobs:
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" site/softwax.fwsc
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploy
+        if: steps.newest.outputs.go == '1'
         uses: actions/deploy-pages@v4
