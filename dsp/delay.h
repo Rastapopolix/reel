@@ -69,7 +69,7 @@ typedef struct {
     float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
     /* BURN: the held loop's own feedback path (the reader's may be at another speed), faded in over 10 ms (bk) */
     Path pb; float bk;
-    float sh;               /* SHIMMER: the two heads' place in their window */
+    float sh, sj[2];        /* SHIMMER: the two heads' place in their window; each one's nudge, to match the other */
     int16_t ha[HALO_A + 3 * LINES], hb[HALO_B + 7 * LINES]; int hai, hbi;    /* HALO's allpasses */
     float dg, dgt; int dn;  /* DROPOUT: the gain now, where it goes, samples left in this one */
 } Line;

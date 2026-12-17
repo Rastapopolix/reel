@@ -250,6 +250,22 @@ static void s_drums_step(int bar, int st)
     if (st == 7 || (bar % 2 && st == 15)) drums_hit(&E.drums, DR_PERC, 0.6f);
 }
 
+/* 11: SHIMMER: one stab a bar into MULTI, DIGITAL, each repeat shifted: +12, +7, -12, -7 ST, four bars each */
+static void s_shim_setup(void)
+{
+    E.delay.p.mode = DM_MULTI; E.delay.p.character = DC_DIGITAL;
+    lines(T(3), T(4), T(6), T(8));
+    LineParams l[4] = { {T(3), 0.45f, 0.5f, -0.6f}, {T(4), 0.4f, 0.45f, 0.6f}, {T(6), 0.4f, 0.4f, -0.3f}, {T(8), 0.5f, 0.45f, 0.3f} };
+    for (int i = 0; i < 4; i++) E.delay.p.l[i] = l[i];
+    E.m.send = 0.8f;
+}
+static void s_shim_step(int bar, int st)
+{
+    static const float R[4] = {2.0f, 1.4983071f, 0.5f, 0.6674199f};
+    if (st == 0 && bar % 4 == 0) E.delay.p.shimmer = R[bar / 4 % 4];
+    if (st == 6 && bar % 2 == 0) stab(ROOTS[bar % 8], 0.85f, 1);
+}
+
 static const Scene SCENES[] = {
     {"00_voice_engines", "the voice alone: VA saw, square (PWM), triangle; FM piano, FM stab; ORGAN", 24, s_dry_setup, s_dry_step},
     {"01_multi_tape", "MULTI, TAPE: four taps, the filter breathing", 16, s_multi_setup, offbeats},
@@ -261,6 +277,7 @@ static const Scene SCENES[] = {
     {"07_hold_reverse", "HOLD (bars 5-8), then REVERSE (9-12)", 16, s_hold_setup, s_hold_step},
     {"09_dark_basic", "dark and gritty: minor 7th, 24 dB at 420 Hz, DRIVE, GRIT, hiss and crackle", 16, s_dark_setup, s_dark_step},
     {"10_drums", "the drums under the dark scene: one drop, then steppers (bars 9-16)", 16, s_drums_setup, s_drums_step},
+    {"11_shimmer", "SHIMMER: +12, +7, -12, -7 ST, four bars each", 16, s_shim_setup, s_shim_step},
     {"08_reso_sweeps", "the resonant filter in the loop: LP sweep, BP sweeps, a ringing loop", 16, s_reso_setup, s_reso_step},
 };
 
