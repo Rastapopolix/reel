@@ -1153,6 +1153,19 @@ static void sw_draw(void)
     } else if (REC.panel_on && sw_page != PAGE_PERFORM) {
         sw_corner_dials();
     }
+    REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_FADERS);
+    if (REC.map_on) {                                   /* the knob map (Theo picked B): what the four knobs do, always */
+        uint32_t j;
+        for (j = 0; j < 4u; j++) {
+            uint32_t k = sw_page * 4u + j, n;
+            char v[16];
+            str_cpy(REC.k_map[j], sw_knob_short(k), 8);
+            n = str_len(REC.k_map[j]);
+            REC.k_map[j][n++] = ' ';
+            sw_val_text(k, v); v[7] = 0;
+            str_cpy(REC.k_map[j] + n, v, 8);
+        }
+    }
     str_cpy(REC.corner[3], sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
