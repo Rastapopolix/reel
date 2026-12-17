@@ -305,8 +305,11 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 
 **Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
 
-**Change a macro:** open **PERFORM** (GLO). KNOB 1 picks the key, KNOB 2 which of its four knobs, KNOB 3 the setting
-it moves, KNOB 4 its depth (-100 % to +100 %).
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
+
+**Change a macro:** open **PERFORM** (GLO). The record's label grows and lists the macro's four moves. KNOB 1 picks the
+key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
++100 %). FADERS and PRESETS list their slots on the label in the same way.
 
 > **Try this:** hold SPIRAL and turn KNOB 1 all the way while the groove plays, then let go. The echoes run away
 > and come back.
