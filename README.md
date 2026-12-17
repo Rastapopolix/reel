@@ -1,5 +1,7 @@
 # Soft Wax
 
+<img src="docs/img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke">
+
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
 The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. Soft Wax has no connection to it:
