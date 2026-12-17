@@ -46,6 +46,8 @@ typedef struct {
     /* FENV  */ float fa, fd, fs, fr;
     /* LFO   */ float lfo_rate; int lfo_shape; float lfo_depth; int lfo_dest;   /* Hz; depth: octaves / semitones / 0..1 */
     float lfo_lock;                                       /* < 0: free at lfo_rate; else the LFO's phase (0..1), synced */
+    /* LFO 2 */ float lfo2_rate; int lfo2_shape; float lfo2_depth; int lfo2_dest; float lfo2_lock;   /* as LFO's; both
+                                                             on one destination add */
     float level, width;                                   /* width: the notes spread across the stereo field */
 } ChordParams;
 
@@ -81,6 +83,7 @@ typedef struct {
     Voice v[VOICES];
     int chord_id, age, root;
     float lfo_ph, lfo_v, lfo_sh;
+    float lfo2_ph, lfo2_v, lfo2_sh; Rng lfo2_rng;         /* (its own noise: LFO's sequence stays as it was) */
     float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
     Rng rng;
 } Chord;

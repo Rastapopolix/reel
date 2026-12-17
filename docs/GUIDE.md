@@ -128,7 +128,7 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | **SEL** | SCALE |
 | **ARP** | ANSWER |
 | **ENV** | SHAPE |
-| **LFO** | MOVE |
+| **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
@@ -285,6 +285,17 @@ ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
 | 2 | LFO DEPTH | How much. |
 | 3 | LFO DEST | CUTOFF, PITCH, PAN, AMP, PW or INDEX. |
 | 4 | DRIVE | Saturation before the filter, for weight. |
+
+### LFO again: MOVE 2
+
+A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the same destination add up.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LFO2 RATE | As LFO RATE: free, then synced to the bar. |
+| 2 | LFO2 DEPTH | How much (0 at power-on). |
+| 3 | LFO2 DEST | CUTOFF, PITCH, PAN (at power-on), AMP, PW or INDEX. |
+| 4 | LFO2 SHAPE | SINE, TRI or S+H (sample and hold). |
 
 ### ARP: ANSWER
 
