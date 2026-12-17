@@ -282,7 +282,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = sw_day;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
@@ -318,13 +318,14 @@ static void pr_boot(void)
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
-    sw_day = im[14] == 1u;
+    sw_day = im[14] == 1u; sw_vinyl = im[14] != 0xFFu && !(im[14] & 1u) ? (uint8_t)((im[14] >> 1) % VINYLS) : 0u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
         uint32_t v = im[PR_LOG + i];
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
+        else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
     }
     pr_log_n = i;
     sw_theme();

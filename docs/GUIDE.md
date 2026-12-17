@@ -87,7 +87,9 @@ stroke that goes further round as you turn it up (the one you turned has its nam
 
 <p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
 
-**Day and night:** hold **SAVE** and press **HOME** to swap the screen's colours: black on paper, or off-white on black.
+**Day, night and vinyl:** hold **SAVE** and press **HOME** to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
+
+![The record pressed in OXBLOOD](img/screen-vinyl.png)
 The FM-1 remembers it.
 
 ## The keys
@@ -135,7 +137,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: day or night. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 

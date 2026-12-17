@@ -674,10 +674,16 @@ static void sw_tap(void)
 #define SW_BLACK RGB(8, 8, 8)
 #define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
 static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
+/* VINYL (NIGHT only): the record pressed in a colour, a third tone; its label, the needle and every word stay paper */
+#define VINYLS 4u
+static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214)};
+static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
+static uint8_t sw_vinyl;
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
     ux.theme = ux.text = ux.ink = sw_day ? SW_BLACK : SW_PAPER;
+    REC.vin = !sw_day && sw_vinyl % VINYLS ? swap16(VINYL_INK[sw_vinyl % VINYLS]) : 0u;
 }
 static void app_boot_settings(void) { sw_theme(); }     /* (NIGHT until the flash is read: pr_boot) */
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
@@ -721,6 +727,7 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
+static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
@@ -1106,6 +1113,10 @@ static void sw_draw(void)
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
+    if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
+        str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
+        str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
+    }
     t = fm1_ms;
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
@@ -1228,11 +1239,14 @@ static void app_frame(uint32_t m)
             if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
     }
-    if (sv_held && (press >> SW_BTN_HOME) & 1u) {       /* SAVE + HOME: the screen's colours the other way round, kept */
+    if (sv_held && (press >> SW_BTN_HOME) & 1u) {       /* SAVE + HOME: the next look, kept: NIGHT, DAY, then NIGHT's
+                                                         * pressings OXBLOOD, BOTTLE, DUB BLUE, and NIGHT (PAPER) again */
         press &= ~(1u << SW_BTN_HOME);
-        sw_day = !sw_day;
+        if (sw_day) { sw_day = 0; sw_vinyl = 1; pr_note(0x20u); pr_note(0x31u); }
+        else if (!sw_vinyl) { sw_day = 1; pr_note(0x21u); }
+        else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(0x30u | sw_vinyl); }
         sw_theme();
-        pr_note(0x20u | sw_day);
+        sw_look_ms = fm1_ms;
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;

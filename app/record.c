@@ -56,6 +56,8 @@ typedef struct {
     uint8_t big, b_sel;
     char b_title[8], b_line[4][12], b_foot[16];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
+    uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
+                                         * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
 } Record;
 
 /* the octant table: pixels (ax, ay), 0 <= ay <= ax < 120 (pixel centres at + 0.5 from the centre):
@@ -248,6 +250,7 @@ static int rec_dust(uint32_t a1024, uint32_t r)
 /* rows y0 .. y0 + h - 1 of the record into px (240 x h panel pixels: ink and bg as the panel takes them) */
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
+    const uint16_t vin = r->vin ? r->vin : ink;
     uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos, rot = pos >> 8, rot4 = pos >> 6;
     float ang = (float)pos * (6.2831853f / 65536.0f);
     int cs = (int)(fm_cosf(ang) * 256.0f), sn = (int)(fm_sinf(ang) * 256.0f);
@@ -319,7 +322,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 v += (grain >> 28) - 8u;
                 if ((int32_t)v < 0) v = 0;
             }
-            if (v > bay[x & 3]) row[x] = ink;
+            if (v > bay[x & 3]) row[x] = vin;
         }
     }
     /* the steps on the rim: a dot each, a square where a stab was */
@@ -327,7 +330,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f);
         int sx = REC_C + (int)(REC_RIM * fm_sinf(a)), sy = REC_C - (int)(REC_RIM * fm_cosf(a));
         int big = r->steps[s] > 76u, k = big ? 2 : 1;
-        rec_strip_box(px, y0, h, sx - k, sy - k, 2 * k + 1, 2 * k + 1, ink);
+        rec_strip_box(px, y0, h, sx - k, sy - k, 2 * k + 1, 2 * k + 1, vin);
     }
     /* LOOP: a notch cut at each place it stabs, and the root's letter where it changes */
     for (s = 0; s < 16; s++) {
@@ -335,7 +338,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         int k;
         if (!r->hit[s]) continue;
         for (k = 99; k <= 106; k++)
-            rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 3, 3, ink);
+            rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 3, 3, vin);
         if (r->hroot[s][0] && !(r->view >= 0 && s == (int)((r->view >> 12) & 15))) {
             int lx = REC_C + (int)(90.0f * sa), ly = REC_C - (int)(90.0f * ca), lw = 6 * (int)rec_slen(r->hroot[s]) - 1;
             rec_strip_box(px, y0, h, lx - lw / 2 - 2, ly - 5, lw + 4, 11, bg);
@@ -349,7 +352,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         for (k = 0; k < 8 * (int)r->cur_len; k++) {                 /* its length: dots along the edge */
             float a = -((float)k + 0.5f) * (6.2831853f / 128.0f);
             if (k & 1) continue;
-            rec_strip_box(px, y0, h, REC_C + (int)(112.0f * fm_sinf(a)), REC_C - (int)(112.0f * fm_cosf(a)), 1, 1, ink);
+            rec_strip_box(px, y0, h, REC_C + (int)(112.0f * fm_sinf(a)), REC_C - (int)(112.0f * fm_cosf(a)), 1, 1, vin);
         }
     }
     /* the needle, fixed at the top */
