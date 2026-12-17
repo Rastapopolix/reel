@@ -227,6 +227,10 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             in = i == 0 ? mono : d->ln[i - 1].y;
             fb = l->y * lp->fb;
             break;
+        case DM_ADRIFT:                                 /* a ring: the input into A, each line fed by the one before, D into A */
+            in = i == 0 ? mono : 0.0f;
+            fb = d->ln[(i + LINES - 1) & (LINES - 1)].y * lp->fb;
+            break;
         case DM_CROSS: {
             float s = 0.0f;
             for (int j = 0; j < LINES; j++) s += H[i][j] * d->ln[j].y;

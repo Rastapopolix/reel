@@ -163,7 +163,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | SEND | How much of the chord goes into the delay. |
-| 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. Turning to a route sets the lines' times to its own. |
+| 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. **ADRIFT**: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own. |
 | 3 | FB FILTER | The loop filter's type: LP, BP or HP. |
 | 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter (set on FX: TAPE) and saturation. **DIGITAL**: the new time crossfades in. |
 

@@ -24,7 +24,8 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
   {"howl: RESON", 55, 30, 20, 10, 0, 0, 1, 4, 25, 1},
   {"howl: TAPE", 50, 22, 20, 10, 0, 0, 1, 0, 25, 1}, {"howl: 110 %, no drive", 55, 34, 20, 0, 0, 0, 2, 0, 25, 1},
   {"howl: CROSS", 55, 30, 20, 10, 3, 0, 1, 0, 25, 1}, {"howl: CASCADE", 55, 30, 20, 0, 2, 0, 1, 0, 25, 1},
-  {"howl: DUAL", 55, 30, 20, 0, 1, 0, 0, 0, 25, 1}, {"howl: ORGAN, full send", 55, 30, 20, 0, 0, 0, 0, 2, 50, 1}};
+  {"howl: DUAL", 55, 30, 20, 0, 1, 0, 0, 0, 25, 1},
+  {"ADRIFT, 70 %", 35, 28, 8, 6, 5, 0, 1, 0, 35, 0}, {"howl: ADRIFT", 55, 30, 20, 10, 5, 0, 1, 0, 25, 1}, {"howl: ORGAN, full send", 55, 30, 20, 0, 0, 0, 0, 2, 50, 1}};
  for (unsigned t = 0; t < sizeof T / sizeof *T; t++) {
   int st;
   fflush(stdout);

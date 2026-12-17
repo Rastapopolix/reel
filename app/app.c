@@ -119,8 +119,9 @@ static float sw_step_s = 60.0f / (float)BPM / 4.0f;     /* a 16th as the delay l
 
 /* ROUTE: the delay's four routings and PING-PONG, one stereo pair (A left, B right, each echo crossing over; C and
  * D silent). TIME's synced divisions, in 16ths (T: triplet, D: dotted) */
-#define ROUTES (DM_MODES + 1)
 #define RT_PINGPONG DM_MODES
+#define RT_ADRIFT (DM_MODES + 1)                        /* (numbers kept: presets hold ROUTE by number) */
+#define ROUTES (DM_MODES + 2)
 #define DIVS 16
 /* MOVE's RATE: 0..48 free (0.05 Hz .. 12.8 Hz), then synced, locked to the bar: 1/16 .. 8 BARS */
 #define SW_LFO_FREE 48u
@@ -314,7 +315,7 @@ static int sw_is_fine(uint32_t k)
     default: return 0;
     }
 }
-static const char *const ROUTE_NAME[ROUTES] = {"MULTI", "DUAL", "CASCADE", "CROSS", "PING"};
+static const char *const ROUTE_NAME[ROUTES] = {"MULTI", "DUAL", "CASCADE", "CROSS", "PING", "ADRIFT"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9", "SCALE"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE", "RESON"};
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
@@ -328,6 +329,7 @@ static const float ROUTE_LINES[ROUTES][4][3] = {
     [DM_CASCADE] = {{2, 0.45f, -0.6f}, {3, 0.45f, 0.6f}, {4, 0.45f, -0.3f}, {8, 0.5f, 0.3f}},
     [DM_CROSS]   = {{3, 0.4f, -0.7f}, {4, 0.4f, 0.7f}, {5, 0.4f, -0.3f}, {7, 0.4f, 0.3f}},
     [RT_PINGPONG] = {{3, 0.6f, -1.0f}, {3, 0.6f, 1.0f}, {8, 0.0f, 0.0f}, {8, 0.0f, 0.0f}},
+    [RT_ADRIFT]   = {{3, 0.4f, -0.8f}, {5, 0.35f, 0.8f}, {4, 0.35f, -0.35f}, {7, 0.4f, 0.35f}},
 };
 
 /* TIME: each line's own. SYNCED: a division of the tempo (too long for the line: halved till it fits, shown "/2");
@@ -504,7 +506,7 @@ static void sw_apply(void)
         d->l[i].burn = ln_burn[i];
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
-    d->mode = r == RT_PINGPONG ? DM_DUAL : (int)r;       /* PING-PONG: DUAL's A-B pair alone */
+    d->mode = r == RT_PINGPONG ? DM_DUAL : r == RT_ADRIFT ? DM_ADRIFT : (int)r;   /* PING-PONG: DUAL's A-B pair alone */
     E.m.send = 0.02f * sw_kf[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * sw_kf[K_ECHO_TONE]);
     d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
