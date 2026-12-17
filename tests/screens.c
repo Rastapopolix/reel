@@ -79,5 +79,7 @@ int main(int argc, char **argv)
     SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); press(3); run(9000); to(4); shot("screen-drums"));
     SCENE(knob[K_BS_LEVEL] = 12; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 13; press(SW_BTN_PLAY); run(9000); sw_page = PG_BASS; turn(2, 1); run(300); to(4); shot("screen-bass"));
     SCENE(sw_vinyl = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl"));
+    SCENE(sw_vinyl = 2; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl-bottle"));
+    SCENE(sw_vinyl = 3; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl-dubblue"));
     return 0;
 }
