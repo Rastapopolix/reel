@@ -16,6 +16,18 @@ int main(void){
  for (b = 0; b < PB_COUNT; b++)                        /* each button's pages in its order, the earlier buttons first */
   for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) if (sel_index(PB_LIST[b][j]) >= n) { ok(sel_index(PB_LIST[b][j]) == n, "in the buttons' order"); n++; }
  ok(sel_order[0] == PB_LIST[0][0], "SELECT starts at FX's first page");
+ {   /* the names: each setting a PERFORM or FADERS target can name, its name and its four letters its own */
+  const char *const *t[2] = {K_NAME, K_SHORT};
+  uint32_t w, a, c, same;
+  for (w = 0; w < 2u; w++) for (a = 0; a < K_FD_SLOT; a++) for (c = a + 1u; c < K_FD_SLOT; c++) {
+   const char *x = t[w][a], *y = t[w][c];
+   if (!x[0]) continue;
+   while (*x && *x == *y) { x++; y++; }
+   same = *x == *y;
+   if (same) printf("same %s: %s\n", w ? "letters" : "name", t[w][a]);
+   ok(!same, "a name means one setting");
+  }
+ }
  for (i = 0; i < sel_n; i++) printf("%s%s", i ? " " : "", PAGE_NAME[sel_order[i]]);
  printf("\npages_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;

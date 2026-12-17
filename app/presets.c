@@ -71,14 +71,14 @@ static uint32_t pr_crc(const uint8_t *p, uint32_t n)    /* zlib's CRC-32; bytes 
     }
     return ~c;
 }
-static void pr_keys(uint16_t *key)                      /* each setting's: 13 bits of FNV-1a over its name and, for a */
+static void pr_keys(uint16_t *key)                      /* each setting's: 13 bits of FNV-1a over its (frozen) name and, for a */
 {                                                       /* name used again (VOICE's are empty), which one it is */
     uint32_t i, j, n;
     for (i = 0; i < K_FD_SLOT; i++) {
         uint32_t h = 2166136261u;
-        for (n = 0; K_NAME[i][n]; n++) h = (h ^ (uint8_t)K_NAME[i][n]) * 16777619u;
+        for (n = 0; PR_KEY_NAME[i][n]; n++) h = (h ^ (uint8_t)PR_KEY_NAME[i][n]) * 16777619u;
         for (n = 0, j = 0; j < i; j++) {
-            const char *a = K_NAME[j], *b = K_NAME[i];
+            const char *a = PR_KEY_NAME[j], *b = PR_KEY_NAME[i];
             while (*a && *a == *b) { a++; b++; }
             n += *a == *b;
         }

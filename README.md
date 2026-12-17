@@ -35,12 +35,12 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **Times** | each line SYNCED (1/32 to 1 bar, triplets and dotted; halved till it fits the line's memory) or FREE (20 ms up to about 1.3 s on the FM-1); B, C and D can instead follow LINE A by a ratio (1:8 to 8:1, Samarkanda's fifteen). TAP (hold SAVE and press REC) sets the tempo when no MIDI clock is followed. LINES: each of A-D heard or muted (its loop runs on, as on a dub mixer) |
 | **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network. PING (ping-pong): one stereo pair, A left and B right, each echo crossing over. ADRIFT: a ring, A into B into C into D and back into A, each echo wandering round the lines |
 | **Character** | how a time change sounds. RESAMPLE: the read head glides and the echoes bend in pitch. TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: the new time crossfades in |
-| **Feedback path** | a low cut, a resonant filter (LP, BP or HP) and drive in the loop, so each repeat gets thinner and darker. RESO makes the echoes ring at the cutoff: sweep it while they repeat. More RESO rings more: the loop is turned down a little as RESO rises, never so much that the echoes fall away, and the safety net holds a singing loop near the groove's level. A soft limit lets feedback past 100 % swell without running away |
+| **Feedback path** | a low cut, a resonant filter (ECHO TYPE: LP, BP or HP; ECHO CUTOFF) and ECHO DRIVE in the loop, so each repeat gets thinner and darker. ECHO RESO makes the echoes ring at the cutoff: sweep it while they repeat. More ECHO RESO rings more: the loop is turned down a little as RESO rises, never so much that the echoes fall away, and the safety net holds a singing loop near the groove's level. A soft limit lets feedback past 100 % swell without running away |
 | **Drums** | SEL: DRUMS (BANK OFF/DUB/REGGAE/TECHNO, X, Y, DENSITY: Tessera's ATLAS maps, blended), KIT (KICK, SNARE, HATS, PERC: each tight to deep), MIX (their levels). Four light synth voices, dry (out of the echoes and reverb), off at power-on. On the drum pages the bar's hits show as spokes on the record |
 | **Sub-bass** | ARP again: BASS (MOVEMENT, DENSITY, PHRASE 1/2/4 BARS, LEVEL). A Markov line from the chord's root, home on each bar's one, its phrase locked until MOVEMENT, DENSITY or PHRASE is turned. Dry, off at power-on. On the BASS page the bar's notes show as arcs on the record |
 | **Groove** | PLAY's part on the GROOVE page (SEQ): TEMPO 40-240 BPM, PATTERN (SKANK, 1 DROP, DOUBLE, BUBBLE, HALF, SPARSE, LOOP), SWING 50-74 %, GATE 1/16 to 1/4. TAP: hold SAVE and press REC; a MIDI clock overrides it |
 | **Loop** | REC arms recording (its LED lit, REC inverted on the screen): PATTERN goes to LOOP, PLAY starts, and every root you play is heard and cut into the loop on the nearest QUANTISE place (1/16, 1/8, 1/4), as long as you hold it. The hits show as notches on the record's rim with the root's letter where it changes. LOOP page (SEQ again): BARS 1/2/4, QUANTISE, TRANSPOSE, CLEAR (turn right twice). A key played over a playing loop moves it. STEPS page (SEQ a third time): the record stops at STEP under the needle; KNOB 1 turns it a 16th a click, a key sets that place's root, and ROOT (turned left: none), LEN and VEL edit it |
-| **Panel** | CHORD page: ENGINE, CHORD, SPREAD, INVERSION. FX: DUB (FEEDBACK, ECHO TONE, RESO, DRIVE: the riding page), DELAY (SEND, ROUTE, FILTER TYPE, CHARACTER), TIME, LINES, TAPE (WOBBLE, FLUTTER, AGE, DROPOUT), COLOUR (SHIMMER, CRUSH, FOLD, HALO), SPACE. EDIT: VOICE, FILTER, F.ENV (the filter's envelope: F ATTACK, F DECAY, F SUSTAIN, F RELEASE). HOME: CHORD, SCALE, KEYS (TRANSPOSE, OCTAVE, GLIDE, CHOKE). SEL: DRUMS, KIT, MIX. ARP: ANSWER, BASS. ENV: SHAPE. LFO: MOVE, MOVE 2. SEQ: GROOVE, LOOP, STEPS. GLO: PERFORM. A button pressed again: its next page. OCT- / OCT+: every note an octave down or up, the sounding chord too (KEYS' OCTAVE) |
+| **Panel** | CHORD page: ENGINE, CHORD, SPREAD, INVERSION. FX: DUB (FEEDBACK, ECHO CUTOFF, ECHO RESO, ECHO DRIVE: the riding page), DELAY (ECHO SEND, ROUTE, ECHO TYPE, CHARACTER), TIME, LINES, TAPE (WOBBLE, FLUTTER, AGE, DROPOUT), COLOUR (SHIMMER, CRUSH, FOLD, HALO), SPACE. EDIT: VOICE, FILTER, F.ENV (the filter's envelope: F ATTACK, F DECAY, F SUSTAIN, F RELEASE). HOME: CHORD, SCALE, KEYS (TRANSPOSE, OCTAVE, GLIDE, CHOKE). SEL: DRUMS, KIT, MIX. ARP: ANSWER, BASS. ENV: SHAPE. LFO: MOVE, MOVE 2. SEQ: GROOVE, LOOP, STEPS. GLO: PERFORM. A button pressed again: its next page. OCT- / OCT+: every note an octave down or up, the sounding chord too (KEYS' OCTAVE) |
 | **LFO sync** | MOVE's and MOVE 2's RATE run from 0.05 Hz to 12.8 Hz, then on into synced values: 1/16, 1/8T, 1/8, 1/4T, 1/4, 1/2, 1 BAR, 2, 4, 8 BARS, locked to the bar (it follows a MIDI clock too) |
 | **Chord follows** | turning SCALE, KEY, CHORD, STACK, SPREAD, INVERSION or NOTES while a chord sounds (held or releasing) slides its voices to the new notes in about 30 ms; NOTES turned down releases the extra voices. The delay's echoes keep the old notes |
 | **Fine** | hold SAVE and turn KNOB 1-4: a smooth setting (feedback, send, tones, filters, envelope, LFO, drive, space, organ bars) moves in eighths of a step. A plain turn moves whole steps as before and keeps the fine part |
@@ -51,7 +51,7 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **Day, night and vinyl** | hold SAVE and press HOME: the next look. NIGHT (off-white on black), DAY (black on paper), then the night record pressed in a colour: OXBLOOD, BOTTLE, DUB BLUE (only the vinyl is coloured; label, needle and words stay paper). Kept at power-off; presets and INIT leave it alone |
 | **Scale** | turning SCALE, KEY, NOTES or STACK sets CHORD to SCALE |
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
-| **Safety net** | when a line stays loud for long (RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
+| **Safety net** | when a line stays loud for long (ECHO RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, hiss and crackle, a limiter |
 
@@ -64,7 +64,8 @@ Soft Wax stays one thing done well: the chord stab and the delay. Anything added
 contrast.
 
 **Now**
-- A simulator in the browser: the whole firmware on the project page (in review)
+- A simulator in the browser: the whole firmware on the project page (done, #63)
+- One naming pass: every setting in the delay starts with ECHO, each name means one thing (in review)
 
 **Done: fixes from playing it on the FM-1**
 - ANSWER: no volume burst when FADE is turned mid-answer (#55)
@@ -73,7 +74,6 @@ contrast.
 - SELECT: the pages in the buttons' order (#58)
 
 **Next**
-- One naming pass, so every name says where it acts (the ECHO settings, the chord's filter) and means one thing only
 - SHIMMER: one attempt at a cleaner pitch shift, or remove it
 - USB audio from a computer into the delay (INPUT: SYNTH, USB or both)
 

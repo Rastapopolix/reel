@@ -198,13 +198,24 @@ enum {
 };
 #define PAGES (K_COUNT / 4)
 static const char *const PAGE_NAME[PAGES + 1] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "KEYS", "ANSWER", "BASS", "VOICE", "FILTER", "F.ENV", "SHAPE", "MOVE", "MOVE 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "FADERS", "PRESETS", "PERFORM"};
-static const char *const K_NAME[K_COUNT] = {
+static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
+                                                     * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
     "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "OCTAVE", "GLIDE", "CHOKE", "ANSWER", "SPACE", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "SHIMMER", "CRUSH", "FOLD", "HALO",
     "TEMPO", "PATTERN", "SWING", "GATE", "BARS", "QUANTISE", "TRANSPOSE", "CLEAR", "STEP", "ROOT", "LENGTH", "VELOCITY",
+    "DRUM BANK", "DRUM X", "DRUM Y", "DENSITY", "KICK", "SNARE", "HATS", "PERC", "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
+    "SLOT", "CC", "SETS", "IN",
+    "PRESET", "LOAD", "SAVE", "POWER ON"};
+static const char *const K_NAME[K_COUNT] = {
+    "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "ECHO SEND", "ROUTE", "ECHO TYPE", "CHARACTER",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "OCTAVE", "GLIDE", "CHOKE", "ANSWER", "WAIT", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "", "", "", "",
+    "CUTOFF", "RESO", "ENV AMT", "FILTER TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
+    "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
+    "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "SHIMMER", "CRUSH", "FOLD", "HALO",
+    "TEMPO", "PATTERN", "SWING", "GATE", "BARS", "QUANTISE", "LOOP SHIFT", "CLEAR", "STEP", "ROOT", "LENGTH", "VELOCITY",
     "DRUM BANK", "DRUM X", "DRUM Y", "DENSITY", "KICK", "SNARE", "HATS", "PERC", "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
     "SLOT", "CC", "SETS", "IN",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
@@ -252,11 +263,11 @@ static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "P
 static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
-    "FDBK", "TONE", "RESO", "DRIV", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "SEND", "ROUT", "FILT", "CHAR",
-    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "OCT", "GLID", "CHOK", "MODE", "SPAC", "VARY", "FADE", "MOVE", "DENS", "PHRS", "LVL",
+    "FDBK", "ECUT", "ERES", "EDRV", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "ESND", "ROUT", "ETYP", "CHAR",
+    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "OCT", "GLID", "CHOK", "MODE", "WAIT", "VARY", "FADE", "MOVE", "BDNS", "PHRS", "LVL",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "FATK", "FDEC", "FSUS", "FREL", "ATK", "DEC", "SUS", "REL",
-    "RATE", "DPTH", "DEST", "DRIV", "RATE", "DPTH", "DEST", "SHAP", "REVB", "DCAY", "CHRS", "GRIT", "WOW", "FLUT", "AGE", "DROP", "SHIM", "CRSH", "FOLD", "HALO", "TMPO", "PATT", "SWNG", "GATE",
-    "BARS", "QUAN", "TRNS", "CLR", "STEP", "ROOT", "LEN", "VEL",
+    "RATE", "DPTH", "DEST", "DRIV", "RAT2", "DPT2", "DST2", "SHP2", "REVB", "DCAY", "CHRS", "GRIT", "WOW", "FLUT", "AGE", "DROP", "SHIM", "CRSH", "FOLD", "HALO", "TMPO", "PATT", "SWNG", "GATE",
+    "BARS", "QUAN", "SHFT", "CLR", "STEP", "ROOT", "LEN", "VEL",
     "BANK", "X", "Y", "DENS", "KICK", "SNR", "HATS", "PERC", "K LV", "S LV", "H LV", "P LV", "SLOT", "CC", "SETS", "IN",
     "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
@@ -284,7 +295,7 @@ _Static_assert(PAGE_PERFORM == 26, "the page buttons' table (PB_LIST) counts twe
  * glides back (~0.2 s). Press HOLD while a macro key is held: that key's moves stay (they become the knobs'
  * values). Two macro keys held: their moves add. PERFORM (the page after SPACE) sets each one's target and depth ---- */
 #define MACROS 7u
-static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "WOBBLE", "SWELL"};
+static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "SWAY", "SWELL"};
 static uint8_t mc_dest[MACROS][4] = {
     {K_FEEDBACK, K_ECHO_TONE, K_SEND, K_FB_RESO}, {K_CUTOFF, K_RESO, K_ENV_AMT, K_LFO_DEPTH},
     {K_REVERB, K_REV_DECAY, K_CHORUS, K_SEND}, {K_DRIVE, K_GRIT, K_FB_DRIVE, K_FB_RESO},
