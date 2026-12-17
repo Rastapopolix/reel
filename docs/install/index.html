@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Soft Wax on the FM-1</title>
+<meta name="description" content="Install Soft Wax, the dub chord firmware, on the M-VAVE FM-1 from the browser over USB.">
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
+:root { --bg: #080808; --ink: #e8e0cc; --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
+a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--ink); color: var(--bg); }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
+header.top a { text-decoration: none; padding: 2px 3px; }
+header.top nav a { margin-left: 24px; }
+h1 { font: 32px/1 var(--px); margin: 72px 0 16px; }
+h2 { font: 16px/1 var(--px); margin: 0 0 16px; display: flex; gap: 16px; }
+.lede { margin: 0 0 56px; max-width: 56ch; }
+section { border-top: 2px dotted var(--ink); padding: 40px 0; }
+p { max-width: 60ch; }
+.btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
+.btn:hover:not(:disabled), .btn:focus-visible { background: var(--bg); color: var(--ink); outline: none; }
+.btn:disabled { background: var(--bg); color: var(--ink); border-style: dotted; cursor: default; }
+.btn.line { background: var(--bg); color: var(--ink); }
+.build { font-size: 13px; margin: 12px 0 0; }
+.status { border: 2px solid var(--ink); padding: 16px; margin: 24px 0 0; min-height: 3.4em; white-space: pre-wrap; }
+.status:empty { display: none; }
+input[type=file] { font: 13px var(--body); color: var(--ink); max-width: 100%; }
+input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 7px 10px 5px; margin-right: 12px; border: 2px solid var(--ink);
+  background: var(--bg); color: var(--ink); cursor: pointer; }
+ol { padding-left: 1.4em; max-width: 60ch; }
+li { margin: 4px 0; }
+.bar { height: 16px; border: 2px solid var(--ink); margin-top: 16px; position: relative; }
+.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--ink); width: 0; }
+.bar[hidden] { display: none; }
+details { margin-top: 16px; font-size: 13px; }
+summary { font: 16px/1 var(--px); cursor: pointer; }
+pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px dotted var(--ink); padding-left: 12px; }
+footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a href="../">SOFT WAX</a><nav aria-label="Pages"><a href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">GUIDE</a></nav></header>
+
+<h1>INSTALL</h1>
+<p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
+Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
+
+<section aria-labelledby="dev">
+  <h2 id="dev"><span>01</span>THE NEWEST BUILD</h2>
+  <p>The test build from <code>main</code>, replaced at every change. It is a test build, not a release.</p>
+  <button class="btn" id="go" disabled>INSTALL SOFT WAX</button>
+  <p class="build" id="build">Looking for the build...</p>
+</section>
+
+<section aria-labelledby="file">
+  <h2 id="file"><span>02</span>A FILE FROM THIS COMPUTER</h2>
+  <p>A <code>softwax.fwsc</code> you downloaded, for example from the
+    <a href="https://github.com/Rastapopolix/soft-wax/releases/tag/dev">dev release</a>. The browser checks it here and sends it
+    nowhere else.</p>
+  <p><input id="local" type="file" accept=".fwsc" aria-label="Soft Wax package (.fwsc)"></p>
+  <button class="btn" id="local-go" disabled>INSTALL THIS FILE</button>
+</section>
+
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div class="bar" id="bar" hidden><i></i></div>
+<details><summary>DETAILS</summary><pre id="log"></pre></details>
+
+<section aria-labelledby="help" style="margin-top:40px">
+  <h2 id="help"><span>03</span>IF SOMETHING GOES WRONG</h2>
+  <ol>
+    <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
+    <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
+    <li>Still stuck, or Soft Wax doesn't start: hold <b>OCT-</b> alone while you switch on. The update mode starts (three short flashes of the key lights); then press Install.</li>
+    <li>Back to Tessera: Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a>, as usual.</li>
+  </ol>
+</section>
+
+<footer>Soft Wax is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
+page uses Tessera installer's update code (fm1ota.js, fm1pkg.js).</footer>
+</div>
+
+<script type="module">
+import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
+import { Package, productOf, logicalImage } from "./fm1pkg.js";
+
+const SOFT_WAX = "FM-1_382";
+const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
+const $ = (id) => document.getElementById(id);
+const say = (s) => { $("status").textContent = s; };
+const log = (s) => { $("log").textContent += s + "\n"; };
+const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; };
+let dev = null, local = null, writing = false;
+const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go").disabled = on || !local; $("local").disabled = on; };
+addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
+
+/* a package is Soft Wax's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
+function check(raw) {
+  new Package(raw);
+  const id = productOf(raw);
+  if (id !== SOFT_WAX) throw new Error(`this file is ${JSON.stringify(id)}, not Soft Wax (${SOFT_WAX})`);
+  let ok = false;
+  for (let i = raw.indexOf(LOADER_MARK[0]); i >= 0 && !ok; i = raw.indexOf(LOADER_MARK[0], i + 1))
+    ok = LOADER_MARK.every((b, j) => raw[i + j] === b);
+  if (!ok) throw new Error("no update loader in this file");
+  return logicalImage(raw);
+}
+
+/* the newest build: softwax.fwsc beside this site (CI puts it there with build.json at every merge to main) */
+(async () => {
+  try {
+    const r = await fetch("../softwax.fwsc", { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    dev = check(new Uint8Array(await r.arrayBuffer()));
+    let info = "";
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
+    $("build").textContent = `softwax.fwsc${info}`;
+  } catch (e) {
+    $("build").innerHTML = 'The build isn\'t on this site yet. Download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 02.';
+    log(`newest build: ${e.message}`);
+  }
+  lock(false);
+})();
+
+$("local").addEventListener("change", async () => {
+  local = null; lock(false);
+  const f = $("local").files[0];
+  if (!f) return;
+  try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Soft Wax, ready to install.`); }
+  catch (e) { say(`${f.name}: ${e.message}`); }
+  lock(false);
+});
+
+const WORDS = {
+  start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...",
+  write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Soft Wax.",
+};
+const ERR = {
+  notfound: "No FM-1 found. Connect it by USB, switch it on and press Install again.",
+  busy: "Another app holds the FM-1's MIDI port. Close it (a DAW, the editor, another tab) and press Install again.",
+  model: "The device is not an FM-1.", noloader: "The update loader did not appear. Replug the USB cable and press Install again.",
+  lost: "The FM-1 was disconnected. Reconnect it and press Install again.", stopped: "The FM-1 stopped the update. Press Install again.",
+  noreturn: "The FM-1 did not come back. Switch it off and on.", mismatch: "Installed, but the FM-1 reports another firmware: ",
+};
+const refuse = (id) => say(id === STOCK_LOADER
+  ? "The FM-1 waits in the official firmware's update mode, which only takes M-VAVE's FM-1.fwsc. Nothing was sent. Use Tessera's installer to finish that first."
+  : `The FM-1 waits in an update mode this file can't use (${id}). Nothing was sent.`);
+
+async function flash(image) {
+  if (writing) return;
+  if (!navigator.requestMIDIAccess) { say("This browser has no Web MIDI. Use Chrome or Edge."); return; }
+  if (!confirm("Install Soft Wax on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.")) return;
+  lock(true); $("log").textContent = ""; bar(0);
+  let midi, done = false;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (_) { say("The browser refused MIDI access. Allow it (the icon in the address bar) and press Install again."); lock(false); bar(null); return; }
+  const total = 74 + Math.ceil(image.length / 512);
+  const step = (k, n) => {
+    if (WORDS[k]) say(WORDS[k]);
+    if (k === "verify") bar(Math.min(5, (n / total) * 100));
+    if (k === "write") bar(Math.min(97, ((74 + n) / total) * 100));
+    if (k === "reboot") bar(98);
+    if (k === "done") { bar(100); done = true; }
+  };
+  try {
+    const up = new Updater(midi, log);
+    const ota = await up.find((id) => /^ota-/i.test(id.model));
+    if (ota) {
+      ota.link.close();
+      if (ota.id.text !== TESSERA_LOADER) refuse(ota.id.text);
+      else if (!(await up.resume(image, step, SOFT_WAX, TESSERA_LOADER))) say(ERR.stopped);
+    } else await up.install(image, SOFT_WAX, step, TESSERA_LOADER);
+  } catch (e) {
+    if (e && e.code === "wrongloader") refuse(e.detail);
+    else say((e && ERR[e.code] ? ERR[e.code] + (e.code === "mismatch" ? e.detail : "") : `Error: ${e && e.message}`));
+    log(String(e && e.stack || e));
+  }
+  if (!done) bar(null);
+  lock(false);
+}
+$("go").addEventListener("click", () => dev && flash(dev));
+$("local-go").addEventListener("click", () => local && flash(local));
+</script>
+</body>
+</html>
