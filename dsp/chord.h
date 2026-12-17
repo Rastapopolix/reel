@@ -49,6 +49,7 @@ typedef struct {
     int choke;                                            /* a new stab came: fade out in ~5 ms */
     Rng rng;                                              /* its own noise (ORGAN's click, VA's noise): either core */
     float note, freq, vel, pan;
+    float to; int idx;                                    /* the note it glides to (chord_retune); its place in the chord */
     float p1, p2, psub;                                   /* phases 0..1 */
     float ic1[2], ic2[2];                                 /* two SVF stages */
     Env amp, fe;
@@ -68,7 +69,7 @@ typedef struct {
     ChordParams p;
     ChordBlock blk;
     Voice v[VOICES];
-    int chord_id, age;
+    int chord_id, age, root;
     float lfo_ph, lfo_v, lfo_sh;
     float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
     Rng rng;
@@ -78,6 +79,7 @@ void chord_init(Chord *c);
 int  chord_notes(const ChordParams *p, int root, float *out);      /* MIDI notes of the chord on root */
 void chord_on(Chord *c, int root, float vel);                     /* a stab: the chord's notes start */
 void chord_off(Chord *c);                                         /* the stab's notes release */
+void chord_retune(Chord *c);                                      /* the sounding chord glides to the params' notes */
 void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R: the three below */
 void chord_prep(Chord *c, int n);                                  /* the block's control-rate values */
 void chord_voices(Chord *c, float *L, float *R, int n, int first, int step);   /* those voices, adds into L, R */
