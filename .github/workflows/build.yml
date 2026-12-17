@@ -1,7 +1,8 @@
 name: Device build
 
 # Builds Soft Wax's FM-1 package with Tessera's platform (the tessera/ submodule: its toolchain step, build.py and
-# packager), as Tessera's own CI does, and keeps the package as an artifact. Nothing is published.
+# packager), as Tessera's own CI does, and keeps the package as an artifact; builds the web simulator (web/sim/).
+# On main, the pages job publishes the project page with the package and the simulator at /sim/.
 on:
   push:
   workflow_dispatch:
@@ -115,8 +116,33 @@ jobs:
   # Every merge to main: the site (docs/) with the newest package beside it, so the install page
   # (https://rastapopolix.github.io/soft-wax/install/) can load it from its own address (GitHub's release downloads
   # can't be read by a page on another site). Needs Settings > Pages > Source: GitHub Actions.
+  sim:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
+          python -m pip install Pillow
+      - uses: mymindstorm/setup-emsdk@v14
+      - name: Build the web simulator
+        run: web/sim/build.sh
+      - name: Web simulator test (Node, no browser)
+        run: node web/sim/test_sim.mjs build/sim/softwax.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim
+          path: build/sim
+
   pages:
-    needs: build
+    needs: [build, sim]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     concurrency: pages
@@ -132,6 +158,10 @@ jobs:
         with:
           name: softwax
           path: pkg
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim
+          path: site/sim
       - name: Lay out the site
         env:
           NUMBER: ${{ needs.build.outputs.number }}
