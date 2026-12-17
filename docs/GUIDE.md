@@ -102,7 +102,12 @@ The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
 key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up, the chord already sounding
-included (their LEDs show it; it is KEYS' OCTAVE).
+included (their LEDs show it).
+
+**NOTES mode** (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
+several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on, the groove
+keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as
+many notes as the engine's NOTES allows.
 
 **Black keys**, left to right:
 
@@ -298,8 +303,8 @@ back to the other chords. ANSWER always follows them.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | TRANSPOSE | Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it. |
-| 2 | OCTAVE | -1, 0 or +1, the same as OCT- and OCT+. The sounding chord moves too. |
-| 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCTAVE, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
+| 2 | MODE | CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys). |
+| 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCT-/OCT+, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
 | 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload. |
 
 ### EDIT: VOICE

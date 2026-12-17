@@ -96,7 +96,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 106 (89-92: left unused; 82: SNARE's old TIGHT .. DEEP, retired) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 107 (89-92: left unused; retired: 82 SNARE's old TIGHT .. DEEP, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -104,7 +104,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_SEND] = 13, [K_ROUTE] = 14, [K_FB_FILTER] = 15, [K_CHARACTER] = 16,
     [K_ENGINE] = 17, [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20,
     [K_SCALE] = 21, [K_KEY] = 22, [K_NOTES] = 23, [K_STACK] = 24,
-    [K_TRANSPOSE] = 25, [K_OCTAVE] = 26, [K_GLIDE] = 27, [K_CHOKE] = 28,
+    [K_TRANSPOSE] = 25, [K_KMODE] = 106, [K_GLIDE] = 27, [K_CHOKE] = 28,
     [K_AN_MODE] = 29, [K_AN_SPACE] = 30, [K_AN_VARY] = 31, [K_AN_FADE] = 32,
     [K_V1] = 33, [K_V2] = 34, [K_V3] = 35, [K_V4] = 36,
     [K_CUTOFF] = 37, [K_RESO] = 38, [K_ENV_AMT] = 39, [K_FTYPE] = 40,
