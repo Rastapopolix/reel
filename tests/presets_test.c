@@ -226,7 +226,7 @@ int main(int argc, char **argv)
         printf("a save cut at each of %d steps: %d times the old preset, %d the new, the rest always whole\n", n - 1, was, now);
         ok(n > 20 && was && now, "the cuts covered the save");
     }
-    BOOT(knob[K_ENGINE] = ENG_RESON; frames(3); key(7); frames(3); uint32_t on = 0; for (i = 0; i < sizeof E.chord.v / sizeof *E.chord.v; i++) on += E.chord.v[i].on;
+    BOOT(knob[K_ENGINE] = ENG_RESON; frames(3); key(7); static int32_t out[512]; for (i = 0; i < 300u; i++) app_audio_block(out, 32, 0); uint32_t on = 0; for (i = 0; i < sizeof E.chord.v / sizeof *E.chord.v; i++) on += E.chord.v[i].on;
          ok(on == 4u, "RESON: a key struck and let go rings on, four notes");
          char v[16]; sw_val_text(K_DECAY, v); ok(v[0] == '-', "RESON: DECAY shows it does nothing"); sw_val_text(K_V1, v); ok(v[0] == 'S' && v[1] == 'T', "RESON: MATERIAL at 0 is STRING"));
     BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); vknob[ENG_PHASE][1] = 3u; knob[K_V2] = 12u; frames(2);   /* a preset from before PHASE */
