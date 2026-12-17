@@ -255,8 +255,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (l->hk >= 1.0f) {
             wv = loop;
             if (l->bk > 0.0f) {
-                float o = clampf((float)l->L + (tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f), 2.0f, (float)(l->len - 4));
-                float b = fb_path(d, rd(l, o), &l->pb) * l->dg;
+                float o = tape ? clampf((float)l->L + 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i], 2.0f, (float)(l->len - 4)) : 0.0f;
+                float b = fb_path(d, tape ? rd(l, o) : loop, &l->pb) * l->dg;
                 b = LIMIT * soft(b * fm_minf(lp->fb, 1.0f) * (1.0f / LIMIT));   /* (no safety net: at most 1, the limit holds it) */
                 wv += (b - wv) * l->bk;
             } else memset(&l->pb, 0, sizeof l->pb);
