@@ -121,6 +121,7 @@ void chord_init(Chord *c)
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
     p->fa = 0.001f; p->fd = 0.12f; p->fs = 0.0f; p->fr = 0.1f;
     p->lfo_rate = 0.1f; p->lfo_shape = LFO_SINE; p->lfo_depth = 0.0f; p->lfo_dest = LD_CUTOFF; p->lfo_lock = -1.0f;
+    p->transpose = 0; p->glide = 0.01f; p->choke = 1;
     p->lfo2_rate = 0.2f; p->lfo2_shape = LFO_SINE; p->lfo2_depth = 0.0f; p->lfo2_dest = LD_PAN; p->lfo2_lock = -1.0f;
     p->level = 0.5f; p->width = 0.6f;
 }
@@ -161,7 +162,7 @@ int chord_notes(const ChordParams *p, int root, float *out)
     if (p->spread == SP_DROP2 && n >= 3) notes[n - 2] -= 12;      /* the second from the top drops an octave */
     if (p->spread == SP_OPEN) for (int i = 1; i < n; i += 2) notes[i] += 12;   /* every other note up */
     if (p->spread == SP_WIDE) for (int i = 1; i < n; i++) notes[i] += 12 * (i % 3);   /* over three octaves */
-    for (int i = 0; i < n; i++) out[i] = (float)notes[i];
+    for (int i = 0; i < n; i++) out[i] = (float)(notes[i] + p->transpose);   /* TRANSPOSE: the whole chord, as built */
     return n;
 }
 
@@ -198,7 +199,8 @@ void chord_on(Chord *c, int root, float vel)
     c->root = root;
     /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
      * keeps the echoes, and the FM-1 never renders two chords at once */
-    for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
+    /* (CHOKE OFF: they release as set and ring under it, while voices last; the oldest are taken first) */
+    if (c->p.choke) for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
     c->chord_id++;
     for (int i = 0; i < n; i++) {
         int best = -1, best_age = -1;
@@ -357,10 +359,10 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
     for (int vi = first; vi < VOICES; vi += step) {
         Voice *v = &c->v[vi];
         if (!v->on) continue;
-        if (v->note != v->to) {                                /* chord_retune: a glide, ~10 ms a third of the way */
+        if (v->note != v->to) {                                /* chord_retune: a glide, p->glide a third of the way */
             float d = v->to - v->note;
             if (fm_fabsf(d) < 0.01f) v->note = v->to;
-            else v->note += d * fm_minf(1.0f, (float)n * (1.0f / (0.01f * SR)));
+            else v->note += d * fm_minf(1.0f, (float)n / (fm_maxf(p->glide, 0.001f) * SR));
             v->freq = mtof(v->note);
         }
         /* the filter's cutoff this block, from the filter envelope's value now */
