@@ -80,7 +80,7 @@ The whole screen is one record, in one ink.
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
 there.
 
-<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, TONE, RESO and DRIV, with the FX pages as tabs at the foot"></p>
+<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
 **While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
 stroke that goes further round as you turn it up (the one you turned has its name inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
