@@ -331,7 +331,7 @@ PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS link
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
   a preset to keep them.
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
-- **Safety:** two copies are kept, so switching off in the middle of a save doesn't lose your other presets.
+- **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
 
 ## Performance macros
