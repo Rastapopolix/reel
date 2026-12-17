@@ -107,7 +107,7 @@ footer .etch { display: block; margin-bottom: 8px; }
 </header>
 
 <div class="hero">
-  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper">
+  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Soft Wax: a worn record drawn in one brush stroke">
   <div>
     <span class="etch">SW-382 A</span>
     <h1 class="px">SOFT<br>WAX</h1>
@@ -226,6 +226,7 @@ footer .etch { display: block; margin-bottom: 8px; }
   /* the logo drawn once round, as the FM-1 does at power-on: the picture shown through a wedge that opens clockwise
    * from where the brush lands, in rings that run a little ahead or behind, like bristles. Click: again */
   const logo = document.getElementById("logo");
+  const paper = () => (root.className === "night" ? "#080808" : "#e8e0cc");   /* the logo's ground: NIGHT's is inverted, as on the FM-1 */
   const stroke = () => {
     const cv = document.createElement("canvas"), cx = cv.getContext("2d");
     cv.width = cv.height = 480; cv.className = "pix logo"; cv.setAttribute("aria-hidden", "true");
@@ -237,7 +238,7 @@ footer .etch { display: block; margin-bottom: 8px; }
     const tick = (now) => {
       const ms = Math.max(0, now - t0), u = Math.min(1, ms / 1150);
       const head = Math.PI * 2 * (0.30 * u + 0.70 * (1 - Math.pow(1 - u, 1.7)));
-      cx.fillStyle = "#e8e0cc"; cx.fillRect(0, 0, 480, 480);
+      cx.fillStyle = paper(); cx.fillRect(0, 0, 480, 480);
       cx.save(); cx.beginPath();
       if (u >= 1) cx.rect(0, 0, 480, 480);
       else for (let r = 0; r < 40; r++) {
@@ -245,7 +246,7 @@ footer .etch { display: block; margin-bottom: 8px; }
         if (a > 0) { cx.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); cx.arc(C, C, r0 + 3.8, LAND, LAND + a); cx.arc(C, C, r0, LAND + a, LAND, true); cx.closePath(); }
       }
       cx.clip(); cx.drawImage(logo, 0, 0, 480, 480); cx.restore();
-      if (ms < 1290) { cx.fillStyle = "#e8e0cc"; cx.beginPath(); cx.arc(C, C, 81, 0, Math.PI * 2); cx.fill(); requestAnimationFrame(tick); }
+      if (ms < 1290) { cx.fillStyle = paper(); cx.beginPath(); cx.arc(C, C, 81, 0, Math.PI * 2); cx.fill(); requestAnimationFrame(tick); }
       else { cv.remove(); logo.style.display = ""; }
     };
     requestAnimationFrame(tick);
@@ -254,7 +255,11 @@ footer .etch { display: block; margin-bottom: 8px; }
 
   /* day and night, as on the FM-1 */
   const sw = document.getElementById("theme");
-  const named = () => { sw.textContent = root.className === "night" ? "DAY" : "NIGHT"; };
+  const named = () => {
+    sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+    const src = root.className === "night" ? "img/logo-night.svg" : "img/logo.svg";
+    if (!logo.src.endsWith(src)) logo.src = src;
+  };
   named();
   sw.addEventListener("click", () => {
     root.className = root.className === "night" ? "" : "night";
