@@ -195,14 +195,14 @@ static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8};  /* SCALE's NOTES: FM's s
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
-static const char *const K_SHORT[K_COUNT] = {
-    "FDBK", "SEND", "TONE", "ROUTE", "LINE", "TIME", "SYNC", "REV", "FILTER", "RESO", "DRIVE", "CHAR",
-    "CHORD", "ENGINE", "SPREAD", "INV", "SCALE", "KEY", "NOTES", "STACK", "MODE", "SPACE", "VARY", "FADE",
-    "", "", "", "", "CUTOFF", "RESO", "ENV", "TYPE", "ATTACK", "DECAY", "SUSTN", "RELEAS",
-    "RATE", "DEPTH", "DEST", "DRIVE", "REVERB", "DECAY", "CHORUS", "GRIT", "TEMPO", "PATTRN", "SWING", "GATE",
-    "LENGTH", "SONG", "TRANS", "CHORDS", "SLOT", "CC", "SETS", "IN"};
-static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "IDECAY", "FM FB"},
-                                                  {"8'", "4'", "2 2/3'", "PERC"}};
+static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
+    "FDBK", "SEND", "TONE", "ROUT", "LINE", "TIME", "SYNC", "REV", "FILT", "RESO", "DRIV", "CHAR",
+    "CHRD", "ENG", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "MODE", "SPAC", "VARY", "FADE",
+    "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "ATK", "DEC", "SUS", "REL",
+    "RATE", "DPTH", "DEST", "DRIV", "REVB", "DCAY", "CHRS", "GRIT", "TMPO", "PATT", "SWNG", "GATE",
+    "LEN", "SONG", "TRNS", "CHDS", "SLOT", "CC", "SETS", "IN"};
+static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
+                                                  {"8'", "4'", "2'", "PERC"}};
 static int sw_is_list(uint32_t k)
 {
     switch (k) {
@@ -541,6 +541,16 @@ static volatile uint32_t sw_cores = 1;                  /* the cores the last au
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 static const char *sw_knob_name(uint32_t i);
+static void sw_hz(char *v, float hz)                    /* 800HZ, 2.3K, 12K: five letters at most */
+{
+    uint32_t h = (uint32_t)(hz + 0.5f);
+    if (h < 1000u) { fmt_int(v, (int32_t)h); str_cpy(v + str_len(v), "HZ", 3); return; }
+    if (h < 10000u) {
+        fmt_int(v, (int32_t)(h / 1000u)); str_cpy(v + str_len(v), ".", 2);
+        fmt_int(v + str_len(v), (int32_t)(h % 1000u / 100u));
+    } else fmt_int(v, (int32_t)(h / 1000u));
+    str_cpy(v + str_len(v), "K", 2);
+}
 static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
 {
     uint32_t k = sw_kv[i], eng = knob[K_ENGINE];
@@ -586,8 +596,8 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_AN_FADE: if (k >= K_MAX[i]) n = "NEVER"; else { fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), " X", 3); return; } break;
     case K_FTYPE: n = FTYPE_NAME[k]; break;
     case K_LFO_DEST: n = LFO_DEST_NAME[k]; break;
-    case K_ECHO_TONE: fmt_int(v, (int32_t)E.delay.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
-    case K_CUTOFF: fmt_int(v, (int32_t)E.chord.p.cutoff); str_cpy(v + str_len(v), "HZ", 3); return;
+    case K_ECHO_TONE: sw_hz(v, E.delay.p.cutoff); return;
+    case K_CUTOFF: sw_hz(v, E.chord.p.cutoff); return;
     case K_INVERSION: fmt_int(v, (int32_t)k); return;
     case K_ENV_AMT: fmt_int(v, (int32_t)k / 10); str_cpy(v + str_len(v), ".", 2);
                     fmt_int(v + str_len(v), (int32_t)k % 10); str_cpy(v + str_len(v), " OCT", 5); return;
