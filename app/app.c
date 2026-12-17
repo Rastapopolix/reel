@@ -149,7 +149,7 @@ enum {
     K_LINE, K_LTIME, K_LSYNC, K_LREV,                    /* TIME: the line LINE picks (each line keeps its own) */
     K_LON_A, K_LON_B, K_LON_C, K_LON_D,                  /* LINES: each line heard or muted (its loop runs on) */
     K_FB_FILTER, K_FB_RESO, K_FB_DRIVE, K_CHARACTER,     /* DUB: the delay's feedback path */
-    K_CHORD, K_ENGINE, K_SPREAD, K_INVERSION,            /* CHORD */
+    K_ENGINE, K_CHORD, K_SPREAD, K_INVERSION,            /* CHORD: ENGINE first (top left) */
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
     K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
     K_V1, K_V2, K_V3, K_V4,                              /* VOICE: the engine's */
@@ -166,19 +166,19 @@ enum {
 static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "LINES", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "SONG", "FADERS"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
-    "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "TEMPO", "PATTERN", "SWING", "GATE", "LENGTH", "SONG", "TRANSPOSE", "CHORDS", "SLOT", "CC", "SETS", "IN"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, 1, 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
-    CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 20, 20, 40, 20, 20,
     200, PATTERNS - 1, 12, 3, 3, 1, 24, 1, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, 0, 0, 1, 0, 1, 1, 1, 1, DF_LP, 8, 10, DC_TAPE,
-    CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
+    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7,
     BPM - 40u, 0, 0, 0, 1, 1, 12, 0, 0, 32, K_FEEDBACK, 0};
@@ -205,7 +205,7 @@ static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "P
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
     "FDBK", "SEND", "TONE", "ROUT", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "FILT", "RESO", "DRIV", "CHAR",
-    "CHRD", "ENG", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "MODE", "SPAC", "VARY", "FADE",
+    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "MODE", "SPAC", "VARY", "FADE",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "ATK", "DEC", "SUS", "REL",
     "RATE", "DPTH", "DEST", "DRIV", "REVB", "DCAY", "CHRS", "GRIT", "TMPO", "PATT", "SWNG", "GATE",
     "LEN", "SONG", "TRNS", "CHDS", "SLOT", "CC", "SETS", "IN"};
