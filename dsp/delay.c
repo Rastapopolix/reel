@@ -55,6 +55,7 @@ SW_INLINE float rd(const Line *l, float off)
     while (pos < 0.0f) pos += (float)l->len;
     int i = (int)pos;
     float t = pos - (float)i;
+    if (i >= l->len) i -= l->len;   /* (a place a hair behind 0 wraps to len - 1e-6, which rounds to len itself) */
     int im = i - 1 < 0 ? i - 1 + l->len : i - 1;
     int i1 = i + 1 >= l->len ? i + 1 - l->len : i + 1;
     int i2 = i1 + 1 >= l->len ? i1 + 1 - l->len : i1 + 1;
@@ -285,6 +286,12 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     }
 }
 
+static void path_flush(Path *s)                         /* a state fading to nothing: 0 before it goes denormal (slow) */
+{
+    float *f[6] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->ag, &s->ch};
+    for (int i = 0; i < 6; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
+}
+
 SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
 {
     const DelayParams *p = &d->p;
@@ -329,6 +336,10 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         }
     }
     for (int i = 0; i < LINES; i++) {
+        Line *l = &d->ln[i];
+        path_flush(&l->pa); path_flush(&l->pb);
+        if (fm_fabsf(l->y) < 1e-15f) l->y = 0.0f;
+        if (fm_fabsf(l->dg - 1.0f) < 1e-6f) l->dg = 1.0f;
         float ms = d->ease_sum[i] * (2.0f / (float)n), e = d->ease_ms[i];
         d->ease_sum[i] = 0.0f;
         e += (ms - e) * (ms > e ? (float)n / (0.8f * SR) : (float)n / (1.5f * SR));
