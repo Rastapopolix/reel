@@ -465,15 +465,16 @@ static void pr_sysex(void)                               /* main loop (pr_frame)
 static void pr_frame(void)
 {
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
-    uint32_t now = fm1_ms, slot = knob[K_PR_SLOT] % PR_SLOTS;
+    uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
     if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
     if (knob[K_PR_LOAD]) {
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_LOAD] = 0; turn_ms = now;
-        if (!again && (pr_used >> slot & 1u)) {
-            pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+        if (!again && (!own || (pr_used >> slot & 1u))) {
+            if (own) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+            else { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }
@@ -481,7 +482,7 @@ static void pr_frame(void)
     if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
-        if (!again) {
+        if (!again && own) {
             if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) pr_msg = pr_save(slot) ? PM_SAVED : PM_FAILED;
             else pr_msg = PM_SURE;
             pr_msg_ms = fm1_ms;

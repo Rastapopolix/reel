@@ -508,15 +508,20 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 <p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners of the record"></p>
 
-> **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves.
+> **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves. After slot 7 come ten built-in sounds to start from.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | SLOT | 1 to 7. The label lists the slots, each `USED` or `EMPTY`. |
+| 1 | SLOT | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
-| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. |
+| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. |
 | 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
 
+- **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING
+  route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths),
+  G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, SHIMMER and HALO),
+  J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at
+  power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.
 - **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and
   SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
