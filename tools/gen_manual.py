@@ -180,6 +180,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   img.pix { width: 240px; }
 }
 @media (max-width: 480px) { img.pix { width: 100%; } }
+@media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { flex-wrap: wrap; gap: 4px 12px; } }
 </style>
 </head>
 <body>
