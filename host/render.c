@@ -234,6 +234,22 @@ static void s_dark_step(int bar, int st)
     offbeats(bar, st);
 }
 
+/* 10: the drums under the dark scene: a one drop (KICK and SNARE on the 3), HATS on the offbeat eighths, PERC answering;
+ * bars 9-16 a steppers kick on every beat. No hiss */
+static void s_drums_setup(void)
+{
+    s_dark_setup();
+    E.tape.p.hiss = 0.0f; E.tape.p.crackle = 0.0f;
+}
+static void s_drums_step(int bar, int st)
+{
+    s_dark_step(bar, st);
+    if (st == 8 || (bar >= 8 && st % 4 == 0)) drums_hit(&E.drums, DR_KICK, 0.9f);
+    if (st == 8) drums_hit(&E.drums, DR_SNARE, 0.8f);
+    if (st % 4 == 2) drums_hit(&E.drums, DR_HATS, st == 10 ? 0.8f : 0.6f);
+    if (st == 7 || (bar % 2 && st == 15)) drums_hit(&E.drums, DR_PERC, 0.6f);
+}
+
 static const Scene SCENES[] = {
     {"00_voice_engines", "the voice alone: VA saw, square (PWM), triangle; FM piano, FM stab; ORGAN", 24, s_dry_setup, s_dry_step},
     {"01_multi_tape", "MULTI, TAPE: four taps, the filter breathing", 16, s_multi_setup, offbeats},
@@ -244,6 +260,7 @@ static const Scene SCENES[] = {
     {"06_digital_vs_tape", "time jumps: DIGITAL (bars 1-8), then TAPE (9-16)", 16, s_char_setup, s_char_step},
     {"07_hold_reverse", "HOLD (bars 5-8), then REVERSE (9-12)", 16, s_hold_setup, s_hold_step},
     {"09_dark_basic", "dark and gritty: minor 7th, 24 dB at 420 Hz, DRIVE, GRIT, hiss and crackle", 16, s_dark_setup, s_dark_step},
+    {"10_drums", "the drums under the dark scene: one drop, then steppers (bars 9-16)", 16, s_drums_setup, s_drums_step},
     {"08_reso_sweeps", "the resonant filter in the loop: LP sweep, BP sweeps, a ringing loop", 16, s_reso_setup, s_reso_step},
 };
 

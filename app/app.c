@@ -98,6 +98,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/chord.c"
 #include "../dsp/delay.c"
 #include "../dsp/space.c"
+#include "../dsp/drums.c"
 #include "../dsp/engine.c"
 #define REC_POOL __attribute__((section(".pool")))
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
