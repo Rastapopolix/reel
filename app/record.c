@@ -32,7 +32,11 @@ typedef struct {
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
     uint8_t hold, rev, purge;
-    uint8_t muted;                      /* LINES: bit s, line s muted (its letter faded) */
+    uint8_t muted;
+    uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
+    int32_t view;                       /* STEPS: the turn shown (the record stopped there); -1: pos */
+    uint8_t cur_len;                    /* STEPS: the place's length in 16ths (0: empty) */
+    uint8_t corner_inv;                 /* the bottom right word inverted (REC) */                      /* LINES: bit s, line s muted (its letter faded) */
     char label[8], tempo[12];           /* printed on the label */
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
     char corner2[24];                   /* small words under the top left */
@@ -220,7 +224,7 @@ static int rec_dust(uint32_t a1024, uint32_t r)
 /* rows y0 .. y0 + h - 1 of the record into px (240 x h panel pixels: ink and bg as the panel takes them) */
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
-    uint32_t pos = r->pos, rot = pos >> 8, rot4 = pos >> 6;
+    uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos, rot = pos >> 8, rot4 = pos >> 6;
     float ang = (float)pos * (6.2831853f / 65536.0f);
     int cs = (int)(fm_cosf(ang) * 256.0f), sn = (int)(fm_sinf(ang) * 256.0f);
     int y, x, s;
@@ -284,6 +288,29 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         int sx = REC_C + (int)(REC_RIM * fm_sinf(a)), sy = REC_C - (int)(REC_RIM * fm_cosf(a));
         int big = r->steps[s] > 76u, k = big ? 2 : 1;
         rec_strip_box(px, y0, h, sx - k, sy - k, 2 * k + 1, 2 * k + 1, ink);
+    }
+    /* LOOP: a notch cut at each place it stabs, and the root's letter where it changes */
+    for (s = 0; s < 16; s++) {
+        float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
+        int k;
+        if (!r->hit[s]) continue;
+        for (k = 99; k <= 106; k++)
+            rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 3, 3, ink);
+        if (r->hroot[s][0] && !(r->view >= 0 && s == (int)((r->view >> 12) & 15))) {
+            int lx = REC_C + (int)(90.0f * sa), ly = REC_C - (int)(90.0f * ca), lw = 6 * (int)rec_slen(r->hroot[s]) - 1;
+            rec_strip_box(px, y0, h, lx - lw / 2 - 2, ly - 5, lw + 4, 11, bg);
+            rec_strip_text(px, y0, h, lx - lw / 2, ly - 3, r->hroot[s], ink);
+        }
+    }
+    if (r->view >= 0) {                                             /* STEPS: the place under the needle, boxed */
+        int k;
+        rec_strip_box(px, y0, h, REC_C - 6, 10, 13, 1, ink); rec_strip_box(px, y0, h, REC_C - 6, 22, 13, 1, ink);
+        rec_strip_box(px, y0, h, REC_C - 6, 10, 1, 13, ink); rec_strip_box(px, y0, h, REC_C + 6, 10, 1, 13, ink);
+        for (k = 0; k < 8 * (int)r->cur_len; k++) {                 /* its length: dots along the edge */
+            float a = -((float)k + 0.5f) * (6.2831853f / 128.0f);
+            if (k & 1) continue;
+            rec_strip_box(px, y0, h, REC_C + (int)(112.0f * fm_sinf(a)), REC_C - (int)(112.0f * fm_cosf(a)), 1, 1, ink);
+        }
     }
     /* the needle, fixed at the top */
     rec_strip_box(px, y0, h, REC_C, 2, 1, REC_C - REC_LABEL - 4, ink);
@@ -370,6 +397,10 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         return;
     }
     rec_strip_text2(px, y0, h, 3, 224, r->corner[2], ink);
-    rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[3]), 224, r->corner[3], ink);
+    if (r->corner_inv && r->corner[3][0]) {                          /* REC: inverted, a clear pixel round it */
+        int w = 12 * (int)rec_slen(r->corner[3]) - 2;
+        rec_strip_box(px, y0, h, 238 - w, 222, w + 2, 17, ink);
+        rec_strip_text2(px, y0, h, 239 - w, 224, r->corner[3], bg);
+    } else rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[3]), 224, r->corner[3], ink);
     rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_br2, 1), 214, r->corner_br2, ink);
 }

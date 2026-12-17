@@ -40,7 +40,15 @@ int main(int argc, char **argv)
     strcpy(R.corner[1], "VA"); strcpy(R.corner_tr2, "MULTI");
     strcpy(R.corner[2], "110BPM");
     strcpy(R.corner[3], "PLAY"); strcpy(R.corner_br2, getenv("SW_CLOCK") ? "USB CLOCK" : "");
-    if (getenv("SW_MUTE")) R.muted = 2;         /* SW_MUTE=1: line B muted on LINES */
+    if (getenv("SW_MUTE")) R.muted = 2;
+    R.view = -1;
+    if (getenv("SW_LOOP")) {                    /* SW_LOOP=1: a loop's hits cut in; SW_LOOP=2: STEPS at place 5, REC armed */
+        static const int H[5] = {2, 4, 10, 13, 14};
+        static const char *RT[5] = {"C", "F", "", "", "G"};
+        for (int i = 0; i < 5; i++) { R.hit[H[i]] = 1; strcpy(R.hroot[H[i]], RT[i]); }
+        if (atoi(getenv("SW_LOOP")) == 2) { R.view = 4 * 4096 + 2048; R.cur_len = 2; }
+        else { strcpy(R.corner[3], "REC"); R.corner_inv = 1; strcpy(R.corner_br2, "Q 1/16"); }
+    }         /* SW_MUTE=1: line B muted on LINES */
     if (getenv("SW_KNOBS")) {                   /* SW_KNOBS=1: the DELAY page's dials in the corners (FEEDBACK turned) */
         static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUT"}, *V[4] = {"60%", "50%", "2.3K", "CASCADE"};
         static const float F[4] = {0.55f, 0.5f, 0.52f, 0.0f};
