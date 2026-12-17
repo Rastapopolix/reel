@@ -153,6 +153,24 @@ int main(void)
         CHECK(fabsf(y) < 0.01f, "a read at the line's very end wraps (%.3f)", y);
     }
 
+    /* ROUTE ADRIFT: a ring, the input into A alone, A into B into C into D and D back into A */
+    {
+        static const float T4[4] = {0.1f, 0.15f, 0.2f, 0.25f};
+        float on[2];
+        for (int m = 0; m < 2; m++) {
+            hz = 300; fresh(DC_DIGITAL, 0.1f); D.p.mode = m ? DM_ADRIFT : DM_MULTI;
+            for (int i = 0; i < 4; i++) { D.p.l[i].time = T4[i]; D.p.l[i].fb = 0.8f; D.p.l[i].level = i == 3; }
+            for (int i = 0; i < 2000; i++) { float z[BLOCK] = {0}, a[BLOCK], b[BLOCK]; delay_block(&D, z, z, a, b, BLOCK); }
+            play(0.02f, 1); int n = play(1.6f, 0);
+            on[m] = -1; for (int i = 0; i < n; i++) if (fabsf(outb[i]) > 0.01f) { on[m] = 0.02f + i / 44100.0f; break; }
+            if (m) {
+                float late = 0; for (int i = (int)(1.3f * 44100); i < n; i++) late = fmaxf(late, fabsf(outb[i]));
+                CHECK(late > 0.005f, "ADRIFT: D comes round again through A (%.4f)", late);
+            }
+        }
+        CHECK(fabsf(on[0] - 0.25f) < 0.02f, "MULTI: D's first echo at its own time (%.3f s)", on[0]);
+        CHECK(fabsf(on[1] - 0.7f) < 0.03f, "ADRIFT: D's first echo after A, B and C (%.3f s)", on[1]);
+    }
     /* COLOUR. SHIMMER: an echo comes back an octave or a fifth up or down */
     {
         static const float R[4] = {2.0f, 1.4983071f, 0.5f, 0.6674199f};
@@ -209,6 +227,10 @@ int main(void)
     knob[K_SHIMMER] = 3; knob[K_CRUSH] = 20; knob[K_FOLD] = 10; knob[K_HALO] = 4; frames(2);
     CHECK(E.delay.p.shimmer == 0.5f && !strcmp(val(K_SHIMMER), "-12 ST") && E.delay.p.crush == 1.0f && E.delay.p.fold == 0.5f && E.delay.p.halo == 0.2f, "COLOUR's knobs reach the delay");
     knob[K_SHIMMER] = 0; knob[K_CRUSH] = knob[K_FOLD] = knob[K_HALO] = 0; frames(2);
+    knob[K_ROUTE] = RT_ADRIFT; frames(2);
+    CHECK(E.delay.p.mode == DM_ADRIFT && !strcmp(val(K_ROUTE), "ADRIFT"), "ROUTE ADRIFT reaches the delay (%s)", val(K_ROUTE));
+    knob[K_ROUTE] = RT_PINGPONG; frames(2); CHECK(E.delay.p.mode == DM_DUAL && !strcmp(val(K_ROUTE), "PING"), "PING kept its number");
+    knob[K_ROUTE] = 0; frames(2);
 
     turn(3, 5); CHECK(ln_sync[1] == LS_A && !strcmp(val(K_LSYNC), "LINE A"), "B to LINE A");
     CHECK(ln_ratio[1] == RATIO_1 || ln_ratio[1] == 8u, "the nearest ratio (%s)", val(K_LTIME));

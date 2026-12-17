@@ -12,7 +12,8 @@
 #define POOL_SAMPLES 153600         /* the PC's pool: 300 KiB of 16-bit samples at 22.05 kHz, 6.97 s for the four lines.
                                      * The FM-1's is what its audio arena holds (about 6 s): delay_init takes it */
 
-enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES };
+/* (ADRIFT after the count: app's ROUTE numbers MULTI..CROSS, PING, ADRIFT, kept in presets by number) */
+enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES, DM_ADRIFT = DM_MODES };
 /* MULTI: four parallel taps of the input. DUAL: two ping-pong pairs (A-B, C-D), each echo crossing to the other
  * side. CASCADE: A into B into C into D, each echo echoed again. CROSS: every line feeds all four (a feedback delay
  * network): the echoes smear into a wash. */
