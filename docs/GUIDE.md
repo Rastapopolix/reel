@@ -132,7 +132,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **ARP** | ANSWER, BASS |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
-| **GLO** | PERFORM, FADERS |
+| **GLO** | PERFORM, FADERS, USB IN |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
@@ -450,9 +450,20 @@ snappy snare).
 
 **MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
 
-### GLO: PERFORM and FADERS
+### GLO: PERFORM, FADERS and USB IN
 
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
+
+**USB IN** (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound
+device: play into **Tessera In** (a drum loop, a vocal, a whole track) and it goes through the four lines and the
+reverb as the stab does. The computer can also record Soft Wax from **Tessera Out**.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | USB SEND | How much goes into the echoes (50 % at power-on). |
+| 2 | USB REVERB | How much goes into the reverb. |
+| 3 | USB DRY | How much you hear as it comes in (100 % at power-on). At 0, only its echoes. |
+| 4 | USB LOW CUT | Keeps the lows out of the echoes and the reverb: OFF, then 31 Hz up to 1.6 kHz. The dry sound keeps them. |
 
 ## Presets
 

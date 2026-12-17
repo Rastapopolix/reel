@@ -38,6 +38,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/usbin_test.c build/usbin_test
+	./build/usbin_test
 	python3 tools/gen_manual.py --check
 	python3 tests/site_test.py
 
