@@ -43,7 +43,7 @@ void chord_init(Chord *c)
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
     p->fa = 0.001f; p->fd = 0.12f; p->fs = 0.0f; p->fr = 0.1f;
-    p->lfo_rate = 0.1f; p->lfo_shape = LFO_SINE; p->lfo_depth = 0.0f; p->lfo_dest = LD_CUTOFF;
+    p->lfo_rate = 0.1f; p->lfo_shape = LFO_SINE; p->lfo_depth = 0.0f; p->lfo_dest = LD_CUTOFF; p->lfo_lock = -1.0f;
     p->level = 0.5f; p->width = 0.6f;
 }
 
@@ -192,8 +192,13 @@ SW_HOT void chord_prep(Chord *c, int n)
     ChordParams *p = &c->p;
     ChordBlock *b = &c->blk;
     /* the LFO, at control rate */
-    c->lfo_ph += p->lfo_rate * (float)n / SR;
-    if (c->lfo_ph >= 1.0f) { c->lfo_ph -= 1.0f; c->lfo_sh = rng_f(&c->rng); }
+    if (p->lfo_lock >= 0.0f) {                                  /* synced: the phase the bar gives */
+        if (p->lfo_lock + 0.5f < c->lfo_ph) c->lfo_sh = rng_f(&c->rng);
+        c->lfo_ph = p->lfo_lock;
+    } else {
+        c->lfo_ph += p->lfo_rate * (float)n / SR;
+        if (c->lfo_ph >= 1.0f) { c->lfo_ph -= 1.0f; c->lfo_sh = rng_f(&c->rng); }
+    }
     switch (p->lfo_shape) {
     case LFO_TRI: c->lfo_v = 4.0f * fm_fabsf(c->lfo_ph - 0.5f) - 1.0f; break;
     case LFO_SH:  c->lfo_v += (c->lfo_sh - c->lfo_v) * 0.3f; break;     /* stepped, slightly smoothed */

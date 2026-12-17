@@ -108,6 +108,13 @@ static float sw_step_s = 60.0f / (float)BPM / 4.0f;     /* a 16th as the delay l
 #define ROUTES (DM_MODES + 1)
 #define RT_PINGPONG DM_MODES
 #define DIVS 16
+/* MOVE's RATE: 0..48 free (0.05 Hz .. 12.8 Hz), then synced, locked to the bar: 1/16 .. 8 BARS */
+#define LFO_FREE 48u
+#define LFO_SYNCS 10u
+static const float LFO16[LFO_SYNCS] = {1, 4.0f / 3.0f, 2, 8.0f / 3.0f, 4, 8, 16, 32, 64, 128};
+static const char *const LFO_SYNC_NAME[LFO_SYNCS] = {"1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2", "1 BAR", "2 BARS",
+                                                     "4 BARS", "8 BARS"};
+static volatile float sw_lfo_len;                       /* the synced LFO's cycle in 16ths; 0: free */
 static const float DIV16[DIVS] = {0.5f, 2.0f / 3.0f, 1, 4.0f / 3.0f, 1.5f, 2, 8.0f / 3.0f, 3, 4, 5, 16.0f / 3.0f, 6, 7, 8,
                                   12, 16};
 static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
@@ -167,7 +174,7 @@ static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, 1, 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
     CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
-    48, 20, 5, 20, 20, 40, 20, 20,
+    LFO_FREE + LFO_SYNCS, 20, 5, 20, 20, 40, 20, 20,
     200, PATTERNS - 1, 12, 3, 3, 1, 24, 1, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, 0, 0, 1, 0, 1, 1, 1, 1, DF_LP, 8, 10, DC_TAPE,
@@ -337,6 +344,11 @@ static void sw_apply(void)
         int32_t v = (int32_t)knob[i] + (sw_no_macro(i) ? 0 : mc_offset(i));
         kv[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v);
     }
+    {   /* a macro moves RATE within its side: free or synced */
+        uint32_t lo = knob[K_LFO_RATE] > LFO_FREE ? LFO_FREE + 1u : 0u, hi = lo ? K_MAX[K_LFO_RATE] : LFO_FREE;
+        kv[K_LFO_RATE] = (uint8_t)(kv[K_LFO_RATE] < lo ? lo : kv[K_LFO_RATE] > hi ? hi : kv[K_LFO_RATE]);
+        sw_lfo_len = lo ? LFO16[kv[K_LFO_RATE] - LFO_FREE - 1u] : 0.0f;
+    }
     if (knob[K_ROUTE] != route_shown) {                 /* a route turned to: its times */
         route_shown = knob[K_ROUTE];
         for (i = 0; i < 4u; i++) ln_div[i] = ln_div_of(ROUTE_LINES[route_shown][i][0]);
@@ -406,7 +418,7 @@ static void sw_apply(void)
     c->ftype = kv[K_FTYPE] <= 1u ? FT_LP : kv[K_FTYPE] == 2u ? FT_BP : FT_HP;
     c->poles = kv[K_FTYPE] == 0u ? 4 : 2;
     c->a = sw_time(kv[K_ATTACK]); c->d = sw_time(kv[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(kv[K_RELEASE]);
-    c->lfo_rate = 0.05f * fm_exp2f((float)kv[K_LFO_RATE] * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
+    c->lfo_rate = 0.05f * fm_exp2f((float)(kv[K_LFO_RATE] > LFO_FREE ? LFO_FREE : kv[K_LFO_RATE]) * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
     c->lfo_dest = kv[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
     E.m.rv_level = 0.06f * (float)kv[K_REVERB];
     E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * (float)kv[K_REV_DECAY]);
@@ -611,6 +623,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     }
     case K_REV_DECAY: fmt_int(v, (int32_t)(E.reverb.p.decay * 10.0f + 0.5f) / 10); str_cpy(v + str_len(v), " S", 3); return;
     case K_LFO_RATE: {
+        if (k > LFO_FREE) { str_cpy(v, LFO_SYNC_NAME[k - LFO_FREE - 1u], 8); return; }
         uint32_t c = (uint32_t)(E.chord.p.lfo_rate * 100.0f + 0.5f);
         fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
         if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
@@ -998,7 +1011,7 @@ static void app_frame(uint32_t m)
 /* ---- the audio interrupt's hooks ---- */
 
 static void app_audio_half(void) {}
-static uint32_t sw_q8, sw_step;                         /* the bar's clock: frames into the 16th (Q8), the 16th */
+static uint32_t sw_q8, sw_step, sw_bars;                         /* the bar's clock: frames into the 16th (Q8), the 16th */
 SW_INLINE uint32_t sw_pos16(void)                       /* where in the bar: 65536 a bar */
 {
     uint32_t f = sw_f16;
@@ -1100,6 +1113,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
 {
     uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc, n = sg_n;
     sw_step = (sw_step + 1u) & 15u;
+    if (!sw_step) sw_bars++;
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; sg_was = 0; return; }
     if (n && knob[K_SG_ON]) {                           /* SONG: its chord now */
@@ -1261,6 +1275,14 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         if (sw_pend) {                                  /* a swung stab, held back */
             if (sw_pend <= BLOCK * 256u) { sw_pend = 0; if (sw_groove) sw_groove_stab(sw_pend_vel); }
             else sw_pend -= BLOCK * 256u;
+        }
+        {   /* MOVE's LFO synced: its phase from the bar (64 bars hold every cycle a whole number of times) */
+            float len = sw_lfo_len;
+            if (len > 0.0f) {
+                float pos = (float)((sw_bars & 63u) * 16u + sw_step) + (float)(sw_q8 < f ? sw_q8 : f - 1u) / (float)f;
+                float ph = pos / len;
+                E.chord.p.lfo_lock = ph - (float)(int)ph;
+            } else E.chord.p.lfo_lock = -1.0f;
         }
         sw_render();
         sw_vis_turn(f);
