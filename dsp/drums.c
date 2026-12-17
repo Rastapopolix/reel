@@ -16,12 +16,26 @@ static const SnareKind SN[SN_TYPES] = {
     { 200.0f, 1.52f, 0.50f, 0.050f, 0.50f, 1.00f, 0.110f, 0.25f},   /* SNARE: a tight, snappy snare */
 };
 
+/* KICK's sounds: pitch (Hz), the fall's height (x the pitch) and time (s), the click, the decay (x DECAY), a low-pass
+ * (Hz, 0: none) and the drive (tanh's gain, 1: none). THUMP and SOFT low-passed, DUB the first kick, then harder */
+typedef struct { float hz, drop, dt, click, dec, lp, drv; } KickKind;
+static const KickKind KK[KK_TYPES] = {
+    {45.0f, 1.2f, 0.035f, 0.00f, 1.25f,  95.0f, 1.0f},    /* THUMP: low-passed, felt more than heard */
+    {48.0f, 1.8f, 0.030f, 0.15f, 1.10f, 220.0f, 1.0f},    /* SOFT: rounder, a little attack */
+    {48.0f, 2.5f, 0.025f, 0.60f, 1.00f,   0.0f, 1.0f},    /* DUB: the first kick */
+    {52.0f, 3.5f, 0.018f, 0.80f, 0.80f,   0.0f, 1.6f},    /* PUNCH: tighter, a little pushed */
+    {50.0f, 3.0f, 0.025f, 0.70f, 1.10f,   0.0f, 4.0f},    /* DRIVEN: saturated */
+    {47.0f, 4.0f, 0.030f, 1.00f, 1.50f, 6000.0f, 9.0f},   /* HARD: driven hard, long (dub techno), its fizz cut */
+};
+/* PERC's: the shape as KIT's TUNE/DECAY would make it (semitones, x DECAY); SHAKER: noise, band-passed, a soft onset */
+static const float PC_TUNE[PC_TYPES] = {6.0f, 0.0f, -5.0f, -11.0f, 0.0f}, PC_DEC[PC_TYPES] = {0.55f, 1.0f, 1.5f, 2.6f, 0.6f};
+
 void drums_init(Drums *d)
 {
     *d = (Drums){0};
     d->rng.s = 0x6C078965u;
     d->level = 0.4f;
-    d->sn = SN_RIM;
+    d->sn = SN_RIM; d->kk = KK_DUB; d->pc = PC_WOOD;
     d->p[DR_KICK] = (DrumParams){0.0f, 0.45f, 0.9f};
     d->p[DR_SNARE] = (DrumParams){0.0f, 0.18f, 0.6f};
     d->p[DR_HATS] = (DrumParams){0.0f, 0.05f, 0.35f};
@@ -40,10 +54,17 @@ void drums_hit(Drums *d, int k, float vel)
     v->ka = fm_expf(-6.9f / (dec * SR));                   /* -60 dB in DECAY */
     v->dp = hz / SR;
     switch (k) {
-    case DR_KICK:                                         /* a fall from ~3.5x the pitch in ~25 ms, a click */
-        v->ph = 0.0f; v->pe = 2.5f; v->kp = fm_expf(-1.0f / (0.025f * SR));
-        v->ne = 0.6f; v->kn = fm_expf(-1.0f / (0.002f * SR));
+    case DR_KICK: {                                       /* a fall in pitch, a click; low-passed or driven */
+        const KickKind *q = &KK[d->kk < 0 || d->kk >= KK_TYPES ? KK_DUB : d->kk];
+        v->dp = q->hz * fm_exp2f(p->tune * (1.0f / 12.0f)) / SR;
+        v->ka = fm_expf(-6.9f / (dec * q->dec * SR));
+        v->ph = 0.0f; v->pe = q->drop; v->kp = fm_expf(-1.0f / (q->dt * SR));
+        v->ne = q->click; v->kn = fm_expf(-1.0f / (0.002f * SR));
+        v->kl = q->lp > 0.0f ? onepole(q->lp, SR) : 0.0f; v->lp = 0.0f; v->lp2 = 0.0f;
+        v->drv = q->drv; v->dn = q->drv > 1.0f ? 1.0f / tanh_a(q->drv) : 1.0f;   /* (its peak as the undriven kick's) */
+        if (q->lp > 0.0f && q->lp < 1000.0f) v->dn = 1.0f + 120.0f / q->lp;   /* (low-passed: its level made up) */
         break;
+    }
     case DR_SNARE: {                                      /* SN: a tone (two partials) and a burst of noise */
         const SnareKind *q = &SN[d->sn < 0 || d->sn >= SN_TYPES ? SN_RIM : d->sn];
         v->dp = q->hz * fm_exp2f(p->tune * (1.0f / 12.0f)) / SR;
@@ -58,10 +79,21 @@ void drums_hit(Drums *d, int k, float vel)
         v->dp = onepole(v->dp, SR);
         v->ne = 1.0f; v->kn = v->ka;
         break;
-    default:                                              /* PERC: two partials, the upper shorter */
-        v->ph = 0.0f; v->ph2 = 0.0f; v->dp2 = 2.76f * v->dp;
-        v->pe = 0.6f; v->kp = fm_expf(-6.9f / (0.3f * dec * SR));
+    default: {                                            /* PERC: two partials, the upper shorter; or the shaker */
+        int c = d->pc < 0 || d->pc >= PC_TYPES ? PC_WOOD : d->pc;
+        float pd = dec * PC_DEC[c];
+        v->dp = DR_HZ[DR_PERC] * fm_exp2f((p->tune + PC_TUNE[c]) * (1.0f / 12.0f)) / SR;
+        v->ka = fm_expf(-6.9f / (pd * SR));
+        if (c == PC_SHAKER) {                             /* noise 4-11 kHz; in over ~10 ms (the beads' throw) */
+            v->ph = 0.0f; v->dp = 1.0f / (0.010f * SR);
+            v->kl = onepole(4000.0f, SR); v->kp = onepole(11000.0f, SR); v->hp1 = 0.0f; v->lp = 0.0f;
+            v->ne = 1.0f;
+        } else {
+            v->ph = 0.0f; v->ph2 = 0.0f; v->dp2 = 2.76f * v->dp;
+            v->pe = 0.6f; v->kp = fm_expf(-6.9f / (0.3f * pd * SR)); v->ne = 0.0f;
+        }
         break;
+    }
     }
 }
 
@@ -86,6 +118,9 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, int n)
                 v->pe *= v->kp;
                 y = dr_sin(v->ph) * v->amp + rng_f(&d->rng) * v->ne * 0.3f;
                 v->ne *= v->kn;
+                if (v->drv > 1.0f) y = tanh_a(v->drv * y);
+                if (v->kl > 0.0f) { v->lp += v->kl * (y - v->lp); v->lp2 += v->kl * (v->lp - v->lp2); y = v->lp2; }   /* (12 dB/oct) */
+                y *= v->dn;
                 break;
             }
             case DR_SNARE: {
@@ -107,6 +142,14 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, int n)
                 break;
             }
             default: {
+                if (v->ne > 0.0f) {                       /* SHAKER: band-passed noise, its onset ramped */
+                    float nz = rng_f(&d->rng);
+                    v->hp1 += v->kl * (nz - v->hp1);
+                    v->lp += v->kp * ((nz - v->hp1) - v->lp);
+                    if (v->ph < 1.0f) v->ph += v->dp;
+                    y = 1.6f * v->lp * v->amp * fm_minf(v->ph, 1.0f);
+                    break;
+                }
                 v->ph += v->dp; if (v->ph >= 1.0f) v->ph -= 1.0f;
                 v->ph2 += v->dp2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
                 y = (dr_sin(v->ph) * v->amp + dr_sin(v->ph2) * v->pe);
