@@ -100,7 +100,7 @@ static void scramble(uint32_t seed)                     /* every knob turned som
     frames(2);
     for (l = 0; l < 4u; l++) {                          /* TIME, a line at a time */
         knob[K_LINE] = (uint8_t)l; frames(1);
-        knob[K_LSYNC] = rnd() & 1u; frames(1);
+        knob[K_LREV] = 0; knob[K_LSYNC] = (uint8_t)(rnd() % (K_MAX[K_LSYNC] + 1u)); frames(1);
         knob[K_LTIME] = (uint8_t)(rnd() % (K_MAX[K_LTIME] + 1u)); knob[K_LREV] = rnd() & 1u; frames(1);
     }
     for (i = 0; i < ENG_TYPES; i++) {                   /* each engine's VOICE */

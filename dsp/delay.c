@@ -8,6 +8,8 @@
                                      * eased, so a tail that has begun to howl rings on near the groove's level. Played
                                      * echoes stay under it: they come and go */
 #define XFADE   (0.03f * DR)        /* DIGITAL's crossfade, samples */
+#define HOLD_K  (1.0f / (0.01f * DR))   /* HOLD's fade in and out, a sample */
+#define HOLD_LO 24                  /* the held reader's nearest to the writer: room for the wow */
 
 int delay_ram_bytes(void) { return (int)sizeof(Delay); }
 
@@ -22,7 +24,7 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     p->mode = DM_MULTI; p->character = DC_TAPE;
     p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
     for (int i = 0; i < LINES; i++)
-        p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f };
+        p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f, .speed = 1.0f };
     float q = (float)(samples / LINES - 8) / DR, eq[LINES] = {q, q, q, q};
     delay_alloc(d, eq);
 }
@@ -61,6 +63,37 @@ SW_INLINE float rd(const Line *l, float off)
     return (((c3 * t + c2) * t + c1) * t + y1) * (1.0f / SCALE);
 }
 
+/* HOLD (RESAMPLE, TAPE): the reader's place for this sample. Speed 1: it goes back to the loop's own time, as the line
+ * had it, by the nearer way. Any other: it runs free over the loop, backwards with REVERSE. Its place is an integer and
+ * a fraction: a float alone would put the pitch some cents out */
+static SW_HOT void held(Line *l, const LineParams *lp, float tgt, float gl)
+{
+    float want;
+    int k;
+    if (!l->was_hold) {
+        l->was_hold = 1; l->age = 0;
+        l->L = (int)(tgt + 0.5f); if (l->L < 2 * HOLD_LO) l->L = 2 * HOLD_LO;
+        l->d0 = (int)l->d; l->fr = l->d - (float)l->d0;
+        l->rate = lp->rev ? -1.0f : 1.0f;
+    }
+    if (lp->speed == 1.0f && !lp->rev) {
+        float e = (float)l->L - l->d;
+        if (e > 0.5f * (float)l->L) e -= (float)l->L;
+        want = 1.0f - clampf(e * gl, -0.5f, 0.5f);
+    } else want = lp->rev ? -lp->speed : lp->speed;
+    l->rate += (want - l->rate) * (1.0f / (0.015f * DR));
+    if (fm_fabsf(want - l->rate) < 1e-5f) l->rate = want;
+    l->fr += 1.0f - l->rate;
+    k = (int)fm_floorf(l->fr);
+    l->fr -= (float)k; l->d0 += k;
+    if (l->age < (int)DR) l->age++;
+    /* round the loop. A slow reader goes back only once its place there is clear of the join's fade (or the line is full) */
+    if (l->d0 < HOLD_LO) l->d0 += l->L;
+    else if (l->d0 >= HOLD_LO + l->L && (lp->rev || (lp->speed != 1.0f &&
+             (l->age - (l->d0 - l->L) > (int)(0.012f * DR) || l->d0 >= l->len - 2 * HOLD_LO)))) l->d0 -= l->L;
+    l->d = (float)l->d0 + l->fr;
+}
+
 /* one sample at 22.05 kHz for every line; in: the input (mono and its stereo sides) */
 static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
 {
@@ -80,9 +113,15 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         LineParams *lp = &p->l[i];
         float tgt = clampf(lp->time * DR, 2.0f, (float)(l->len - 8));
         if (lp->rev) tgt = fm_minf(tgt, 0.5f * (float)(l->len - 8));
-        if (p->character == DC_DIGITAL) {
+        if (lp->hold) { if (l->hk < 1.0f) l->hk = fm_minf(1.0f, l->hk + HOLD_K); }
+        else if (l->hk > 0.0f) l->hk = fm_maxf(0.0f, l->hk - HOLD_K);
+        const int loose = lp->hold && p->character != DC_DIGITAL;
+        if (loose) held(l, lp, tgt, gl);
+        else if (p->character == DC_DIGITAL) {
+            l->was_hold = 0;
             if (fm_fabsf(tgt - l->d) > 1.0f && l->xf >= 1.0f) { l->dold = l->d; l->d = tgt; l->xf = 0.0f; }
         } else {
+            l->was_hold = 0;
             float step = (tgt - l->d) * gl;
             l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
         }
@@ -92,12 +131,14 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             off = fm_maxf(off, 2.0f);
         }
         float x;
-        if (lp->rev) {
+        if (loose) off = fm_minf(off, (float)(l->len - 4));
+        if (lp->rev && !(loose && l->hk >= 1.0f)) {
             /* the last `d` samples played backwards: two heads half a window apart, crossfaded (triangles) */
             l->rev_ph += 1.0f; if (l->rev_ph >= l->d) l->rev_ph -= l->d;
             float a = l->rev_ph / l->d, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
             float wa = 1.0f - fm_fabsf(2.0f * a - 1.0f);
             x = wa * rd(l, 2.0f + 2.0f * l->d * a) + (1.0f - wa) * rd(l, 2.0f + 2.0f * l->d * b);
+            if (loose) x = lerpf(x, rd(l, off), l->hk);
         } else {
             x = rd(l, off);
             if (l->xf < 1.0f) {
@@ -147,14 +188,18 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             break;
         }
         float wv;
-        if (lp->hold) {
-            /* HOLD: the loop as it is, sample for sample, no input; the read point is the loop's length */
-            int back = (int)(l->d + 0.5f);
-            int ri = l->w - back; if (ri < 0) ri += l->len;
-            wv = (float)l->buf[ri] * (1.0f / SCALE);
-        } else {
+        float loop = 0.0f;
+        if (l->hk > 0.0f) {
+            /* HOLD: the loop as it is, sample for sample, no input (DIGITAL: TIME is the loop's length) */
+            if (lp->hold && p->character == DC_DIGITAL) l->L = (int)(l->d + 0.5f);
+            int ri = l->w - l->L; if (ri < 0) ri += l->len;
+            loop = (float)l->buf[ri] * (1.0f / SCALE);
+        }
+        if (l->hk >= 1.0f) wv = loop;
+        else {
             wv = LIMIT * soft((in + fb * d->ease[i]) * (1.0f / LIMIT));
             if (tape) wv += d->hiss[i] * rng_f(&d->rng);    /* a little tape hiss under the echoes, gone with them */
+            wv += (loop - wv) * l->hk;
         }
         wv *= d->purge_g;
         l->buf[l->w] = (int16_t)clampf(wv * SCALE, -32767.0f, 32767.0f);
@@ -163,7 +208,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         float pan = clampf(lp->pan, -1.0f, 1.0f);
         if (l->g < 0.0f) l->g = lp->level;
         else l->g += (lp->level - l->g) * (1.0f / (0.005f * DR));
-        float o = (lp->hold ? raw[i] : l->y) * l->g * d->purge_g;
+        float o = (l->y + (raw[i] - l->y) * l->hk) * l->g * d->purge_g;
         d->vis[i] += o * o;
         acc_l += o * fm_sqrtf(0.5f * (1.0f - pan));
         acc_r += o * fm_sqrtf(0.5f * (1.0f + pan));

@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: HOLD, a line at a time, its SPEED, and B, C and D following A (app_host.py; make test). The delay alone for
+ * what is heard, the firmware's own main loop for the keys and knobs. */
+#include <stdio.h>
+#include <math.h>
+#include <sys/mman.h>
+static uint8_t nor[0x100000];
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+static int fails, n_checks;
+#define CHECK(c, ...) do { n_checks++; if (!(c)) { fails++; printf("FAIL "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+static Delay D;
+static int16_t pool[153600];
+static double ph; static float hz = 300.0f, amp = 0.3f;
+static float outb[44100 * 20];
+static void fresh(int ch, float sec)
+{
+    delay_init(&D, pool, 153600);
+    D.p.character = ch; D.p.drive = 0; D.p.hp = 5; D.p.cutoff = 9000;
+    for (int i = 0; i < 4; i++) { D.p.l[i].time = sec; D.p.l[i].fb = 0; D.p.l[i].level = i == 0; D.p.l[i].pan = -1; }
+    for (int i = 0; i < 2000; i++) { float z[BLOCK] = {0}, a[BLOCK], b[BLOCK]; delay_block(&D, z, z, a, b, BLOCK); }   /* (the times settle) */
+}
+static int play(float sec, float g)                     /* the left output into outb */
+{
+    int n = (int)(sec * 44100 / BLOCK);
+    for (int i = 0; i < n; i++) {
+        float in[BLOCK], r[BLOCK];
+        for (int j = 0; j < BLOCK; j++) { in[j] = g * amp * (float)sin(ph); ph += 2 * M_PI * hz / 44100; }
+        delay_block(&D, in, in, outb + i * BLOCK, r, BLOCK);
+    }
+    return n * BLOCK;
+}
+static float freq(int n)                                /* rising zero crossings, the first to the last */
+{
+    double a = -1, b = -1; int c = -1;
+    for (int i = 1; i < n; i++) if (outb[i - 1] < 0 && outb[i] >= 0) { b = i - outb[i] / (outb[i] - outb[i - 1]); if (c < 0) a = b; c++; }
+    return c > 0 ? (float)(c / (b - a) * 44100) : 0;
+}
+static float jump(int n)                                /* the sharpest corner: a click's */
+{
+    float m = 0;
+    for (int i = 4; i < n; i++) m = fmaxf(m, fabsf(outb[i] - 2 * outb[i - 2] + outb[i - 4]));
+    return m;
+}
+static void frames(int n) { static int32_t o[2 * BLOCK]; while (n--) { fm1_ms += 16; app_frame(fm1_ms); for (int i = 0; i < 22; i++) app_audio_block(o, BLOCK, 0); } }
+static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(2); }
+static uint32_t hold_bit(void) { uint32_t k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == MV_HOLD) return 1u << k; return 0; }
+static void hold_down(void) { fm1_in.notes |= hold_bit(); fm1_in.notes_pressed |= hold_bit(); frames(1); }
+static void hold_up(void) { fm1_in.notes &= ~hold_bit(); frames(1); }
+static const char *val(uint32_t k) { static char v[4][24]; static int i; i = (i + 1) & 3; sw_val_text(k, v[i]); return v[i]; }
+
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+
+    /* each speed's pitch, forwards and backwards; 0.4 s of 300 Hz: whole cycles, so its joins don't count */
+    for (int rev = 0; rev < 2; rev++)
+        for (uint32_t s = 0; s < SPEEDS; s++) {
+            float want = 300.0f * powf(2.0f, SPEED_ST[s] / 12.0f), got;
+            fresh(DC_RESAMPLE, 0.4f); play(1, 1);
+            D.p.l[0].hold = 1; D.p.l[0].rev = rev; D.p.l[0].speed = s == SPEED_1 ? 1.0f : fm_exp2f(SPEED_ST[s] / 12.0f);
+            play(0.5f, 1);
+            got = freq(play(6, 1));
+            CHECK(fabsf(1200 * log2f(got / want)) < 1.0f, "%+d semitones%s: %.2f Hz, not %.2f", SPEED_ST[s], rev ? " backwards" : "", got, want);
+        }
+    /* the joins: 0.4 s of 301.3 Hz doesn't meet itself. No corner much sharper than the tone's own at that speed */
+    hz = 301.3f;
+    for (int ch = 0; ch < 2; ch++)
+        for (uint32_t s = 0; s < SPEEDS; s++) {
+            float own, j, w;
+            fresh(ch, 0.4f); play(1, 1);
+            D.p.l[0].hold = 1; D.p.l[0].speed = s == SPEED_1 ? 1.0f : fm_exp2f(SPEED_ST[s] / 12.0f);
+            j = jump(play(6, 1));            /* (the tone plays on: only the joins are new) */
+            w = 4 * (float)M_PI * 301.3f / 44100 * fmaxf(1.0f, fm_exp2f(SPEED_ST[s] / 12.0f)); own = 0.36f * w * w;
+            CHECK(j < 3 * own + 0.004f, "a click at %+d, %s: %.4f (the tone's %.4f)", SPEED_ST[s], CHARACTER_NAME[ch], j, own);
+        }
+    /* away and back: the loop is whole and in step again, as one never touched */
+    {
+        static float ref[44100 * 2];
+        double e = 0, p = 0; int n;
+        for (int k = 0; k < 2; k++) {
+            ph = 0; fresh(DC_RESAMPLE, 0.4f);
+            for (int i = 0; i < 20; i++) { hz = 200 + 40 * i; play(0.05f, 1); }
+            D.p.l[0].hold = 1; play(1, 0);
+            if (k) D.p.l[0].speed = 2.0f; play(1.37f, 0);
+            if (k) D.p.l[0].speed = 0.3337f; play(2.11f, 0);
+            D.p.l[0].speed = 1.0f; play(8, 0);
+            n = play(2, 0);
+            if (!k) for (int i = 0; i < n; i++) ref[i] = outb[i];
+            else for (int i = 0; i < n; i++) { e += (outb[i] - ref[i]) * (outb[i] - ref[i]); p += ref[i] * ref[i]; }
+        }
+        CHECK(p > 1 && 10 * log10(e / p + 1e-12) < -40, "back at 0 ST the loop is off by %.1f dB", 10 * log10(e / p + 1e-12));
+    }
+    /* one line held, the others not: A's loop rings on with no input, B dies away; let go: A takes sound again */
+    hz = 300;
+    fresh(DC_TAPE, 0.3f); D.p.l[1].level = 1; D.p.l[1].pan = 1; D.p.l[0].hold = 1; play(1, 1);
+    fresh(DC_TAPE, 0.3f); play(1, 1); D.p.l[0].hold = 1; play(5, 0);
+    { float m = 0; int n = play(0.3f, 0); for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); CHECK(m > 0.2f, "A's loop is gone (%.3f)", m); }
+    D.p.l[0].level = 0; D.p.l[1].level = 1; D.p.l[1].pan = -1; play(0.5f, 0);
+    { float m = 0; int n = play(0.3f, 0); for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); CHECK(m < 0.01f, "B is held too (%.3f)", m); }
+    D.p.l[0].level = 1; D.p.l[1].level = 0; D.p.l[0].hold = 0; play(3, 0);
+    { float m = 0; int n = play(0.3f, 0); for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); CHECK(m < 0.01f, "A let go rings on (%.3f)", m); }
+    { hz = 500; play(1, 1); float f = freq(play(1, 1)); CHECK(fabsf(f - 500) < 2, "A let go doesn't take sound (%.1f Hz)", f); }
+
+    /* the keys and knobs */
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
+    hold_down(); CHECK(ln_held() == 15u, "HOLD catches all at once"); hold_up(); CHECK(ln_held() == 15u, "HOLD stays");
+    hold_down(); CHECK(ln_held() == 15u, "nothing lost while the key is down"); hold_up(); CHECK(!ln_held(), "HOLD lets go");
+    hold_down(); turn(2, 1); hold_up(); CHECK(ln_held() == 2u, "HOLD + KNOB 2: B alone (%u)", ln_held());
+    hold_down(); turn(4, 1); hold_up(); CHECK(ln_held() == 10u, "then KNOB 4: D too (%u)", ln_held());
+    hold_down(); turn(2, -1); hold_up(); CHECK(ln_held() == 8u, "KNOB 2 left: B let go (%u)", ln_held());
+    hold_down(); hold_up(); CHECK(!ln_held(), "a tap lets go of the rest");
+    hold_down(); turn(3, -1); hold_up(); CHECK(ln_held() == 11u, "from nothing, KNOB 3 left: all but C (%u)", ln_held());
+    hold_down(); hold_up();
+    sw_page = PG_TIME; turn(1, 1); uint8_t div = ln_div[1];
+    turn(4, 2); CHECK(ln_held() == 2u && !strcmp(val(K_LREV), "HOLD"), "TIME's KNOB 4 holds B (%u, %s)", ln_held(), val(K_LREV));
+    CHECK(!strcmp(val(K_LTIME), "0 ST") && !strcmp(sw_knob_name(K_LTIME), "SPEED"), "its TIME is its SPEED (%s)", val(K_LTIME));
+    turn(2, 2); CHECK(!strcmp(val(K_LTIME), "+7 ST") && fabsf(E.delay.p.l[1].speed - 1.4983f) < 1e-3f && E.delay.p.l[0].speed == 1.0f, "up a fifth, B alone (%s)", val(K_LTIME));
+    turn(1, 1); CHECK(strcmp(sw_knob_name(K_LTIME), "SPEED"), "C isn't held: TIME");
+    turn(1, -1); CHECK(!strcmp(val(K_LTIME), "+7 ST"), "B kept its speed (%s)", val(K_LTIME));
+    hold_down(); hold_up(); CHECK(ln_div[1] == div && knob[K_LTIME] == div && E.delay.p.l[1].speed == 1.0f, "let go: B's time as it was (%u, %u)", ln_div[1], div);
+    knob[K_CHARACTER] = DC_DIGITAL; hold_down(); hold_up(); CHECK(strcmp(sw_knob_name(K_LTIME), "SPEED"), "DIGITAL has no speed"); hold_down(); hold_up();
+    knob[K_CHARACTER] = DC_TAPE; frames(2);
+
+    turn(3, 5); CHECK(ln_sync[1] == LS_A && !strcmp(val(K_LSYNC), "LINE A"), "B to LINE A");
+    CHECK(ln_ratio[1] == RATIO_1 || ln_ratio[1] == 8u, "the nearest ratio (%s)", val(K_LTIME));
+    turn(2, -20); turn(2, 5); CHECK(!strcmp(val(K_LTIME), "A 1:2"), "%s", val(K_LTIME));
+    CHECK(fabsf(E.delay.p.l[1].time / E.delay.p.l[0].time - 0.5f) < 1e-4f, "B is half of A");
+    turn(1, -1); turn(3, 5); CHECK(ln_sync[0] == LS_TEMPO, "A can't follow itself");
+    turn(2, -3); CHECK(fabsf(E.delay.p.l[1].time / E.delay.p.l[0].time - 0.5f) < 1e-4f, "A turned: B follows");
+    turn(3, -1); turn(2, 9); CHECK(fabsf(E.delay.p.l[1].time / E.delay.p.l[0].time - 0.5f) < 1e-4f, "A free: B follows");
+    CHECK(ln_sync[2] == LS_TEMPO, "C stays with the tempo");
+    printf("hold_test: %d checks, %d failed\n", n_checks, fails);
+    return fails != 0;
+}

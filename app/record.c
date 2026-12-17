@@ -32,7 +32,7 @@ typedef struct {
     volatile uint8_t groove[4][256];    /* the cuts round each groove (audio: rec_cut; screen: rec_wear) */
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
-    uint8_t hold, rev, purge;
+    uint8_t hold, rev, purge;                           /* (hold, rev: a bit a line, A the lowest) */
     uint8_t muted;
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
     int32_t view;                       /* STEPS: the turn shown (the record stopped there); -1: pos */
@@ -138,16 +138,16 @@ REC_AUDIO void rec_cut(Record *r, uint32_t pos16, const float *energy, int n, fl
 REC_AUDIO void rec_stab(Record *r, uint32_t pos16) { r->steps[(pos16 >> 12) & 15u] = 255u; }
 
 /* the screen, each frame: ms since the last. Cuts wear to about 40 % in a bar at 110 (0.986 a 33 ms frame);
- * HOLD keeps them, PURGE wipes them fast. A step's mark fades over some seconds. */
+ * HOLD keeps a held line's, PURGE wipes them fast. A step's mark fades over some seconds. */
 static void rec_wear(Record *r, uint32_t ms)
 {
     int i, b;
-    float f = r->purge ? fm_exp2f(-0.0223f * (float)ms) : r->hold ? 1.0f : fm_exp2f(-0.000616f * (float)ms);
+    float f = r->purge ? fm_exp2f(-0.0223f * (float)ms) : fm_exp2f(-0.000616f * (float)ms);
     float fs = fm_exp2f(-0.000219f * (float)ms);
     uint32_t k = (uint32_t)(f * 65536.0f), ks = (uint32_t)(fs * 65536.0f);
     if (k < 65536u)
         for (i = 0; i < 4; i++)
-            for (b = 0; b < 256; b++) r->groove[i][b] = (uint8_t)((r->groove[i][b] * k) >> 16);
+            for (b = 0; b < 256 && (r->purge || !((r->hold >> i) & 1u)); b++) r->groove[i][b] = (uint8_t)((r->groove[i][b] * k) >> 16);
     for (i = 0; i < 16; i++) r->steps[i] = (uint8_t)((r->steps[i] * ks) >> 16);
 }
 
@@ -357,8 +357,9 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     rec_strip_box(px, y0, h, REC_C - 2, 2, 5, 4, ink);
     for (s = 0; s < 4; s++) {                                       /* the lines' letters, with HOLD / REVERSE */
         if (r->big + 6 > REC_GROOVE_R[s]) continue;                 /* (under the grown label) */
-        char t[3] = {(char)('A' + s), r->hold ? 'H' : r->rev ? 'R' : 0, 0};
-        rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (t[1] ? 2 : 1) + 1, 9, bg);
+        int hd = (r->hold >> s) & 1, rv = (r->rev >> s) & 1;
+        char t[4] = {(char)('A' + s), hd ? 'H' : rv ? 'R' : 0, hd && rv ? 'R' : 0, 0};
+        rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (1 + (hd || rv) + (hd && rv)) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
         if ((r->muted >> s) & 1u) {                                 /* muted: the letter faded to every other pixel */
             int x, y, ty = REC_C - REC_GROOVE_R[s] - 3;

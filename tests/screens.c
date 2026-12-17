@@ -61,6 +61,8 @@ int main(int argc, char **argv)
           press(SW_BTN_TAP); press(SW_BTN_SEQ); run(200); turn(1, 2); press(SW_BTN_PLAY); run(3000); turn(3, 1); run(500); shot("screen-steps"));
     SCENE(for (i = 0; i < 3u; i++) pr_save(i); press(SW_BTN_PLAY); run(5000); press(SW_BTN_SAVE); turn(1, 1); run(500); to(9); shot("screen-presets"));
     SCENE(press(SW_BTN_PLAY); run(5000); press(7); turn(1, 4); turn(2, 1); run(300); to(5); shot("screen-perform"));
+    SCENE(press(SW_BTN_PLAY); run(6000); press(2); turn(4, -3); turn(4, 1); press(2);   /* DELAY: TAPE; TIME */
+          key(3, 60); run(2500); turn(1, 2); turn(2, -3); turn(1, -1); turn(2, 2); run(400); shot("screen-hold"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
     return 0;
 }

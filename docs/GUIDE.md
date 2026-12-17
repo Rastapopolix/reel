@@ -63,7 +63,7 @@ The whole screen is one record, in one ink.
 | --- | --- |
 | **The needle** (top) | Now. The record turns under it once a bar. |
 | **The rim** | The bar's 16 steps. A stab leaves a mark on its step. |
-| **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. HOLD stops the wear. PURGE wipes the record. |
+| **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an **H** (**R** when reversed). PURGE wipes the record. |
 | **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
 | **Top left** | The audio's load (keep it under 100 %), and `1 CORE` or `2 CORES`. |
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route. |
@@ -98,7 +98,7 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | Key | Name | What it does |
 | --- | --- | --- |
 | 1 (F#) | **THROW** | The next stab goes into the delay at full send. |
-| 2 (G#) | **HOLD** | The delay loops what it has, forever, and takes no new sound. Press again to let go. Lit while on. |
+| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
@@ -164,9 +164,32 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
-| 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. A synced time too long for the line is halved until it fits, shown as `/2`. |
-| 3 | SYNC | SYNCED to the tempo, or FREE in milliseconds. |
-| 4 | REVERSE | This line plays backwards. |
+| 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. LINE A: a ratio of line A's time, from `A 1:8` (an eighth of it) through `A 1:1` to `A 8:1` (eight times). A time too long for the line is halved until it fits, shown as `/2`. On a held line with CHARACTER on TAPE or RESAMP, this knob is **SPEED** instead (see below). |
+| 3 | SYNC | SYNCED to the tempo, FREE in milliseconds, or (lines B, C and D) **LINE A**: the line follows A's time by a ratio, as on a Samarkanda. Turning to LINE A starts at the ratio nearest the line's present time. Only the time follows A: feedback, level, HOLD and REVERSE stay the line's own. |
+| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has) or **HOLD+R** (both). |
+
+#### Holding lines
+
+<p align="center"><img src="img/screen-hold.png" width="240" alt="The TIME page with all four lines held: H beside each line letter at the needle, line B's dial reading SPD +7 ST, and H/R reading HOLD"></p>
+
+Each line can be held on its own, while the others go on taking new sound.
+
+- **Tap HOLD:** with nothing held, all four lines are caught at once. With anything held, all are let go as the key
+  comes up.
+- **Keep HOLD down and turn KNOB 1-4:** turning right holds that line (A-D), turning left lets it go. If nothing was
+  held, turning left first holds all but that line.
+- **HOLD/REV** on the TIME page does the same for the line KNOB 1 points at.
+- MIDI CCs 24-27 hold lines A-D, CC 21 all four ([MIDI](#midi)).
+
+**SPEED.** On a held line, with CHARACTER (FX: DELAY) on **TAPE** or **RESAMP**, TIME becomes SPEED: the loop plays
+faster or slower, and higher or lower (the dial reads SPD), in steps that fit the music: -24, -19, -17, -12, -7, -5, 0, +5, +7, +12, +17,
++19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at
+four pitches. At 0 ST the loop slides back into step with the beat. REVERSE works with it. Letting the line go brings
+back its old time and resets its speed. On **DIGITAL**, TIME still sets a held loop's length, with no pitch change.
+
+The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on TAPE or RESAMP keeps its length when
+the tempo changes. On the record, held lines show **H** (and **R** when reversed) beside their letters, and only their
+grooves stop wearing.
 
 ### FX: LINES
 
@@ -289,8 +312,8 @@ PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS link
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. |
 | 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
 
-- **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times, the
-  macros and the loop. Loading a preset replaces the loop you have now.
+- **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and
+  SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
   a preset to keep them.
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
@@ -382,9 +405,10 @@ into the **TRS MIDI input**.
 | 18 | SPREAD | 77 | LFO DEPTH |
 | 19 | INVERSION | 91 | REVERB |
 | 20 | THROW (64 and up) | 93 | CHORUS |
-| 21 | HOLD (on at 64 and up) | 94 | DRIVE |
+| 21 | HOLD, all four lines (on at 64 and up) | 94 | DRIVE |
 | 22 | REVERSE (on at 64 and up) | 95 | GRIT |
 | 23 | PURGE (64 and up) | 123 | all notes off |
+| 24-27 | HOLD line A, B, C or D (on at 64 and up) | | |
 
 **FADERS** (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's
 faders) are on FEEDBACK, SEND, ECHO TONE, FB RESO, FB DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE,
@@ -401,6 +425,9 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
+- **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line
+  its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh
+  sound into it while the others keep playing.
 - **Start from a clean slate:** hold SAVE and press PURGE (INIT). Your saved presets aren't touched.
 
 ## Back to Tessera
