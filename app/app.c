@@ -292,7 +292,7 @@ static int sw_no_macro(uint32_t k)
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
-enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE };
+enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE, EV_RETUNE };
 static volatile uint16_t ev_q[16];
 static volatile uint32_t ev_w, ev_r;
 static void ev_put(uint32_t type, uint32_t arg)
@@ -392,6 +392,12 @@ static void sw_apply(void)
     if (knob[K_NOTES] > K_MAX[K_NOTES]) knob[K_NOTES] = K_MAX[K_NOTES];
     c->scale = kv[K_SCALE]; c->key = kv[K_KEY]; c->notes = 1 + (int)(kv[K_NOTES] > K_MAX[K_NOTES] ? K_MAX[K_NOTES] : kv[K_NOTES]);
     c->stack = 2 + kv[K_STACK];
+    {   /* the chord's notes changed: the sounding chord glides to them (chord_retune) */
+        static uint32_t was = 0xFFFFFFFFu;
+        uint32_t now = kv[K_CHORD] | kv[K_SPREAD] << 4 | kv[K_INVERSION] << 6 | kv[K_SCALE] << 9 | kv[K_KEY] << 13 |
+                       kv[K_NOTES] << 17 | kv[K_STACK] << 20;
+        if (now != was) { if (was != 0xFFFFFFFFu) ev_put(EV_RETUNE, 0); was = now; }
+    }
     if (eng == ENG_VA) {
         c->wave = kv[K_V1]; c->detune = (float)kv[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(kv[K_V4] + 1u);
     } else if (eng == ENG_FM) {
@@ -1239,6 +1245,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         case EV_STAB: engine_stab(&E, (int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_vpos16()); an_hear(e & 0xFFu, 108u); break;
         case EV_RELEASE: engine_release(&E); an_release(); break;
         case EV_THROW: engine_throw(&E); break;
+        case EV_RETUNE: chord_retune(&E.chord); break;
         default: delay_purge(&E.delay); break;
         }
     }
