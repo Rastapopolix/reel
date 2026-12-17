@@ -135,6 +135,17 @@ int main(void)
     turn(2, -3); CHECK(fabsf(E.delay.p.l[1].time / E.delay.p.l[0].time - 0.5f) < 1e-4f, "A turned: B follows");
     turn(3, -1); turn(2, 9); CHECK(fabsf(E.delay.p.l[1].time / E.delay.p.l[0].time - 0.5f) < 1e-4f, "A free: B follows");
     CHECK(ln_sync[2] == LS_TEMPO, "C stays with the tempo");
+    /* TIME's label: the four lines at once, the one LINE points at marked */
+    turn(1, 2); turn(4, 2); turn(2, -1); turn(1, -1); frames(20);
+    CHECK(!strcmp(REC.b_title, "TIME") && REC.b_sel == 1, "the label is TIME's, B marked");
+    CHECK(!strcmp(REC.b_line[1], "B A 1:2  ") && !strcmp(REC.b_line[2], "C HOLD -5"), "its lines (%s, %s)", REC.b_line[1], REC.b_line[2]);
+    for (uint32_t l = 0; l < 4; l++) CHECK(REC.b_line[l][0] == 'A' + l && strlen(REC.b_line[l]) <= 10, "line %u fits (%s)", l, REC.b_line[l]);
+    /* the widest: every line LINE A 8:1, halved, reversed and held on DIGITAL */
+    knob[K_CHARACTER] = DC_DIGITAL; sw_rev = 1; ln_hold_all(1);
+    ln_sync[0] = LS_TEMPO; ln_div[0] = 8;
+    for (uint32_t l = 1; l < 4; l++) { ln_sync[l] = LS_A; ln_ratio[l] = 14; }
+    ln_shown = 99; turn(1, 0); fm1_in.enc_steps[2] += 1; frames(20);
+    for (uint32_t l = 0; l < 4; l++) CHECK(strlen(REC.b_line[l]) <= 10 && (!l || !strcmp(REC.b_line[l], "B HR A 8:1\0C HR A 8:1\0D HR A 8:1" + 11 * (l - 1))), "line %u, the widest (%s)", l, REC.b_line[l]);
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }

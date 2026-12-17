@@ -331,6 +331,10 @@ static uint32_t ln_mode, ln_play_shown;                 /* TIME's knob as it sta
 static uint32_t ln_held(void) { return (uint32_t)(ln_hold[0] | ln_hold[1] << 1 | ln_hold[2] << 2 | ln_hold[3] << 3); }
 static void ln_hold_all(uint32_t on) { uint32_t i; for (i = 0; i < 4u; i++) ln_hold[i] = (uint8_t)on; }
 static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
+static uint32_t ln_mode_of(uint32_t l)                  /* what line l's TIME is: SYNC's three, or a held line's SPEED */
+{
+    return ln_hold[l] && sw_kv[K_CHARACTER] != DC_DIGITAL ? LM_SPEED : ln_sync[l];
+}
 static uint8_t ln_fold[4];                              /* SYNCED halved this many times to fit */
 static float ln_ms_of(uint32_t v) { return 20.0f * fm_exp2f((float)v * (1.0f / 16.0f)); }   /* FREE's steps */
 static float ln_max_s(uint32_t i) { return (float)(E.delay.ln[i].len - 8) / DR; }
@@ -440,7 +444,7 @@ static void sw_apply(void)
             ln_mode = 99u;
         }
         {   /* TIME's knob: what SYNC makes it, or a held line's SPEED */
-            uint32_t m = ln_hold[l] && kv[K_CHARACTER] != DC_DIGITAL ? LM_SPEED : ln_sync[l];
+            uint32_t m = ln_mode_of(l);
             uint8_t *at = m == LM_SPEED ? &ln_speed[l] : m == LS_A ? &ln_ratio[l] : m == LS_TEMPO ? &ln_div[l] : &ln_ms[l];
             if (m != ln_mode) {
                 ln_mode = m;
@@ -667,6 +671,19 @@ static void sw_hz(char *v, float hz)                    /* 800HZ, 2.3K, 12K: fiv
     } else fmt_int(v, (int32_t)(h / 1000u));
     str_cpy(v + str_len(v), "K", 2);
 }
+static void ln_text(uint32_t l, char *v)                /* line l's TIME: 1/8D, A 1:2, 350MS, +7 ST */
+{
+    uint32_t m = ln_mode_of(l);
+    if (m == LM_SPEED) {                                /* semitones from the loop as it was caught */
+        int32_t st = SPEED_ST[ln_speed[l] % SPEEDS];
+        if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
+        str_cpy(v + str_len(v), " ST", 4);
+        return;
+    }
+    if (m == LS_FREE) { fmt_int(v, (int32_t)(ln_ms_of(ln_ms[l]) + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
+    str_cpy(v, m == LS_A ? RATIO_NAME[ln_ratio[l] % RATIOS] : DIV_NAME[ln_div[l] < DIVS ? ln_div[l] : DIVS - 1u], 8);
+    if (ln_fold[l]) { str_cpy(v + str_len(v), "/", 2); fmt_int(v + str_len(v), 1 << ln_fold[l]); }
+}
 static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
 {
     uint32_t k = sw_kv[i], eng = knob[K_ENGINE];
@@ -680,7 +697,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (!fd_n) n = "-";
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
         break;
-    case K_PR_SLOT: fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), pr_used >> k & 1u ? " USED" : " EMPTY", 7); return;
+    case K_PR_SLOT: fmt_int(v, (int32_t)k + 1); return;     /* (used or empty: on the label) */
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
         if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : pr_used >> (knob[K_PR_SLOT] % PR_SLOTS) & 1u ? "TURN >" : "EMPTY";
@@ -709,19 +726,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_LSYNC: n = k == LS_A ? "LINE A" : k ? "SYNCED" : "FREE"; break;
     case K_LREV: n = k == 3u ? "HOLD+R" : k == 2u ? "HOLD" : k ? "REVERSE" : "NORMAL"; break;
     case K_LON_A: case K_LON_B: case K_LON_C: case K_LON_D: n = k ? "ON" : "OFF"; break;
-    case K_LTIME: {
-        uint32_t l = knob[K_LINE] & 3u;
-        if (ln_mode == LM_SPEED) {                      /* semitones from the loop as it was caught */
-            int32_t st = SPEED_ST[k % SPEEDS];
-            if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
-            str_cpy(v + str_len(v), " ST", 4);
-            return;
-        }
-        if (!ln_sync[l]) { fmt_int(v, (int32_t)(ln_ms_of(k) + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
-        str_cpy(v, ln_sync[l] == LS_A ? RATIO_NAME[k % RATIOS] : DIV_NAME[k < DIVS ? k : DIVS - 1u], 8);
-        if (ln_fold[l]) { str_cpy(v + str_len(v), "/", 2); fmt_int(v + str_len(v), 1 << ln_fold[l]); }
-        return;
-    }
+    case K_LTIME: ln_text(knob[K_LINE] & 3u, v); return;
     case K_FB_FILTER: n = FB_FILTER_NAME[k]; break;
     case K_CHARACTER: n = CHARACTER_NAME[k]; break;
     case K_CHORD: n = CHORD_NAME[k]; break;
@@ -829,7 +834,7 @@ static void sw_pct(char *v, int32_t p)                  /* +60% */
 }
 /* the setup pages' list, on the label grown over the inner grooves (record.c): PERFORM the macro's four moves, FADERS and
  * PRESETS the four slots round the chosen one */
-static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS; }
+static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS || pg == PG_TIME; }
 static void sw_big_label(void)
 {
     uint32_t j, at = sw_page == PG_FADERS ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = sw_page == PG_FADERS ? FD_SLOTS : PR_SLOTS, top;
@@ -842,6 +847,29 @@ static void sw_big_label(void)
         }
         REC.b_sel = (uint8_t)mc_edit_slot;
         str_cpy(REC.b_foot, "HOLD KEY + TURN", 16);
+        return;
+    }
+    if (sw_page == PG_TIME) {                           /* the four lines at once: B A 1:2, C HOLD +7 (R: backwards) */
+        uint32_t w = 0;
+        str_cpy(REC.b_title, "TIME", 8);
+        for (j = 0; j < 4u; j++) {
+            char t[16], *b = REC.b_line[j];
+            uint32_t sp = ln_mode_of(j) == LM_SPEED, n;
+            ln_text(j, t);
+            n = str_len(t);
+            if (sp) t[n - 3u] = 0;                      /* (no room for ST) */
+            b[0] = (char)('A' + j); b[1] = ' '; b[2] = 0;
+            if (sp) str_cpy(b + 2, sw_rev || ln_rev[j] ? "H+R " : "HOLD ", 6);
+            else if (ln_hold[j]) str_cpy(b + 2, sw_rev || ln_rev[j] ? "HR " : "H ", 4);     /* (DIGITAL) */
+            else if (sw_rev || ln_rev[j]) str_cpy(b + 2, "R ", 3);
+            if (ln_fold[j] && !sp && str_len(b) + n > 10u) { while (t[--n] != '/') {} t[n] = 0; }   /* (its /2: in the corner) */
+            str_cpy(b + str_len(b), t, 12u - str_len(b));
+            if (str_len(b) > w) w = str_len(b);
+        }
+        for (j = 0; j < 4u; j++)                        /* as wide as each other: the letters one under another */
+            while (str_len(REC.b_line[j]) < w) str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), " ", 2);
+        REC.b_sel = knob[K_LINE] & 3u;
+        str_cpy(REC.b_foot, "HOLD + KNOB 1-4", 16);
         return;
     }
     top = at < 1u ? 0u : at + 3u > all ? all - 4u : at - 1u;
@@ -964,7 +992,7 @@ static void sw_draw(void)
         REC.cur_len = st ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
     }
-    REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) ? 6000u : 2500u));
+    REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
     {   /* a setup page: the label grows (about 0.2 s), and shrinks back */
         uint32_t want = REC.panel_on && sw_is_setup(sw_page) && !mc_held ? REC_BIG : 0u, b = REC.big;
         if (want) { b = b < REC_LABEL ? REC_LABEL + 8u : b + 9u; if (b > want) b = want; sw_big_label(); }

@@ -63,6 +63,8 @@ int main(int argc, char **argv)
     SCENE(press(SW_BTN_PLAY); run(5000); press(7); turn(1, 4); turn(2, 1); run(300); to(5); shot("screen-perform"));
     SCENE(press(SW_BTN_PLAY); run(6000); press(2); turn(4, -3); turn(4, 1); press(2);   /* DELAY: TAPE; TIME */
           key(3, 60); run(2500); turn(1, 2); turn(2, -3); turn(1, -1); turn(2, 2); run(400); shot("screen-hold"));
+    SCENE(press(SW_BTN_PLAY); run(5000); sw_page = PG_TIME; turn(1, 1); turn(3, 1); turn(2, -2); turn(1, 1); turn(4, 2); turn(2, 2);
+          turn(1, 1); turn(3, -1); turn(1, -2); run(300); shot("screen-time"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
     return 0;
 }

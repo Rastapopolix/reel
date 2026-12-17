@@ -164,6 +164,13 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
 ### FX: TIME
 
+<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
+
+The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
+`B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
+reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 2.5 seconds
+after the last turn.
+
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
@@ -173,7 +180,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
 #### Holding lines
 
-<p align="center"><img src="img/screen-hold.png" width="240" alt="The TIME page with all four lines held: H beside each line letter at the needle, line B's dial reading SPD +7 ST, and H/R reading HOLD"></p>
+<p align="center"><img src="img/screen-hold.png" width="240" alt="The TIME page with all four lines held, each listed with its speed: A HOLD 0, B HOLD +7, C HOLD -12, D HOLD 0"></p>
 
 Each line can be held on its own, while the others go on taking new sound.
 
@@ -310,7 +317,7 @@ PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS link
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | SLOT | 1 to 7, `USED` or `EMPTY`. |
+| 1 | SLOT | 1 to 7. The label lists the slots, each `USED` or `EMPTY`. |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. |
 | 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
