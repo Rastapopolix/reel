@@ -123,7 +123,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
-| **FX** | DUB, DELAY, TIME, LINES, TAPE, SPACE |
+| **FX** | DUB, DELAY, TIME, LINES, TAPE, COLOUR, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | SCALE |
@@ -236,6 +236,18 @@ The delay's tape. Each setting changes every echo and, with BURN, every pass of 
 | 4 | DROPOUT | Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER. |
 
 WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT start at 0.
+
+### FX: COLOUR
+
+Four colours for the feedback path, after Qu-Bit's Nautilus. Each one goes into the delay, so it builds up repeat
+after repeat. All start off.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SHIMMER | **+12 ST** or **+7 ST**: each repeat comes back an octave or a fifth higher, so the tail climbs as it fades. **-12 ST** or **-7 ST** (de-shimmer): each one lower, sinking. Held lines aren't shifted (their SPEED does that), nor reversed ones. |
+| 2 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
+| 3 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
+| 4 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
 
 ### FX: SPACE
 
@@ -497,6 +509,8 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
+- **A climbing tail:** SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO TONE fairly bright. Each stab rises
+  into a wash.
 - **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
   BURN and leave it: a minute later it is a smear of what it was.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line
