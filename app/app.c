@@ -758,11 +758,9 @@ static void sw_macro_cell(char *line, uint32_t at, uint32_t k, int32_t pct)   /*
     for (n = 0; v[n] && n < 7u; n++) line[at + 11u + n] = v[n];
     line[at + 19u] = 0;
 }
-static void sw_dial(uint32_t j, float f)               /* a dial's pointer: 0 .. 1 over 270 degrees, from lower left */
+static void sw_dial(uint32_t j, float f)               /* a dial's stroke: 0 .. 1 of the way round (record.c) */
 {
-    float a = (-225.0f + 270.0f * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f)) * (PI / 180.0f);
-    REC.kx[j] = (int8_t)(6.0f * fm_cosf(a) + (fm_cosf(a) < 0.0f ? -0.5f : 0.5f));
-    REC.ky[j] = (int8_t)(6.0f * fm_sinf(a) + (fm_sinf(a) < 0.0f ? -0.5f : 0.5f));
+    REC.k_f[j] = (uint8_t)(250.0f * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f) + 0.5f);
 }
 static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
 {

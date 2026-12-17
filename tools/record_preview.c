@@ -55,10 +55,9 @@ int main(int argc, char **argv)
         static const char *T[5] = {"DELAY", "TIME", "LINES", "DUB", "SPACE"};
         strcpy(R.k_tabs[4], T[4]);
         for (int j = 0; j < 4; j++) {
-            float a = (-225.0f + 270.0f * F[j]) * 3.14159265f / 180.0f;
             strcpy(R.k_label[j], L[j]); strcpy(R.k_val[j], V[j]); strcpy(R.k_tabs[j], T[j]);
             R.k_list[j] = j == 3;
-            R.kx[j] = (int8_t)lrintf(6.0f * cosf(a)); R.ky[j] = (int8_t)lrintf(6.0f * sinf(a));
+            R.k_f[j] = (uint8_t)(250.0f * F[j]);
         }
         R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 5; R.k_tab_on = 0;
     }
