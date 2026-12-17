@@ -34,6 +34,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/answer_test
 	python3 tests/app_host.py tests/pages_test.c build/pages_test
 	./build/pages_test
+	python3 tests/app_host.py tests/drums_test.c build/drums_test
+	./build/drums_test
 	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)

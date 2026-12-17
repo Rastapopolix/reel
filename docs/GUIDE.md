@@ -128,7 +128,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **FX** | DUB, DELAY, TIME, LINES, TAPE, COLOUR, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
-| **SEL** | SCALE |
+| **SEL** | DRUMS, KIT, MIX |
 | **ARP** | ANSWER |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
@@ -272,7 +272,7 @@ after repeat. All start off.
 Turning any chord setting while a chord sounds slides its notes to the new ones in about 30 ms. The echoes keep the
 old notes.
 
-### HOME or SEL: SCALE
+### HOME again: SCALE
 
 These build the chord from a scale. Turning any of them sets CHORD to **SCALE**, so you hear it at once; ALGORITHM takes you
 back to the other chords. ANSWER always follows them.
@@ -380,6 +380,32 @@ it back in your rhythm, changed a little more and a little softer each time.
 | 4 | GATE | How long each stab lasts: 1/16 to 1/4. |
 
 SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
+
+### SEL: DRUMS, KIT and MIX
+
+A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove
+(TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps, and stays out of the echoes and the reverb, so the delay
+belongs to the chords. It is off at power-on: turn BANK to start it.
+
+While a drum page shows, the record clears a band inside its grooves and draws the bar's hits as spokes turning with
+it: KICK the long ones, SNARE further out, HATS short ticks at the edge, PERC near the label. A solid spoke is an
+accent, a dotted one a plain hit. The main record never shows them.
+
+![The DRUMS page: the bar's hits as spokes](img/screen-drums.png)
+
+**DRUMS**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BANK | **OFF**, **DUB**, **REGGAE** or **TECHNO**: the family of patterns. |
+| 2 | X | Where on the bank's map: each place is a pattern, and in between they blend. |
+| 3 | Y | The map's other direction. |
+| 4 | DENSITY | How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit. |
+
+**KIT**: KICK, SNARE, HATS, PERC. Each sound from tight (left: higher, shorter) to deep (right: lower, longer); 0 is
+the sound as made.
+
+**MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
 
 ### GLO: PERFORM and FADERS
 

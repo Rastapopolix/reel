@@ -746,6 +746,7 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
+static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
@@ -1135,6 +1136,11 @@ static void sw_draw(void)
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
+    {   /* DRUMS, KIT, MIX: the bar's hits as spokes on the record (only there: the chord's record stays clear) */
+        uint32_t bank = knob[K_DR_BANK] & 3u, st;
+        REC.drums_on = (uint8_t)(bank && (sw_page == PG_DRUMS || sw_page == PG_KIT || sw_page == PG_DMIX));
+        if (REC.drums_on) for (st = 0; st < 16u; st++) REC.dhit[st] = (uint8_t)dr_hits(bank, st);
+    }
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
@@ -1614,19 +1620,25 @@ static void dr_play(uint32_t hits)
     for (k = 0; k < DR_N; k++)
         if ((hits >> k) & 1u) drums_hit(&E.drums, (int)k, (hits >> (4u + k)) & 1u ? 1.0f : k == DR_PERC ? 0.6f : 0.75f);
 }
-static void dr_step(void)
+static uint32_t dr_hits(uint32_t bank, uint32_t step)  /* a 16th's hits (4 bits, + accents << 4) */
 {
-    uint32_t bank = sw_kv[K_DR_BANK] & 3u, thr, k, lv[3], hits = 0, win;
-    if (!bank) return;
+    uint32_t thr, k, lv[3], hits = 0, win;
     (void)GEN_AB_SNARE;
     thr = 255u - sw_kv[K_DR_DENS] * 255u / 20u;
     for (k = 0; k < 3u; k++) {
-        lv[k] = dr_level(bank, sw_step, k);
+        lv[k] = dr_level(bank, step, k);
         if (lv[k] && lv[k] > thr) hits |= (1u << k) | (lv[k] > 192u ? 1u << (4u + k) : 0u);
     }
     win = 64u * sw_kv[K_DR_DENS] / 20u;
     if (!(hits & 3u))
         for (k = 0; k < 2u; k++) if (lv[k] && lv[k] + win > thr) { hits |= 1u << DR_PERC; break; }
+    return hits;
+}
+static void dr_step(void)
+{
+    uint32_t bank = sw_kv[K_DR_BANK] & 3u, hits;
+    if (!bank) return;
+    hits = dr_hits(bank, sw_step);
     if (!hits) return;
     if ((sw_step & 1u) && sw_kv[K_SWING]) {             /* swung as the stabs */
         dr_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);
