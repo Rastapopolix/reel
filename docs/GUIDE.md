@@ -325,7 +325,7 @@ back to the other chords. ANSWER always follows them.
 | 1 | TRANSPOSE | Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it. |
 | 2 | MODE | CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys). |
 | 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCT-/OCT+, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
-| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload. |
+| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices: when the FM-1 runs short of time, the oldest fading notes go first. |
 
 ### EDIT: VOICE
 
@@ -632,7 +632,8 @@ received. A FADERS link wins over a fixed CC.
 ## Tips
 
 - **Watch the load.** ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it
-  passes 100 %, use fewer NOTES or another engine.
+  gets too high, the oldest fading notes are cut short to make room. Held notes never are, so past 100 % with nothing
+  left to cut, use fewer NOTES or another engine.
 - **Dub mixing:** mute lines on LINES and bring them back. The loops keep running underneath.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
