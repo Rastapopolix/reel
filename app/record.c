@@ -35,8 +35,16 @@ typedef struct {
     char label[8], tempo[12];           /* printed on the label */
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
     char corner2[24];                   /* a second line under the top left */
-    char panel[3][41];                  /* the knob page, over the record's foot while a knob turns */
+    char panel[3][41];                  /* PERFORM's text, over the record's foot */
     uint8_t panel_on;
+    /* a knob page while a knob turns, in Tessera MIDI's words: each knob in its corner, off the disc (1 top left ..
+     * 4 bottom right): its label (inverted: the one turned), a dial (pointer end kx, ky from its centre) or, for a
+     * list value, the value boxed; at the foot the button's pages as tabs, this one inverted */
+    uint8_t knobs_on, k_mark;           /* k_mark: the knob turned + 1 */
+    char k_label[4][8], k_val[4][10];
+    uint8_t k_list[4];
+    int8_t kx[4], ky[4];
+    char k_tabs[4][8]; uint8_t k_tab_n, k_tab_on;
 } Record;
 
 /* the octant table: pixels (ax, ay), 0 <= ay <= ax < 120 (pixel centres at + 0.5 from the centre):
@@ -257,10 +265,55 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (t[1] ? 2 : 1) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
     }
-    rec_strip_text(px, y0, h, 4, 4, r->corner[0], ink);
-    rec_strip_text(px, y0, h, 4, 14, r->corner2, ink);
-    rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[1], 1), 4, r->corner[1], ink);
-    if (r->panel_on) {                                              /* the knob page: three lines at the foot */
+    if (!r->knobs_on) {
+        rec_strip_text(px, y0, h, 4, 4, r->corner[0], ink);
+        rec_strip_text(px, y0, h, 4, 14, r->corner2, ink);
+        rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[1], 1), 4, r->corner[1], ink);
+    }
+    if (r->knobs_on) {                                              /* the knob page: dials in the corners */
+        for (s = 0; s < 4; s++) {
+            int bx = (s & 1) ? 190 : 0, by = (s & 2) ? 202 : 0, xc = bx + 25, tw;
+            rec_strip_box(px, y0, h, bx, by, 50, 38, bg);
+            tw = rec_text_w(r->k_label[s], 1);
+            if (r->k_mark == s + 1) {                               /* inverted, 1 clear pixel round it */
+                rec_strip_box(px, y0, h, xc - tw / 2 - 1, by + 1, tw + 2, 9, ink);
+                rec_strip_text(px, y0, h, xc - tw / 2, by + 2, r->k_label[s], bg);
+            } else rec_strip_text(px, y0, h, xc - tw / 2, by + 2, r->k_label[s], ink);
+            tw = rec_text_w(r->k_val[s], 1);
+            if (r->k_list[s]) {                                     /* a list value: boxed, a clear pixel inside */
+                rec_strip_box(px, y0, h, xc - tw / 2 - 3, by + 14, tw + 6, 13, ink);
+                rec_strip_box(px, y0, h, xc - tw / 2 - 2, by + 15, tw + 4, 11, bg);
+                rec_strip_text(px, y0, h, xc - tw / 2, by + 17, r->k_val[s], ink);
+            } else {
+                int dx, dy, k, yc = by + 19;
+                for (dy = -7; dy <= 7; dy++)
+                    for (dx = -7; dx <= 7; dx++) {
+                        int d2 = dx * dx + dy * dy;
+                        if (d2 >= 43 && d2 <= 56) rec_strip_box(px, y0, h, xc + dx, yc + dy, 1, 1, ink);
+                    }
+                for (k = 1; k <= 6; k++)
+                    rec_strip_box(px, y0, h, xc + (r->kx[s] * k + (r->kx[s] < 0 ? -3 : 3)) / 6,
+                                  yc + (r->ky[s] * k + (r->ky[s] < 0 ? -3 : 3)) / 6, 1, 1, ink);
+                rec_strip_text(px, y0, h, xc - tw / 2, by + 29, r->k_val[s], ink);
+            }
+        }
+        {   /* the tabs */
+            int w = 0, x;
+            for (s = 0; s < r->k_tab_n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
+            x = 120 - w / 2;
+            rec_strip_box(px, y0, h, x - 3, 226, w + 6, 14, bg);
+            for (s = 0; s < r->k_tab_n; s++) {
+                int tw = rec_text_w(r->k_tabs[s], 1);
+                if (s == r->k_tab_on) {
+                    rec_strip_box(px, y0, h, x - 1, 229, tw + 2, 9, ink);
+                    rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], bg);
+                } else rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], ink);
+                x += tw + 6;
+            }
+        }
+        return;
+    }
+    if (r->panel_on) {                                              /* PERFORM: three lines at the foot */
         rec_strip_box(px, y0, h, 0, 196, 240, 44, bg);
         rec_strip_box(px, y0, h, 0, 196, 240, 1, ink);
         for (s = 0; s < 3; s++) rec_strip_text(px, y0, h, 1, 201 + 12 * s, r->panel[s], ink);
