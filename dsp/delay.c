@@ -201,7 +201,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     const int tape = p->character == DC_TAPE;
     const float gl = d->k_gl;
 
-    /* wow and flutter (TAPE): a slow and a quick wobble of the read heads, each line a quarter turn apart */
+    /* wow and flutter: a slow and a quick wobble of the read heads, each line a quarter turn apart */
     phasor_tick(&d->wow); phasor_tick(&d->flut);
     const float ws[LINES] = { d->wow.s, d->wow.c, -d->wow.s, -d->wow.c };
     const float fs[LINES] = { d->flut.s, d->flut.c, -d->flut.s, -d->flut.c };
@@ -224,8 +224,9 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
         }
         float off = l->d;
-        const float wob = tape ? d->k_wow * ws[i] + d->k_flut * fs[i] : 0.0f;
-        if (tape) off = fm_maxf(off + (loose ? clampf(wob, -42.5f, 42.5f) : clampf(wob, -0.45f * off, 0.45f * off)), 2.0f);   /* (short echoes: less room; held: no deeper than before, HOLD_LO) */
+        /* WOBBLE, FLUTTER: every CHARACTER (Theo), TAPE's own sound otherwise; DIGITAL's jumps wobble on both heads */
+        const float wob = d->k_wow * ws[i] + d->k_flut * fs[i], off0 = off;
+        off = fm_maxf(off + (loose ? clampf(wob, -42.5f, 42.5f) : clampf(wob, -0.45f * off, 0.45f * off)), 2.0f);   /* (short echoes: less room; held: no deeper than before, HOLD_LO) */
         float x;
         if (loose) off = fm_minf(off, (float)(l->len - 4));
         if (lp->rev && !(loose && l->hk >= 1.0f)) {
@@ -238,7 +239,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         } else {
             x = p->shimmer != 1.0f && !loose ? shim(l, off, p->shimmer) : rd(l, off);
             if (l->xf < 1.0f) {
-                x = lerpf(rd(l, l->dold), x, l->xf);
+                x = lerpf(rd(l, fm_maxf(l->dold + (off - off0), 2.0f)), x, l->xf);
                 l->xf += 1.0f / XFADE;
             }
         }

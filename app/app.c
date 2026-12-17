@@ -186,7 +186,7 @@ enum {
     K_LFO_RATE, K_LFO_DEPTH, K_LFO_DEST, K_DRIVE,        /* MOVE */
     K_L2_RATE, K_L2_DEPTH, K_L2_DEST, K_L2_SHAPE,        /* MOVE 2: a second LFO (LFO again) */
     K_REVERB, K_REV_DECAY, K_CHORUS, K_GRIT,             /* SPACE */
-    K_WOBBLE, K_FLUTTER, K_AGE, K_DROPOUT,               /* TAPE: the delay's (WOBBLE, FLUTTER: CHARACTER TAPE's) */
+    K_WOBBLE, K_FLUTTER, K_AGE, K_DROPOUT,               /* TAPE: the delay's (WOBBLE, FLUTTER: every CHARACTER) */
     K_SHIMMER, K_CRUSH, K_FOLD, K_HALO,                  /* COLOUR: the delay's feedback path, after the Nautilus */
     K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
     K_LP_BARS, K_LP_QUANT, K_LP_SHIFT, K_LP_CLEAR,       /* LOOP: what REC records into, how */
