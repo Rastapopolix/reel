@@ -484,7 +484,7 @@ accent, a dotted one a plain hit. The main record never shows them.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BANK | **OFF**, **DUB**, **REGGAE** or **TECHNO**: the family of patterns. |
+| 1 | BANK | **OFF**, **TECHNO**, **DUB** or **REGGAE**: the family of patterns. |
 | 2 | X | Where on the bank's map: each place is a pattern, and in between they blend. |
 | 3 | Y | The map's other direction. |
 | 4 | DENSITY | How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit. |

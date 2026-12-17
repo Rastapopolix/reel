@@ -18,6 +18,10 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  for(int i=0;i<3;i++)mmap((void*)(uintptr_t)IO[i][0],IO[i][1],3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0);
  fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
  ok(knob[K_DR_BANK] == 0, "BANK OFF at power-on");
+ { static const uint8_t WANT[5] = {3, 1, 2, 2, 2}; sw_page = PG_DRUMS; app_frame(fm1_ms += 17);   /* KNOB 1: OFF, TECHNO, DUB, REGGAE */
+   for (int s = 0; s < 5; s++) { fm1_in.enc_steps[2] += 1; for (int f = 0; f < 3; f++) app_frame(fm1_ms += 17); ok(knob[K_DR_BANK] == WANT[s], "BANK steps TECHNO first"); }
+   for (int s = 0; s < 5; s++) { fm1_in.enc_steps[2] -= 1; for (int f = 0; f < 3; f++) app_frame(fm1_ms += 17); }
+   ok(knob[K_DR_BANK] == 0, "and back to OFF"); }
  sw_groove = 1; sw_restart = 1; run(4);
  ok(!heard, "no drums at power-on");
  knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; heard = 0; run(4);
