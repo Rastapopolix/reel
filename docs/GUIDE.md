@@ -76,6 +76,7 @@ The whole screen is one record, in one ink.
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
 | **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
+| **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
 
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
 there.

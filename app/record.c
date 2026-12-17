@@ -56,6 +56,8 @@ typedef struct {
     uint8_t big, b_sel;
     char b_title[8], b_line[4][12], b_foot[16];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
+    uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
+    char k_map[4][16];
     uint8_t drums_on, dhit[16];         /* the drum pages: each 16th's hits (KICK SNARE HATS PERC bits, accents << 4), as
                                          * spokes in a cleared band inside the grooves A and B */
     uint8_t bass_on, bdeg[16], blen[16];/* the BASS page: the bar's notes (blen 0: none), arcs in the same band, a note's
@@ -425,6 +427,13 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         rec_strip_text(px, y0, h, 3, 19, r->corner2, ink);
         rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[1]), 2, r->corner[1], ink);
         rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_tr2, 1), 19, r->corner_tr2, ink);
+        if (r->map_on) {                                            /* the knob map: 1 2 under the top words, 3 4 over the bottom */
+            for (s = 0; s < 4; s++) {
+                int x = s & 1 ? 237 - rec_text_w(r->k_map[s], 1) : 3, y = s < 2 ? 30 : 203;
+                rec_strip_halo(px, y0, h, x, y, r->k_map[s], 1, bg);
+                rec_strip_text(px, y0, h, x, y, r->k_map[s], ink);
+            }
+        }
     }
     if (r->knobs_on) {                                              /* the knob page: dials in the corners */
         for (s = 0; s < 4; s++) {
