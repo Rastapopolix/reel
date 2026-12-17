@@ -422,6 +422,7 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     return 0;
 }
 #define SW_BTN_SEQ 11u                                   /* held: the white keys write USER's 16ths */
+static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_OCTUP 1u
 static int32_t sw_oct;                                  /* -1 .. 1 */
