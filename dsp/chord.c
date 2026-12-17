@@ -73,8 +73,10 @@ static const float MODE_T[4][MODES] = {
     {1.0f, 2.018f, 3.071f, 4.177f, 5.353f, 6.612f, 7.966f, 9.424f},
     {1.0f, 2.756f, 3.93f, 5.404f, 7.07f, 8.933f, 10.9f, 13.34f},
     {1.0f, 1.2f, 1.5f, 2.0f, 2.51f, 2.66f, 3.01f, 4.1f}};
-static void reson_prep(const ChordParams *p, ChordBlock *b, float mat)
+static SW_HOT void reson_prep(const ChordParams *p, ChordBlock *b, float mat)
 {
+    if (mat == b->mmat && p->bright == b->mbright && p->ring == b->mring) return;       /* as last block */
+    b->mmat = mat; b->mbright = p->bright; b->mring = p->ring;
     float m = clampf(mat, 0.0f, 1.0f) * 3.0f;
     int s = m >= 2.999f ? 2 : (int)m;
     float f = m - (float)s, dull = 1.6f - 1.5f * clampf(p->bright, 0.0f, 1.0f);

@@ -72,6 +72,7 @@ typedef struct {                                          /* a block's control-r
     float cut_lfo, pitch_lfo, pan_lfo, amp_lfo;
     float ai, dc, rc, rck, fai, fkd, fkr, detune, pw, index, bend, fbk, kidc, pdc, cdc, k, gain, dg, tb, dn;
     float mr[MODES], mq[MODES];                           /* RESON: each partial's ratio to the note, its decay a sample */
+    float mmat, mbright, mring;                           /* .. made for these (ring 0: not yet) */
 } ChordBlock;
 
 typedef struct {
