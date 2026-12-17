@@ -41,7 +41,7 @@ int main(int argc, char **argv)
     strcpy(R.corner[2], "110 BPM");
     strcpy(R.corner[3], "PLAY");
     if (getenv("SW_KNOBS")) {                   /* SW_KNOBS=1: the DELAY page's dials in the corners (FEEDBACK turned) */
-        static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUTE"}, *V[4] = {"60%", "50%", "2304HZ", "MULTI"};
+        static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUT"}, *V[4] = {"60%", "50%", "2.3K", "MULTI"};
         static const float F[4] = {0.55f, 0.5f, 0.52f, 0.0f};
         static const char *T[4] = {"DELAY", "TIME", "DUB", "SPACE"};
         for (int j = 0; j < 4; j++) {
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
             R.k_list[j] = j == 3;
             R.kx[j] = (int8_t)lrintf(6.0f * cosf(a)); R.ky[j] = (int8_t)lrintf(6.0f * sinf(a));
         }
-        R.knobs_on = 1; R.k_mark = 1; R.k_tab_n = 4; R.k_tab_on = 0;
+        R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 4; R.k_tab_on = 0;
     }
     while (fread(fr, sizeof fr, 1, f) == 1) {
         float steps = fr[1] - 16.0f * (float)(int)(fr[1] / 16.0f);
