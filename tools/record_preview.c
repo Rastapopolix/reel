@@ -73,7 +73,8 @@ int main(int argc, char **argv)
             snprintf(R.label, sizeof R.label, "%s%s", NOTE[root % 12], argv[2]);
         }
         R.purge = fr[7] - (float)(int)fr[7] > 0.0005f;
-        R.hold = fr[8] > 0.5f; R.rev = fr[12] > 0.5f;
+        R.hold = R.rev = 0;
+        for (int i = 0; i < 4; i++) { if (fr[8 + i] > 0.5f) R.hold |= 1 << i; if (fr[12 + i] > 0.5f) R.rev |= 1 << i; }
         rec_wear(&R, 33);
         rec_strip(&R, px, 0, 120, 1, 0, (uint32_t)n);
         rec_strip(&R, px + 240 * 120, 120, 120, 1, 0, (uint32_t)n);

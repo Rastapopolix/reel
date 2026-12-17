@@ -101,7 +101,7 @@ static void pr_pack(uint8_t *s, const uint16_t *key)
     }
     for (i = 0; i < 4u; i++) {
         s[PS_LN + i] = ln_div[i]; s[PS_LN + 4u + i] = ln_ms[i];
-        s[PS_LN + 8u + i] = ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
+        s[PS_LN + 8u + i] = ln_sync[i] == LS_A ? (uint8_t)(LS_A | (ln_ratio[i] + 1u) << 4) : ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
     }
     for (i = 0; i < MACROS * 4u; i++) {
         pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
@@ -137,7 +137,12 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     for (i = 0; i < 4u; i++) {
         uint8_t top = ln_ms_max(i), d = s[PS_LN + i], m = s[PS_LN + 4u + i];
         ln_div[i] = d < DIVS ? d : (uint8_t)(DIVS - 1); ln_ms[i] = m > top ? top : m;
-        ln_sync[i] = s[PS_LN + 8u + i] != 0; ln_rev[i] = s[PS_LN + 12u + i] != 0;
+        {
+            uint32_t y = s[PS_LN + 8u + i], q = y >> 4;     /* (LINE A: the ratio + 1 in the upper four bits) */
+            ln_sync[i] = (y & 15u) == LS_A && i && q ? LS_A : y != 0;
+            ln_ratio[i] = (uint8_t)(q && q <= RATIOS ? q - 1u : RATIO_1);
+        }
+        ln_rev[i] = s[PS_LN + 12u + i] != 0;
     }
     if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     route_shown = knob[K_ROUTE];                        /* (a ROUTE turned to would set the lines' times to its own) */

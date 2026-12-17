@@ -29,6 +29,7 @@ typedef struct {
     float level;            /* 0 .. 1 */
     float pan;              /* -1 .. 1 */
     int hold, rev;
+    float speed;            /* held (RESAMPLE, TAPE): how fast the loop plays, 1 as it was; its pitch goes with it */
 } LineParams;
 
 typedef struct {
@@ -50,7 +51,10 @@ typedef struct {
     float y;                /* this sample's output, after the feedback path's filters */
     float rev_ph;
     float g;                /* the level heard: glides to the line's level in ~5 ms (no click); -1 before the first */
-    int was_hold;
+    /* HOLD: the loop keeps being written, sample for sample, L behind w, so it stays in step whatever the reader does;
+     * the reader runs over it at its own rate (d = d0 + fr behind w) */
+    int was_hold, L, d0, age;                           /* age: samples since it was caught, to a second */
+    float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
 } Line;
 
 typedef struct {
