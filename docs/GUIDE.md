@@ -98,7 +98,8 @@ The FM-1 remembers it.
 The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
-key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down or up (their LEDs show it).
+key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up, the chord already sounding
+included (their LEDs show it; it is KEYS' OCTAVE).
 
 **Black keys**, left to right:
 
@@ -124,7 +125,7 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | **MASTER** | Volume. |
 | **FX** | DUB, DELAY, TIME, LINES, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
-| **HOME** | CHORD, SCALE |
+| **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | SCALE |
 | **ARP** | ANSWER |
 | **ENV** | SHAPE |
@@ -243,6 +244,15 @@ back to the other chords. ANSWER always follows them.
 | 2 | KEY | The scale's key, C to B. |
 | 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE and RESON, 8 on ORGAN. |
 | 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
+
+### HOME again: KEYS
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TRANSPOSE | Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it. |
+| 2 | OCTAVE | -1, 0 or +1, the same as OCT- and OCT+. The sounding chord moves too. |
+| 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCTAVE, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
+| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload. |
 
 ### EDIT: VOICE
 

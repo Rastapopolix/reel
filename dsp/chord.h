@@ -26,6 +26,8 @@ enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pas
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;
+    int transpose; float glide; int choke;                /* KEYS: semitones on every note; chord_retune's glide (s, a third
+                                                             of the way); a stab fades the last chord's tails (else they ring) */
     /* SCALE */ int scale, key, notes, stack;               /* CH_SCALE: the scale, its key (0 C .. 11 B), 2..8 notes, 2..4 */
     /* ENGINE*/ int engine;
     /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
