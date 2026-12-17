@@ -129,7 +129,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | DRUMS, KIT, MIX |
-| **ARP** | ANSWER |
+| **ARP** | ANSWER, BASS |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS |
@@ -369,6 +369,28 @@ it back in your rhythm, changed a little more and a little softer each time.
 | 2 | SPACE | How many 16ths it waits before answering. |
 | 3 | VARY | How much it changes: a root a scale step or two away, an octave, a note left out. |
 | 4 | FADE | How many answers before it stops. At the top, NEVER. |
+
+### ARP again: BASS
+
+A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's
+groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.
+
+Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the
+groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, SONG moves) moves the
+same phrase to it.
+
+While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with
+it: each arc starts with a tick where the note starts and runs as long as it is held. The root sits nearest the label;
+the further out, the further from home (fifth, octave, colour notes). The main record never shows them.
+
+![The BASS page: the bar's notes as arcs](img/screen-bass.png)
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | MOVEMENT | How far the line wanders: at 0 it stays on the root, higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
+| 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. Notes hold until the next (four 16ths at most). |
+| 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
+| 4 | LEVEL | OFF, then up. FINE (hold SAVE and turn) for small steps. |
 
 ### SEQ: GROOVE
 
