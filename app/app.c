@@ -623,6 +623,22 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
 }
+/* SELECT: the pages in the buttons' order (FX's, EDIT's, HOME's, .. SEQ's), each once, then any no button opens
+ * (PRESETS); it stops at either end. Built from PB_LIST, so a page added to a button falls into place */
+static uint8_t sel_order[PAGES + 1], sel_n;
+static uint32_t sel_index(uint32_t pg)
+{
+    uint32_t i, b, j;
+    if (!sel_n) {
+        uint8_t seen[PAGES + 1] = {0};
+        for (b = 0; b < PB_COUNT; b++)
+            for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++)
+                if (!seen[PB_LIST[b][j]]) { seen[PB_LIST[b][j]] = 1; sel_order[sel_n++] = PB_LIST[b][j]; }
+        for (i = 0; i <= PAGES; i++) if (!seen[i]) sel_order[sel_n++] = (uint8_t)i;
+    }
+    for (i = 0; i < sel_n; i++) if (sel_order[i] == pg) return i;
+    return 0;
+}
 #define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN, HOLD now */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
@@ -1326,8 +1342,8 @@ static void app_frame(uint32_t m)
         int32_t pg = fm1_enc_take(0);
         if (pg) {
             sv_tap = 0;
-            pg += (int32_t)sw_page;
-            sw_page = (uint32_t)(pg < 0 ? 0 : pg > (int32_t)PAGE_PERFORM ? (int32_t)PAGE_PERFORM : pg);
+            pg += (int32_t)sel_index(sw_page);
+            sw_page = sel_order[pg < 0 ? 0 : pg >= (int32_t)sel_n ? (int32_t)sel_n - 1 : pg];
             sw_turned = 0; sw_turned_ms = fm1_ms;
         }
         for (i = 0; i < 6u; i++) {
