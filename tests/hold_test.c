@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: HOLD, a line at a time, its SPEED, and B, C and D following A (app_host.py; make test). The delay alone for
+ * Soft Wax: HOLD, a line at a time, its SPEED, BURN and TAPE's AGE and DROPOUT, and B, C and D following A (app_host.py; make test). The delay alone for
  * what is heard, the firmware's own main loop for the keys and knobs. */
 #include <stdio.h>
 #include <math.h>
@@ -46,6 +46,7 @@ static float jump(int n)                                /* the sharpest corner: 
     for (int i = 4; i < n; i++) m = fmaxf(m, fabsf(outb[i] - 2 * outb[i - 2] + outb[i - 4]));
     return m;
 }
+static float peak(int n) { float m = 0; for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); return m; }
 static void frames(int n) { static int32_t o[2 * BLOCK]; while (n--) { fm1_ms += 16; app_frame(fm1_ms); for (int i = 0; i < 22; i++) app_audio_block(o, BLOCK, 0); } }
 static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(2); }
 static uint32_t hold_bit(void) { uint32_t k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == MV_HOLD) return 1u << k; return 0; }
@@ -107,6 +108,45 @@ int main(void)
     { float m = 0; int n = play(0.3f, 0); for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); CHECK(m < 0.01f, "A let go rings on (%.3f)", m); }
     { hz = 500; play(1, 1); float f = freq(play(1, 1)); CHECK(fabsf(f - 500) < 2, "A let go doesn't take sound (%.1f Hz)", f); }
 
+    /* a held line is heard through the feedback path: the filter darkens it, and opening it again brings it back
+     * whole (the loop itself untouched) */
+    hz = 2000; fresh(DC_RESAMPLE, 0.4f); play(1, 1); D.p.l[0].hold = 1; play(0.5f, 0);
+    { float open = peak(play(0.5f, 0));
+      D.p.cutoff = 300; play(0.3f, 0); float shut = peak(play(0.5f, 0));
+      D.p.cutoff = 9000; play(0.3f, 0); float back = peak(play(0.5f, 0));
+      CHECK(shut < 0.25f * open && fabsf(back - open) < 0.05f * open, "held through the filter: %.3f, shut %.3f, open again %.3f", open, shut, back); }
+    /* BURN: the loop written back through the path at FEEDBACK each pass, so it wears; plain HOLD doesn't */
+    hz = 300;
+    for (int burn = 0; burn < 2; burn++) {
+        fresh(DC_RESAMPLE, 0.3f); play(1, 1); D.p.l[0].fb = 0.5f; D.p.l[0].hold = 1; D.p.l[0].burn = burn; play(0.2f, 0);
+        float a = peak(play(0.3f, 0)); play(2, 0); float b = peak(play(0.3f, 0));
+        if (burn) CHECK(b < 0.05f * a, "BURN at 50 %% wears the loop away (%.3f, then %.3f)", a, b);
+        else CHECK(fabsf(b - a) < 0.02f * a, "plain HOLD keeps the loop (%.3f, then %.3f)", a, b);
+    }
+    {   /* BURN at full FEEDBACK with the filter low: the loop darkens pass by pass (a 2 kHz tone fades, a 150 Hz stays) */
+        float left[2];
+        for (int k = 0; k < 2; k++) {
+            hz = k ? 150 : 2000; fresh(DC_RESAMPLE, 0.3f); D.p.cutoff = 1200; play(1, 1);
+            D.p.l[0].fb = 1.0f; D.p.l[0].hold = 1; D.p.l[0].burn = 1; play(0.1f, 0);
+            float a = peak(play(0.3f, 0)); play(3, 0); left[k] = peak(play(0.3f, 0)) / a;
+        }
+        CHECK(left[0] < 0.2f && left[1] > 0.6f, "BURN darkens: 2 kHz keeps %.2f, 150 Hz %.2f", left[0], left[1]);
+    }
+    /* AGE: each pass loses top. DROPOUT: a held loop dips now and then */
+    {
+        float e[2];
+        for (int k = 0; k < 2; k++) { hz = 3000; fresh(DC_RESAMPLE, 0.3f); D.p.age = (float)k; play(1, 1); D.p.l[0].hold = 1; play(0.3f, 0); e[k] = peak(play(0.5f, 0)); }
+        CHECK(e[1] < 0.6f * e[0], "AGE darkens a pass: 3 kHz %.3f, aged %.3f", e[0], e[1]);
+        int dips[2];
+        for (int k = 0; k < 2; k++) {
+            hz = 300; fresh(DC_RESAMPLE, 0.3f); D.p.dropout = (float)k; play(1, 1); D.p.l[0].hold = 1; play(0.3f, 0);
+            int n = play(4, 0); dips[k] = 0;
+            for (int i = 0; i + 441 <= n; i += 441) { float m = 0; for (int j = 0; j < 441; j++) m = fmaxf(m, fabsf(outb[i + j])); dips[k] += m < 0.5f * amp; }
+        }
+        CHECK(!dips[0] && dips[1] >= 3, "DROPOUT: %d dips with it, %d without", dips[1], dips[0]);
+        hz = 300;
+    }
+
     /* the keys and knobs */
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
     hold_down(); CHECK(ln_held() == 15u, "HOLD catches all at once"); hold_up(); CHECK(ln_held() == 15u, "HOLD stays");
@@ -126,6 +166,15 @@ int main(void)
     hold_down(); hold_up(); CHECK(ln_div[1] == div && knob[K_LTIME] == div && E.delay.p.l[1].speed == 1.0f, "let go: B's time as it was (%u, %u)", ln_div[1], div);
     knob[K_CHARACTER] = DC_DIGITAL; hold_down(); hold_up(); CHECK(strcmp(sw_knob_name(K_LTIME), "SPEED"), "DIGITAL has no speed"); hold_down(); hold_up();
     knob[K_CHARACTER] = DC_TAPE; frames(2);
+    turn(4, 4); CHECK(!strcmp(val(K_LREV), "BURN") && ln_held() == 2u && E.delay.p.l[1].burn && !E.delay.p.l[0].burn, "KNOB 4: B BURNs (%s)", val(K_LREV));
+    frames(2); CHECK(REC.burn == 2u, "B's letter on the record: B (%u)", REC.burn);
+    turn(4, 1); CHECK(!strcmp(val(K_LREV), "BURN+R") && ln_rev[1], "BURN+R");
+    hold_down(); hold_up(); frames(1); CHECK(!ln_held() && !E.delay.p.l[1].burn && !strcmp(val(K_LREV), "REVERSE"), "let go: no BURN left (%s)", val(K_LREV));
+    turn(4, -1); CHECK(!strcmp(val(K_LREV), "NORMAL"), "%s", val(K_LREV));
+    /* TAPE's page: the delay's wobble, flutter, age and dropouts */
+    knob[K_WOBBLE] = 20; knob[K_FLUTTER] = 0; knob[K_AGE] = 10; knob[K_DROPOUT] = 5; frames(2);
+    CHECK(E.delay.p.tape == 1.0f && E.delay.p.flutter == 0.0f && E.delay.p.age == 0.5f && E.delay.p.dropout == 0.25f, "TAPE's knobs reach the delay");
+    knob[K_WOBBLE] = 12; knob[K_FLUTTER] = 12; knob[K_AGE] = 0; knob[K_DROPOUT] = 0; frames(2);
 
     turn(3, 5); CHECK(ln_sync[1] == LS_A && !strcmp(val(K_LSYNC), "LINE A"), "B to LINE A");
     CHECK(ln_ratio[1] == RATIO_1 || ln_ratio[1] == 8u, "the nearest ratio (%s)", val(K_LTIME));

@@ -19,10 +19,10 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     d->pool = pool; d->pool_n = samples;
     d->rng.s = 0x1234567u;
     d->purge_g = 1.0f;
-    for (int i = 0; i < LINES; i++) d->ease[i] = 1.0f;
+    for (int i = 0; i < LINES; i++) { d->ease[i] = 1.0f; d->ln[i].dg = d->ln[i].dgt = 1.0f; }
     DelayParams *p = &d->p;
     p->mode = DM_MULTI; p->character = DC_TAPE;
-    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
+    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f; p->flutter = 0.5f;
     for (int i = 0; i < LINES; i++)
         p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f, .speed = 1.0f };
     float q = (float)(samples / LINES - 8) / DR, eq[LINES] = {q, q, q, q};
@@ -63,6 +63,23 @@ SW_INLINE float rd(const Line *l, float off)
     return (((c3 * t + c2) * t + c1) * t + y1) * (1.0f / SCALE);
 }
 
+/* the feedback path, one sample: a low cut, the resonant filter (TPT state-variable), drive, then AGE's low-pass.
+ * Its states are passed in: a line's echoes have one set, its BURN another */
+SW_INLINE float fb_path(const Delay *d, float x, float *hpx, float *hpy, float *ic1, float *ic2, float *ag)
+{
+    const DelayParams *p = &d->p;
+    const float a1 = d->k_a1, a2 = d->k_a2, a3 = d->k_a3, kk = d->k_k, drv = d->k_drv;
+    float y = d->k_hpa * (*hpy + x - *hpx); *hpx = x; *hpy = y;
+    float v3 = y - *ic2;
+    float v1 = a1 * *ic1 + a2 * v3, v2 = *ic2 + a2 * *ic1 + a3 * v3;
+    *ic1 = 2.0f * v1 - *ic1; *ic2 = 2.0f * v2 - *ic2;
+    y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
+    y *= d->k_pk;
+    y = tanh_a(y * drv) / drv;
+    if (d->k_age < 1.0f) { *ag += (y - *ag) * d->k_age; y = *ag * d->k_agel; }
+    return y;
+}
+
 /* HOLD (RESAMPLE, TAPE): the reader's place for this sample. Speed 1: it goes back to the loop's own time, as the line
  * had it, by the nearer way. Any other: it runs free over the loop, backwards with REVERSE. Its place is an integer and
  * a fraction: a float alone would put the pitch some cents out */
@@ -100,14 +117,13 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     DelayParams *p = &d->p;
     const float mono = 0.5f * (inl + inr);
     const int tape = p->character == DC_TAPE;
-    const float gl = d->k_gl, hpa = d->k_hpa, drv = d->k_drv, a1 = d->k_a1, a2 = d->k_a2, a3 = d->k_a3, kk = d->k_k;
+    const float gl = d->k_gl;
 
     /* wow and flutter (TAPE): a slow and a quick wobble of the read heads, each line a quarter turn apart */
     phasor_tick(&d->wow); phasor_tick(&d->flut);
     const float ws[LINES] = { d->wow.s, d->wow.c, -d->wow.s, -d->wow.c };
     const float fs[LINES] = { d->flut.s, d->flut.c, -d->flut.s, -d->flut.c };
 
-    float raw[LINES];
     for (int i = 0; i < LINES; i++) {
         Line *l = &d->ln[i];
         LineParams *lp = &p->l[i];
@@ -126,10 +142,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
         }
         float off = l->d;
-        if (tape) {
-            off += p->tape * (40.0f * ws[i] + 2.5f * fs[i]);
-            off = fm_maxf(off, 2.0f);
-        }
+        const float wob = tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f;
+        if (tape) off = fm_maxf(off + wob, 2.0f);
         float x;
         if (loose) off = fm_minf(off, (float)(l->len - 4));
         if (lp->rev && !(loose && l->hk >= 1.0f)) {
@@ -146,15 +160,17 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
                 l->xf += 1.0f / XFADE;
             }
         }
-        raw[i] = x;
-        /* the feedback path: a low cut, the resonant filter (TPT state-variable), drive */
-        float y = hpa * (l->hpy + x - l->hpx); l->hpx = x; l->hpy = y;
-        float v3 = y - l->ic2;
-        float v1 = a1 * l->ic1 + a2 * v3, v2 = l->ic2 + a2 * l->ic1 + a3 * v3;
-        l->ic1 = 2.0f * v1 - l->ic1; l->ic2 = 2.0f * v2 - l->ic2;
-        y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
-        y *= d->k_pk;
-        y = tanh_a(y * drv) / drv;
+        /* DROPOUT: now and then a pass dips for 5-40 ms, as worn tape leaving the head (2 ms edges) */
+        if (d->k_drop > 0.0f) {
+            if (l->dn > 0) { if (--l->dn == 0) l->dgt = 1.0f; }
+            else if (rng_f(&d->rng) * 0.5f + 0.5f < d->k_drop) {
+                float r = rng_f(&d->rng) * 0.5f + 0.5f;
+                l->dn = (int)((0.005f + 0.035f * r) * DR); l->dgt = 0.15f + 0.5f * (1.0f - r);
+            }
+        } else { l->dn = 0; l->dgt = 1.0f; }
+        l->dg += (l->dgt - l->dg) * (1.0f / (0.002f * DR));
+        /* the feedback path; a held line is heard through it too, the loop itself left as it is */
+        float y = fb_path(d, x, &l->hpx, &l->hpy, &l->ic1, &l->ic2, &l->agey) * l->dg;
         l->y = y;
         d->ease_sum[i] += y * y;
     }
@@ -195,8 +211,20 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             int ri = l->w - l->L; if (ri < 0) ri += l->len;
             loop = (float)l->buf[ri] * (1.0f / SCALE);
         }
-        if (l->hk >= 1.0f) wv = loop;
-        else {
+        /* BURN: the held loop written back through its own feedback path at FEEDBACK, read through TAPE's wobbling
+         * head, so each pass wears it: darker, driven, aged, its wobble building up */
+        const int burn = lp->hold && lp->burn && l->hk >= 1.0f;
+        if (burn) { if (l->bk < 1.0f) l->bk = fm_minf(1.0f, l->bk + HOLD_K); }
+        else if (l->bk > 0.0f) l->bk = fm_maxf(0.0f, l->bk - HOLD_K);
+        if (l->hk >= 1.0f) {
+            wv = loop;
+            if (l->bk > 0.0f) {
+                float o = clampf((float)l->L + (tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f), 2.0f, (float)(l->len - 4));
+                float b = fb_path(d, rd(l, o), &l->bhpx, &l->bhpy, &l->bic1, &l->bic2, &l->bage) * l->dg;
+                b = LIMIT * soft(b * fm_minf(lp->fb, 1.0f) * (1.0f / LIMIT));   /* (no safety net: at most 1, the limit holds it) */
+                wv += (b - wv) * l->bk;
+            } else { l->bhpx = l->bhpy = l->bic1 = l->bic2 = l->bage = 0.0f; }
+        } else {
             wv = LIMIT * soft((in + fb * d->ease[i]) * (1.0f / LIMIT));
             if (tape) wv += d->hiss[i] * rng_f(&d->rng);    /* a little tape hiss under the echoes, gone with them */
             wv += (loop - wv) * l->hk;
@@ -208,7 +236,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         float pan = clampf(lp->pan, -1.0f, 1.0f);
         if (l->g < 0.0f) l->g = lp->level;
         else l->g += (lp->level - l->g) * (1.0f / (0.005f * DR));
-        float o = (l->y + (raw[i] - l->y) * l->hk) * l->g * d->purge_g;
+        float o = l->y * l->g * d->purge_g;
         d->vis[i] += o * o;
         acc_l += o * fm_sqrtf(0.5f * (1.0f - pan));
         acc_r += o * fm_sqrtf(0.5f * (1.0f + pan));
@@ -237,6 +265,12 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
+    {   /* AGE: a low-pass from 9 kHz (none) down to 1.8 kHz, and a little level, a pass. DROPOUT: up to ~3 a second */
+        float a = clampf(p->age, 0.0f, 1.0f), dp = clampf(p->dropout, 0.0f, 1.0f);
+        d->k_age = a > 0.0f ? 1.0f - fm_expf(-TWO_PI * 9000.0f * fm_exp2f(-2.3f * a) / DR) : 1.0f;
+        d->k_agel = 1.0f - 0.06f * a;
+        d->k_drop = dp * dp * (3.0f / DR);
+    }
     phasor_set(&d->wow, 0.43f, DR); phasor_set(&d->flut, 6.7f, DR);
     if (d->purge == 2) {
         /* the pool emptied 8192 samples a block (16 KiB: no gap in the audio, about 25 ms for the FM-1's pool),
@@ -245,7 +279,11 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         memset(d->pool + d->purge_at, 0, (unsigned)k * sizeof(int16_t));
         d->purge_at += k;
         if (d->purge_at >= d->pool_n) {
-            for (int i = 0; i < LINES; i++) { Line *l = &d->ln[i]; l->hpx = l->hpy = l->ic1 = l->ic2 = l->y = 0.0f; }
+            for (int i = 0; i < LINES; i++) {
+                Line *l = &d->ln[i];
+                l->hpx = l->hpy = l->ic1 = l->ic2 = l->y = l->agey = 0.0f;
+                l->bhpx = l->bhpy = l->bic1 = l->bic2 = l->bage = 0.0f;
+            }
             d->purge_g = 1.0f; d->purge = 0;
         }
     }

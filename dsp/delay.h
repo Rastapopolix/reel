@@ -29,6 +29,7 @@ typedef struct {
     float level;            /* 0 .. 1 */
     float pan;              /* -1 .. 1 */
     int hold, rev;
+    int burn;               /* held: the loop is written back through the feedback path each pass, at fb: it wears */
     float speed;            /* held (RESAMPLE, TAPE): how fast the loop plays, 1 as it was; its pitch goes with it */
 } LineParams;
 
@@ -40,7 +41,10 @@ typedef struct {
     int fmode;              /* DF_LP, DF_BP, DF_HP */
     float drive;            /* 0 .. 1 */
     float glide;            /* seconds: a time change's glide (RESAMPLE, TAPE) */
-    float tape;             /* 0 .. 1: wow and flutter (TAPE) */
+    float tape;             /* 0 .. 1: wow, the slow wobble (TAPE) */
+    float flutter;          /* 0 .. 1: flutter, the quick one (TAPE) */
+    float age;              /* 0 .. 1: each pass through the feedback path loses top and a little level */
+    float dropout;          /* 0 .. 1: how often a pass drops out for a moment, as worn tape */
 } DelayParams;
 
 typedef struct {
@@ -55,6 +59,10 @@ typedef struct {
      * the reader runs over it at its own rate (d = d0 + fr behind w) */
     int was_hold, L, d0, age;                           /* age: samples since it was caught, to a second */
     float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
+    /* BURN: the held loop's own feedback path (the reader's may be at another speed), faded in over 10 ms (bk) */
+    float bhpx, bhpy, bic1, bic2, bage, bk;
+    float agey;             /* AGE's low-pass on the feedback path */
+    float dg, dgt; int dn;  /* DROPOUT: the gain now, where it goes, samples left in this one */
 } Line;
 
 typedef struct {
@@ -65,6 +73,7 @@ typedef struct {
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
+    float k_age, k_agel, k_drop;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
     float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
     int purge_at;
     /* the safety net: each line's loudness over the last seconds (sum this block, mean square), its feedback's gain */
