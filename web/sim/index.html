@@ -37,6 +37,7 @@ body { margin: 0; color: var(--ink); font: 15px/1.7 var(--mono); -webkit-font-sm
 a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
 a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
 ::selection { background: var(--ink); color: var(--bg); }
+#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 .text { max-width: 720px; margin: 0 auto; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
@@ -109,6 +110,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </style>
 </head>
 <body>
+<canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap">
 <header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
 <main>
@@ -192,8 +194,27 @@ named();
 sw.addEventListener("click", () => {
   document.documentElement.className = document.documentElement.className === "night" ? "" : "night";
   try { localStorage.setItem("softwax-theme", document.documentElement.className || "day"); } catch (e) {}
-  named();
+  named(); dustPaint(0);
 });
+
+/* dust, as on the project page: single pixels, a 2 x 2 screen pixel each, a few that flicker (seeded: the same every visit) */
+const dust = document.getElementById("dust"), dx = dust.getContext("2d");
+let ds = 382, specks = [];
+const drnd = () => ((ds = (ds * 1664525 + 1013904223) >>> 0) / 4294967296);
+function dustPaint(f) {
+  dx.clearRect(0, 0, dust.width, dust.height);
+  dx.fillStyle = document.documentElement.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
+  for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
+}
+function dustLay() {
+  const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
+  dust.width = w; dust.height = h; ds = 382; specks = [];
+  for (let i = 0, n = Math.floor(w * h / 1400); i < n; i++) specks.push([Math.floor(drnd() * w), Math.floor(drnd() * h), drnd() < 0.12, drnd() < 0.08 ? 2 : 1]);
+  dustPaint(0);
+}
+dustLay();
+addEventListener("resize", dustLay);
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { let f = 0; setInterval(() => dustPaint(f += 16), 260); }
 function shellVars(sh) {
   const v = { "--body": sh.body, "--tray": sh.tray, "--btn": sh.btn, "--btn-edge": sh.edge, "--key": sh.btn, "--key-edge": sh.edge,
     "--btn-ink": sh.btnInk, "--lit-ink": sh.litInk, "--slit": sh.slit, "--label": sh.label, "--lit": sh.lit, "--rec": sh.rec };
