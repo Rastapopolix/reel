@@ -489,8 +489,8 @@ snappy snare).
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
 
 **USB IN** (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound
-device: play into **Tessera In** (a drum loop, a vocal, a whole track) and it goes through the four lines and the
-reverb as the stab does. The computer can also record Soft Wax from **Tessera Out**.
+device: play into **Soft Wax In** (a drum loop, a vocal, a whole track) and it goes through the four lines and the
+reverb as the stab does. The computer can also record Soft Wax from **Soft Wax Out**.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |

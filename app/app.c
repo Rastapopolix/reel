@@ -35,6 +35,12 @@
 #ifndef SW_BUILD
 #define SW_BUILD "DEV BUILD"
 #endif
+/* USB: its own names (usb.c), "FM-1" kept so that every FM-1 installer finds it; its own bcdDevice so that computers
+ * that knew Tessera on this FM-1 read them again */
+#define APP_USB_BCD 0x0409
+#define APP_USB_STR2 {28, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0}
+#define APP_USB_STR3 {24, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'I', 0, 'n', 0}
+#define APP_USB_STR4 {26, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'O', 0, 'u', 0, 't', 0}
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
 /* the presets' flash sector (presets.c), and with it what the flash driver may write. Before the HAL: its files are

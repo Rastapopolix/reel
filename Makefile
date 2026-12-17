@@ -44,6 +44,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/keys_test
 	python3 tests/app_host.py tests/help_test.c build/help_test
 	./build/help_test
+	python3 tests/app_host.py tests/usbname_test.c build/usbname_test
+	./build/usbname_test
 	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
 	./build/lfo_test
 	python3 tools/gen_manual.py --check
