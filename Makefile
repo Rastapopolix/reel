@@ -17,6 +17,11 @@ demos: build/render
 	@mkdir -p out
 	./build/render out
 
+# the whole firmware on the PC, on a simulated flash chip (needs clang, Pillow)
+test: tests/app_host.py tests/presets_test.c app/*.c
+	python3 tests/app_host.py tests/presets_test.c build/presets_test
+	./build/presets_test
+
 clean:
 	rm -rf build out
-.PHONY: demos clean
+.PHONY: demos test clean

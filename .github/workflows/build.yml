@@ -31,6 +31,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
           python -m pip install Pillow
+      - name: Presets test (the firmware on the PC, a simulated flash chip)
+        run: make test
       - uses: actions/cache@v4
         with:
           path: .deps
