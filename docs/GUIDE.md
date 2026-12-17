@@ -502,6 +502,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Tessera Ou
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
 - **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
+- **Older builds:** presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.
 
 ## Performance macros
 
@@ -543,6 +544,12 @@ key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it
 3. Press **REC** again to stop recording. The loop plays on.
 
 A key played over a playing loop moves the whole loop to that root.
+
+**In NOTES mode** (KEYS page, MODE) the loop records each hand you play as well as its lowest note: played back, every
+place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three
+voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only
+until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page
+gives that place the hand's voicing too.
 
 **SEQ: LOOP**
 

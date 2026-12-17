@@ -154,6 +154,21 @@ static const char *const LP_BARS_NAME[3] = {"1 BAR", "2 BARS", "4 BARS"};
 static const uint8_t LP_Q[3] = {1, 2, 4};
 static const char *const LP_Q_NAME[3] = {"1/16", "1/8", "1/4"};
 static volatile uint8_t lp_root[LP_MAX], lp_len[LP_MAX] , lp_vel[LP_MAX];
+/* NOTES voicings in the LOOP: a place's voicing (0 none, 1..3) and the loop's three (white keys held, bit j: the j-th) */
+static volatile uint8_t lp_vox[LP_MAX];
+static uint16_t lp_vmask[3];
+static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number; a new one takes a free one, else the least used */
+{
+    uint32_t k, i, use[3] = {0, 0, 0}, best = 0;
+    own &= 0xFFFFu;
+    if (!own) return 0;
+    for (k = 0; k < 3u; k++) if (lp_vmask[k] == own) return (uint8_t)(k + 1u);
+    for (i = 0; i < LP_MAX; i++) if (lp_root[i] && lp_vox[i]) use[lp_vox[i] - 1u]++;
+    for (k = 1; k < 3u; k++) if (use[k] < use[best]) best = k;
+    for (i = 0; i < LP_MAX; i++) if (lp_vox[i] == best + 1u && !lp_root[i]) lp_vox[i] = 0;
+    lp_vmask[best] = (uint16_t)own;
+    return (uint8_t)(best + 1u);
+}
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
@@ -1304,7 +1319,8 @@ static void app_frame(uint32_t m)
         uint32_t i2;
         knob[K_LP_CLEAR] = 0;
         if (fm1_ms - lp_ask_ms < 1500u) {
-            for (i2 = 0; i2 < LP_MAX; i2++) lp_root[i2] = 0;
+            for (i2 = 0; i2 < LP_MAX; i2++) { lp_root[i2] = 0; lp_vox[i2] = 0; }
+            lp_vmask[0] = lp_vmask[1] = lp_vmask[2] = 0;
             lp_live = 0; lp_ask_ms = 0;
         } else lp_ask_ms = fm1_ms;
     }
@@ -1406,7 +1422,7 @@ static void app_frame(uint32_t m)
                 own |= 1u << sw_white(i);
                 for (j = 0; j < 32u; j++) if ((own >> j) & 1u && ++n > NOTES_MAX[knob[K_ENGINE] % ENG_TYPES]) own &= ~(1u << j);   /* (the CPU's most) */
                 sw_own = own;
-                E.chord.p.own = own;                    /* (at once: the stab below reads it) */
+                E.chord.p.own = own; E.chord.p.own_shift = 0;   /* (at once: the stab below reads it) */
                 chord_notes(&E.chord.p, 0, nt);
                 sw_root = (uint32_t)((int)nt[0] - E.chord.p.transpose);   /* the lowest: the bass's, ANSWER's, the loop's root */
                 loop = 0;                               /* (over a LOOP: the voicing changes, not its roots) */
@@ -1416,6 +1432,7 @@ static void app_frame(uint32_t m)
             if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
                 knob[K_ST_ROOT] = (uint8_t)(sw_root - 35u);
                 if (!lp_root[knob[K_ST_STEP] % LP_MAX]) { knob[K_ST_LEN] = 1u; knob[K_ST_VEL] = 16u; }
+                lp_vox[knob[K_ST_STEP] % LP_MAX] = knob[K_KMODE] ? lp_vox_of(sw_own) : 0u;   /* (NOTES: the hand, its voicing) */
                 sw_turned = K_ST_ROOT + 1u; sw_turned_ms = fm1_ms;
                 if (!sw_groove) ev_put(EV_STAB, sw_root);
             } else if (lp_arm && sw_groove) {           /* REC: heard now, cut into the loop at the nearest place */
@@ -1423,6 +1440,7 @@ static void app_frame(uint32_t m)
                 float pos = (float)((sw_bars % (n / 16u)) * 16u + sw_step) + (float)(sw_q8 < f ? sw_q8 : f - 1u) / (float)f;
                 uint32_t at = ((uint32_t)(pos / (float)q + 0.5f) * q) % n;
                 lp_root[at] = (uint8_t)sw_root; lp_len[at] = 1u; lp_vel[at] = 100u;
+                lp_vox[at] = knob[K_KMODE] ? lp_vox_of(sw_own) : 0u;   /* NOTES: the hand's voicing too (three a loop) */
                 rec_key_at = at; rec_key_pos = pos;
                 if (at != sw_step_now()) lp_skip = at;   /* (rounded on: not stabbed again when the loop gets there) */
                 ev_put(EV_STAB, sw_root);
@@ -1825,6 +1843,10 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
         {
             int32_t r = (int32_t)rt + (int32_t)sw_kv[K_LP_SHIFT] - 12 + lp_live;
             sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
+            if (knob[K_KMODE] && lp_vox[at]) {         /* NOTES: the place's voicing, moved as its root is */
+                sw_own = lp_vmask[(lp_vox[at] - 1u) % 3u];
+                E.chord.p.own = sw_own; E.chord.p.own_shift = (int)sw_root - (int)rt;
+            }
         }
         sw_loop_gate = lp_len[at]; sw_loop_vel = lp_vel[at] ? lp_vel[at] : 1u;
         if ((sw_step & 1u) && sw_kv[K_SWING]) {

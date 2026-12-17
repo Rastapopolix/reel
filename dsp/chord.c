@@ -140,7 +140,7 @@ int chord_notes(const ChordParams *p, int root, float *out)
         for (int i = 0; i < 12; i++) if ((bits >> i) & 1u) deg[nd++] = i;
         n = 0;
         for (int j = 0; j < 32 && n < CHORD_MAX; j++) if ((p->own >> j) & 1u) notes[n++] = base + 12 * (j / nd) + deg[j % nd];
-        for (int i = 0; i < n; i++) out[i] = (float)(notes[i] + p->transpose);   /* (low to high already) */
+        for (int i = 0; i < n; i++) out[i] = (float)(notes[i] + p->transpose + p->own_shift);   /* (low to high already) */
         (void)root;
         return n;
     }

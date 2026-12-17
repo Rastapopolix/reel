@@ -82,7 +82,7 @@ contrast.
   metronome. Off at power-on, kept out of the echoes
 - Sub-bass (done): a Markov line on the chord's roots, its phrase locked until you ask for a new one
 - NOTES keys mode (done): the white keys play the scale's notes, so you can hold your own voicings; the black keys keep
-  the dub moves and macros. Next: the LOOP records the voicings
+  the dub moves and macros. The LOOP records the voicings (three a loop)
 - Power-on animation: an ensō drawn in one stroke
 
 **Ideas, not yet decided**
