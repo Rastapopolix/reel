@@ -305,9 +305,9 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     {   /* the resonant filter: TAPE darkens it a little; RESO 1 is a Q of about 12 */
         float fc = clampf(tape ? p->cutoff * 0.85f : p->cutoff, 40.0f, 0.45f * DR);
         float g = fm_tanf(PI * fc / DR), k = 2.0f - 1.92f * clampf(p->reso, 0.0f, 1.0f);
-        /* the peak's gain held to 1.25 (BP: its centre to 1.25): high RESO rings and decays; the echoes sing on by
-         * themselves only with FEEDBACK past about 80 % */
-        d->k_pk = p->fmode == DF_BP ? 1.25f : fm_minf(1.0f, 1.25f * k);
+        /* the peak's level: the loop turned down as RESO rises, but less than the peak rises (k^0.9; BP's centre lifted a
+         * little), so more RESO never sings less; the safety net sits lower with high RESO to hold it near the groove */
+        d->k_pk = p->fmode == DF_BP ? 1.25f * fm_powf(2.0f / k, 0.05f) : fm_minf(1.0f, 1.25f * fm_powf(k, 0.9f));
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
@@ -341,6 +341,7 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     }
     for (int i = 0; i < LINES; i++) {
         Line *l = &d->ln[i];
+        const float at = EASE_AT * (1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f));   /* (high RESO sings louder: a lower net) */
         path_flush(&l->pa); path_flush(&l->pb);
         if (fm_fabsf(l->y) < 1e-15f) l->y = 0.0f;
         if (fm_fabsf(l->dg - 1.0f) < 1e-6f) l->dg = 1.0f;
@@ -349,7 +350,7 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         e += (ms - e) * (ms > e ? (float)n / (0.8f * SR) : (float)n / (1.5f * SR));
         d->ease_ms[i] = e;
         d->hiss[i] = 0.0004f * fm_minf(1.0f, 250.0f * fm_sqrtf(ms));
-        d->ease[i] = e > EASE_AT * EASE_AT ? EASE_AT / fm_sqrtf(e) : 1.0f;
+        d->ease[i] = e > at * at ? at / fm_sqrtf(e) : 1.0f;
     }
     for (int i = 0; i + 1 < n; i += 2) {
         /* down to 22.05 kHz: a [1 2 1] / 4 low-pass and every other sample */
