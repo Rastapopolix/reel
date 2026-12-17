@@ -138,7 +138,7 @@ function cut(pct) {
   if (!logo.complete || !logo.naturalWidth) return;
   const C = 120, LAND = 0.555 * Math.PI * 2 - Math.PI / 2;
   dc.imageSmoothingEnabled = false;
-  dc.fillStyle = "#e8e0cc"; dc.fillRect(0, 0, 240, 240);
+  dc.fillStyle = root.className === "night" ? "#080808" : "#e8e0cc"; dc.fillRect(0, 0, 240, 240);   /* (NIGHT: inverted, as on the FM-1) */
   dc.save(); dc.beginPath();
   if (pct === null || pct >= 100) dc.rect(0, 0, 240, 240);
   else {
@@ -155,7 +155,11 @@ logo.src = "../img/logo.svg";
 
 /* day and night, as on the project page (the same choice) */
 const sw = $("theme");
-const named = () => { sw.textContent = root.className === "night" ? "DAY" : "NIGHT"; };
+const named = () => {
+  sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+  const src = root.className === "night" ? "../img/logo-night.svg" : "../img/logo.svg";
+  if (!logo.src.endsWith(src.slice(2))) logo.src = src;
+};
 named();
 sw.addEventListener("click", () => {
   root.className = root.className === "night" ? "" : "night";
