@@ -134,6 +134,16 @@ static const uint16_t SCALE_BITS[SC_TYPES] = {
 int chord_notes(const ChordParams *p, int root, float *out)
 {
     int notes[CHORD_MAX], n;
+    if (p->own) {                                               /* NOTES: the held keys' scale notes, your own voicing */
+        uint32_t bits = SCALE_BITS[p->scale >= 0 && p->scale < SC_TYPES ? p->scale : 0];
+        int deg[12], nd = 0, base = 41 + (((p->key % 12) + 12 - 5) % 12);   /* white key 0: KEY's tonic, F2 .. E3 */
+        for (int i = 0; i < 12; i++) if ((bits >> i) & 1u) deg[nd++] = i;
+        n = 0;
+        for (int j = 0; j < 32 && n < CHORD_MAX; j++) if ((p->own >> j) & 1u) notes[n++] = base + 12 * (j / nd) + deg[j % nd];
+        for (int i = 0; i < n; i++) out[i] = (float)(notes[i] + p->transpose);   /* (low to high already) */
+        (void)root;
+        return n;
+    }
     if (p->type == CH_SCALE) {
         uint32_t bits = SCALE_BITS[p->scale >= 0 && p->scale < SC_TYPES ? p->scale : 0];
         int deg[12], nd = 0, key = ((p->key % 12) + 12) % 12, st = p->stack < 1 ? 1 : p->stack > 6 ? 6 : p->stack;

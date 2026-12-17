@@ -174,7 +174,7 @@ enum {
     K_SEND, K_ROUTE, K_FB_FILTER, K_CHARACTER,           /* DELAY: set and left */
     K_ENGINE, K_CHORD, K_SPREAD, K_INVERSION,            /* CHORD: ENGINE first (top left) */
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
-    K_TRANSPOSE, K_OCTAVE, K_GLIDE, K_CHOKE,             /* KEYS: every note, the sounding chord too (HOME again) */
+    K_TRANSPOSE, K_KMODE, K_GLIDE, K_CHOKE,              /* KEYS: every note, the sounding chord too (HOME again); MODE: CHORDS / NOTES */
     K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
     K_BS_MOVE, K_BS_DENS, K_BS_PHRASE, K_BS_LEVEL,       /* BASS (ARP again): the sub's line, on the chord's roots */
     K_BS_GRID, K_BS_LEN, K_BS_OCT, K_BS_TONE,            /* BASS 2 (ARP a third time): its notes' grid, length, octave, tone */
@@ -202,7 +202,7 @@ static const char *const PAGE_NAME[PAGES + 1] = {"DUB", "TIME", "LINES", "DELAY"
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
-    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "OCTAVE", "GLIDE", "CHOKE", "ANSWER", "SPACE", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "", "", "", "",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "KEYS MODE", "GLIDE", "CHOKE", "ANSWER", "SPACE", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "SHIMMER", "CRUSH", "FOLD", "HALO",
@@ -212,7 +212,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "ECHO SEND", "ROUTE", "ECHO TYPE", "CHARACTER",
-    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "OCTAVE", "GLIDE", "CHOKE", "ANSWER", "WAIT", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "", "", "", "",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "MODE", "GLIDE", "CHOKE", "ANSWER", "WAIT", "VARY", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "FILTER TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "SHIMMER", "CRUSH", "FOLD", "HALO",
@@ -222,7 +222,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
-    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 2, 24, 1, 3, 16, 20, 16, 20, 20, 2, 20, 2, 20, 2, 20, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, 3, 16, 20, 16, 20, 20, 2, 20, 2, 20, 2, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 2, 20, 40, 20, 20, 20, 20, 20, 20, SHIMS - 1, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
@@ -230,7 +230,7 @@ static uint8_t K_MAX[K_COUNT] = {
     PR_SLOTS - 1, 1, 1, 1};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10, 0, 0, 1, 0, 1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
-    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 1, 4, 1, 0, 4, 4, 3, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 0,
+    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 4, 4, 3, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 26, 0, 25, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 12, 0, LD_PAN, 0, 10, 28, 7, 7, 12, 12, 0, 0, 0, 0, 0, 0,
     BPM - 40u, 0, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16,
@@ -265,7 +265,7 @@ static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
     "FDBK", "ECUT", "ERES", "EDRV", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "ESND", "ROUT", "ETYP", "CHAR",
-    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "OCT", "GLID", "CHOK", "MODE", "WAIT", "VARY", "FADE", "MOVE", "BDNS", "PHRS", "LVL", "GRID", "BLEN", "BOCT", "TONE",
+    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "KEYS", "GLID", "CHOK", "MODE", "WAIT", "VARY", "FADE", "MOVE", "BDNS", "PHRS", "LVL", "GRID", "BLEN", "BOCT", "TONE",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "FATK", "FDEC", "FSUS", "FREL", "ATK", "DEC", "SUS", "REL",
     "RATE", "DPTH", "DEST", "DRIV", "RAT2", "DPT2", "DST2", "SHP2", "REVB", "DCAY", "CHRS", "GRIT", "WOW", "FLUT", "AGE", "DROP", "SHIM", "CRSH", "FOLD", "HALO", "TMPO", "PATT", "SWNG", "GATE",
     "BARS", "QUAN", "SHFT", "CLR", "STEP", "ROOT", "LEN", "VEL",
@@ -278,7 +278,7 @@ static int sw_is_list(uint32_t k)
     switch (k) {
     case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_LON_A: case K_LON_B: case K_LON_C:
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER: case K_SHIMMER:
-    case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_OCTAVE: case K_CHOKE: case K_AN_MODE:
+    case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE:
     case K_DR_BANK: case K_SNARE: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_L2_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
@@ -413,7 +413,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_no_macro(uint32_t k)
 {
-    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_SNARE || k == K_BS_GRID || k == K_BS_OCT || k == K_OCTAVE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
+    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_SNARE || k == K_BS_GRID || k == K_BS_OCT || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
            (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k >= K_FD_SLOT;
 }
 
@@ -445,7 +445,9 @@ static float sw_time(float v) { return 0.001f * fm_exp2f(0.25f * v); }   /* 1 ms
 static float sw_k20(uint32_t k) { return 0.05f * sw_kf[k]; }
 static const char *const DR_BANK_NAME[4] = {"OFF", "DUB", "REGGAE", "TECHNO"};
 static const char *const SN_NAME[SN_TYPES] = {"BLOCK", "WOOD", "CLAVE", "STICK", "RIM", "SNARE"};   /* KIT: SNARE's sounds */
-static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * ((int)sw_kv[K_OCTAVE] - 1); }
+static int8_t sw_octv;                                 /* OCT- / OCT+: every note -1 .. +1 octave (not kept in presets) */
+static volatile uint32_t sw_own;                        /* KEYS MODE NOTES: white keys held (bit j = white key j) */
+static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)sw_octv; }
 
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static void sw_apply(void)
@@ -554,6 +556,7 @@ static void sw_apply(void)
     c->type = kv[K_CHORD]; c->engine = (int)eng; c->spread = kv[K_SPREAD]; c->inversion = kv[K_INVERSION];
     K_MAX[K_NOTES] = (uint8_t)(NOTES_MAX[eng] - 1u);
     if (knob[K_NOTES] > K_MAX[K_NOTES]) knob[K_NOTES] = K_MAX[K_NOTES];
+    c->own = kv[K_KMODE] ? sw_own : 0u;                 /* KEYS MODE NOTES: the held voicing */
     c->scale = kv[K_SCALE]; c->key = kv[K_KEY]; c->notes = 1 + (int)(kv[K_NOTES] > K_MAX[K_NOTES] ? K_MAX[K_NOTES] : kv[K_NOTES]);
     c->stack = 2 + kv[K_STACK];
     c->transpose = sw_transpose();                      /* KEYS: TRANSPOSE and OCTAVE (OCT- / OCT+) on every note */
@@ -574,7 +577,7 @@ static void sw_apply(void)
     {   /* the chord's notes changed: the sounding chord glides to them (chord_retune) */
         static uint32_t was = 0xFFFFFFFFu;
         uint32_t now = kv[K_CHORD] | kv[K_SPREAD] << 4 | kv[K_INVERSION] << 6 | kv[K_SCALE] << 9 | kv[K_KEY] << 13 |
-                       kv[K_NOTES] << 17 | kv[K_STACK] << 20 | kv[K_TRANSPOSE] << 23 | (uint32_t)kv[K_OCTAVE] << 28;
+                       kv[K_NOTES] << 17 | kv[K_STACK] << 20 | kv[K_TRANSPOSE] << 23 | (uint32_t)(sw_octv + 1) << 28;
         if (now != was) { if (was != 0xFFFFFFFFu) ev_put(EV_RETUNE, 0); was = now; }
     }
     if (eng != ENG_VA) { c->detune = (float)vknob[ENG_VA][1]; c->sub = 0.05f * (float)vknob[ENG_VA][2]; }   /* (VA's, for all) */
@@ -640,6 +643,10 @@ static uint32_t sw_key_place(uint32_t k)
 }
 enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PURGE, MV_COUNT };
 static uint32_t sw_key_down;                            /* the white key that sounds now, + 1 */
+/* KEYS MODE NOTES: the white keys are the SCALE's notes from KEY's tonic (white key 0, the F, is the tonic); the keys held
+ * together are the voicing (chord_notes' own), kept after they're let go for the groove's stabs, until a new hand */
+static uint32_t sw_white(uint32_t k) { uint32_t i, w = 0; for (i = 0; i < k; i++) w += !sw_key_black(i); return w; }
+static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i++) if (!sw_key_black(i)) m |= 1u << i; return m; }
 #define SW_BTN_PLAY 12u                                  /* PLAY's matrix id (Tessera's panel default) */
 #define SW_BTN_TAP 13u                                   /* REC's: TAP, the tempo */
 
@@ -682,7 +689,7 @@ static uint32_t sel_index(uint32_t pg)
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_OCTUP 1u
-#define sw_oct ((int32_t)knob[K_OCTAVE] - 1)          /* OCT- / OCT+: KEYS' OCTAVE, -1 .. 1 */
+#define sw_oct ((int32_t)sw_octv)                       /* OCT- / OCT+, -1 .. 1 */
 static uint32_t rec_key_at = LP_MAX;                    /* REC: the place the held key was cut at */
 static float rec_key_pos;                               /* (where in the loop it went down, 16ths) */
 static uint32_t sw_bars;                                /* (the bar count, defined with the bar's clock) */
@@ -843,7 +850,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_KICK: case K_HATS: case K_PERC:              /* TIGHT .. DEEP, 0 as made */
         if (k > 10u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 10); else fmt_int(v, (int32_t)k - 10); return;
     case K_TRANSPOSE: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
-    case K_OCTAVE: n = k == 0u ? "-1" : k == 2u ? "+1" : "0"; break;
+    case K_KMODE: n = k ? "NOTES" : "CHORDS"; break;
     case K_GLIDE: fmt_int(v, (int32_t)(E.chord.p.glide * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return;
     case K_CHOKE: n = k ? "ON" : "OFF"; break;
     case K_LP_SHIFT: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
@@ -1211,7 +1218,7 @@ static void sw_init(void)
     memcpy(mc_dest, mc_dest0, sizeof mc_dest); memcpy(mc_depth, mc_depth0, sizeof mc_depth);
     memset(knob_f, 0, sizeof knob_f); memset(mc_amt, 0, sizeof mc_amt); mc_keep = 0;
     for (i = 0; i < 4u; i++) { ln_sync[i] = 1; ln_rev[i] = 0; ln_ms[i] = 0; ln_ratio[i] = RATIO_1; }
-    knob[K_PR_SLOT] = slot; knob[K_PR_START] = start;
+    knob[K_PR_SLOT] = slot; knob[K_PR_START] = start; sw_octv = 0;
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
@@ -1316,8 +1323,8 @@ static void app_frame(uint32_t m)
         if (on) pb_last[i] = (uint8_t)sw_page;
         fm1_led_key(PB_ID[i], (int)on);
     }
-    if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) knob[K_OCTAVE]--;
-    if ((press >> SW_BTN_OCTUP) & 1u && sw_oct < 1) knob[K_OCTAVE]++;
+    if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_octv--;
+    if ((press >> SW_BTN_OCTUP) & 1u && sw_oct < 1) sw_octv++;
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
@@ -1367,6 +1374,18 @@ static void app_frame(uint32_t m)
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
             uint32_t loop = knob[K_PATTERN] == PAT_LOOP && sw_groove;
             sw_root = 41u + i;                         /* (OCTAVE and TRANSPOSE: on the notes, chord_notes) */
+            if (knob[K_KMODE]) {                        /* NOTES: this key joins the hand held (a new hand: none held) */
+                uint32_t own = notes & sw_white_mask() & ~bit ? sw_own : 0u, j, n = 0;
+                float nt[CHORD_MAX];
+                own |= 1u << sw_white(i);
+                for (j = 0; j < 32u; j++) if ((own >> j) & 1u && ++n > NOTES_MAX[knob[K_ENGINE] % ENG_TYPES]) own &= ~(1u << j);   /* (the CPU's most) */
+                sw_own = own;
+                E.chord.p.own = own;                    /* (at once: the stab below reads it) */
+                chord_notes(&E.chord.p, 0, nt);
+                sw_root = (uint32_t)((int)nt[0] - E.chord.p.transpose);   /* the lowest: the bass's, ANSWER's, the loop's root */
+                loop = 0;                               /* (over a LOOP: the voicing changes, not its roots) */
+                if (sw_groove && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
+            }
             sw_key_down = i + 1u;
             if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
                 knob[K_ST_ROOT] = (uint8_t)(sw_root - 35u);
@@ -1385,7 +1404,10 @@ static void app_frame(uint32_t m)
                 uint32_t r0 = lp_first();
                 if (r0) lp_live = (int32_t)sw_root - (int32_t)r0;
             } else if (!sw_groove) ev_put(EV_STAB, sw_root);
-        } else if (sw_key_down == i + 1u && !(notes & bit)) {
+        } else if (knob[K_KMODE] && !(notes & bit) && sw_key_down && !(notes & sw_white_mask()) && rec_key_at >= LP_MAX) {
+            sw_key_down = 0;                            /* NOTES: the hand let go, all of it */
+            if (!sw_groove) ev_put(EV_RELEASE, 0);
+        } else if (!knob[K_KMODE] && sw_key_down == i + 1u && !(notes & bit)) {
             sw_key_down = 0;
             if (rec_key_at < LP_MAX) {                  /* REC: the key's length, in 16ths (1 .. 16) */
                 uint32_t n = lp_places(), f = sw_f16;
