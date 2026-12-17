@@ -26,6 +26,45 @@ SW_INLINE float sin_t(float ph)
     return SIN_T[((u + 128u) >> 8) & (SIN_N - 1u)];
 }
 
+/* PHASE: phase distortion. A cosine read through a bent phase: straight, a sine; bent, a saw, square or pulse of as many
+ * harmonics as the bend, with no filter. RESO: a cosine up to ten times faster, started again each cycle under a
+ * falling (RESO 2: triangular) window, so its peak sweeps with the bend. The waves after Tessera's PHASE
+ * (eng_phase.c: Leo Kuroshita's CrispyZebra, GPL-3.0). x: the break; k0, k1: the slopes on its two sides */
+typedef struct { float x, k0, k1; } Bend;
+SW_INLINE Bend bend_of(int w, float d, float dt)
+{
+    Bend b = {0.0f, 0.0f, 0.0f};
+    float lo = fm_minf(2.0f * dt, 0.25f);                        /* the steep side lasts two samples or more */
+    switch (w) {
+    case PD_SAW:    b.x = fm_maxf(0.5f - 0.475f * d, lo); b.k0 = 0.5f / b.x; b.k1 = 0.5f / (1.0f - b.x); break;
+    case PD_SQUARE: b.x = fm_maxf(0.5f - 0.475f * d, lo); b.k0 = 0.5f / b.x; break;
+    case PD_PULSE:  b.x = fm_maxf(1.0f - 0.96f * d, 2.0f * lo); b.k0 = 1.0f / b.x; break;
+    case PD_DOUBLE: b.x = 1.0f - 0.75f * d; b.k0 = 1.0f / b.x; b.k1 = b.x < 0.999f ? 1.0f / (1.0f - b.x) : 1.0f; break;
+    default:        b.x = d; b.k0 = fm_minf(1.0f + 9.0f * d, 0.35f / dt); break;
+    }
+    return b;
+}
+SW_INLINE float bent(int w, float ph, const Bend *b)
+{
+    float p;
+    switch (w) {
+    case PD_SAW:    p = ph < b->x ? ph * b->k0 : 0.5f + (ph - b->x) * b->k1; break;
+    case PD_SQUARE: {
+        float h = ph < 0.5f ? ph : ph - 0.5f;
+        p = (h < b->x ? h * b->k0 : 0.5f) + (ph < 0.5f ? 0.0f : 0.5f);
+        break;
+    }
+    case PD_PULSE:  p = ph < b->x ? ph * b->k0 : 1.0f; break;
+    case PD_DOUBLE: p = ph < b->x ? ph * b->k0 : (ph - b->x) * b->k1; break;
+    default: {
+        float win = w == PD_RESO ? 1.0f - ph : ph < 0.5f ? 2.0f * ph : 2.0f - 2.0f * ph;
+        float plain = -sin_t(ph + 0.25f), core = -sin_t(ph * b->k0 + 0.25f);
+        return plain + ((core + 1.0f) * win - 1.0f - plain) * fm_minf(1.0f, 4.0f * b->x);   /* (no bend: the cosine) */
+    }
+    }
+    return -sin_t(p + 0.25f);
+}
+
 void chord_init(Chord *c)
 {
     *c = (Chord){0};
@@ -39,6 +78,7 @@ void chord_init(Chord *c)
     p->wave = W_SAW; p->pw = 0.5f; p->detune = 7.0f; p->noise = 0.0f; p->sub = 0.0f;
     p->ratio = 1.0f; p->index = 2.5f; p->idecay = 0.25f; p->isus = 0.3f; p->fmfb = 0.0f;
     p->bar[0] = 1.0f; p->bar[1] = 0.6f; p->bar[2] = 0.4f; p->perc = 0.5f; p->click = 0.3f;
+    p->pwave = PD_SAW; p->bend = 0.7f;
     p->drive = 0.0f; p->grit = 0.0f;
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
@@ -138,6 +178,7 @@ void chord_on(Chord *c, int root, float vel)
         v->fmi = 1.0f; v->perc = 1.0f; v->clk = 1.0f;                /* FM's index and ORGAN's percussion start again */
         if (fresh) {
             v->p1 = 0.25f * (float)i; v->p2 = 0.5f + 0.13f * (float)i; v->psub = 0.0f;
+            if (c->p.detune < 0.5f) v->p2 = v->p1;                /* not detuned: together (half a turn apart, they cancel) */
             v->fbz[0] = v->fbz[1] = 0.0f; v->tri[0] = v->tri[1] = 0.0f;
             /* each modulator in phase with its carrier: at a ratio of 1, no DC */
             v->pm[0] = v->p1 * c->p.ratio; v->pm[0] -= fm_floorf(v->pm[0]);
@@ -235,6 +276,7 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->detune = fm_exp2f(p->detune / 1200.0f);
     b->pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
     b->index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
+    b->bend = clampf(p->bend + (p->lfo_dest == LD_INDEX || p->lfo_dest == LD_PW ? 0.5f * lfo : 0.0f), 0.0f, 1.0f);
     float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR);
     b->fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
     b->kidc = 1.0f;
@@ -275,6 +317,15 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
         float pan = clampf(v->pan + pan_lfo, -1.0f, 1.0f);
         /* FM's index envelope: its end of the block exactly, a straight line through the block */
         float fmi_step = (p->isus + (v->fmi - p->isus) * kidc - v->fmi) / (float)n;
+        Bend b1 = {0}, b2 = {0}, s1 = {0}, s2 = {0};           /* PHASE: the bend, a straight line through the block too */
+        if (p->engine == ENG_PHASE) {
+            const float in = 1.0f / (float)n, d0 = b->bend * v->fmi, d1 = b->bend * (v->fmi + fmi_step * (float)n);
+            Bend e1 = bend_of(p->pwave, d1, dt1), e2 = bend_of(p->pwave, d1, dt2);
+            b1 = bend_of(p->pwave, d0, dt1); b2 = bend_of(p->pwave, d0, dt2);
+            s1.x = (e1.x - b1.x) * in; s1.k0 = (e1.k0 - b1.k0) * in; s1.k1 = (e1.k1 - b1.k1) * in;
+            s2.x = (e2.x - b2.x) * in; s2.k0 = (e2.k0 - b2.k0) * in; s2.k1 = (e2.k1 - b2.k1) * in;
+            v->fmi += fmi_step * (float)n;
+        }
         float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
             float e = env_tick(&v->amp, ai, dc, p->s, v->choke ? rck : rc);
@@ -303,6 +354,10 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                                  * drove the tape stage into audible saturation at the envelope's peak */
                 break;
             }
+            case ENG_PHASE:                                        /* two lines, the second detuned */
+                x = 0.36f * (bent(p->pwave, v->p1, &b1) + bent(p->pwave, v->p2, &b2));
+                b1.x += s1.x; b1.k0 += s1.k0; b1.k1 += s1.k1; b2.x += s2.x; b2.k0 += s2.k0; b2.k1 += s2.k1;
+                break;
             default:
                 x = 0.5f * (va(p->wave, v->p1, dt1, pw, &v->tri[0]) + va(p->wave, v->p2, dt2, pw, &v->tri[1]));
                 break;
