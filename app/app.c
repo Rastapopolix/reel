@@ -165,7 +165,8 @@ static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8};  /* SCALE's NOTES: FM's s
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 static uint32_t sw_page, sw_engine_shown = 99u;
-#define PAGE_PERFORM PAGES                              /* the ninth page: the macros' targets and depths */
+#define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
+_Static_assert(PAGE_PERFORM == 11, "the page buttons' table (PB_FIRST) counts twelve pages");
 
 /* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -383,6 +384,14 @@ enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PURGE, MV_COUNT };
 static uint32_t sw_key_down;                            /* the white key that sounds now, + 1 */
 #define SW_BTN_PLAY 12u                                  /* PLAY's matrix id (Tessera's panel default) */
 #define SW_BTN_TAP 13u                                   /* REC's: TAP, the tempo */
+
+/* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
+ * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE: kept for presets */
+#define PB_COUNT 9u
+static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
+static const uint8_t PB_FIRST[PB_COUNT] = {0, 6, 3, 4, 5, 8, 9, 10, 11}; /* its first page */
+static const uint8_t PB_PAGES[PB_COUNT] = {3, 2, 1, 1, 1, 1, 1, 1, 1};   /* how many */
+static uint8_t pb_last[PB_COUNT] = {0, 6, 3, 4, 5, 8, 9, 10, 11};
 
 /* TAP (REC): the tempo from the last taps' average (up to four gaps; a gap over 2 s starts again), 40-240 BPM.
  * Not while a MIDI clock is followed: the clock sets it */
@@ -624,6 +633,18 @@ static void app_frame(uint32_t m)
     (void)rel;
     static uint32_t mc_ms;                              /* (the glide's clock) */
     if ((press >> SW_BTN_TAP) & 1u) sw_tap();
+    for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
+        uint32_t f = PB_FIRST[i];
+        if (!((press >> PB_ID[i]) & 1u)) continue;
+        if (sw_page >= f && sw_page < f + PB_PAGES[i]) sw_page = sw_page + 1u < f + PB_PAGES[i] ? sw_page + 1u : f;
+        else sw_page = pb_last[i];
+        sw_turned = 0; sw_turned_ms = fm1_ms;
+    }
+    for (i = 0; i < PB_COUNT; i++) {                    /* its LED: one of its pages shows */
+        uint32_t f = PB_FIRST[i], on = sw_page >= f && sw_page < f + PB_PAGES[i];
+        if (on) pb_last[i] = (uint8_t)sw_page;
+        fm1_led_key(PB_ID[i], (int)on);
+    }
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
