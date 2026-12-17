@@ -66,7 +66,7 @@ The whole screen is one record, in one ink.
 | **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. HOLD stops the wear. PURGE wipes the record. |
 | **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
 | **Top left** | The audio's load (keep it under 100 %), and `1 CORE` or `2 CORES`. |
-| **Top right** | The engine (VA, FM, ORGAN, PHASE) and the delay's route. |
+| **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
 | **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
 
@@ -187,7 +187,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. **PHASE**: hollow, glassy stabs by phase distortion. Also on PRESETS. |
+| 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. **PHASE**: hollow, glassy stabs by phase distortion. **RESON**: struck strings, bars and bells that ring. Also on PRESETS. |
 | 2 | CHORD | M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or **SCALE** (built from the SCALE page). Also on ALGORITHM. |
 | 3 | SPREAD | CLOSE, DROP 2, OPEN or WIDE (over three octaves). |
 | 4 | INVERSION | The lowest notes go up an octave, one per step. |
@@ -204,7 +204,7 @@ back to the other chords. ANSWER always follows them.
 | --- | --- | --- |
 | 1 | SCALE | MINOR, DORIAN, PHRYGIAN, MAJOR, MIXOLYDIAN, LYDIAN, HARMONIC MINOR, PENTATONIC MINOR, PENTATONIC MAJOR. |
 | 2 | KEY | The scale's key, C to B. |
-| 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM and PHASE, 8 on ORGAN. |
+| 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE and RESON, 8 on ORGAN. |
 | 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
 
 ### EDIT: VOICE
@@ -217,9 +217,15 @@ The four knobs belong to the engine. Each engine keeps its own settings, and its
 | FM | RATIO | INDEX | I DECAY (the tine's attack) | FM FB |
 | ORGAN | 8' | 4' | 2 2/3' | PERC |
 | PHASE | WAVE (saw, square, pulse, double, reso, reso 2) | BEND (how bright each stab starts) | B DECAY (how fast it falls back) | DETUNE |
+| RESON | MATERIAL (string, wire, bar, bell, and anything between) | BRIGHT (how hard and bright the blow) | RING (0.2 to 12 seconds) | STRIKE (from the end to the middle) |
 
 PHASE is phase distortion: it starts from a sine and bends it into brighter shapes, so each stab opens and closes without
 the filter. RESO and RESO 2 whistle like a resonant filter being swept. LFO DEST INDEX or PW moves the bend.
+
+RESON strikes a chord of strings, bars or bells and lets them ring. It rings by itself, held or not, so on SHAPE only
+ATTACK acts on it; DECAY, SUSTAIN and RELEASE show `-`. The filter closes over the ring at first: turn CUTOFF up to hear the
+metal. MATERIAL can be turned while it rings, and LFO DEST INDEX or PW moves it. The next chord damps the last one; its
+echoes go on.
 
 ### EDIT: FILTER
 

@@ -73,6 +73,7 @@ static Snap snap(void)
     if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
     if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.fmfb = 0;
     if (knob[K_ENGINE] != ENG_PHASE) s.c.pwave = 0, s.c.bend = 0;
+    if (knob[K_ENGINE] != ENG_RESON) s.c.mat = s.c.bright = s.c.ring = s.c.strike = 0;
     if (knob[K_ENGINE] != ENG_FM && knob[K_ENGINE] != ENG_PHASE) s.c.idecay = 0;
     if (knob[K_ENGINE] != ENG_ORGAN) s.c.bar[0] = s.c.bar[1] = s.c.bar[2] = s.c.perc = 0;
     for (i = 0; i < 4u; i++) { s.t[i] = E.delay.p.l[i].time; s.fb[i] = E.delay.p.l[i].fb; }
@@ -225,6 +226,9 @@ int main(int argc, char **argv)
         printf("a save cut at each of %d steps: %d times the old preset, %d the new, the rest always whole\n", n - 1, was, now);
         ok(n > 20 && was && now, "the cuts covered the save");
     }
+    BOOT(knob[K_ENGINE] = ENG_RESON; frames(3); key(7); frames(3); uint32_t on = 0; for (i = 0; i < sizeof E.chord.v / sizeof *E.chord.v; i++) on += E.chord.v[i].on;
+         ok(on == 4u, "RESON: a key struck and let go rings on, four notes");
+         char v[16]; sw_val_text(K_DECAY, v); ok(v[0] == '-', "RESON: DECAY shows it does nothing"); sw_val_text(K_V1, v); ok(v[0] == 'S' && v[1] == 'T', "RESON: MATERIAL at 0 is STRING"));
     BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); vknob[ENG_PHASE][1] = 3u; knob[K_V2] = 12u; frames(2);   /* a preset from before PHASE */
          pr_pack(old, kk); old[2] = 0; memset(old + ps_v(ENG_PHASE), 0, 4); old[ps_ed(ENG_PHASE)] = 0; pr_unpack(old, kk); frames(2);
          ok(vknob[ENG_PHASE][1] == vknob0[ENG_PHASE][1] && edrive[ENG_PHASE] == edrive0[ENG_PHASE] && vknob[ENG_VA][1] == 12u, "an older preset leaves PHASE as at power-on"));

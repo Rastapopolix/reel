@@ -20,6 +20,8 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  static const struct { const char *n; int fb, tone, reso, drv, route, filt, ch, eng, send, howl; } T[] = {
   {"as at power-on", 30, 22, 8, 10, 0, 0, 1, 0, 25, 0}, {"FM, 70 %", 35, 28, 8, 6, 0, 0, 1, 1, 25, 0},
   {"CROSS, 70 %", 35, 28, 8, 6, 3, 0, 1, 0, 35, 0}, {"DIGITAL, 60 %", 30, 22, 8, 10, 0, 0, 2, 0, 25, 0},
+  {"PHASE, as at power-on", 30, 22, 8, 10, 0, 0, 1, 3, 25, 0}, {"RESON, as at power-on", 30, 22, 8, 10, 0, 0, 1, 4, 25, 0},
+  {"howl: RESON", 55, 30, 20, 10, 0, 0, 1, 4, 25, 1},
   {"howl: TAPE", 50, 22, 20, 10, 0, 0, 1, 0, 25, 1}, {"howl: 110 %, no drive", 55, 34, 20, 0, 0, 0, 2, 0, 25, 1},
   {"howl: CROSS", 55, 30, 20, 10, 3, 0, 1, 0, 25, 1}, {"howl: CASCADE", 55, 30, 20, 0, 2, 0, 1, 0, 25, 1},
   {"howl: DUAL", 55, 30, 20, 0, 1, 0, 0, 0, 25, 1}, {"howl: ORGAN, full send", 55, 30, 20, 0, 0, 0, 0, 2, 50, 1}};
