@@ -252,7 +252,7 @@ static uint8_t K_MAX[K_COUNT] = {
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, SHIMS - 1, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
     3, 20, 20, 20, KK_TYPES - 1, SN_TYPES - 1, 20, PC_TYPES - 1, 20, 20, 20, 20, 20, 20, 20, 20, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
-    PR_SLOTS - 1, 1, 1, 1};
+    PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10, 0, 0, 1, 0, 1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
     ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 4, 4, 3, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
@@ -853,10 +853,11 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (!fd_n) n = "-";
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
         break;
-    case K_PR_SLOT: fmt_int(v, (int32_t)k + 1); return;     /* (used or empty: on the label) */
+    case K_PR_SLOT: if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1); return;   /* (used or empty: on the label) */
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
-        if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : pr_used >> (knob[K_PR_SLOT] % PR_SLOTS) & 1u ? "TURN >" : "EMPTY";
+        if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
+        else if (knob[K_PR_SLOT] >= PR_SLOTS) n = "LOCKED";   /* (a built-in sound: not written) */
         else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : "TURN >";
         break;
     }
@@ -1047,9 +1048,10 @@ static void sw_about(void)                              /* the name, the build, 
     help_wrap(t);
     str_cpy(REC.h_foot, "KNOB 1: MANUAL", sizeof REC.h_foot);
 }
+#include "sounds.c"
 static void sw_big_label(void)
 {
-    uint32_t j, at = sw_page == PG_FADERS ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = sw_page == PG_FADERS ? FD_SLOTS : PR_SLOTS, top;
+    uint32_t j, at = sw_page == PG_FADERS ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = sw_page == PG_FADERS ? FD_SLOTS : (uint32_t)K_MAX[K_PR_SLOT] + 1u, top;
     if (sw_page == PG_PERFORM) {
         str_cpy(REC.b_title, MACRO_NAME[mc_edit_key], 8);
         for (j = 0; j < 4u; j++) {
@@ -1089,7 +1091,10 @@ static void sw_big_label(void)
     str_cpy(REC.b_title, PAGE_NAME[sw_page], 8);
     for (j = 0; j < 4u; j++) {
         uint32_t k = top + j;
-        if (sw_page == PG_PRESETS) {
+        if (sw_page == PG_PRESETS && k >= PR_SLOTS) {   /* a built-in sound: its letter and name */
+            REC.b_line[j][0] = (char)('A' + k - PR_SLOTS); REC.b_line[j][1] = ' ';
+            str_cpy(REC.b_line[j] + 2, SOUNDS[(k - PR_SLOTS) % SOUNDS_N].name, 9);
+        } else if (sw_page == PG_PRESETS) {
             fmt_int(REC.b_line[j], (int32_t)k + 1);
             str_cpy(REC.b_line[j] + 1, pr_used >> k & 1u ? " USED" : " EMPTY", 8);
         } else if (fd_cc[k] > 127u) str_cpy(REC.b_line[j], "OFF", 8);
