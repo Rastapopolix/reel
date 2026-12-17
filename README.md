@@ -16,7 +16,7 @@ one another. Around them sit a reverb, a chorus and a tape stage.
 [simulator](https://rastapopolix.github.io/soft-wax/sim/): the whole firmware in the browser, to try it without an FM-1.
 
 **Status:** a test build (v0.1-dev) that runs on the FM-1. It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
-platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
+platform, as a separate firmware with its own identity. How to play it: the [manual](https://rastapopolix.github.io/soft-wax/manual/) (made from the [user guide](docs/GUIDE.md) by `tools/gen_manual.py`).
 
 **The newest build** (from `main`, replaced at every merge): [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
 Install it with Tessera's web installer, as a local file. It is a test build, not a release. Builds are
