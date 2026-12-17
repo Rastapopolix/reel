@@ -130,7 +130,7 @@ static void an_tick(void)
                 if (cnt) vel = vel * (cnt - an.ans) / cnt;
                 if (vel < 8u) vel = 8u;
                 engine_stab(&E, r, 0.3f + 0.7f * (float)vel / 127.0f);
-                rec_stab(&REC, sw_pos16());
+                rec_stab(&REC, sw_vpos16());
                 an.rel = an.hold[i];
             }
         if (t + 1u >= last) {                           /* the answer done: another after SPACE, or forget */

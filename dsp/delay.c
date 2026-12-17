@@ -35,7 +35,7 @@ int delay_alloc(Delay *d, const float max_sec[LINES])
         memset(l->buf, 0, (unsigned)need[i] * sizeof(int16_t));
         off += need[i];
         float t = clampf(d->p.l[i].time * DR, 2.0f, (float)(l->len - 4));
-        l->d = l->dold = t; l->xf = 1.0f;
+        l->d = l->dold = t; l->xf = 1.0f; l->g = -1.0f;
     }
     return 1;
 }
@@ -156,7 +156,9 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (++l->w >= l->len) l->w = 0;
 
         float pan = clampf(lp->pan, -1.0f, 1.0f);
-        float o = (lp->hold ? raw[i] : l->y) * lp->level * d->purge_g;
+        if (l->g < 0.0f) l->g = lp->level;
+        else l->g += (lp->level - l->g) * (1.0f / (0.005f * DR));
+        float o = (lp->hold ? raw[i] : l->y) * l->g * d->purge_g;
         d->vis[i] += o * o;
         acc_l += o * fm_sqrtf(0.5f * (1.0f - pan));
         acc_r += o * fm_sqrtf(0.5f * (1.0f + pan));

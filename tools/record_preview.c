@@ -36,21 +36,23 @@ int main(int argc, char **argv)
     rec_init();
     strcpy(R.label, "C"); strcat(R.label, argv[2]);
     strcpy(R.tempo, "110");
-    strcpy(R.corner[0], "71% 2 CORES");
-    strcpy(R.corner[1], "VA  MULTI");
-    strcpy(R.corner[2], "110 BPM");
-    strcpy(R.corner[3], "PLAY");
+    strcpy(R.corner[0], "71%"); strcpy(R.corner2, "2 CORES");
+    strcpy(R.corner[1], "VA"); strcpy(R.corner_tr2, "MULTI");
+    strcpy(R.corner[2], "110BPM");
+    strcpy(R.corner[3], "PLAY"); strcpy(R.corner_br2, getenv("SW_CLOCK") ? "USB CLOCK" : "");
+    if (getenv("SW_MUTE")) R.muted = 2;         /* SW_MUTE=1: line B muted on LINES */
     if (getenv("SW_KNOBS")) {                   /* SW_KNOBS=1: the DELAY page's dials in the corners (FEEDBACK turned) */
-        static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUT"}, *V[4] = {"60%", "50%", "2.3K", "MULTI"};
+        static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUT"}, *V[4] = {"60%", "50%", "2.3K", "CASCADE"};
         static const float F[4] = {0.55f, 0.5f, 0.52f, 0.0f};
-        static const char *T[4] = {"DELAY", "TIME", "DUB", "SPACE"};
+        static const char *T[5] = {"DELAY", "TIME", "LINES", "DUB", "SPACE"};
+        strcpy(R.k_tabs[4], T[4]);
         for (int j = 0; j < 4; j++) {
             float a = (-225.0f + 270.0f * F[j]) * 3.14159265f / 180.0f;
             strcpy(R.k_label[j], L[j]); strcpy(R.k_val[j], V[j]); strcpy(R.k_tabs[j], T[j]);
             R.k_list[j] = j == 3;
             R.kx[j] = (int8_t)lrintf(6.0f * cosf(a)); R.ky[j] = (int8_t)lrintf(6.0f * sinf(a));
         }
-        R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 4; R.k_tab_on = 0;
+        R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 5; R.k_tab_on = 0;
     }
     while (fread(fr, sizeof fr, 1, f) == 1) {
         float steps = fr[1] - 16.0f * (float)(int)(fr[1] / 16.0f);
