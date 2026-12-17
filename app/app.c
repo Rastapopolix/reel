@@ -1009,7 +1009,21 @@ static void sw_pct(char *v, int32_t p)                  /* +60% */
 }
 /* the setup pages' list, on the label grown over the inner grooves (record.c): PERFORM the macro's four moves, FADERS and
  * PRESETS the four slots round the chosen one */
+static uint32_t pb_down, pb_list, pb_help;             /* a page button held (+ 1); its pages on the label; the knob helped with + 1 */
+static uint32_t sv_card;                                /* SAVE held, nothing else yet: what it does with the other controls */
+#include "help.c"
 static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS || pg == PG_TIME; }
+static void sw_list_label(void)                         /* a page button held: its pages, SELECT picks */
+{
+    uint32_t j, n = 0, at = pb_at(pb_down - 1u, sw_page), top;
+    while (n < 7u && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+    at = at ? at - 1u : 0u;
+    top = n <= 4u || at < 1u ? 0u : at + 3u > n ? n - 4u : at - 1u;
+    str_cpy(REC.b_title, "SELECT", 8);
+    for (j = 0; j < 4u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
+    REC.b_sel = (uint8_t)(at - top);
+    str_cpy(REC.b_foot, "KNOB 1-4: HELP", 16);
+}
 static void sw_big_label(void)
 {
     uint32_t j, at = sw_page == PG_FADERS ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = sw_page == PG_FADERS ? FD_SLOTS : PR_SLOTS, top;
@@ -1098,6 +1112,10 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
+    if (REC.k_mark) {                                   /* a knob turned: its whole name at the foot */
+        str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 8); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
+        REC.k_tab_n = 2; REC.k_tab_on = 1;
+    }
     REC.knobs_on = 1; REC.k_outline = 1;
 }
 static void sw_draw(void)
@@ -1172,8 +1190,12 @@ static void sw_draw(void)
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
-        uint32_t want = REC.panel_on && sw_is_setup(sw_page) && !mc_held ? REC_BIG : 0u;
-        if (want) sw_big_label();
+        uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
+        if (pb_list) sw_list_label(); else if (want) sw_big_label();
+        REC.help = (uint8_t)(pb_help != 0 || sv_card);
+        if (pb_help) help_knob(pb_help - 1u);
+        else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
+        if (REC.help) want = REC_HELP;
         REC.big = (uint8_t)want;
     }
     REC.knobs_on = 0;
@@ -1278,6 +1300,7 @@ static void app_frame(uint32_t m)
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     static uint32_t mc_ms;                              /* (the glide's clock) */
     static uint32_t sv_ms, sv_tap, sv_page;             /* SAVE: down at, still a tap, the page to go back to */
+    static uint32_t pb_ms, pb_tap;                      /* a page button: down at, still a tap */
     uint32_t sv_held = (fm1_in.buttons >> SW_BTN_SAVE) & 1u;
     if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
     if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
@@ -1361,9 +1384,22 @@ static void app_frame(uint32_t m)
         uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
         at = pb_at(i, sw_page);
-        if (at) sw_page = at < 7u && PB_LIST[i][at] != 0xFF ? PB_LIST[i][at] : PB_LIST[i][0];
-        else sw_page = pb_last[i];
-        sw_turned = 0; sw_turned_ms = fm1_ms;
+        if (!at) { sw_page = pb_last[i]; sw_turned = 0; }
+        pb_tap = at != 0; pb_down = i + 1u; pb_ms = fm1_ms; pb_list = pb_help = 0;
+        sw_turned_ms = fm1_ms;
+    }
+    if (pb_down) {                                      /* held: its pages on the label after a moment; let go: a tap, its next page */
+        i = pb_down - 1u;
+        if ((fm1_in.buttons >> PB_ID[i]) & 1u) {
+            if (fm1_ms - pb_ms >= 350u && !pb_help) { pb_list = 1; pb_tap = 0; }
+            if (pb_list) sw_turned_ms = fm1_ms;
+        } else {
+            uint32_t at = pb_at(i, sw_page);
+            if (pb_tap && at) sw_page = at < 7u && PB_LIST[i][at] != 0xFF ? PB_LIST[i][at] : PB_LIST[i][0];
+            if (pb_tap) sw_turned = 0;
+            if (!pb_help) sw_turned_ms = fm1_ms;
+            pb_down = pb_list = pb_help = 0;
+        }
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* its LED: one of its pages shows */
         uint32_t on = pb_at(i, sw_page) != 0;
@@ -1482,8 +1518,16 @@ static void app_frame(uint32_t m)
         int32_t pg = fm1_enc_take(0);
         if (pg) {
             sv_tap = 0;
-            pg += (int32_t)sel_index(sw_page);
-            sw_page = sel_order[pg < 0 ? 0 : pg >= (int32_t)sel_n ? (int32_t)sel_n - 1 : pg];
+            if (pb_down) {                              /* a page button held: among its pages */
+                int32_t n = 0;
+                while (n < 7 && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+                pg += (int32_t)pb_at(pb_down - 1u, sw_page) - 1;
+                sw_page = PB_LIST[pb_down - 1u][pg < 0 ? 0 : pg >= n ? n - 1 : pg];
+                pb_list = 1; pb_help = pb_tap = 0;
+            } else {
+                pg += (int32_t)sel_index(sw_page);
+                sw_page = sel_order[pg < 0 ? 0 : pg >= (int32_t)sel_n ? (int32_t)sel_n - 1 : pg];
+            }
             sw_turned = 0; sw_turned_ms = fm1_ms;
         }
         for (i = 0; i < 6u; i++) {
@@ -1491,6 +1535,11 @@ static void app_frame(uint32_t m)
             uint32_t k;
             if (!st) continue;
             sv_tap = 0;
+            if (pb_down) {                              /* a page button held: what the knob does, its value left alone */
+                pb_help = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
+                pb_list = pb_tap = 0;
+                continue;
+            }
             sw_turned_ms = fm1_ms;
             if (i < 4u && hold_key) {                   /* HOLD held: line A-D on its own, right held, left let go */
                 uint32_t w = hold_key == HK_CAUGHT && st > 0 ? 0u : ln_want();   /* (left: all but this one) */
@@ -1545,6 +1594,7 @@ static void app_frame(uint32_t m)
             sw_turned = 0; sw_turned_ms = fm1_ms;
         }
     }
+    sv_card = sv_held && sv_tap && fm1_ms - sv_ms >= 500u;
     if (sw_page != PG_PRESETS) sv_page = sw_page;
     fm1_led_key(SW_BTN_SAVE, sw_page == PG_PRESETS);
     for (i = 0; i < MV_COUNT + MACROS; i++) {           /* HOLD and REVERSE light their keys while on; a macro */

@@ -1,0 +1,121 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: help. A page button held and a knob turned: what that knob does, on the label grown over the whole record,
+ * its value left alone (as Tessera's help card was, ARP held). Wrapped to the disc, large type: about 100 letters fit
+ * (tests/help_test.c checks every one). In K_ order; "" where VOICE's or no knob is. */
+static const char *const HELP[K_COUNT] = {
+    /* DUB */ "How much of each echo goes round again. More: the echoes last longer.",
+    "Darkens each repeat. The filter inside the echoes, not the chord's.",
+    "Makes the echoes ring at ECHO CUTOFF. Sweep the two together.",
+    "Dirt in the echoes. Each repeat gets rougher.",
+    /* TIME */ "Which echo line, A to D, the other three knobs set.",
+    "This line's echo time. On a held line: how fast its loop plays.",
+    "The line's time follows the tempo, runs free in ms, or follows line A.",
+    "Play this line backwards, hold it as a loop, or BURN the loop so it wears.",
+    /* LINES */ "Line A heard or muted. Muted, it runs on in silence.", "Line B heard or muted. Muted, it runs on in silence.",
+    "Line C heard or muted. Muted, it runs on in silence.", "Line D heard or muted. Muted, it runs on in silence.",
+    /* DELAY */ "How much of the chord goes into the echoes.",
+    "How the four lines feed each other. It also sets their times.",
+    "The echo filter: low pass, band pass or high pass.",
+    "How time changes sound. RESAMP and TAPE bend the pitch, DIGITAL fades.",
+    /* CHORD */ "The sound that plays the chord.", "The chord a white key plays. SCALE builds it on the SCALE page.",
+    "How far apart the chord's notes are.", "Moves the lowest notes up an octave, one per step.",
+    /* SCALE */ "The scale that SCALE chords, NOTES keys and ANSWER use.", "The note the scale starts on.",
+    "How many notes are in a SCALE chord.", "Build the chord in thirds, fourths or fifths along the scale.",
+    /* KEYS */ "Moves every note up or down, in semitones.",
+    "CHORDS: a key plays a chord. NOTES: the keys you hold are the chord.",
+    "How slowly a sounding chord slides to new notes.",
+    "ON: a new chord cuts the last one off. OFF: they ring together.",
+    /* ANSWER */ "Plays your phrase back when you pause: as played, reversed or shuffled.",
+    "How long it waits before it answers.", "How much each answer changes your phrase.",
+    "How many answers before it stops.",
+    /* BASS */ "How far the bass wanders from its home note. At 0 it stays there.",
+    "How many notes the bass plays.", "How many bars before the bass line repeats.",
+    "The bass, off to loud.",
+    /* BASS 2 */ "Where bass notes may fall. Coarser is steadier.", "How long each bass note lasts.",
+    "The whole bass line down or up an octave.", "The bass from dark to bright.",
+    /* BASS 3 */ "ROOT: the bass follows each chord. PEDAL: it stays on one note.",
+    "The note PEDAL stays on. KEY uses the scale's.", "How slowly one bass note slides to the next.",
+    "How much louder the first note of the bar is.",
+    /* VOICE */ "", "", "", "",
+    /* FILTER */ "How bright the chord is. The echoes have their own, ECHO CUTOFF.",
+    "Makes the chord ring at CUTOFF.", "How far each stab opens the filter.",
+    "Low pass (two slopes), band pass or high pass.",
+    /* F.ENV */ "How slowly the filter opens.", "How slowly the filter falls back.",
+    "Where the filter stays while the chord is held.", "How slowly the filter closes after the chord.",
+    /* SHAPE */ "How slowly the chord fades in.", "How slowly it falls to SUSTAIN.",
+    "How loud it stays while held.", "How long it rings after you let go.",
+    /* MOVE */ "How fast the LFO moves. Far right, it locks to the bar.",
+    "How much the LFO moves its DEST.", "What the LFO moves. E: something in the echoes.",
+    "Dirt on the chord itself, before its filter.",
+    /* MOVE 2 */ "How fast the second LFO moves. Far right, it locks to the bar.",
+    "How much the second LFO moves its DEST.", "What the second LFO moves. E: something in the echoes.",
+    "Smooth, straight or random steps.",
+    /* SPACE */ "How much reverb.", "How long the reverb lasts.", "Widens the sound with a slow shimmer.",
+    "An old sampler's rough, low quality sound.",
+    /* TAPE */ "Slow pitch drift in the echoes.", "Fast pitch shake in the echoes.",
+    "Each repeat loses a little top and a little level.", "Short dips, as on worn tape.",
+    /* COLOUR */ "Each repeat climbs or sinks by an octave or a fifth.",
+    "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.",
+    "Smears the echoes into a wash.",
+    /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.",
+    "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.",
+    "How long each stab lasts.",
+    /* LOOP */ "How many bars the loop has.", "The nearest place a recorded key lands on.",
+    "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
+    /* STEPS */ "Turns the record to a place in the loop.", "The note at this place. Far left: none.",
+    "How long this place's stab lasts.", "How hard this place's stab plays.",
+    /* DRUMS */ "The family of drum patterns, or OFF.", "Moves across the map of patterns.",
+    "Moves up and down the map of patterns.", "How many drum hits play.",
+    /* KIT */ "The kick's sound, soft to hard.", "The snare's sound, wood block to snare.",
+    "The hats, from short and high to long and deep.", "The percussion's sound.",
+    /* MIX */ "How loud the kick is.", "How loud the snare is.", "How loud the hats are.", "How loud the percussion is.",
+    /* USB IN */ "How much of the computer's sound goes into the echoes.",
+    "How much of the computer's sound goes into the reverb.",
+    "How much of the computer's sound you hear as it is.",
+    "Keeps the computer's low end out of the echoes and reverb.",
+    /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.",
+    "The setting this link moves.", "Shows the last MIDI CC that came in.",
+    /* PRESETS */ "Which of the seven presets LOAD and SAVE use.",
+    "Turn right to load it. What you have now is replaced.",
+    "Turn right twice to save over this preset.",
+    "What comes up at power-on: the last preset, or the built-in sound."};
+static const char *const HELP_V[ENG_TYPES][4] = {
+    {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
+     "How thin the SQUARE wave is."},
+    {"The pitch of the modulator: how bell-like it is.", "How bright the chord is.", "How fast the bright attack falls away.",
+     "Feedback: adds an edge, then noise."},
+    {"The organ's main bar.", "The bar an octave up.", "The bar an octave and a fifth up.", "The click and ping at the start."},
+    {"The shape the sine is bent into.", "How bright each stab starts.", "How fast the brightness falls back.",
+     "Thickens it with a second, detuned line."},
+    {"What is struck: string, wire, bar or bell.", "How hard and bright the blow is.", "How long it rings.",
+     "Where it is struck: the end or the middle."}};
+static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
+    "The setting that knob moves.", "How far it moves it, and which way."};
+static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
+static const char HELP_SAVE[] = "KNOB: FINE\nREC: TAP TEMPO\nPURGE: INIT\nHOME: THE LOOK\nHOLD: INSTANT\nMIDI CC: LEARN";
+
+/* a text over the disc's lines: 1 if all of it fits */
+static int help_wrap(const char *s)
+{
+    static const uint8_t W[HELP_LINES] = {15, 16, 17, 17, 16, 15, 13};
+    uint32_t l = 0, n = 0, w, j;
+    for (j = 0; j < HELP_LINES; j++) REC.h_line[j][0] = 0;
+    while (*s) {
+        for (w = 0; s[w] && s[w] != ' ' && s[w] != '\n'; w++) {}
+        while (l < HELP_LINES && n && n + 1u + w > W[l]) { l++; n = 0; }
+        if (l >= HELP_LINES || w > W[l]) return 0;
+        if (n) REC.h_line[l][n++] = ' ';
+        for (j = 0; j < w; j++) REC.h_line[l][n++] = s[j];
+        REC.h_line[l][n] = 0;
+        s += w;
+        if (*s == '\n') { l++; n = 0; }
+        if (*s) s++;
+    }
+    return 1;
+}
+static int help_knob(uint32_t k)                        /* knob k (page x 4 + 0 .. 3) on the disc */
+{
+    const char *t = k / 4u == PG_PERFORM ? HELP_P[k & 3u] : k >= K_V1 && k <= K_V4 ? HELP_V[knob[K_ENGINE]][k - K_V1] : HELP[k];
+    str_cpy(REC.h_title, k / 4u == PG_PERFORM ? HELP_P_NAME[k & 3u] : sw_knob_name(k), sizeof REC.h_title);
+    return help_wrap(t) && t[0];
+}

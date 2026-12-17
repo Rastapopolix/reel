@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: help and the page buttons held (app_host.py; make test): every knob has a text and all of it fits. */
+#include <stdio.h>
+#include <sys/mman.h>
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+static int fails, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+static void frames(int n) { while (n--) { fm1_ms += 16; app_frame(fm1_ms); } }
+static void down(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; frames(1); }
+static void up(uint32_t b) { fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; frames(3); }
+static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(3); }
+static void select_by(int by) { fm1_in.enc_steps[0] += by; frames(3); }
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    uint32_t i, e, was;
+    for (i = 0; i < 3u; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    fm1_ms = 1000; app_boot_settings(); app_boot_storage(); app_boot_state(); frames(200);
+    for (i = 0; i < sizeof sel_order; i++) for (uint32_t j = 0; j < 4u; j++) {
+        uint32_t k = i * 4u + j;
+        if (i == PG_VOICE) for (e = 0; e < ENG_TYPES; e++) { knob[K_ENGINE] = (uint8_t)e; CHECK(help_knob(k), "VOICE %u, engine %u", j + 1u, e); }
+        else CHECK(help_knob(k), "%s KNOB %u (%s) has a text that fits", PAGE_NAME[i], j + 1u, REC.h_title);
+        CHECK(str_len(REC.h_title) <= 12u, "%s fits the top", REC.h_title);
+    }
+    knob[K_ENGINE] = 0;
+    CHECK(help_wrap(HELP_SAVE), "SAVE's card fits");
+    frames(2);
+    sw_page = PG_DUB; frames(1);
+    down(2); CHECK(sw_page == PG_DUB, "FX down on DUB: not yet"); up(2); CHECK(sw_page == PG_DELAY, "let go: the next page");
+    down(6); CHECK(sw_page == PG_VOICE, "another button: its page at once"); up(6); CHECK(sw_page == PG_VOICE, "and it stays");
+    sw_page = PG_DUB; frames(1); was = knob[K_FB_DRIVE];
+    down(2); turn(4, 3);
+    CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && knob[K_FB_DRIVE] == was, "FX held, KNOB 4: its help, its value alone");
+    up(2); CHECK(!REC.help && sw_page == PG_DUB, "let go: gone, the same page");
+    down(2); frames(30); CHECK(REC.big && !REC.help && !strcmp(REC.b_title, "SELECT") && !strcmp(REC.b_line[0], "DUB"), "FX held: its pages");
+    select_by(3); CHECK(sw_page == PG_LINES && !strcmp(REC.b_line[REC.b_sel], "LINES"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SPACE && !strcmp(REC.b_line[REC.b_sel], "SPACE"), "and no further");
+    select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
+    down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(7);
+    down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
+    sw_page = PG_DUB; was = knob_f[K_FEEDBACK]; turn(1, 1); CHECK(!REC.help && knob_f[K_FEEDBACK] != was, "a knob: FINE, the card gone"); up(9);
+    CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
+    CHECK(sw_page == PG_DUB, "not a tap");
+    down(9); up(9); CHECK(sw_page == PG_PRESETS && !REC.help, "SAVE tapped: PRESETS");
+    printf("help_test: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
