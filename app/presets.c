@@ -101,7 +101,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 111 (89-92: left unused; retired: 82 SNARE's old TIGHT .. DEEP, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 113 (89-92: left unused; retired: 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -124,7 +124,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
     [K_DR_BANK] = 77, [K_DR_X] = 78, [K_DR_Y] = 79, [K_DR_DENS] = 80,
-    [K_KICK] = 81, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 84,
+    [K_KICK] = 111, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 112,
     [K_KICK_LVL] = 85, [K_SN_LVL] = 86, [K_HAT_LVL] = 87, [K_PC_LVL] = 88,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
     [K_BS_MOVE] = 93, [K_BS_DENS] = 94, [K_BS_PHRASE] = 95, [K_BS_LEVEL] = 96,

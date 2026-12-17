@@ -24,9 +24,39 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  ok((heard & 7u) == 7u, "TECHNO at full DENSITY: kick, snare and hats");
  knob[K_DR_DENS] = 0; heard = 0; run(2);
  ok(!(heard & ~1u), "DENSITY 0: at most the strongest hits");
- knob[K_DR_DENS] = 14; knob[K_KICK] = 0; run(0.2f); float t0 = E.drums.p[0].tune, d0 = E.drums.p[0].decay;
- knob[K_KICK] = 20; run(0.2f); float t1 = E.drums.p[0].tune, d1 = E.drums.p[0].decay;
- ok(t0 > 0.0f && t1 < 0.0f && d1 > 3.0f * d0, "KIT: KICK from tight (higher, shorter) to deep (lower, longer)");
+ knob[K_DR_DENS] = 14; knob[K_HATS] = 0; run(0.2f); float t0 = E.drums.p[DR_HATS].tune, d0 = E.drums.p[DR_HATS].decay;
+ knob[K_HATS] = 20; run(0.2f); float t1 = E.drums.p[DR_HATS].tune, d1 = E.drums.p[DR_HATS].decay; knob[K_HATS] = 10;
+ ok(t0 > 0.0f && t1 < 0.0f && d1 > 3.0f * d0, "KIT: HATS from tight (higher, shorter) to deep (lower, longer)");
+ {  /* KICK: THUMP (low-passed) .. HARD (driven); DUB the first kick (Theo: dub techno's harder kicks, the old one kept) */
+    float hi[KK_TYPES], pk[KK_TYPES], cr[KK_TYPES];
+    ok(knob[K_KICK] == KK_DUB, "KICK: DUB at power-on");
+    for (int t = 0; t < KK_TYPES; t++) {
+        knob[K_KICK] = (uint8_t)t; app_frame(fm1_ms += 17); ok(E.drums.kk == t, "KICK: the knob picks the sound");
+        static Drums S; drums_init(&S); S.kk = t; S.p[DR_KICK].decay = 0.42f; drums_hit(&S, DR_KICK, 1.0f);
+        double e = 0, h = 0, prev = 0, hp2 = 0, e3 = 0; float m = 0; int n = 0;
+        while (S.v[DR_KICK].on && n < 2 * 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, BLOCK);
+            for (int i = 0; i < BLOCK; i++) { double x = l[i] + r[i]; prev += 0.0211 * (x - prev); double y = x - prev; hp2 += 0.0211 * (y - hp2); if (n + i < 13230) e3 += x * x; { e += x * x; h += (y - hp2) * (y - hp2); } m = fmaxf(m, fabsf((float)x)); } n += BLOCK; }   /* (its share above ~150 Hz, 12 dB/oct) */
+        hi[t] = (float)(h / (e + 1e-12)); pk[t] = m; cr[t] = m / (float)sqrt(e3 / 13230.0 + 1e-12);
+        printf("KICK %-7s brightness %.3f peak %.2f crest %.2f, %.2f s\n", KK_NAME[t], hi[t], pk[t], cr[t], n / 44100.0f);
+    }
+    ok(hi[KK_THUMP] < 0.6f * hi[KK_DUB] && hi[KK_SOFT] < 0.9f * hi[KK_DUB], "KICK: THUMP and SOFT darker than DUB");
+    ok(cr[KK_DRIVEN] < 0.85f * cr[KK_DUB] && cr[KK_HARD] < cr[KK_DRIVEN], "KICK: DRIVEN and HARD denser (driven: a lower crest), HARD most");
+    for (int t = 0; t < KK_TYPES; t++) ok(pk[t] > 0.25f * pk[KK_DUB] && pk[t] < 2.0f * pk[KK_DUB], "KICK: every sound about as loud");
+    knob[K_KICK] = KK_DUB;
+ }
+ {  /* PERC: TICK .. TOM, and a SHAKER (noise, short, a soft onset) */
+    ok(knob[K_PERC] == PC_WOOD, "PERC: WOOD at power-on");
+    static Drums S; drums_init(&S); S.pc = PC_SHAKER; S.p[DR_PERC].decay = 0.12f; drums_hit(&S, DR_PERC, 1.0f);
+    float first = 0, later = 0; int n = 0;
+    while (S.v[DR_PERC].on && n < 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, BLOCK);
+        for (int i = 0; i < BLOCK; i++) { float x = fabsf(l[i] + r[i]); if (n + i < 88) first = fmaxf(first, x); else if (n + i < 1300) later = fmaxf(later, x); } n += BLOCK; }
+    ok(n < 0.2f * 44100 && later > 2.0f * first, "SHAKER: short, its onset soft");
+    float hz[PC_TYPES];
+    for (int t = 0; t < PC_TYPES; t++) { drums_init(&S); S.pc = t; drums_hit(&S, DR_PERC, 1.0f); hz[t] = S.v[DR_PERC].dp; }
+    ok(hz[PC_TICK] > hz[PC_WOOD] && hz[PC_WOOD] > hz[PC_LOW] && hz[PC_LOW] > hz[PC_TOM], "PERC: TICK high to TOM low");
+    knob[K_PERC] = PC_SHAKER; app_frame(fm1_ms += 17); ok(E.drums.pc == PC_SHAKER, "PERC: the knob picks the sound");
+    char v[16]; sw_val_text(K_PERC, v); ok(!strcmp(v, "SHAKER"), "PERC: SHAKER by name"); knob[K_PERC] = PC_WOOD;
+ }
  {  /* SNARE: a choice of sounds, all short (Theo: snappy, clicky; wood block to rim, one snare) */
     int all = 1; float hz[SN_TYPES];
     for (int t = 0; t < SN_TYPES; t++) {

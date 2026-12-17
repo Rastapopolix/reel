@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the drums. Four small synthesized voices, a glorified metronome under the chords: KICK (a sine falling in
- * pitch, a click), SNARE (one of SN_TYPES short sounds: wood blocks, clave, cross-stick, rim, a snappy snare), HATS (high-passed noise; a long DECAY opens them), PERC (a
- * struck pair of partials: rim to wood block to tom as TUNE goes down). Mono voices, placed a little apart; idle
+ * Soft Wax: the drums. Four small synthesized voices, a glorified metronome under the chords: KICK (one of KK_TYPES: a sine
+ * falling in pitch, from a low-passed thump through the first kick to driven, hard dub techno), SNARE (one of SN_TYPES short sounds: wood blocks, clave, cross-stick, rim, a snappy snare), HATS (high-passed noise; a long DECAY opens them), PERC (one of PC_TYPES:
+ * a struck pair of partials from a tick to a tom, or a shaker). Mono voices, placed a little apart; idle
  * voices cost nothing. Each has TUNE (semitones), DECAY (s) and LEVEL; the hit's velocity scales it. */
 #ifndef SOFTWAX_DRUMS_H
 #define SOFTWAX_DRUMS_H
@@ -9,6 +9,8 @@
 
 enum { DR_KICK, DR_SNARE, DR_HATS, DR_PERC, DR_N };
 enum { SN_BLOCK, SN_WOOD, SN_CLAVE, SN_STICK, SN_RIM, SN_SNARE, SN_TYPES };   /* SNARE's sounds, wood to skin */
+enum { KK_THUMP, KK_SOFT, KK_DUB, KK_PUNCH, KK_DRIVEN, KK_HARD, KK_TYPES };     /* KICK's, soft to hard (DUB: the first kick) */
+enum { PC_TICK, PC_WOOD, PC_LOW, PC_TOM, PC_SHAKER, PC_TYPES };                 /* PERC's (WOOD: the first perc) */
 
 typedef struct {
     float tune, decay, level;                             /* semitones from the voice's own pitch; seconds; 0..1 */
@@ -21,14 +23,15 @@ typedef struct {
     float pe, kp;                                         /* KICK, SNARE: the pitch envelope; PERC: the upper partial's level */
     float t2;                                             /* SNARE: the upper partial's level */
     float ne, kn;                                         /* the noise's level and fall */
-    float hp1, hp2, lp;                                   /* filter states */
+    float hp1, hp2, lp, lp2;                              /* filter states */
+    float drv, dn, kl;                                    /* KICK: drive in, its level back; the low-pass's coefficient (0: none) */
 } DrumVoice;
 
 typedef struct {
     DrumParams p[DR_N];
     DrumVoice v[DR_N];
     float level;                                          /* the kit, 0..1 */
-    int sn;                                               /* SNARE's sound (SN_*) */
+    int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
     Rng rng;
 } Drums;
 
