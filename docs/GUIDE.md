@@ -1,20 +1,20 @@
 # Soft Wax user guide
 
-<p align="center"><img src="img/boot.png" width="240" alt="A record drawn in single pixels: a dotted spiral groove, rough scratches, SOFT WAX on the label"></p>
+<p align="center"><img src="img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
 
 Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, made for the offbeat stab, into a
 four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
 marks into its grooves.
 
-This guide is for **v0.1-dev**, the test build. Soft Wax is young: settings are not saved yet, so everything goes back
-to the power-on sound when you switch off.
+This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it changes often. Save a sound you like as a
+[preset](#presets): settings you haven't saved are gone when you switch off.
 
 > **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO TONE on the FX
-> page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE.
+> page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
 [The keys](#the-keys) · [Buttons and knobs](#buttons-and-knobs) · [The pages](#the-pages) ·
-[Performance macros](#performance-macros) · [Loops](#loops) · [MIDI](#midi) · [Tips](#tips) ·
+[Presets](#presets) · [Performance macros](#performance-macros) · [Loops](#loops) · [MIDI](#midi) · [Tips](#tips) ·
 [Back to Tessera](#back-to-tessera)
 
 ---
@@ -28,10 +28,14 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 2. Connect the FM-1 to your computer by USB and open Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) in Chrome or Edge.
 3. Choose **local file** and pick `softwax.fwsc`. The installer says that it is not Tessera: confirm.
-4. The FM-1 restarts into Soft Wax.
+4. The FM-1 restarts into Soft Wax. A record is drawn in one brush stroke, then the main screen comes. You can play
+   straight away: touch anything and the drawing ends.
 
-The FM-1 can always take another firmware over USB, from Soft Wax as from Tessera. If something goes wrong, hold
-**OCT-** and **OCT+** while you switch on to reach the update mode (UBOOT).
+The FM-1 can take another firmware over USB at any time, from Soft Wax as from Tessera. If an install was cut off, or
+Soft Wax doesn't start, hold **OCT-** alone while you switch on. The update mode starts (three short flashes of the key
+lights): connect the USB cable and install again.
+
+Your presets stay when you install a newer Soft Wax.
 
 ## First five minutes
 
@@ -39,10 +43,12 @@ The FM-1 can always take another firmware over USB, from Soft Wax as from Tesser
    printed on the record's label.
 2. **Start the groove.** Press **PLAY**. Soft Wax stabs the last chord you played on the offbeat (SKANK) at 110 BPM.
    Press another white key and the groove moves to that chord.
-3. **Ride the delay.** Press **FX**. The four knobs are now DUB: FEEDBACK, ECHO TONE, RESO and DRIVE. Turn FEEDBACK
-   up and ECHO TONE down: each repeat gets darker and longer.
+3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO TONE, RESO and DRIVE. Turn FEEDBACK
+   up and ECHO TONE down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
 4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
 5. **Clear it.** Press the fourth black key (**PURGE**): the echoes fade away and the delay empties.
+6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
+   the next time you switch on.
 
 > **Try this:** with FEEDBACK past about 80 %, turn RESO up and sweep ECHO TONE slowly. The echoes ring at the
 > cutoff, like a dub mixer's filter being ridden.
@@ -69,8 +75,13 @@ there.
 
 <p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, TONE, RESO and DRIV, with the FX pages as tabs at the foot"></p>
 
-**While you turn a knob**, its page shows for 2.5 seconds: the four knobs as dials in the screen's corners (the one
-you turned is inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
+**While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
+stroke that goes further round as you turn it up (the one you turned has its name inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
+
+<p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
+
+**Day and night:** hold **SAVE** and press **HOME** to swap the screen's colours: black on paper, or off-white on black.
+The FM-1 remembers it.
 
 ## The keys
 
@@ -115,15 +126,16 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
+| **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: day or night. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
 - **FINE:** hold SAVE and turn KNOB 1-4. Smooth settings (feedback, send, tones, filters, envelope, LFO, drive,
   space, organ drawbars) move in eighths of a step. A plain turn moves whole steps again.
 - **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
-- **INIT:** hold SAVE and press PURGE. Every setting goes back to the power-on sound. FADERS links and a recorded
-  loop stay.
+- **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
+  recorded loop and your saved presets stay.
 
 ## The pages
 
@@ -253,6 +265,27 @@ SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
 
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
 
+## Presets
+
+<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners of the record"></p>
+
+> **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SLOT | 1 to 7, `USED` or `EMPTY`. |
+| 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
+| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. |
+| 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
+
+- **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times, the
+  macros and the loop. Loading a preset replaces the loop you have now.
+- **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
+  a preset to keep them.
+- **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
+- **Safety:** two copies are kept, so switching off in the middle of a save doesn't lose your other presets.
+- While a MIDI clock is followed, the clock's tempo wins over the preset's.
+
 ## Performance macros
 
 > **In short:** hold black key 5-11 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
@@ -354,12 +387,13 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
-- **Nothing is saved yet.** Settings, macros and FADERS links go back to the power-on sound when you switch off.
+- **Start from a clean slate:** hold SAVE and press PURGE (INIT). Your saved presets aren't touched.
 
 ## Back to Tessera
 
 Open Tessera's [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) and install Tessera as
-usual. Soft Wax and Tessera share the FM-1's platform, so either can replace the other over USB.
+usual. Soft Wax and Tessera share the FM-1's platform, so either can replace the other over USB. Soft Wax keeps its
+presets in a part of the memory that Tessera and Tessera MIDI don't use.
 
 ---
 

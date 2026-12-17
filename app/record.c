@@ -44,12 +44,12 @@ typedef struct {
     char panel[3][41];                  /* PERFORM's text, over the record's foot */
     uint8_t panel_on;
     /* a knob page while a knob turns, in Tessera MIDI's words: each knob in its corner, off the disc (1 top left ..
-     * 4 bottom right): its label (inverted: the one turned), a dial (pointer end kx, ky from its centre) or, for a
+     * 4 bottom right): its label (inverted: the one turned), a dial (k_f: 0 .. 255, a brush stroke that far round) and, for a
      * list value, the value boxed; at the foot the button's pages as tabs, this one inverted */
     uint8_t knobs_on, k_mark;           /* k_mark: the knob turned + 1 */
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
-    int8_t kx[4], ky[4];
+    uint8_t k_f[4];
     char k_tabs[5][8]; uint8_t k_tab_n, k_tab_on;
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
 } Record;
@@ -62,6 +62,8 @@ static uint8_t rec_ring[256];           /* by radius x 2: 0x80 a groove (low bit
 static uint8_t rec_tex[REC_LT * REC_LT] REC_POOL;   /* the label: 0 paper, 1 print */
 static char rec_tex_for[24];
 static const uint8_t REC_BAYER[16] = {8, 136, 40, 168, 200, 72, 232, 104, 56, 184, 24, 152, 248, 120, 216, 88};
+static uint8_t rec_dial_r[27 * 27] REC_POOL, rec_dial_s[27 * 27] REC_POOL;   /* a dial: radius x 16, place round it (0 ..
+                                         * 250 over 270 degrees from the lower left; 255: the gap at the foot) */
 static uint8_t rec_gamma[256];          /* a cut's brightness: v^0.8 */
 
 #define REC_OCT(ax, ay) ((ax) * ((ax) + 1) / 2 + (ay))
@@ -92,6 +94,18 @@ static void rec_init(void)
         rec_ring[i] = (uint8_t)v;
         rec_gamma[i] = i ? (uint8_t)(255.0f * fm_powf((float)i / 255.0f, 0.8f) + 0.5f) : 0u;
     }
+    for (ay = 0; ay < 27; ay++)
+        for (ax = 0; ax < 27; ax++) {
+            int dx = ax - 13, dy = ay - 13, u = dx < 0 ? -dx : dx, w = dy < 0 ? -dy : dy, o, b, th;
+            /* (the octant table's angle, 2048 a turn clockwise from the top, at four times the size) */
+            float r = fm_sqrtf((float)(dx * dx + dy * dy));
+            if (w <= u) { o = REC_OCT(u * 8, w * 8); b = rec_a[o]; }
+            else { o = REC_OCT(w * 8, u * 8); b = 512 - rec_a[o]; }
+            th = dx >= 0 ? (dy < 0 ? 512 - b : 512 + b) : (dy >= 0 ? 1536 - b : 1536 + b);
+            th = (th + 768) & 2047;     /* 0 at the lower left */
+            rec_dial_r[ay * 27 + ax] = (uint8_t)(r * 16.0f > 255.0f ? 255 : (int)(r * 16.0f));
+            rec_dial_s[ay * 27 + ax] = (uint8_t)(th > 1536 ? 255 : th * 250 / 1536);
+        }
     rec_tex_for[0] = 1;                 /* (no label made yet) */
 }
 
@@ -268,11 +282,15 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             if (ring & 0x80) {
                 uint32_t c = r->groove[ring & 3u][(rot - ((uint32_t)th >> 3)) & 255u];
                 v = rec_gamma[c];
-                if ((ring & 0x40) && v < 33u) v = 33u;              /* the groove's line, faint */
             }
             if (ring & 0x20) {
                 uint32_t d = (uint32_t)rec_dust((rot4 - ((uint32_t)th >> 1)) & 1023u, r2 >> 1);
                 if (d > v) v = d;
+            }
+            if ((ring & 0x20) && (236u - r2) % 22u < 2u) {          /* the pressing: a dotted line down each groove, */
+                uint32_t k = (uint32_t)th * r2 / 652u;              /* one outside A, one inside D (px along it). The */
+                uint32_t wr = (pos - ((uint32_t)th << 5)) >> 10 & 63u;      /* dots stand still (turning, they would */
+                if (k % 3u && rec_hash(wr, r2 / 22u + 50u) >> 24 >= 40u) v = 255u + 8u;  /* strobe); its worn gaps turn */
             }
             if (v > 5u) {                                           /* grain */
                 grain = grain * 1664525u + 1013904223u;
@@ -343,6 +361,13 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             tx = right ? 211 - lw : 28;
             if (r->k_mark == s + 1) {                               /* inverted, 1 clear pixel round it */
                 rec_strip_box(px, y0, h, tx - 1, by, lw + 2, 16, ink);
+                {   /* .. its edge torn a little (never into the letters) */
+                    int i;
+                    for (i = 0; i < 16; i++) if (rec_hash((uint32_t)i >> 1, (uint32_t)s + 90u) >> 31) rec_strip_box(px, y0, h, tx + lw + 1, by + i, 1, 1, ink);
+                    for (i = -1; i <= lw; i++) {
+                        if (rec_hash((uint32_t)(i + 1) / 2u, (uint32_t)s + 92u) >> 30 == 0u) rec_strip_box(px, y0, h, tx + i, by + 15, 1, 1, bg);
+                    }
+                }
                 rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], bg);
             } else {
                 if (r->k_outline) rec_strip_halo(px, y0, h, tx, by + 1, r->k_label[s], 2, bg);
@@ -359,19 +384,24 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             }
             rec_strip_text2(px, y0, h, tx, by + 18, r->k_val[s], ink);
             {
-                int dx, dy, k;
-                if (r->k_outline)                                   /* the dial's ring and inside cleared */
-                    for (dy = -12; dy <= 12; dy++)
-                        for (dx = -12; dx <= 12; dx++)
-                            if (dx * dx + dy * dy <= 156) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, bg);
-                for (dy = -11; dy <= 11; dy++)
-                    for (dx = -11; dx <= 11; dx++) {
-                        int d2 = dx * dx + dy * dy;
-                        if (d2 >= 100 && d2 <= 132) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, ink);
+                /* the dial: a brush stroke round to the value, thick to thin, its bristles drying towards the end;
+                 * the rest of the way round a dotted groove */
+                int dx, dy, f = r->k_f[s] < 8 ? 8 : r->k_f[s];
+                for (dy = -13; dy <= 13; dy++) {
+                    if (yc + dy < y0 || yc + dy >= y0 + h) continue;
+                    for (dx = -13; dx <= 13; dx++) {
+                        int at = (dy + 13) * 27 + dx + 13, q = rec_dial_r[at], p = rec_dial_s[at], on = 0;
+                        if (q > 211) continue;                      /* (13.2 px) */
+                        if (p <= f) {
+                            int t = p * 256 / (f < 14 ? 14 : f), b = q * 7 / 80;      /* along the stroke; the bristle */
+                            int ro = 196 + (int)(rec_hash((uint32_t)p >> 5, (uint32_t)s + 40u) >> 29) , ri = ro - 83 + t * 42 / 256;
+                            on = q >= ri && q <= ro;
+                            if (on && t > 140 && (int)(rec_hash((uint32_t)b, (uint32_t)s + 5u) >> 24) < (t - 128) * 5 / 4 &&
+                                rec_hash((uint32_t)p / 9u, (uint32_t)b + 70u) >> 31) on = 0;
+                        } else on = p != 255 && q >= 163 && q < 179 && (p / 12) & 1;
+                        if (on || r->k_outline) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, on ? ink : bg);
                     }
-                for (k = 1; k <= 9; k++)                            /* the pointer, 2 px wide */
-                    rec_strip_box(px, y0, h, dc + (r->kx[s] * k * 3 + (r->kx[s] < 0 ? -9 : 9)) / 18,
-                                  yc + (r->ky[s] * k * 3 + (r->ky[s] < 0 ? -9 : 9)) / 18, 2, 2, ink);
+                }
             }
         }
         {   /* the tabs */
