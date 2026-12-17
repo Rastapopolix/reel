@@ -2152,10 +2152,29 @@ static const int32_t *app_audio_stems(void) { return 0; }   /* (the computer rec
 static uint32_t app_audio_usb_q12(void) { return (uint32_t)(sw_kf[K_IN_DRY] * (4096.0f / 20.0f)); }   /* USB IN: DRY */
 #endif
 static void app_audio_post(int32_t *out, uint32_t n) { (void)out; (void)n; }
+/* too much for the FM-1 (two blocks in a row over 92 %, or one over 97 %): the oldest fading note goes, at most one every
+ * 8 ms so that each one's effect shows first, and chord_on keeps to the notes that fitted (E.chord.room). After 4 s
+ * under 80 % there is room for one more again; another ENGINE starts afresh */
+static uint32_t sw_shed_n;                              /* notes let go so (the tests) */
+static void sw_overload(uint32_t q8)
+{
+    static uint32_t over, wait, calm, eng = 99u;
+    if (E.chord.p.engine != (int)eng) { eng = (uint32_t)E.chord.p.engine; E.chord.room = VOICES; calm = 0; }
+    over = q8 >= 236u ? over + 1u : 0u;
+    if (wait) wait--;
+    else if (over >= 2u || q8 >= 248u) {
+        int n = chord_count(&E.chord);
+        if (chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
+        wait = 44100u * 8u / 1000u / HALF_FRAMES + 1u;
+    }
+    calm = q8 < 205u ? calm + 1u : 0u;
+    if (calm >= 4u * 44100u / HALF_FRAMES) { calm = 0; if (E.chord.room < VOICES) E.chord.room++; }
+}
 static uint32_t app_audio_done(uint32_t all)
 {
     uint32_t q8 = all / FM1_TICKS_PER_US * 256u / (HALF_FRAMES * 1000000u / 44100u);
     sw_cpu_q8 = q8 > sw_cpu_q8 ? q8 : sw_cpu_q8 - ((sw_cpu_q8 - q8) >> 6);   /* the peak, falling slowly */
+    sw_overload(q8);
     return q8;
 }
 
