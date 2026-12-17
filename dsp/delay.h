@@ -49,6 +49,7 @@ typedef struct {
     float hpx, hpy, ic1, ic2;    /* the low cut; the SVF's two states */
     float y;                /* this sample's output, after the feedback path's filters */
     float rev_ph;
+    float g;                /* the level heard: glides to the line's level in ~5 ms (no click); -1 before the first */
     int was_hold;
 } Line;
 

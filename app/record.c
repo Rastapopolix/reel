@@ -32,9 +32,11 @@ typedef struct {
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
     uint8_t hold, rev, purge;
+    uint8_t muted;                      /* LINES: bit s, line s muted (its letter faded) */
     char label[8], tempo[12];           /* printed on the label */
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
-    char corner2[24];                   /* a second line under the top left */
+    char corner2[24];                   /* small words under the top left */
+    char corner_tr2[16], corner_br2[16];  /* small words under the top right, over the bottom right */
     char panel[3][41];                  /* PERFORM's text, over the record's foot */
     uint8_t panel_on;
     /* a knob page while a knob turns, in Tessera MIDI's words: each knob in its corner, off the disc (1 top left ..
@@ -44,7 +46,7 @@ typedef struct {
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     int8_t kx[4], ky[4];
-    char k_tabs[4][8]; uint8_t k_tab_n, k_tab_on;
+    char k_tabs[5][8]; uint8_t k_tab_n, k_tab_on;
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
 } Record;
 
@@ -290,17 +292,25 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         char t[3] = {(char)('A' + s), r->hold ? 'H' : r->rev ? 'R' : 0, 0};
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (t[1] ? 2 : 1) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
+        if ((r->muted >> s) & 1u) {                                 /* muted: the letter faded to every other pixel */
+            int x, y, ty = REC_C - REC_GROOVE_R[s] - 3;
+            for (y = 0; y < 7; y++)
+                for (x = (y & 1); x < 5; x += 2) rec_strip_box(px, y0, h, REC_C + 4 + x, ty + y, 1, 1, bg);
+        }
     }
+    /* the corners: a word of six letters at most at scale 2, off the disc (rows 1-14 and 225-238 leave 80 px each
+     * side), and small words beside the disc's edge */
     if (!r->knobs_on) {
-        rec_strip_text(px, y0, h, 4, 4, r->corner[0], ink);
-        rec_strip_text(px, y0, h, 4, 14, r->corner2, ink);
-        rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[1], 1), 4, r->corner[1], ink);
+        rec_strip_text2(px, y0, h, 3, 2, r->corner[0], ink);
+        rec_strip_text(px, y0, h, 3, 19, r->corner2, ink);
+        rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[1]), 2, r->corner[1], ink);
+        rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_tr2, 1), 19, r->corner_tr2, ink);
     }
     if (r->knobs_on) {                                              /* the knob page: dials in the corners */
         for (s = 0; s < 4; s++) {
             /* a corner: the dial on the screen's edge (radius 11), label over value beside it, both at scale 2
-             * (a value over five letters at scale 1) */
-            int right = s & 1, by = (s & 2) ? 194 : 0, dc = right ? 226 : 13, yc = by + 16, tx, tw, lw, sc2;
+             * (values are seven letters at most) */
+            int right = s & 1, by = (s & 2) ? 194 : 0, dc = right ? 226 : 13, yc = by + 16, tx, tw, lw;
             if (!r->k_outline) rec_strip_box(px, y0, h, right ? 152 : 0, by, 88, 33, bg);
             lw = 12 * (int)rec_slen(r->k_label[s]) - 2;
             tx = right ? 211 - lw : 28;
@@ -311,17 +321,16 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 if (r->k_outline) rec_strip_halo(px, y0, h, tx, by + 1, r->k_label[s], 2, bg);
                 rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], ink);
             }
-            sc2 = rec_slen(r->k_val[s]) <= 5u;
-            tw = sc2 ? 12 * (int)rec_slen(r->k_val[s]) - 2 : rec_text_w(r->k_val[s], 1);
+            r->k_val[s][7] = 0;
+            tw = 12 * (int)rec_slen(r->k_val[s]) - 2;
             tx = right ? 211 - tw : 28;
-            if (r->k_outline && !r->k_list[s]) rec_strip_halo(px, y0, h, tx, sc2 ? by + 18 : by + 21, r->k_val[s], sc2 ? 2 : 1, bg);
+            if (r->k_outline && !r->k_list[s]) rec_strip_halo(px, y0, h, tx, by + 18, r->k_val[s], 2, bg);
             if (r->k_list[s]) {                                     /* a list value: boxed, a clear pixel inside */
                 if (r->k_outline) rec_strip_box(px, y0, h, tx - 3, by + 15, tw + 6, 20, bg);
                 rec_strip_box(px, y0, h, tx - 2, by + 16, tw + 4, 18, ink);
                 rec_strip_box(px, y0, h, tx - 1, by + 17, tw + 2, 16, bg);
             }
-            if (sc2) rec_strip_text2(px, y0, h, tx, by + 18, r->k_val[s], ink);
-            else rec_strip_text(px, y0, h, tx, by + 21, r->k_val[s], ink);
+            rec_strip_text2(px, y0, h, tx, by + 18, r->k_val[s], ink);
             {
                 int dx, dy, k;
                 if (r->k_outline)                                   /* the dial's ring and inside cleared */
@@ -360,6 +369,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         for (s = 0; s < 3; s++) rec_strip_text(px, y0, h, 1, 201 + 12 * s, r->panel[s], ink);
         return;
     }
-    rec_strip_text(px, y0, h, 4, 229, r->corner[2], ink);
-    rec_strip_text(px, y0, h, 236 - rec_text_w(r->corner[3], 1), 229, r->corner[3], ink);
+    rec_strip_text2(px, y0, h, 3, 224, r->corner[2], ink);
+    rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[3]), 224, r->corner[3], ink);
+    rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_br2, 1), 214, r->corner_br2, ink);
 }
