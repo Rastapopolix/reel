@@ -123,7 +123,7 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
 | **FX** | DUB, DELAY, TIME, LINES, SPACE |
-| **EDIT** | VOICE, FILTER |
+| **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE |
 | **SEL** | SCALE |
 | **ARP** | ANSWER |
@@ -272,6 +272,18 @@ echoes go on.
 | 2 | RESO | Its resonance. |
 | 3 | ENV AMT | How far the filter envelope opens it, in octaves. |
 | 4 | TYPE | LP 24, LP 12, BP or HP. |
+
+### EDIT again: F.ENV
+
+The filter's own envelope. ENV AMT on FILTER sets how far it opens the filter. At power-on it is a quick pluck:
+1 ms, about 90 ms, nothing held, about 75 ms.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | F ATTACK | How fast the filter opens, 1 ms to 4 s. Slow it for swells. |
+| 2 | F DECAY | How fast it falls back to F SUSTAIN. |
+| 3 | F SUSTAIN | Where it stays while the chord is held. |
+| 4 | F RELEASE | How fast it closes after the chord ends. |
 
 ### ENV: SHAPE
 
