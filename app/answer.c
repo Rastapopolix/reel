@@ -26,7 +26,9 @@ static uint32_t an_rnd(uint32_t n)
 }
 static uint32_t an_count(void)                          /* the answers FADE gives; 0: never forgets */
 {
+    static uint32_t was = 0xFFFFFFFFu;
     uint32_t f = sw_kv[K_AN_FADE];
+    if (f != was) { if (was != 0xFFFFFFFFu) an.ans = 0; was = f; }   /* FADE turned: its count starts again from now */
     return f >= K_MAX[K_AN_FADE] ? 0u : f + 1u;
 }
 
@@ -115,6 +117,8 @@ static void an_tick(void)
         }
         break;
     case AN_GAP:
+        cnt = an_count();
+        if (cnt && an.ans >= cnt) { an.phase = AN_IDLE; break; }   /* (FADE's count already played) */
         if (an.cnt++ >= sw_kv[K_AN_SPACE]) { an.phase = AN_PLAY; an.cnt = 0; an_round(); }
         else break;
         /* fall through: the answer's first 16th now */
@@ -127,14 +131,15 @@ static void an_tick(void)
                 int r = an_degrees((int)an.root[k], an.move[i]) + 12 * an.oct[i];
                 while (r < 36) r += 12;
                 while (r > 71) r -= 12;
-                if (cnt) vel = vel * (cnt - an.ans) / cnt;
+                if (cnt) vel = an.ans < cnt ? vel * (cnt - an.ans) / cnt : 0u;   /* (never past FADE's count: no wrap) */
+                if (vel > 127u) vel = 127u;
                 if (vel < 8u) vel = 8u;
                 engine_stab(&E, r, 0.3f + 0.7f * (float)vel / 127.0f);
                 rec_stab(&REC, sw_vpos16());
                 an.rel = an.hold[i];
             }
         if (t + 1u >= last) {                           /* the answer done: another after SPACE, or forget */
-            an.ans++;
+            if (an.ans < 0xFFFFu) an.ans++;
             an.cnt = 0;
             an.phase = cnt && an.ans >= cnt ? AN_IDLE : AN_GAP;
         }
