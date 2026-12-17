@@ -282,11 +282,15 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             if (ring & 0x80) {
                 uint32_t c = r->groove[ring & 3u][(rot - ((uint32_t)th >> 3)) & 255u];
                 v = rec_gamma[c];
-                if ((ring & 0x40) && v < 33u) v = 33u;              /* the groove's line, faint */
             }
             if (ring & 0x20) {
                 uint32_t d = (uint32_t)rec_dust((rot4 - ((uint32_t)th >> 1)) & 1023u, r2 >> 1);
                 if (d > v) v = d;
+            }
+            if ((ring & 0x20) && (236u - r2) % 22u < 2u) {          /* the pressing: a dotted line down each groove, */
+                uint32_t k = (uint32_t)th * r2 / 652u;              /* one outside A, one inside D (px along it). The */
+                uint32_t wr = (pos - ((uint32_t)th << 5)) >> 10 & 63u;      /* dots stand still (turning, they would */
+                if (k % 3u && rec_hash(wr, r2 / 22u + 50u) >> 24 >= 40u) v = 255u + 8u;  /* strobe); its worn gaps turn */
             }
             if (v > 5u) {                                           /* grain */
                 grain = grain * 1664525u + 1013904223u;
