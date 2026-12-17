@@ -177,8 +177,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
         }
         float off = l->d;
-        const float wob = tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f;
-        if (tape) off = fm_maxf(off + wob, 2.0f);
+        const float wob = tape ? d->k_wow * ws[i] + d->k_flut * fs[i] : 0.0f;
+        if (tape) off = fm_maxf(off + (loose ? clampf(wob, -42.5f, 42.5f) : clampf(wob, -0.45f * off, 0.45f * off)), 2.0f);   /* (short echoes: less room; held: no deeper than before, HOLD_LO) */
         float x;
         if (loose) off = fm_minf(off, (float)(l->len - 4));
         if (lp->rev && !(loose && l->hk >= 1.0f)) {
@@ -259,7 +259,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (l->hk >= 1.0f) {
             wv = loop;
             if (l->bk > 0.0f) {
-                float o = tape ? clampf((float)l->L + 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i], 2.0f, (float)(l->len - 4)) : 0.0f;
+                float wb = clampf(d->k_wow * ws[i] + d->k_flut * fs[i], -0.45f * (float)l->L, 0.45f * (float)l->L);
+                float o = tape ? clampf((float)l->L + wb, 2.0f, (float)(l->len - 4)) : 0.0f;
                 float b = fb_path(d, tape ? rd(l, o) : loop, &l->pb) * l->dg;
                 b = LIMIT * soft(b * fm_minf(lp->fb, 1.0f) * (1.0f / LIMIT));   /* (no safety net: at most 1, the limit holds it) */
                 wv += (b - wv) * l->bk;
@@ -311,11 +312,17 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
-    {   /* AGE: a low-pass from 9 kHz (none) down to 1.8 kHz, and a little level, a pass. DROPOUT: up to ~3 a second */
+    {   /* AGE: a low-pass from 9 kHz (none) down to 600 Hz, and a little level, a pass. DROPOUT: up to ~3 a second */
         float a = clampf(p->age, 0.0f, 1.0f), dp = clampf(p->dropout, 0.0f, 1.0f);
-        d->k_age = a > 0.0f ? 1.0f - fm_expf(-TWO_PI * 9000.0f * fm_exp2f(-2.3f * a) / DR) : 1.0f;
-        d->k_agel = 1.0f - 0.06f * a;
+        d->k_age = a > 0.0f ? 1.0f - fm_expf(-TWO_PI * 9000.0f * fm_exp2f(-3.9f * a) / DR) : 1.0f;   /* (to ~600 Hz) */
+        d->k_agel = 1.0f - 0.12f * a;
         d->k_drop = dp * dp * (3.0f / DR);
+    }
+    {   /* WOBBLE, FLUTTER: as before up to 60 % (the power-on sound), then steeper: at the top about 40 and 25 cents */
+        float w = clampf(p->tape, 0.0f, 1.0f), f = clampf(p->flutter, 0.0f, 1.0f);
+        float wx = fm_maxf(w - 0.6f, 0.0f), fx = fm_maxf(f - 0.6f, 0.0f);
+        d->k_wow = 40.0f * w + 1000.0f * wx * wx;
+        d->k_flut = 2.5f * f + 31.25f * fx * fx;
     }
     {   /* COLOUR. CRUSH: 16 bits at 22 kHz down to 4 bits at 1.4 kHz. FOLD, HALO: as they are */
         float c = clampf(p->crush, 0.0f, 1.0f);
