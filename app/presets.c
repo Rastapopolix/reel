@@ -25,7 +25,7 @@
 #define PR_SLOT0 128u
 #define PR_SLOT_LEN 512u
 #define PR_MAGIC 0x31505753u                            /* "SWP1" */
-/* a slot: its tag, its knobs' count, its engines' count (0: three, the first version's), then the arrays, then a knob each (u16 key | eighths << 13, u8 value) */
+/* a v1 slot: its tag, its knobs' count, its engines' count (0: three, the first version's), then the arrays, then a knob each (u16 key | eighths << 13, u8 value). Read, no longer written: see v2 below */
 #define PS_TAG 0x5Au
 #define PS_V 4u                                         /* VOICE: four knobs an engine (room for four engines) */
 #define PS_ED 20u                                       /* DRIVE: an engine each */
@@ -37,11 +37,16 @@
 _Static_assert(PR_SLOT0 + PR_SLOTS * PR_SLOT_LEN == PR_LOG, "the slots end at the log");
 #define PS_MORE 492u                                    /* engines five to eight: VOICE's four and DRIVE each */
 _Static_assert(ENG_TYPES <= 8 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
-/* the knobs a slot keeps: all before FADERS but CLEAR and the STEPS place's ROOT, LENGTH and VELOCITY (the LOOP keeps
- * those). A slot lists them by key, so leaving some out reads back as before. Room: (PS_MORE - PS_KNOB) / 3 = 74 */
-#define PS_SKIP 4u
-static int ps_kept(uint32_t k) { return k != K_LP_CLEAR && !(k >= K_ST_ROOT && k <= K_ST_VEL); }
-_Static_assert(PS_KNOB + 3u * (K_FD_SLOT - PS_SKIP) <= PS_MORE, "a slot holds every kept knob before FADERS");
+/* a v2 slot (tag 0x5B): the same header, VOICE, DRIVE and lines, then the macros' targets as IDs (K_ID) and their
+ * depths, the LOOP, then the knobs: (ID, value) each, then their FINE eighths, 3 bits each in the same order */
+#define PS2_TAG 0x5Bu
+#define PS2_MCT 40u
+#define PS2_MCD 68u
+#define PS2_LP 96u
+#define PS2_KNOB 240u
+#define PS2_N 106u                                      /* the knobs a slot has room for: 2 B and 3 bits each */
+_Static_assert(PS2_MCD - PS2_MCT == MACROS * 4u && PS2_LP - PS2_MCD == MACROS * 4u && PS2_KNOB - PS2_LP == LP_MAX * 18u / 8u, "a v2 slot's arrays");
+_Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 slot's knobs");
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
@@ -90,14 +95,44 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* ---- a slot from the settings, and back ---- */
 
+/* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 73 */
+static const uint8_t K_ID[K_COUNT] = {
+    [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
+    [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
+    [K_LON_A] = 9, [K_LON_B] = 10, [K_LON_C] = 11, [K_LON_D] = 12,
+    [K_SEND] = 13, [K_ROUTE] = 14, [K_FB_FILTER] = 15, [K_CHARACTER] = 16,
+    [K_ENGINE] = 17, [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20,
+    [K_SCALE] = 21, [K_KEY] = 22, [K_NOTES] = 23, [K_STACK] = 24,
+    [K_TRANSPOSE] = 25, [K_OCTAVE] = 26, [K_GLIDE] = 27, [K_CHOKE] = 28,
+    [K_AN_MODE] = 29, [K_AN_SPACE] = 30, [K_AN_VARY] = 31, [K_AN_FADE] = 32,
+    [K_V1] = 33, [K_V2] = 34, [K_V3] = 35, [K_V4] = 36,
+    [K_CUTOFF] = 37, [K_RESO] = 38, [K_ENV_AMT] = 39, [K_FTYPE] = 40,
+    [K_FATTACK] = 41, [K_FDECAY] = 42, [K_FSUSTAIN] = 43, [K_FRELEASE] = 44,
+    [K_ATTACK] = 45, [K_DECAY] = 46, [K_SUSTAIN] = 47, [K_RELEASE] = 48,
+    [K_LFO_RATE] = 49, [K_LFO_DEPTH] = 50, [K_LFO_DEST] = 51, [K_DRIVE] = 52,
+    [K_L2_RATE] = 53, [K_L2_DEPTH] = 54, [K_L2_DEST] = 55, [K_L2_SHAPE] = 56,
+    [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
+    [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
+    [K_TEMPO] = 65, [K_PATTERN] = 66, [K_SWING] = 67, [K_GATE] = 68,
+    [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
+    [K_ST_STEP] = 72,
+};
+static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
+{
+    uint32_t i;
+    for (i = 0; id && i < K_COUNT; i++) if (K_ID[i] == id) return i;
+    return K_COUNT;
+}
+
 static uint32_t ps_v(uint32_t e) { return e < 4u ? PS_V + 4u * e : PS_MORE + 5u * (e - 4u); }       /* engine e's VOICE */
 static uint32_t ps_ed(uint32_t e) { return e < 4u ? PS_ED + e : PS_MORE + 5u * (e - 4u) + 4u; }     /* and DRIVE */
-static void pr_pack(uint8_t *s, const uint16_t *key)
+static void pr_pack(uint8_t *s)                         /* a v2 slot */
 {
-    uint32_t i, j, acc = 0, bits = 0;
-    uint8_t *q = s + PS_LP;
+    uint32_t i, j, n, acc = 0, bits = 0;
+    uint8_t *q = s + PS2_LP;
     memset(s, 0, PR_SLOT_LEN);
-    s[0] = PS_TAG; s[1] = (uint8_t)(K_FD_SLOT - PS_SKIP); s[2] = ENG_TYPES;
+    s[0] = PS2_TAG; s[2] = ENG_TYPES;
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
         s[ps_ed(i)] = edrive[i];
@@ -107,33 +142,76 @@ static void pr_pack(uint8_t *s, const uint16_t *key)
         s[PS_LN + 8u + i] = ln_sync[i] == LS_A ? (uint8_t)(LS_A | (ln_ratio[i] + 1u) << 4) : ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
     }
     for (i = 0; i < MACROS * 4u; i++) {
-        pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
-        s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
+        s[PS2_MCT + i] = K_ID[mc_dest[i / 4u][i & 3u]];
+        s[PS2_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
     }
     for (i = 0; i < LP_MAX; i++) {
         uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u;
         acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (lp_vel[i] & 127u) << 11) << bits;
         for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
     }
-    for (i = j = 0; i < K_FD_SLOT; i++) {
-        if (!ps_kept(i)) continue;
+    for (i = n = 0; i < K_COUNT && n < PS2_N; i++) if (K_ID[i]) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
+    s[1] = (uint8_t)n;
+    for (i = j = 0, acc = 0, bits = 0, q = s + PS2_KNOB + 2u * PS2_N; i < K_COUNT && j < n; i++)     /* FINE: 3 bits each, in order */
+        if (K_ID[i]) {
+            j++;
+            acc |= (uint32_t)(knob_f[i] & 7u) << bits;
+            for (bits += 3u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
+        }
+    if (bits) *q = (uint8_t)acc;
+}
+/* a v1 slot (the first presets): its knobs and macros' targets by key, a hash of the setting's name */
+__attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)    /* (the tests make old slots with it) */
+{
+    uint32_t i, j;
+    pr_pack(s);
+    memset(s + PS_MCT, 0, PS_MORE - PS_MCT);
+    s[0] = PS_TAG;
+    for (i = 0; i < MACROS * 4u; i++) {
+        pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
+        s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
+    }
+    {
+        uint32_t acc = 0, bits = 0; uint8_t *q = s + PS_LP;
+        for (i = 0; i < LP_MAX; i++) {
+            uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u;
+            acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (lp_vel[i] & 127u) << 11) << bits;
+            for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
+        }
+    }
+    for (i = j = 0; i < K_FD_SLOT && j < (PS_MORE - PS_KNOB) / 3u; i++) {
+        if (i == K_LP_CLEAR || (i >= K_ST_ROOT && i <= K_ST_VEL)) continue;
         pr_w16(s + PS_KNOB + 3u * j, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
         s[PS_KNOB + 3u * j + 2u] = knob[i];
         j++;
     }
+    s[1] = (uint8_t)j;
+}
+static void pr_knob_in(uint32_t k, uint32_t v, uint32_t f)
+{
+    if (k >= K_COUNT || k == K_LP_CLEAR) return;
+    if (k == K_NOTES) v = v > 8u ? 8u : v;              /* (its top is the engine's: sw_apply) */
+    else if (v > K_MAX[k]) v = K_MAX[k];                /* (VOICE's, DRIVE and TIME's show the arrays below) */
+    knob[k] = (uint8_t)v; knob_f[k] = (uint8_t)(f & 7u);
 }
 static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the power-on values: what a slot lacks stays so */
 {
-    uint32_t i, j, n, acc = 0, bits = 0;
-    const uint8_t *q = s + PS_LP;
+    uint32_t i, j, n, acc = 0, bits = 0, v2 = s[0] == PS2_TAG;
+    const uint8_t *q;
     sw_init();
-    n = s[1] > (PS_MORE - PS_KNOB) / 3u ? (PS_MORE - PS_KNOB) / 3u : s[1];
-    for (i = 0; i < n; i++) {
-        uint32_t w = pr_r16(s + PS_KNOB + 3u * i), v = s[PS_KNOB + 3u * i + 2u], k = pr_knob_of(key, w & 0x1FFFu);
-        if (k >= K_COUNT || k == K_LP_CLEAR) continue;
-        if (k == K_NOTES) v = v > 8u ? 8u : v;          /* (its top is the engine's: sw_apply) */
-        else if (v > K_MAX[k]) v = K_MAX[k];            /* (VOICE's, DRIVE and TIME's show the arrays below) */
-        knob[k] = (uint8_t)v; knob_f[k] = (uint8_t)(w >> 13);
+    if (v2) {
+        n = s[1] > PS2_N ? PS2_N : s[1];
+        for (i = 0, q = s + PS2_KNOB + 2u * PS2_N; i < n; i++) {
+            for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
+            pr_knob_in(pr_knob_id(s[PS2_KNOB + 2u * i]), s[PS2_KNOB + 2u * i + 1u], acc);
+            acc >>= 3; bits -= 3u;
+        }
+    } else {
+        n = s[1] > (PS_MORE - PS_KNOB) / 3u ? (PS_MORE - PS_KNOB) / 3u : s[1];
+        for (i = 0; i < n; i++) {
+            uint32_t w = pr_r16(s + PS_KNOB + 3u * i);
+            pr_knob_in(pr_knob_of(key, w & 0x1FFFu), s[PS_KNOB + 3u * i + 2u], w >> 13);
+        }
     }
     for (i = 0; i < ENG_TYPES && i < (s[2] ? s[2] : 3u); i++) {     /* (an engine newer than the preset: as at power-on) */
         for (j = 0; j < 4u; j++) { uint8_t v = s[ps_v(i) + j]; vknob[i][j] = v > V_MAX[i][j] ? V_MAX[i][j] : v; }
@@ -152,12 +230,13 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     route_shown = knob[K_ROUTE];                        /* (a ROUTE turned to would set the lines' times to its own) */
     for (i = 0; i < MACROS * 4u; i++) {
-        uint32_t k = pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
-        int32_t d = (int8_t)s[PS_MCD + i];
+        uint32_t k = v2 ? pr_knob_id(s[PS2_MCT + i]) : pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
+        int32_t d = (int8_t)s[(v2 ? PS2_MCD : PS_MCD) + i];
         if (k >= K_COUNT || sw_no_macro(k)) continue;
         mc_dest[i / 4u][i & 3u] = (uint8_t)k;
         mc_depth[i / 4u][i & 3u] = (int8_t)(d < -100 ? -100 : d > 100 ? 100 : d);
     }
+    acc = 0; bits = 0; q = s + (v2 ? PS2_LP : PS_LP);
     for (i = 0; i < LP_MAX; i++) {
         uint32_t r;
         for (; bits < 18u; bits += 8u) acc |= (uint32_t)*q++ << bits;
@@ -248,7 +327,7 @@ static void pr_boot(void)
     }
     pr_log_n = i;
     sw_theme();
-    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG) pr_used |= 1u << i;
+    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
         uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
@@ -267,7 +346,7 @@ static int pr_load(uint32_t slot)
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || s[0] != PS_TAG) return 0;
+    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG)) return 0;
     pr_keys(key);
     pr_unpack(s, key);
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
@@ -282,7 +361,7 @@ static int pr_save(uint32_t slot)
     else memset(im, 0, PR_LEN);
     pr_keys(key);
     pr_links(im, key);
-    pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN, key);
+    pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN);
     pr_last = (uint8_t)slot;
     pr_seal(im);
     if (!pr_write(im)) return 0;

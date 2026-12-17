@@ -140,6 +140,18 @@ int main(int argc, char **argv)
 
     BOOT(uint16_t kk[K_FD_SLOT]; pr_keys(kk);
          for (i = 0; i < K_FD_SLOT; i++) for (uint32_t j = 0; j < i; j++) if (kk[i] == kk[j]) { printf("%s %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one key"); });
+    {   /* v2 slots: every setting a preset keeps has an ID, none twice, and they fit */
+        uint32_t n = 0, j;
+        for (i = 0; i < K_COUNT; i++) {
+            if (K_ID[i]) n++;
+            for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL)) { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
+        }
+        ok(n <= PS2_N, "the IDs fit a slot");
+    }
+    for (i = 0; i < 6u; i++)                            /* a v1 slot (before IDs) loads as it was saved */
+        BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 300u); Snap a = snap();
+             pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
     BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 30000u, "power-on: ink on paper");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
@@ -230,7 +242,7 @@ int main(int argc, char **argv)
          ok(on == 4u, "RESON: a key struck and let go rings on, four notes");
          char v[16]; sw_val_text(K_DECAY, v); ok(v[0] == '-', "RESON: DECAY shows it does nothing"); sw_val_text(K_V1, v); ok(v[0] == 'S' && v[1] == 'T', "RESON: MATERIAL at 0 is STRING"));
     BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); vknob[ENG_PHASE][1] = 3u; knob[K_V2] = 12u; frames(2);   /* a preset from before PHASE */
-         pr_pack(old, kk); old[2] = 0; memset(old + ps_v(ENG_PHASE), 0, 4); old[ps_ed(ENG_PHASE)] = 0; pr_unpack(old, kk); frames(2);
+         pr_pack1(old, kk); old[2] = 0; memset(old + ps_v(ENG_PHASE), 0, 4); old[ps_ed(ENG_PHASE)] = 0; pr_unpack(old, kk); frames(2);
          ok(vknob[ENG_PHASE][1] == vknob0[ENG_PHASE][1] && edrive[ENG_PHASE] == edrive0[ENG_PHASE] && vknob[ENG_VA][1] == 12u, "an older preset leaves PHASE as at power-on"));
     BOOT(fd_cc[0] = 99u; fd_tgt[0] = K_GRIT; fd_shown = 99u; lp_root[0] = 50u; lp_len[0] = 3u; lp_vel[0] = 90u; frames(3);
          press(SW_BTN_SAVE); for (i = 0; i < 27u; i++) if (sw_key_black(i) && sw_key_place(i) == MV_PURGE) key(i);
