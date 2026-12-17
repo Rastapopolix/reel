@@ -387,12 +387,87 @@ static int pr_save(uint32_t slot)
     return 1;
 }
 
+/* ---- the backup (the install page; any SysEx tool): F0 7D 'S' 'W' cmd .. F7, 7 bits a byte ----
+ * The page asks, the FM-1 answers, one message at a time:
+ *   01                 the whole sector, please   -> 10 n (n chunks follow; 0: nothing saved yet), then 11 i data each
+ *   02 i data          chunk i of an image to restore  -> 12 i
+ *   03                 written as one, if it is whole and sound -> 13 r (0 written; 1 not whole or not sound, nothing
+ *                      written; 2 the flash refused it, 3 no flash)
+ * A chunk: 56 bytes of the image, packed 7 bits a byte, the lowest first (pack7 in the page's fm1ota.js): 64 bytes. A
+ * backup file is the restore's own messages (02 .. 02, 03), so any SysEx tool can send it back. Written whole or not at
+ * all: the image's CRC checked first; the sector then as a save writes it, verified */
+#define PR_BK 56u
+#define PR_BK_N ((PR_LEN + PR_BK - 1u) / PR_BK)
+static uint8_t pr_bk[PR_BK_N * PR_BK] REC_POOL;        /* the image on its way out or in */
+static uint8_t pr_bk_got[(PR_BK_N + 7u) / 8u];          /* restore: the chunks in */
+static uint32_t pr_bk_out = PR_BK_N;                     /* backup: the next chunk to send (PR_BK_N: none) */
+static uint32_t pr_restored;                             /* (the tests) */
+static void pr_sx_send(uint32_t cmd, const uint8_t *d, uint32_t n)   /* F0 7D 'S' 'W' cmd d.. F7 */
+{
+    uint8_t m[80];
+    uint32_t i, k = 5;
+    m[0] = 0xF0; m[1] = 0x7D; m[2] = 'S'; m[3] = 'W'; m[4] = (uint8_t)cmd;
+    for (i = 0; i < n && k < sizeof m - 1u; i++) m[k++] = d[i] & 0x7Fu;
+    m[k++] = 0xF7;
+    (void)ota_wire_send(m, k);
+}
+static void pr_chunk_out(uint32_t c)
+{
+    uint8_t d[1u + 64u];
+    uint32_t i, acc = 0, nb = 0, k = 1;
+    d[0] = (uint8_t)c;
+    for (i = 0; i < PR_BK; i++) {
+        acc |= (uint32_t)pr_bk[c * PR_BK + i] << nb; nb += 8u;
+        while (nb >= 7u) { d[k++] = (uint8_t)(acc & 0x7Fu); acc >>= 7; nb -= 7u; }
+    }
+    if (nb) d[k++] = (uint8_t)(acc & 0x7Fu);
+    pr_sx_send(0x11u, d, k);
+}
+static void pr_sysex(void)                               /* main loop (pr_frame): a message waiting, the backup going out */
+{
+    uint32_t n = sw_sx_n, i;
+    if (n) {
+        const uint8_t *m = sw_sx + 3;                    /* (after 7D 'S' 'W') */
+        uint32_t cmd = n > 3u ? m[0] : 0u;
+        if (cmd == 0x01u) {
+            uint8_t r = 0;
+            pr_bk_out = PR_BK_N;
+            if (flash_ok && pr_at && pr_read(pr_at, pr_bk)) { memset(pr_bk + PR_LEN, 0, sizeof pr_bk - PR_LEN); r = PR_BK_N; pr_bk_out = 0; }
+            pr_sx_send(0x10u, &r, 1);
+        } else if (cmd == 0x02u && n == 3u + 2u + 64u && m[1] < PR_BK_N) {
+            uint32_t c = m[1], acc = 0, nb = 0, k = 0;
+            if (!c) memset(pr_bk_got, 0, sizeof pr_bk_got);
+            pr_bk_out = PR_BK_N;                         /* (a backup going out stops) */
+            for (i = 0; i < 64u && k < PR_BK; i++) {
+                acc |= (uint32_t)(m[2 + i] & 0x7Fu) << nb; nb += 7u;
+                if (nb >= 8u) { pr_bk[c * PR_BK + k++] = (uint8_t)acc; acc >>= 8; nb -= 8u; }
+            }
+            pr_bk_got[c >> 3] |= (uint8_t)(1u << (c & 7u));
+            { uint8_t a = (uint8_t)c; pr_sx_send(0x12u, &a, 1); }
+        } else if (cmd == 0x03u) {
+            uint8_t r = flash_ok ? 0u : 3u;
+            for (i = 0; !r && i < PR_BK_N; i++) if (!(pr_bk_got[i >> 3] >> (i & 7u) & 1u)) r = 1;
+            if (!r && (pr_r32(pr_bk) != PR_MAGIC || pr_r32(pr_bk + 8) != pr_crc(pr_bk, PR_LOG))) r = 1;
+            if (!r) {
+                if (!pr_write(pr_bk)) r = 2;
+                else { pr_used = 0; pr_boot(); pr_wait = 0; pr_restored++; }   /* (the sound playing stays) */
+            }
+            memset(pr_bk_got, 0, sizeof pr_bk_got);
+            pr_sx_send(0x13u, &r, 1);
+        }
+        RING_PUBLISH();
+        sw_sx_n = 0;
+    }
+    while (pr_bk_out < PR_BK_N && so_w - so_r + 24u <= SXQ) pr_chunk_out(pr_bk_out++);   /* (24 packets a chunk: as there is room, never waiting) */
+}
+
 /* the PRESETS page (main loop, before the knobs are read): LOAD and SAVE turned right, POWER ON turned */
 static void pr_frame(void)
 {
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
     if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
+    pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
     if (knob[K_PR_LOAD]) {
         uint32_t again = now - turn_ms < 250u;

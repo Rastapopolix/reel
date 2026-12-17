@@ -74,9 +74,22 @@
 #include "usb.c"
 #include "midi_uart.c"
 
-/* the platform's SysEx hooks (Tessera: tessera_midi.c): Soft Wax takes no SysEx yet; the update and UBOOT stay the
- * platform's */
-static void app_sysex_byte(uint8_t b) { (void)b; }
+/* the platform's SysEx hooks (Tessera: tessera_midi.c): the update and UBOOT stay the platform's. Soft Wax's own,
+ * F0 7D 'S' 'W' ..: the presets' backup (presets.c pr_sysex). A message collected here (the USB interrupt), handled in
+ * the main loop; one at a time (the install page waits for each answer) */
+static uint8_t sw_sx[80], sw_sx_at, sw_sx_on;
+static volatile uint8_t sw_sx_n;                        /* a whole message waits: its length (0: none) */
+static void app_sysex_byte(uint8_t b)
+{
+    if (b >= 0xF8u) return;                             /* (realtime, anywhere) */
+    if (b == 0xF0u) { sw_sx_on = !sw_sx_n; sw_sx_at = 0; return; }
+    if (!sw_sx_on) return;
+    if (b == 0xF7u) {
+        sw_sx_on = 0;
+        if (sw_sx_at >= 3u && sw_sx[0] == 0x7Du && sw_sx[1] == 'S' && sw_sx[2] == 'W') { RING_PUBLISH(); sw_sx_n = sw_sx_at; }
+    } else if (b & 0x80u || sw_sx_at >= sizeof sw_sx) sw_sx_on = 0;
+    else sw_sx[sw_sx_at++] = b;
+}
 static int app_sysex_short(const uint8_t *m, uint32_t n) { (void)m; (void)n; return 0; }
 
 static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the platform's crash screen) */

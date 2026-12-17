@@ -526,6 +526,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
   SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
   a preset to keep them.
+- **Back them up:** the [install page](https://rastapopolix.github.io/soft-wax/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
 - **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
