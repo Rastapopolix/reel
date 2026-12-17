@@ -45,6 +45,7 @@ typedef struct {
     uint8_t k_list[4];
     int8_t kx[4], ky[4];
     char k_tabs[4][8]; uint8_t k_tab_n, k_tab_on;
+    uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
 } Record;
 
 /* the octant table: pixels (ax, ay), 0 <= ay <= ax < 120 (pixel centres at + 0.5 from the centre):
@@ -161,6 +162,15 @@ static void rec_strip_text2(uint16_t *px, int y0, int h, int x, int y, const cha
                     px[yy * 240 + x + b] = c;
         }
     }
+}
+static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char *s, uint16_t c);
+static void rec_strip_halo(uint16_t *px, int y0, int h, int x, int y, const char *s, int sc, uint16_t c)
+{   /* the text's ink grown by a pixel each way, in c (black): what goes under outlined text */
+    int dx, dy;
+    for (dy = -1; dy <= 1; dy++)
+        for (dx = -1; dx <= 1; dx++)
+            if (sc == 2) rec_strip_text2(px, y0, h, x + dx, y + dy, s, c);
+            else rec_strip_text(px, y0, h, x + dx, y + dy, s, c);
 }
 static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char *s, uint16_t c)
 {
@@ -291,17 +301,22 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             /* a corner: the dial on the screen's edge (radius 11), label over value beside it, both at scale 2
              * (a value over five letters at scale 1) */
             int right = s & 1, by = (s & 2) ? 194 : 0, dc = right ? 226 : 13, yc = by + 16, tx, tw, lw, sc2;
-            rec_strip_box(px, y0, h, right ? 152 : 0, by, 88, 33, bg);
+            if (!r->k_outline) rec_strip_box(px, y0, h, right ? 152 : 0, by, 88, 33, bg);
             lw = 12 * (int)rec_slen(r->k_label[s]) - 2;
             tx = right ? 211 - lw : 28;
             if (r->k_mark == s + 1) {                               /* inverted, 1 clear pixel round it */
                 rec_strip_box(px, y0, h, tx - 1, by, lw + 2, 16, ink);
                 rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], bg);
-            } else rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], ink);
+            } else {
+                if (r->k_outline) rec_strip_halo(px, y0, h, tx, by + 1, r->k_label[s], 2, bg);
+                rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], ink);
+            }
             sc2 = rec_slen(r->k_val[s]) <= 5u;
             tw = sc2 ? 12 * (int)rec_slen(r->k_val[s]) - 2 : rec_text_w(r->k_val[s], 1);
             tx = right ? 211 - tw : 28;
+            if (r->k_outline && !r->k_list[s]) rec_strip_halo(px, y0, h, tx, sc2 ? by + 18 : by + 21, r->k_val[s], sc2 ? 2 : 1, bg);
             if (r->k_list[s]) {                                     /* a list value: boxed, a clear pixel inside */
+                if (r->k_outline) rec_strip_box(px, y0, h, tx - 3, by + 15, tw + 6, 20, bg);
                 rec_strip_box(px, y0, h, tx - 2, by + 16, tw + 4, 18, ink);
                 rec_strip_box(px, y0, h, tx - 1, by + 17, tw + 2, 16, bg);
             }
@@ -309,6 +324,10 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             else rec_strip_text(px, y0, h, tx, by + 21, r->k_val[s], ink);
             {
                 int dx, dy, k;
+                if (r->k_outline)                                   /* the dial's ring and inside cleared */
+                    for (dy = -12; dy <= 12; dy++)
+                        for (dx = -12; dx <= 12; dx++)
+                            if (dx * dx + dy * dy <= 156) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, bg);
                 for (dy = -11; dy <= 11; dy++)
                     for (dx = -11; dx <= 11; dx++) {
                         int d2 = dx * dx + dy * dy;
