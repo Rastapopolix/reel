@@ -36,6 +36,7 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | **Fine** | hold SAVE and turn KNOB 1-4: a smooth setting (feedback, send, tones, filters, envelope, LFO, drive, space, organ bars) moves in eighths of a step. A plain turn moves whole steps as before and keeps the fine part |
 | **Faders** | FADERS (GLO, pressed again): 32 slots, each linking a CC (any channel) to a setting. At power-on CCs 32-47 (a 16n's) are on sixteen settings. MIDI LEARN: hold SAVE and move a controller: its CC goes to the setting last turned. IN shows the last CC received |
 | **Record** | turns one bar a turn while PLAY (or a MIDI clock) runs; stopped, it slows to rest at the bar line, label upright, and PLAY starts the bar from there |
+| **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, hiss and crackle, a limiter |
 

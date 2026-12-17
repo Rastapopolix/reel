@@ -577,6 +577,7 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
  * turns (else the tempo), PLAY ---- */
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
+static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 static const char *sw_knob_name(uint32_t i);
@@ -807,7 +808,7 @@ static void sw_draw(void)
     } else if (REC.panel_on && sw_page != PAGE_PERFORM) {
         sw_corner_dials();
     }
-    str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_groove ? "PLAY" : "", 8);   /* PLAY large; the clock over it */
+    str_cpy(REC.corner[3], sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : REC.purge ? "PURGE" : sw_groove ? "PLAY" : "", 8);   /* PLAY large; the clock over it */
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
     t = fm1_ms;
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
@@ -820,8 +821,28 @@ static void sw_draw(void)
 }
 
 static void app_redraw(void) { gfx_forget(); }
+/* INIT (hold SAVE, press PURGE): every setting back to power-on; the FADERS links (and a LOOP) stay */
+static uint8_t knob0[K_COUNT], vknob0[ENG_TYPES][4], edrive0[ENG_TYPES], mc_dest0[MACROS][4];
+static int8_t mc_depth0[MACROS][4];
+static void sw_init_keep(void)                          /* (at the first frame: the power-on values) */
+{
+    memcpy(knob0, knob, sizeof knob); memcpy(vknob0, vknob, sizeof vknob); memcpy(edrive0, edrive, sizeof edrive);
+    memcpy(mc_dest0, mc_dest, sizeof mc_dest); memcpy(mc_depth0, mc_depth, sizeof mc_depth);
+}
+static void sw_init(void)
+{
+    uint32_t i;
+    memcpy(knob, knob0, sizeof knob); memcpy(vknob, vknob0, sizeof vknob); memcpy(edrive, edrive0, sizeof edrive);
+    memcpy(mc_dest, mc_dest0, sizeof mc_dest); memcpy(mc_depth, mc_depth0, sizeof mc_depth);
+    memset(knob_f, 0, sizeof knob_f); memset(mc_amt, 0, sizeof mc_amt); mc_keep = 0;
+    for (i = 0; i < 4u; i++) { ln_sync[i] = 1; ln_rev[i] = 0; ln_ms[i] = 0; }
+    route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
+    sw_hold = 0; sw_rev = 0; sw_oct = 0;
+    sw_init_ms = fm1_ms; sw_turned = 0;
+}
 static void app_frame(uint32_t m)
 {
+    {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
     static uint32_t load_ms;
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     (void)rel;
@@ -937,6 +958,7 @@ static void app_frame(uint32_t m)
             if (!(down & bit) || mv >= MV_COUNT) continue;
             if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
             if (mv == MV_THROW) ev_put(EV_THROW, 0);
+            else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_init();
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) sw_hold = !sw_hold;
             else sw_rev = !sw_rev;
