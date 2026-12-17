@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the presets, through the firmware's own main loop and flash driver on a simulated chip (app_host.py). Each
  * power-on is a fresh process; the chip is shared memory. An argument: the PRESETS page's picture goes there (PPM) */
+#ifndef RGB
+#define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
+#endif
 #include <stdio.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
@@ -123,6 +126,7 @@ static void scr(const char *path)
 
 int main(int argc, char **argv)
 {
+    const char *boot = argc > 2 ? argv[2] : 0;          /* the power-on animation's frames go there: NAME-ms.ppm */
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     Snap *S = mmap(0, 1u << 20, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     uint32_t i;
@@ -135,6 +139,24 @@ int main(int argc, char **argv)
 
     BOOT(uint16_t kk[K_FD_SLOT]; pr_keys(kk);
          for (i = 0; i < K_FD_SLOT; i++) for (uint32_t j = 0; j < i; j++) if (kk[i] == kk[j]) { printf("%s %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one key"); });
+    if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
+    BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 30000u, "power-on: ink on paper");
+         turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
+    BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 500u && k < 15000u, "then the main screen"));
+    {   /* DAY: on a chip with nothing saved, then beside presets (below) */
+        static uint8_t blank[0x100000]; memcpy(blank, C->nor, sizeof blank);
+        BOOT(S[0] = snap(); sw_page = PG_MOVE; frames(150); uint16_t night = fb[0];
+             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); frames(4);
+             ok(sw_day && sw_page == PG_MOVE && ux.bg == SW_PAPER, "SAVE + HOME: DAY, the page stays"); uint32_t k = 0;
+             for (i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 42000u, "DAY: mostly paper"); if (argc > 3) { turn(1, 1); frames(4); scr(argv[3]); });
+        BOOT(ok(sw_day && ux.bg == SW_PAPER && !pr_used && fd_cc[3] == 35u && fd_tgt[3] == K_FB_RESO, "DAY kept on a chip without presets, the FADERS' links too");
+             uint32_t k; frames(150); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 42000u, "DAY: the main screen on paper after the animation");
+             Snap a = snap(); ok(same(&S[0], &a), "the power-on sound as ever");
+             ui_save(1); ok(pr_msg == PM_SAVED, "a save in DAY"));
+        BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
+        BOOT(ok(!sw_day && pr_used == 2u, "NIGHT kept"));
+        memcpy(C->nor, blank, sizeof blank); C->erases = 0;
+    }
     BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");
          S[0] = snap();
          sw_page = PG_CHORD; frames(1); tap(SW_BTN_SAVE); ok(sw_page == PG_PRESETS, "SAVE tapped: PRESETS");

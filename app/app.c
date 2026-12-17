@@ -95,6 +95,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define REC_POOL __attribute__((section(".pool")))
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
+#include "boot.c"
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
@@ -521,7 +522,8 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     for (j = 0; j < 5u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
 }
-#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, MIDI LEARN */
+#define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
+#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
@@ -552,17 +554,19 @@ static void sw_tap(void)
 
 /* ---- the platform's hooks: boot ---- */
 
-static void app_boot_settings(void)                    /* Soft Wax's ink, off-white on near black */
+#define SW_BLACK RGB(8, 8, 8)
+#define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
+static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
+static void sw_theme(void)
 {
-    ux.bg = RGB(8, 8, 8);
-    ux.theme = ux.text = ux.ink = RGB(0xE8, 0xE0, 0xCC);
+    ux.bg = sw_day ? SW_PAPER : SW_BLACK;
+    ux.theme = ux.text = ux.ink = sw_day ? SW_BLACK : SW_PAPER;
 }
+static void app_boot_settings(void) { sw_theme(); }     /* (NIGHT until the flash is read: pr_boot) */
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void)
 {
-    lcd_fill(0, 0, 240, 240, T_BG);
-    draw_text_box(0, 96, 240, &AF_M, "SOFT WAX", T_THEME, 1);
-    draw_text_box(0, 124, 240, &AF_S, MELODEE_VERSION, T_THEME, 1);
+    lcd_fill(0, 0, 240, 240, SW_PAPER);                 /* the paper, in both themes; the record is drawn on it in the main loop (boot.c) */
 }
 static void app_boot_state(void) { sw_engine_init(); rec_init(); }
 static void app_boot_cores(void) {}
@@ -789,7 +793,21 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
+    static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     if (now - sw_frame_ms < 33u) return;                /* about 30 frames a second */
+    if (!boot_done) {
+        if (!boot_ms) boot_ms = now;
+        if (now - boot_ms >= (sw_day ? BOOT_FLOOD : BOOT_END) || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;
+        else {
+            sw_frame_ms = now;
+            for (y = 0; y < 240u; y += 120u) {
+                cv_begin(240, 120, SW_PAPER);
+                boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
+                cv_blit(0, y);
+            }
+            return;
+        }
+    }
     rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
     str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
@@ -984,6 +1002,12 @@ static void app_frame(uint32_t m)
             kr = knob[K_ST_ROOT] = lp_root[at] ? (uint8_t)(lp_root[at] - 35u) : 0u;
             if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
+    }
+    if (sv_held && (press >> SW_BTN_HOME) & 1u) {       /* SAVE + HOME: the screen's colours the other way round, kept */
+        press &= ~(1u << SW_BTN_HOME);
+        sw_day = !sw_day;
+        sw_theme();
+        pr_note(0x20u | sw_day);
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
