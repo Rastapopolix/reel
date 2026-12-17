@@ -101,3 +101,38 @@ jobs:
           else
             gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax dev build" --notes "$notes"
           fi
+
+  # Every merge to main: the site (docs/) with the newest package beside it, so the install page
+  # (https://rastapopolix.github.io/soft-wax/install/) can load it from its own address (GitHub's release downloads
+  # can't be read by a page on another site). Needs Settings > Pages > Source: GitHub Actions.
+  pages:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: softwax
+          path: pkg
+      - name: Lay out the site
+        run: |
+          set -e
+          mkdir -p site
+          cp -r docs/. site/
+          f=$(find pkg -name 'softwax*.fwsc' | head -1)
+          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
+          cp "$f" site/softwax.fwsc
+          printf '{"commit":"%s","builtAt":"%s"}\n' "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
