@@ -12,7 +12,8 @@ The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four indep
 one another. Around them sit a reverb, a chorus and a tape stage.
 
 **Project page:** [rastapopolix.github.io/soft-wax](https://rastapopolix.github.io/soft-wax/), with the
-[install page](https://rastapopolix.github.io/soft-wax/install/) for the newest build.
+[install page](https://rastapopolix.github.io/soft-wax/install/) for the newest build and the
+[simulator](https://rastapopolix.github.io/soft-wax/sim/): the whole firmware in the browser, to try it without an FM-1.
 
 **Status:** a test build (v0.1-dev) that runs on the FM-1. It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
 platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
@@ -62,7 +63,10 @@ The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the F
 Soft Wax stays one thing done well: the chord stab and the delay. Anything added has to serve the stab or give it
 contrast.
 
-**Now: fixes from playing it on the FM-1**
+**Now**
+- A simulator in the browser: the whole firmware on the project page (in review)
+
+**Done: fixes from playing it on the FM-1**
 - ANSWER: no volume burst when FADE is turned mid-answer (#55)
 - TAPE: WOBBLE, FLUTTER and AGE reach further at the top (#56)
 - Echo RESO: more resonance never makes the echoes fall away (#57)
@@ -74,9 +78,9 @@ contrast.
 - USB audio from a computer into the delay (INPUT: SYNTH, USB or both)
 
 **Then: support for the stab**
-- Drums (in review): kick, snare, hats and a percussion sound on ATLAS patterns (DUB, REGGAE, TECHNO), a glorified
+- Drums (done): kick, snare, hats and a percussion sound on ATLAS patterns (DUB, REGGAE, TECHNO), a glorified
   metronome. Off at power-on, kept out of the echoes
-- Sub-bass (in review): a Markov line on the chord's roots, its phrase locked until you ask for a new one
+- Sub-bass (done): a Markov line on the chord's roots, its phrase locked until you ask for a new one
 - A NOTES keys mode: the white keys play the scale's notes, so you can hold your own voicings; the black keys keep the
   dub moves and macros
 - Power-on animation: an ensō drawn in one stroke
@@ -87,7 +91,6 @@ contrast.
 - Undo for INIT and the loop's CLEAR
 - Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
 - Screen reader words
-- A browser version, to try it without an FM-1
 
 ## Building the demos
 
@@ -119,6 +122,7 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 | `dsp/space.c` | reverb, chorus, tape stage, limiter |
 | `dsp/engine.c` | the signal path, a block of 32 samples at a time |
 | `host/render.c` | the demo scenes, rendered to WAV |
+| `web/sim/` | the simulator: the firmware to WebAssembly (`web/sim/build.sh`, needs Emscripten), its page and worklet |
 
 ## License
 

@@ -4,6 +4,7 @@
 taken out, the flash chip simulated behind the driver's own range checks, the screen kept in memory.
 
   python3 tests/app_host.py tests/presets_test.c build/presets_test     (needs clang, gcc)
+  python3 tests/app_host.py --wasm web/sim/sim.c build/sim/softwax.wasm  (needs clang, Emscripten's emcc: the browser's)
 
 The test is compiled after the firmware in one unit, so it sees every static. It needs the platform's generated tables
 (tessera/tools/build.py's generate step: run here)."""
@@ -25,7 +26,8 @@ def sub(s, pat, rep, n=1):
 
 
 def main():
-    test, out = Path(sys.argv[1]), Path(sys.argv[2])
+    wasm = sys.argv[1] == "--wasm"
+    test, out = Path(sys.argv[1 + wasm]), Path(sys.argv[2 + wasm])
     GEN.mkdir(parents=True, exist_ok=True)
     for tool, name in (("gen_ui_palettes.py", "ui_palettes.h"), ("gen_aa_keycaps.py", "ui_keycaps.h"),
                        ("gen_tables.py", "melodee_tables.h")):
@@ -64,6 +66,20 @@ def main():
     s += "\n" + "".join(f"#undef {n}\n#define {n} {v}\n" for n, v in defs.items())
     c = out.with_suffix(".c")
     c.parent.mkdir(parents=True, exist_ok=True)
+    if wasm:    # no assembler: the linker script's symbols as C (the delay's arena, the rest never run)
+        s = re.sub(r",\s*_resource_end\[\]", "", s)
+        s = re.sub(r"\b_resource_end\b", "(_resource_start + 307200)", s)
+        syms = sorted(set(re.findall(r"\b(_[a-z]\w*)\[\]", s)) - {"_resource_start"})
+        ld = out.with_name(out.stem + "_ld.c")
+        ld.write_text("unsigned char _resource_start[307216] __attribute__((aligned(16)));\n" +
+                      "".join(f"char {n}[64] __attribute__((aligned(16)));\n" for n in syms) +
+                      "const char fm1_fatal_stubs[64];\nvoid fm1_core1_start(void) {}\nvoid isr_alnk0(void) {}\nvoid isr_timer5(void) {}\n")
+        c.write_text(pre + s + f'\n#include "{test.resolve()}"\n')
+        # the device's registers and SRAM are plain addresses below 32 MiB: the program's own memory starts above them
+        subprocess.run(["emcc", "-O2", "-w", "-std=gnu11", "-fno-builtin", "-ffp-contract=off", "--no-entry", "-sSTANDALONE_WASM",
+                        "-sGLOBAL_BASE=33554432", "-sINITIAL_MEMORY=67108864", "-sSTACK_SIZE=1048576", "-sFILESYSTEM=0",
+                        "-o", str(out), str(c), str(ld)], check=True)
+        return
     c.write_text(pre + s + f'\n#include "{test.resolve()}"\n')
     # the linker script's symbols: an arena for the delay, the rest unused
     syms = sorted(set(re.findall(r"\b(_[a-z]\w*)\[\]", s)) - {"_resource_start", "_resource_end"})
