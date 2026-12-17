@@ -10,7 +10,7 @@ This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it change
 [preset](#presets): settings you haven't saved are gone when you switch off.
 
 **Which build you have:** test builds are numbered, one up at every change. The number is in the corner of the
-power-on screen and at the foot of the PRESETS label (tap SAVE), for example `BUILD 51`. The install page shows the
+power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example `BUILD 51`. The install page shows the
 newest one's. Give the number when you report something.
 
 > **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO CUTOFF on the FX
@@ -62,7 +62,7 @@ Your presets stay when you install a newer Soft Wax.
 
 ## The record
 
-<p align="center"><img src="img/screen-record.png" width="240" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the load, engine, tempo and PLAY in the corners"></p>
+<p align="center"><img src="img/screen-record.png" width="240" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the page, engine, tempo and PLAY in the corners"></p>
 
 The whole screen is one record, in one ink.
 
@@ -72,7 +72,7 @@ The whole screen is one record, in one ink.
 | **The rim** | The bar's 16 steps. A stab leaves a mark on its step. |
 | **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an **H** (**R** when reversed). PURGE wipes the record. |
 | **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
-| **Top left** | The audio's load (keep it under 100 %), and `1 CORE` or `2 CORES`. |
+| **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
 | **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
@@ -139,6 +139,11 @@ Nothing you do while holding a page button changes the sound, so it is a safe wa
 
 A tap on a button you are already on moves to its next page as you let go.
 
+**ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, and the credits. Turn
+KNOB 1 right for a code that opens this manual on your phone.
+
+<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"></p>
+
 | Control | What it does |
 | --- | --- |
 | **SELECT** | Steps through all the pages in order. With a page button held: among that button's pages. |
@@ -153,7 +158,7 @@ A tap on a button you are already on moves to its next page as you let go.
 | **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
-| **GLO** | PERFORM, FADERS, USB IN |
+| **GLO** | PERFORM, FADERS, USB IN, ABOUT |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
@@ -320,7 +325,7 @@ back to the other chords. ANSWER always follows them.
 | 1 | TRANSPOSE | Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it. |
 | 2 | MODE | CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys). |
 | 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCT-/OCT+, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
-| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload. |
+| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices: when the FM-1 runs short of time, the oldest fading notes go first. |
 
 ### EDIT: VOICE
 
@@ -626,8 +631,9 @@ received. A FADERS link wins over a fixed CC.
 
 ## Tips
 
-- **Watch the load.** The top-left number is the audio's load. The FM engine with many notes is the heaviest. If it
-  passes 100 %, use fewer NOTES or another engine.
+- **Watch the load.** ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it
+  gets too high, the oldest fading notes are cut short to make room. Held notes never are, so past 100 % with nothing
+  left to cut, use fewer NOTES or another engine.
 - **Dub mixing:** mute lines on LINES and bring them back. The loops keep running underneath.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
@@ -649,5 +655,5 @@ presets in a part of the memory that Tessera and Tessera MIDI don't use.
 
 ---
 
-Soft Wax is GPL-3.0. Its four routable delay lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to
+Soft Wax is made by Theo Dainis, GPL-3.0. Its four routable delay lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to
 Hard Wax in Berlin, with no connection to it; the *soft* is for software. Built on [Tessera](https://github.com/Rastapopolix/tessera).
