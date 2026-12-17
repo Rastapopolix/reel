@@ -117,6 +117,7 @@ void chord_on(Chord *c, int root, float vel)
     float notes[CHORD_MAX];
     int n = chord_notes(&c->p, root, notes);
     chord_off(c);
+    c->root = root;
     /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
      * keeps the echoes, and the FM-1 never renders two chords at once */
     for (int k = 0; k < VOICES; k++) if (c->v[k].on) c->v[k].choke = 1;
@@ -131,7 +132,7 @@ void chord_on(Chord *c, int root, float vel)
         Voice *v = &c->v[best];
         int fresh = !v->on;
         v->on = 1; v->chord = c->chord_id; v->age = ++c->age; v->choke = 0;
-        v->note = notes[i]; v->freq = mtof(notes[i]); v->vel = vel;
+        v->note = v->to = notes[i]; v->idx = i; v->freq = mtof(notes[i]); v->vel = vel;
         float spread = n > 1 ? (float)i / (float)(n - 1) * 2.0f - 1.0f : 0.0f;
         v->pan = spread * c->p.width * ((i & 1) ? -1.0f : 1.0f);
         v->fmi = 1.0f; v->perc = 1.0f; v->clk = 1.0f;                /* FM's index and ORGAN's percussion start again */
@@ -146,6 +147,21 @@ void chord_on(Chord *c, int root, float vel)
         }
         env_gate(&v->amp, 1); env_gate(&v->fe, 1);
         v->fe.v = 0.0f;
+    }
+}
+
+/* SCALE, KEY, CHORD, STACK, SPREAD or INVERSION turned while a chord sounds (held or releasing): each of its voices
+ * glides to its new note (~30 ms, chord_voices). NOTES turned down: the voices past the new count release; up: the
+ * next stab has them. The delay's echoes keep the old notes */
+void chord_retune(Chord *c)
+{
+    float notes[CHORD_MAX];
+    int n = chord_notes(&c->p, c->root, notes);
+    for (int k = 0; k < VOICES; k++) {
+        Voice *v = &c->v[k];
+        if (!v->on || v->choke || v->chord != c->chord_id) continue;
+        if (v->idx < n) v->to = notes[v->idx];
+        else { env_gate(&v->amp, 0); env_gate(&v->fe, 0); }
     }
 }
 
@@ -239,6 +255,12 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
     for (int vi = first; vi < VOICES; vi += step) {
         Voice *v = &c->v[vi];
         if (!v->on) continue;
+        if (v->note != v->to) {                                /* chord_retune: a glide, ~10 ms a third of the way */
+            float d = v->to - v->note;
+            if (fm_fabsf(d) < 0.01f) v->note = v->to;
+            else v->note += d * fm_minf(1.0f, (float)n * (1.0f / (0.01f * SR)));
+            v->freq = mtof(v->note);
+        }
         /* the filter's cutoff this block, from the filter envelope's value now */
         float oct = p->fenv * v->fe.v + cut_lfo + p->keytrack * (v->note - 60.0f) / 12.0f;
         float fc = clampf(p->cutoff * fm_exp2f(oct), 20.0f, 16000.0f);
