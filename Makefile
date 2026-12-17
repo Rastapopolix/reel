@@ -42,6 +42,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/usbin_test
 	python3 tests/app_host.py tests/keys_test.c build/keys_test
 	./build/keys_test
+	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
+	./build/lfo_test
 	python3 tools/gen_manual.py --check
 	python3 tests/site_test.py
 
