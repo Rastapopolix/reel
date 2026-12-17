@@ -219,8 +219,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (l->hk >= 1.0f) {
             wv = loop;
             if (l->bk > 0.0f) {
-                float o = clampf((float)l->L + (tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f), 2.0f, (float)(l->len - 4));
-                float b = fb_path(d, rd(l, o), &l->bhpx, &l->bhpy, &l->bic1, &l->bic2, &l->bage) * l->dg;
+                float o = tape ? clampf((float)l->L + 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i], 2.0f, (float)(l->len - 4)) : 0.0f;
+                float b = fb_path(d, tape ? rd(l, o) : loop, &l->bhpx, &l->bhpy, &l->bic1, &l->bic2, &l->bage) * l->dg;
                 b = LIMIT * soft(b * fm_minf(lp->fb, 1.0f) * (1.0f / LIMIT));   /* (no safety net: at most 1, the limit holds it) */
                 wv += (b - wv) * l->bk;
             } else { l->bhpx = l->bhpy = l->bic1 = l->bic2 = l->bage = 0.0f; }
@@ -249,6 +249,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (d->purge_g <= 0.0f) { d->purge_g = 0.0f; d->purge = 2; d->purge_at = 0; }
     }
 }
+
+static void flush0(float *f) { if (fm_fabsf(*f) < 1e-15f) *f = 0.0f; }    /* fading to nothing: 0 before denormal (slow) */
 
 SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
 {
@@ -288,6 +290,9 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         }
     }
     for (int i = 0; i < LINES; i++) {
+        Line *l = &d->ln[i];
+        flush0(&l->hpx); flush0(&l->hpy); flush0(&l->ic1); flush0(&l->ic2); flush0(&l->agey); flush0(&l->y);
+        flush0(&l->bhpx); flush0(&l->bhpy); flush0(&l->bic1); flush0(&l->bic2); flush0(&l->bage);
         float ms = d->ease_sum[i] * (2.0f / (float)n), e = d->ease_ms[i];
         d->ease_sum[i] = 0.0f;
         e += (ms - e) * (ms > e ? (float)n / (0.8f * SR) : (float)n / (1.5f * SR));
