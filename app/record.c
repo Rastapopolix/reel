@@ -26,6 +26,7 @@
 #define REC_HOLE 3
 #define REC_HELP 108                    /* grown over the whole record: help */
 #define HELP_LINES 7
+#include "about_qr.h"
 #define REC_BIG 74                      /* the label grown, for a setup page's list */
 #define REC_LT (2 * REC_LABEL + 2)      /* the label's texture: REC_LT x REC_LT */
 static const uint8_t REC_GROOVE_R[4] = {96, 85, 74, 63};    /* A .. D, each 7 px wide */
@@ -58,7 +59,9 @@ typedef struct {
     uint8_t big, b_sel;
     char b_title[8], b_line[4][12], b_foot[16];
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
-    uint8_t help;
+    uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
+    char h_foot[20];                    /* small, under them */
+    uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
     char h_title[14], h_line[HELP_LINES][18];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
@@ -416,8 +419,19 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         }
     }
     if (r->help) {                                                  /* help: the title over a rule, the lines */
-        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - 82, r->h_title, bg);
+        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - (r->help == 2u ? 92 : 82), r->h_title, bg);
+        if (r->help == 2u) {                                        /* the code: 4 px a module, dark on light in every look */
+            int qx, qy, o = REC_C - 2 * ABOUT_QR_N;
+            uint16_t dark = r->h_day ? ink : bg;
+            if (r->h_day) rec_strip_box(px, y0, h, o - 12, o - 12, 4 * ABOUT_QR_N + 24, 4 * ABOUT_QR_N + 24, bg);
+            for (qy = 0; qy < ABOUT_QR_N; qy++)
+                for (qx = 0; qx < ABOUT_QR_N; qx++)
+                    if ((ABOUT_QR[qy] >> (ABOUT_QR_N - 1 - qx)) & 1u) rec_strip_box(px, y0, h, o + 4 * qx, o + 4 * qy, 4, 4, dark);
+            rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 78, r->h_foot, bg);
+            return;
+        }
         rec_strip_box(px, y0, h, REC_C - 60, REC_C - 63, 120, 2, bg);
+        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 80, r->h_foot, bg);
         for (s = 0; s < HELP_LINES; s++)
             rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_line[s]), REC_C - 54 + 18 * s, r->h_line[s], bg);
         return;

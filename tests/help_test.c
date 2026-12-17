@@ -20,7 +20,7 @@ int main(void)
     uint32_t i, e, was;
     for (i = 0; i < 3u; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_storage(); app_boot_state(); frames(200);
-    for (i = 0; i < sizeof sel_order; i++) for (uint32_t j = 0; j < 4u; j++) {
+    for (i = 0; i <= PG_PERFORM; i++) for (uint32_t j = 0; j < 4u; j++) {
         uint32_t k = i * 4u + j;
         if (i == PG_VOICE) for (e = 0; e < ENG_TYPES; e++) { knob[K_ENGINE] = (uint8_t)e; CHECK(help_knob(k), "VOICE %u, engine %u", j + 1u, e); }
         else CHECK(help_knob(k), "%s KNOB %u (%s) has a text that fits", PAGE_NAME[i], j + 1u, REC.h_title);
@@ -45,6 +45,15 @@ int main(void)
     CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
     CHECK(sw_page == PG_DUB, "not a tap");
     down(9); up(9); CHECK(sw_page == PG_PRESETS && !REC.help, "SAVE tapped: PRESETS");
+    /* ABOUT: GLO's last page. No settings: its knobs, held or not, touch nothing (they are past K_COUNT) */
+    down(7); up(7); down(7); frames(30); select_by(9); up(7); frames(200); CHECK(sw_page == PG_ABOUT && REC.help == 1, "ABOUT, and it stays");
+    CHECK(!strcmp(REC.h_title, "SOFT WAX") && !strcmp(REC.h_line[2], "BY THEO DAINIS") && !strcmp(REC.h_line[5], "GPL-3.0"), "its words fit (%s, %s)", REC.h_line[2], REC.h_line[5]);
+    { uint8_t k0[K_COUNT]; uint32_t j; for (j = 0; j < K_COUNT; j++) k0[j] = knob[j];
+      for (j = 1; j < 5u; j++) { turn(j, 1); turn(j, -1); down(7); turn(j, 1); up(7); sw_page = PG_ABOUT; }
+      turn(1, 1); CHECK(REC.help == 2, "KNOB 1: the manual's code");
+      for (j = 0; j < K_COUNT; j++) CHECK(k0[j] == knob[j], "ABOUT left knob %u alone", j); }
+    sw_page = PG_COLOUR; frames(200); CHECK(!strcmp(REC.corner[0], "COLOUR") && !REC.help, "the page in the corner");
+    sw_cpu_peak_q8 = 240u; frames(3); CHECK(!strcmp(REC.corner[0], "93%"), "the load while it is high (%s)", REC.corner[0]);
     printf("help_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
