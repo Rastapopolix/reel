@@ -116,10 +116,13 @@ static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/1
 /* GROOVE's patterns: the 16ths PLAY stabs on (bit n: the bar's 16th n), and the one it leans on. All dub parts as
  * played: SKANK the offbeat eighths; ONE DROP beats 2 and 4; DOUBLE a "chk-chk" on 2 and 4; BUBBLE the organ's
  * shuffle; HALF beat 3 alone; SPARSE the and of 4 */
-#define PATTERNS 6
-static const uint16_t PAT_MASK[PATTERNS] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000};
-static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14};
-static const char *const PAT_NAME[PATTERNS] = {"SKANK", "ONE DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE"};
+#define PATTERNS 7
+#define PAT_USER 6u                                     /* USER: written with SEQ held on the white keys */
+static const uint16_t PAT_MASK[PATTERNS - 1] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000};
+static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14, 10};
+static const char *const PAT_NAME[PATTERNS] = {"SKANK", "ONE DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE", "USER"};
+static volatile uint16_t sw_user = 0x4444;               /* USER's 16ths */
+static uint16_t pat_mask(uint32_t p) { return p == PAT_USER ? sw_user : PAT_MASK[p < PAT_USER ? p : 0u]; }
 static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
 
 enum {
@@ -418,6 +421,7 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     for (j = 0; j < 5u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
 }
+#define SW_BTN_SEQ 11u                                   /* held: the white keys write USER's 16ths */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_OCTUP 1u
 static int32_t sw_oct;                                  /* -1 .. 1 */
@@ -687,6 +691,26 @@ static void app_frame(uint32_t m)
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
     }
+    {   /* SEQ held: the 16 white keys are the bar's 16ths. A key turns its 16th on or off in USER (first taken from
+         * the pattern playing); their LEDs show USER, the 16th now blinks through it */
+        static uint32_t was;
+        uint32_t held = (fm1_in.buttons >> SW_BTN_SEQ) & 1u, k, w = 0;
+        if (held) {
+            for (k = 0; k < 27u; k++) {
+                if (sw_key_black(k)) continue;
+                if ((down >> k) & 1u) {
+                    if (knob[K_PATTERN] != PAT_USER) { sw_user = pat_mask(knob[K_PATTERN]); knob[K_PATTERN] = PAT_USER; }
+                    sw_user ^= (uint16_t)(1u << w);
+                    sw_turned = K_PATTERN + 1u; sw_turned_ms = fm1_ms;
+                }
+                fm1_led_key(14u + k, (int)(((pat_mask(knob[K_PATTERN]) >> w) & 1u) ^ (sw_groove && w == sw_step)));
+                w++;
+            }
+            for (k = 0; k < 27u; k++) if (!sw_key_black(k)) down &= ~(1u << k);    /* (not roots meanwhile) */
+        } else if (was)
+            for (k = 0; k < 27u; k++) if (!sw_key_black(k)) fm1_led_key(14u + k, 0);
+        was = held;
+    }
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
@@ -897,7 +921,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
     if (sw_gate_left && --sw_gate_left == 0u) engine_release(&E);
-    if (!((PAT_MASK[pat] >> sw_step) & 1u)) return;
+    if (!((pat_mask(pat) >> sw_step) & 1u)) return;
     acc = sw_step == PAT_ACCENT[pat];
     if ((sw_step & 1u) && sw_kv[K_SWING]) {
         sw_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);   /* frames, Q8 */
