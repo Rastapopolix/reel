@@ -251,6 +251,26 @@ int main(void)
     for (uint32_t l = 1; l < 4; l++) { ln_sync[l] = LS_A; ln_ratio[l] = 14; }
     ln_shown = 99; turn(1, 0); fm1_in.enc_steps[2] += 1; frames(20);
     for (uint32_t l = 0; l < 4; l++) CHECK(strlen(REC.b_line[l]) <= 10 && (!l || !strcmp(REC.b_line[l], "B HR A 8:1\0C HR A 8:1\0D HR A 8:1" + 11 * (l - 1))), "line %u, the widest (%s)", l, REC.b_line[l]);
+    /* HOLD on the beat: while PLAY runs, caught and let go on the next beat; SAVE held: now */
+    knob[K_CHARACTER] = DC_TAPE; sw_rev = 0; ln_hold_all(0); hold_key = HK_UP; frames(2);
+    sw_groove = 1; sw_restart = 1; frames(3);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); CHECK(!ln_held() && hq_pend && !E.delay.p.l[0].hold, "PLAY running: HOLD waits for the beat (step %u)", sw_step);
+    hold_up(); CHECK(hq_pend, "still waiting after the key is up");
+    { int n = 0; while (hq_pend && n++ < 100) frames(1); }
+    CHECK(ln_held() == 15u && E.delay.p.l[3].hold && (sw_step & 3u) == 0u, "caught on the beat (step %u, %u)", sw_step, ln_held());
+    { int n = 0; while ((sw_step & 3u) != 2u && n++ < 100) frames(1); }
+    hold_down(); hold_up(); CHECK(ln_held() == 15u && hq_pend, "let go: waits too");
+    { int n = 0; while (hq_pend && n++ < 100) frames(1); }
+    CHECK(!ln_held() && (sw_step & 3u) == 0u, "let go on the beat (step %u)", sw_step);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); hold_up(); hold_down(); hold_up(); CHECK(!hq_pend && !ln_held(), "caught and let go before the beat: nothing");
+    fm1_in.buttons |= 1u << SW_BTN_SAVE; hold_down(); CHECK(ln_held() == 15u && !hq_pend, "SAVE held: HOLD now"); hold_up();
+    hold_down(); hold_up(); CHECK(!ln_held() && !hq_pend, "SAVE held: let go now"); fm1_in.buttons &= ~(1u << SW_BTN_SAVE);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); turn(2, 1); hold_up(); CHECK(hq_pend && hq_want == 2u && !ln_held(), "HOLD + KNOB 2 waits too: B (%u)", hq_want);
+    sw_groove = 0; frames(1); CHECK(ln_held() == 2u && !hq_pend, "stopped while waiting: now");
+    ln_hold_all(0); frames(1);
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }

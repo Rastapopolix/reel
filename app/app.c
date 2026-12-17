@@ -353,6 +353,19 @@ static uint8_t ln_hold[4], ln_speed[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};  
 static uint32_t ln_mode, ln_play_shown;                 /* TIME's knob as it stands; HOLD/REV as last shown */
 static uint32_t ln_held(void) { return (uint32_t)(ln_hold[0] | ln_hold[1] << 1 | ln_hold[2] << 2 | ln_hold[3] << 3); }
 static void ln_hold_all(uint32_t on) { uint32_t i; for (i = 0; i < 4u; i++) { ln_hold[i] = (uint8_t)on; ln_burn[i] = 0; } }
+/* HOLD on the beat: while PLAY runs (or a clock is followed) a HOLD caught or let go waits for the next beat, the loop
+ * then a whole number of beats from where the bar is; SAVE held: now. hq_want: the lines as they will be */
+static volatile uint8_t hq_pend, hq_want;
+static uint32_t ln_want(void) { return hq_pend ? hq_want : ln_held(); }
+static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
+{
+    uint32_t i;
+    for (i = 0; i < 4u; i++) {
+        ln_hold[i] = (uint8_t)((w >> i) & 1u);
+        if (!ln_hold[i]) ln_burn[i] = 0;
+        E.delay.p.l[i].hold = ln_hold[i]; E.delay.p.l[i].burn = ln_burn[i];
+    }
+}
 /* HOLD/REV's value for line l: NORMAL, REVERSE, HOLD, HOLD+R, BURN, BURN+R */
 static uint8_t ln_play(uint32_t l) { return (uint8_t)(ln_rev[l] | (ln_hold[l] ? (ln_burn[l] ? 4u : 2u) : 0u)); }
 static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
@@ -611,7 +624,7 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     return 0;
 }
 #define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
-#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN */
+#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN, HOLD now */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
@@ -1099,6 +1112,13 @@ static void sw_init_keep(void)                          /* (at the first frame: 
 static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
 /* the HOLD key: nothing held, all four lines at once; something held, let go of it as the key comes up, so that the key
  * held down with KNOB 1-4 turned can hold or let go of A-D one by one without losing a loop */
+static void ln_hold_to(uint32_t w)                      /* HOLD's lines to w: on the next beat while PLAY runs */
+{
+    w &= 15u;
+    if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { hq_pend = 0; ln_hold_apply(w); }
+    else if (w == ln_held()) hq_pend = 0;
+    else { hq_want = (uint8_t)w; hq_pend = 1; }
+}
 enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
 static uint32_t hold_key;
 static void sw_init(void)
@@ -1112,7 +1132,7 @@ static void sw_init(void)
     knob[K_PR_SLOT] = slot; knob[K_PR_START] = start;
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
-    ln_hold_all(0); hold_key = HK_UP; sw_rev = 0;
+    ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"
@@ -1246,7 +1266,7 @@ static void app_frame(uint32_t m)
                 continue;
             }
             if (mv == MV_HOLD && hold_key && !(notes & bit)) {
-                if (hold_key == HK_LET) ln_hold_all(0);
+                if (hold_key == HK_LET) ln_hold_to(0);
                 hold_key = HK_UP;
             }
             if (!(down & bit) || mv >= MV_COUNT) continue;
@@ -1255,8 +1275,8 @@ static void app_frame(uint32_t m)
             else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_init();
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) {
-                if (ln_held()) hold_key = HK_LET;
-                else { ln_hold_all(1u); hold_key = HK_CAUGHT; }
+                if (ln_want()) hold_key = HK_LET;
+                else { ln_hold_to(15u); hold_key = HK_CAUGHT; }
             }
             else sw_rev = !sw_rev;
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
@@ -1317,9 +1337,9 @@ static void app_frame(uint32_t m)
             sv_tap = 0;
             sw_turned_ms = fm1_ms;
             if (i < 4u && hold_key) {                   /* HOLD held: line A-D on its own, right held, left let go */
-                if (hold_key == HK_CAUGHT && st > 0) ln_hold_all(0);   /* (left: all but this one) */
+                uint32_t w = hold_key == HK_CAUGHT && st > 0 ? 0u : ln_want();   /* (left: all but this one) */
                 hold_key = HK_KNOBS;
-                ln_hold[i] = st > 0;
+                ln_hold_to(st > 0 ? w | 1u << i : w & ~(1u << i));
                 sw_turned = 0;
                 continue;
             }
@@ -1373,7 +1393,7 @@ static void app_frame(uint32_t m)
     fm1_led_key(SW_BTN_SAVE, sw_page == PG_PRESETS);
     for (i = 0; i < MV_COUNT + MACROS; i++) {           /* HOLD and REVERSE light their keys while on; a macro */
         uint32_t k, p = 0, on;                          /* key while its moves are in */
-        if (i < MV_COUNT) on = (i == MV_HOLD && ln_held()) || (i == MV_REVERSE && sw_rev);
+        if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev);   /* (waiting: blinks) */
         else {
             uint32_t j;
             on = (mc_held >> (i - MV_COUNT)) & 1u;
@@ -1391,8 +1411,10 @@ static void app_frame(uint32_t m)
         if (i >= K_SCALE && i <= K_STACK) knob[K_CHORD] = CH_SCALE;
         sw_turned = i + 1u; sw_turned_ms = fm1_ms;
     }
-    if (sw_cc_hold) { ln_hold_all(sw_cc_hold == 2u); sw_cc_hold = 0; }
-    for (i = 0; i < 4u; i++) if (sw_cc_line[i]) { ln_hold[i] = sw_cc_line[i] == 2u; sw_cc_line[i] = 0; }
+    if (sw_cc_hold) { ln_hold_to(sw_cc_hold == 2u ? 15u : 0u); sw_cc_hold = 0; }
+    for (i = 0; i < 4u; i++)
+        if (sw_cc_line[i]) { ln_hold_to(sw_cc_line[i] == 2u ? ln_want() | 1u << i : ln_want() & ~(1u << i)); sw_cc_line[i] = 0; }
+    if (hq_pend && !sw_groove) { hq_pend = 0; ln_hold_apply(hq_want); }   /* (stopped while waiting: now) */
     if (sw_cc_rev) { sw_rev = sw_cc_rev == 2u; sw_cc_rev = 0; }
     {   /* GROOVE's TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
         static uint32_t shown = 999u;
@@ -1521,6 +1543,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc;
     sw_step = (sw_step + 1u) & 15u;
     if (!sw_step) sw_bars++;
+    if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
     if (sw_gate_left && --sw_gate_left == 0u) engine_release(&E);
