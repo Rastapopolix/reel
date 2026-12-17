@@ -502,7 +502,7 @@ static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 /* ---- the screen: the record (record.c). Its corners: the audio's load, the engine and route, a knob's value as it
- * turns (else SOFT WAX), PLAY ---- */
+ * turns (else the tempo), PLAY ---- */
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
@@ -635,7 +635,8 @@ static void sw_draw(void)
     str_cpy(REC.corner[1], ENGINE_NAME[knob[K_ENGINE]], 8);
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), " ", 2);
     str_cpy(REC.corner[1] + str_len(REC.corner[1]), ROUTE_NAME[knob[K_ROUTE]], 10);
-    str_cpy(REC.corner[2], "SOFT WAX", 10);
+    str_cpy(REC.corner[2], REC.tempo, 8);               /* the tempo, upright (the label's turns with the record) */
+    str_cpy(REC.corner[2] + str_len(REC.corner[2]), " BPM", 5);
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < 2500u);
     if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves */
         uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held), j;

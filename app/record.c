@@ -134,8 +134,9 @@ static void rec_make_label(const Record *r)
 {
     int i;
     for (i = 0; i < REC_LT * REC_LT; i++) rec_tex[i] = 0;
-    rec_tex_text(r->label, REC_LT / 2, REC_LT / 2 - 18, 2);
-    rec_tex_text(r->tempo, REC_LT / 2, REC_LT / 2 + 8, 1);
+    rec_tex_text(r->label, REC_LT / 2, REC_LT / 2 - 20, 2);
+    rec_tex_text(r->tempo, REC_LT / 2, REC_LT / 2 + 7, 2);     /* the tempo as large as the chord, BPM under it */
+    rec_tex_text("BPM", REC_LT / 2, REC_LT / 2 + 24, 1);
 }
 static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char *s, uint16_t c)
 {
