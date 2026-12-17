@@ -69,7 +69,7 @@ contrast.
 
 **Done: fixes from playing it on the FM-1**
 - ANSWER: no volume burst when FADE is turned mid-answer (#55)
-- TAPE: WOBBLE, FLUTTER and AGE reach further at the top (#56)
+- TAPE: WOBBLE, FLUTTER and AGE reach further at the top (#56); WOBBLE and FLUTTER sway every CHARACTER
 - Echo RESO: more resonance never makes the echoes fall away (#57)
 - SELECT: the pages in the buttons' order (#58)
 

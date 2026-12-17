@@ -63,7 +63,7 @@ int main(void)
     for (int rev = 0; rev < 2; rev++)
         for (uint32_t s = 0; s < SPEEDS; s++) {
             float want = 300.0f * powf(2.0f, SPEED_ST[s] / 12.0f), got;
-            fresh(DC_RESAMPLE, 0.4f); play(1, 1);
+            fresh(DC_RESAMPLE, 0.4f); D.p.tape = D.p.flutter = 0.0f; play(1, 1);   /* (WOBBLE, FLUTTER: every character; off here) */
             D.p.l[0].hold = 1; D.p.l[0].rev = rev; D.p.l[0].speed = s == SPEED_1 ? 1.0f : fm_exp2f(SPEED_ST[s] / 12.0f);
             play(0.5f, 1);
             got = freq(play(6, 1));
