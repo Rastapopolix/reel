@@ -117,6 +117,7 @@ void chord_init(Chord *c)
     p->bar[0] = 1.0f; p->bar[1] = 0.6f; p->bar[2] = 0.4f; p->perc = 0.5f; p->click = 0.3f;
     p->pwave = PD_SAW; p->bend = 0.7f;
     p->mat = 0.0f; p->bright = 0.5f; p->ring = 2.0f; p->strike = 0.25f;
+    p->wtable = 0; p->wpos = 0.3f; p->wmotion = 0.4f; p->wt = 0;
     p->drive = 0.0f; p->grit = 0.0f;
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
@@ -371,6 +372,7 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->pw = clampf(p->pw + 0.45f * at[LD_PW], 0.05f, 0.95f);
     b->index = fm_maxf(p->index + 4.0f * at[LD_INDEX], 0.0f) * (1.0f / TWO_PI);
     b->bend = clampf(p->bend + 0.5f * (at[LD_INDEX] + at[LD_PW]), 0.0f, 1.0f);
+    b->wpos = clampf(p->wpos + 0.5f * at[LD_INDEX], 0.0f, 1.0f);   /* WAVE: the LFOs' INDEX moves POSITION */
     if (p->engine == ENG_RESON)                                  /* (the LFO's INDEX and PW bend the material) */
         reson_prep(p, b, p->mat + 0.3f * (at[LD_INDEX] + at[LD_PW]));
     float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR);
@@ -421,6 +423,16 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             s1.x = (e1.x - b1.x) * in; s1.k0 = (e1.k0 - b1.k0) * in; s1.k1 = (e1.k1 - b1.k1) * in;
             s2.x = (e2.x - b2.x) * in; s2.k0 = (e2.k0 - b2.k0) * in; s2.k1 = (e2.k1 - b2.k1) * in;
             v->fmi += fmi_step * (float)n;
+        }
+        const int16_t *wa = 0, *wb = 0;                        /* WAVE: the two cycles either side of where it is */
+        float wf = 0.0f, wn = 0.0f;
+        if (p->engine == ENG_WAVE && p->wt) {
+            const int lv = f * 64.0f <= 18000.0f ? 0 : f * 32.0f <= 18000.0f ? 1 : f * 16.0f <= 18000.0f ? 2 : 3;   /* none past 18 kHz */
+            float pos = clampf(b->wpos + p->wmotion * v->fe.v, 0.0f, 1.0f) * (float)(WT_FRAMES - 1);
+            int fi = (int)pos;
+            if (fi > WT_FRAMES - 2) fi = WT_FRAMES - 2;
+            wf = pos - (float)fi; wn = (float)(256 >> lv);
+            wa = p->wt + fi * WT_FRAME + 512 - (512 >> lv) + lv; wb = wa + WT_FRAME;   /* (its size's place: 0, 257, 386, 451) */
         }
         float body[BLOCK];                                     /* RESON: the partials' sum */
         const int reson = p->engine == ENG_RESON;
@@ -485,6 +497,16 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                 x = body[i];
                 if (v->clk > 0.001f) { x += p->bright * v->clk * 0.12f * rng_f(&v->rng); v->clk -= v->clk * cdc; }
                 break;
+            case ENG_WAVE:                                         /* two lines through the table, the second detuned */
+                if (wa) {
+                    float u1 = v->p1 * wn, u2 = v->p2 * wn;
+                    int i1 = (int)u1, i2 = (int)u2;
+                    float f1 = u1 - (float)i1, f2 = u2 - (float)i2;
+                    float a1x = (float)wa[i1] + f1 * (float)(wa[i1 + 1] - wa[i1]), b1x = (float)wb[i1] + f1 * (float)(wb[i1 + 1] - wb[i1]);
+                    float a2x = (float)wa[i2] + f2 * (float)(wa[i2 + 1] - wa[i2]), b2x = (float)wb[i2] + f2 * (float)(wb[i2 + 1] - wb[i2]);
+                    x = (0.5f / 18000.0f) * (a1x + wf * (b1x - a1x) + a2x + wf * (b2x - a2x));
+                } else x = 0.0f;
+                break;
             case ENG_PHASE:                                        /* two lines, the second detuned */
                 x = 0.36f * (bent(p->pwave, v->p1, &b1) + bent(p->pwave, v->p2, &b2));
                 b1.x += s1.x; b1.k0 += s1.k0; b1.k1 += s1.k1; b2.x += s2.x; b2.k0 += s2.k0; b2.k1 += s2.k1;
@@ -518,6 +540,35 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
         }
         env_skip(&v->fe, b->fai, b->fkd, p->fs, b->fkr, n);        /* the filter envelope, a block on */
         if (v->amp.stage == 0) v->on = 0;
+    }
+}
+
+/* WAVE: a table's eight cycles, each in four sizes from its harmonics (dsp/wavetables.h): the larger ones for low notes,
+ * the smaller with fewer harmonics for high ones, so none folds back. Made in the main loop when TABLE changes */
+#include "wavetables.h"
+void wt_build(int16_t *out, float *tmp, int table)
+{
+    static const int SIZE[4] = {256, 128, 64, 32}, AT[4] = {0, 257, 386, 451};
+    if (table < 0 || table >= WT_TABLES) table = 0;
+    for (int fr = 0; fr < WT_FRAMES; fr++) {
+        const int16_t (*sp)[2] = WT_SPEC[table][fr];
+        for (int lv = 0; lv < 4; lv++) {
+            const int n = SIZE[lv], hm = n / 4;
+            int16_t *o = out + fr * WT_FRAME + AT[lv];
+            for (int i = 0; i < n; i++) tmp[i] = 0.0f;
+            for (int h = 1; h <= hm; h++) {                    /* each harmonic, a point turned round, h turns a cycle */
+                const float a = (float)sp[h - 1][0] * (1.0f / 16384.0f), s = (float)sp[h - 1][1] * (1.0f / 16384.0f);
+                const float kc = fm_cosf(TWO_PI * (float)h / (float)n), ks = fm_sinf(TWO_PI * (float)h / (float)n);
+                float c = 1.0f, si = 0.0f;
+                for (int i = 0; i < n; i++) {
+                    float t = c * kc - si * ks;
+                    tmp[i] += a * c + s * si;
+                    si = si * kc + c * ks; c = t;
+                }
+            }
+            for (int i = 0; i < n; i++) o[i] = (int16_t)clampf(tmp[i] * 18000.0f, -32767.0f, 32767.0f);
+            o[n] = o[0];
+        }
     }
 }
 

@@ -266,10 +266,10 @@ static uint32_t lp_first(void) { uint32_t i; for (i = 0; i < lp_places(); i++) i
 /* VOICE: each engine's four, their ranges and power-on values */
 static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
                                                  {"8'", "4'", "2 2/3'", "PERC"}, {"WAVE", "BEND", "B DECAY", "DETUNE"},
-                                                 {"MATERIAL", "BRIGHT", "RING", "STRIKE"}};
-static const uint8_t V_MAX[ENG_TYPES][4] = {{W_TYPES - 1, 40, 20, 18}, {7, 32, 40, 20}, {8, 8, 8, 8}, {PD_TYPES - 1, 20, 40, 40}, {30, 20, 40, 20}};
-static uint8_t vknob[ENG_TYPES][4] = {{W_SAW, 9, 5, 9}, {3, 16, 29, 3}, {8, 5, 3, 4}, {PD_RESO, 14, 31, 8}, {0, 11, 24, 6}};
-static uint8_t edrive[ENG_TYPES] = {12, 8, 0, 6, 2};          /* DRIVE: each engine keeps its own too */
+                                                 {"MATERIAL", "BRIGHT", "RING", "STRIKE"}, {"TABLE", "POSITION", "MOTION", "DETUNE"}};
+static const uint8_t V_MAX[ENG_TYPES][4] = {{W_TYPES - 1, 40, 20, 18}, {7, 32, 40, 20}, {8, 8, 8, 8}, {PD_TYPES - 1, 20, 40, 40}, {30, 20, 40, 20}, {WT_TABLES - 1, 20, 20, 40}};
+static uint8_t vknob[ENG_TYPES][4] = {{W_SAW, 9, 5, 9}, {3, 16, 29, 3}, {8, 5, 3, 4}, {PD_RESO, 14, 31, 8}, {0, 11, 24, 6}, {0, 6, 8, 8}};
+static uint8_t edrive[ENG_TYPES] = {12, 8, 0, 6, 2, 6};          /* DRIVE: each engine keeps its own too */
 static const float FM_RATIO[8] = {0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f};
 static const char *const FM_RATIO_NAME[8] = {"0.5", "1", "1.5", "2", "3", "4", "5", "7"};
 static const char *const WAVE_NAME[W_TYPES] = {"SAW", "SQUARE", "TRI"};
@@ -283,7 +283,7 @@ static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYG", "MA
 static const char *const SCALE_LABEL[SC_TYPES] = {"min", "dor", "phr", "maj", "mix", "lyd", "hm", "pm", "pM"};
 static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
 static const char *const AN_MODE_NAME[4] = {"OFF", "PLAYED", "REVERSE", "SHUFFLE"};
-static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8, 6, 6};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
+static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8, 6, 6, 6};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[LD_COUNT] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX", "E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO"};   /* (added at the end: presets keep them by number) */
 static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
@@ -297,7 +297,8 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "BANK", "X", "Y", "DENS", "KICK", "SNR", "HATS", "PERC", "K LV", "S LV", "H LV", "P LV", "USND", "UREV", "UDRY", "UCUT", "SLOT", "CC", "SETS", "IN",
     "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
-                                                  {"8'", "4'", "2'", "PERC"}, {"WAVE", "BEND", "BDEC", "DTUN"}, {"MATL", "BRIT", "RING", "STRK"}};
+                                                  {"8'", "4'", "2'", "PERC"}, {"WAVE", "BEND", "BDEC", "DTUN"}, {"MATL", "BRIT", "RING", "STRK"},
+                                                  {"TABL", "POS", "MOTN", "DTUN"}};
 static int sw_is_list(uint32_t k)
 {
     switch (k) {
@@ -366,7 +367,7 @@ static int sw_is_fine(uint32_t k)
 }
 static const char *const ROUTE_NAME[ROUTES] = {"MULTI", "DUAL", "CASCADE", "CROSS", "PING", "ADRIFT"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9", "SCALE"};
-static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE", "RESON"};
+static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE", "RESON", "WAVE"};
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 
@@ -479,6 +480,9 @@ static volatile uint32_t sw_own;                        /* KEYS MODE NOTES: whit
 static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)sw_octv; }
 
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
+static int16_t wt_cyc[WT_LEN] REC_POOL;                 /* WAVE: the table's cycles (wt_build) */
+static float wt_tmp[256] REC_POOL;
+static uint32_t wt_made = 99u;
 static void sw_apply(void)
 {
     ChordParams *c = &E.chord.p;
@@ -621,6 +625,13 @@ static void sw_apply(void)
         c->idecay = 0.01f * fm_exp2f(0.125f * sw_kf[K_V3]); c->fmfb = sw_k20(K_V4);
     } else if (eng == ENG_PHASE) {
         c->pwave = kv[K_V1]; c->bend = sw_k20(K_V2); c->idecay = 0.01f * fm_exp2f(0.125f * sw_kf[K_V3]); c->detune = sw_kf[K_V4];
+    } else if (eng == ENG_WAVE) {
+        c->wpos = sw_k20(K_V2); c->wmotion = sw_k20(K_V3); c->detune = sw_kf[K_V4];
+        if (kv[K_V1] != wt_made || !c->wt) {               /* TABLE turned: its cycles made (a few ms, here in the main loop) */
+            c->wt = 0;
+            wt_build(wt_cyc, wt_tmp, kv[K_V1]);
+            wt_made = kv[K_V1]; c->wtable = kv[K_V1]; c->wt = wt_cyc;
+        }
     } else if (eng == ENG_RESON) {
         c->mat = sw_kf[K_V1] * (1.0f / 30.0f); c->bright = sw_k20(K_V2); c->ring = 0.15f * fm_exp2f(sw_kf[K_V3] * (1.0f / 6.3f)); c->strike = sw_k20(K_V4);
     } else {
@@ -916,7 +927,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_AN_SPACE: fmt_int(v, (int32_t)k); str_cpy(v + str_len(v), " 16TH", 6); return;
     case K_AN_FADE: if (k >= K_MAX[i]) n = "NEVER"; else { fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), " X", 3); return; } break;
     case K_FTYPE: n = FTYPE_NAME[k]; break;
-    case K_LFO_DEST: case K_L2_DEST: n = LFO_DEST_NAME[k]; break;
+    case K_LFO_DEST: case K_L2_DEST: n = eng == ENG_WAVE && k == LD_INDEX ? "WT POS" : LFO_DEST_NAME[k]; break;   /* (WAVE: INDEX moves POSITION) */
     case K_L2_SHAPE: n = LFO_SHAPE_NAME[k % 3u]; break;
     case K_ECHO_TONE: sw_hz(v, E.delay.p.cutoff); return;
     case K_CUTOFF: sw_hz(v, E.chord.p.cutoff); return;
@@ -945,10 +956,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
         fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "HZ", 3); return;
     }
-    case K_V1: if (eng == ENG_VA) n = WAVE_NAME[k]; else if (eng == ENG_FM) n = FM_RATIO_NAME[k & 7u]; else if (eng == ENG_PHASE) n = PD_NAME[k % PD_TYPES];
+    case K_V1: if (eng == ENG_VA) n = WAVE_NAME[k]; else if (eng == ENG_FM) n = FM_RATIO_NAME[k & 7u]; else if (eng == ENG_PHASE) n = PD_NAME[k % PD_TYPES]; else if (eng == ENG_WAVE) n = WT_NAME[k % WT_TABLES];
         else if (eng == ENG_RESON && k % 10u == 0u && !knob_f[K_V1]) n = MAT_NAME[k / 10u & 3u]; break;
     case K_V2: if (eng == ENG_VA) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
-    case K_V4: if (eng == ENG_PHASE) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
+    case K_V4: if (eng == ENG_PHASE || eng == ENG_WAVE) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
     case K_V3: if (eng == ENG_FM || eng == ENG_PHASE) { fmt_int(v, (int32_t)(E.chord.p.idecay * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
         if (eng == ENG_RESON) { uint32_t t = (uint32_t)(E.chord.p.ring * 10.0f + 0.5f); fmt_int(v, (int32_t)(t / 10u)); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), (int32_t)(t % 10u)); str_cpy(v + str_len(v), " S", 3); return; } break;
     default: break;

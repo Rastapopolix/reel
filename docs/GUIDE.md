@@ -73,7 +73,7 @@ The whole screen is one record, in one ink.
 | **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an **H** (**R** when reversed). PURGE wipes the record. |
 | **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
-| **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route. |
+| **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
 | **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
@@ -298,7 +298,7 @@ after repeat. All start off.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. **PHASE**: hollow, glassy stabs by phase distortion. **RESON**: struck strings, bars and bells that ring. Also on PRESETS. |
+| 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. **PHASE**: hollow, glassy stabs by phase distortion. **RESON**: struck strings, bars and bells that ring. **WAVE**: a wavetable, each stab moving through it. Also on PRESETS. |
 | 2 | CHORD | M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or **SCALE** (built from the SCALE page). Also on ALGORITHM. |
 | 3 | SPREAD | CLOSE, DROP 2, OPEN or WIDE (over three octaves). |
 | 4 | INVERSION | The lowest notes go up an octave, one per step. |
@@ -315,7 +315,7 @@ back to the other chords. ANSWER always follows them.
 | --- | --- | --- |
 | 1 | SCALE | MINOR, DORIAN, PHRYGIAN, MAJOR, MIXOLYDIAN, LYDIAN, HARMONIC MINOR, PENTATONIC MINOR, PENTATONIC MAJOR. |
 | 2 | KEY | The scale's key, C to B. |
-| 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE and RESON, 8 on ORGAN. |
+| 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE, RESON and WAVE, 8 on ORGAN. |
 | 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
 
 ### HOME again: KEYS
@@ -338,6 +338,7 @@ The four knobs belong to the engine. Each engine keeps its own settings, and its
 | ORGAN | 8' | 4' | 2 2/3' | PERC |
 | PHASE | WAVE (saw, square, pulse, double, reso, reso 2) | BEND (how bright each stab starts) | B DECAY (how fast it falls back) | DETUNE |
 | RESON | MATERIAL (string, wire, bar, bell, and anything between) | BRIGHT (how hard and bright the blow) | RING (0.2 to 12 seconds) | STRIKE (from the end to the middle) |
+| WAVE | TABLE (vocal, glass, reed, hollow, metal, worn, chord, SID) | POSITION (where each stab starts) | MOTION (how far it moves on) | DETUNE |
 
 PHASE is phase distortion: it starts from a sine and bends it into brighter shapes, so each stab opens and closes without
 the filter. RESO and RESO 2 whistle like a resonant filter being swept. LFO DEST INDEX or PW moves the bend.
@@ -346,6 +347,13 @@ RESON strikes a chord of strings, bars or bells and lets them ring. It rings by 
 ATTACK acts on it; DECAY, SUSTAIN and RELEASE show `-`. The filter closes over the ring at first: turn CUTOFF up to hear the
 metal. MATERIAL can be turned while it rings, and LFO DEST INDEX or PW moves it. The next chord damps the last one; its
 echoes go on.
+
+WAVE plays through a table of eight cycles. POSITION picks where each stab starts and MOTION how far the filter envelope
+carries it on (FILTER's ATTACK and DECAY set how fast), so a stab can open from one sound into another. With either LFO
+on INDEX (shown `WT POS` on WAVE), the position moves slowly by itself. The tables: VOCAL (vowels from oo to ee),
+GLASS (far apart partials climbing), REED (hollow, then brighter), HOLLOW (a square thinning to a pulse), METAL (a ring
+modulator's comb), WORN (a soft saw, darker and worn along), CHORD (a minor 7th in the harmonics) and SID (the C64
+chip's waves and their mixes). They are made from sums of harmonics, with no samples.
 
 ### EDIT: FILTER
 

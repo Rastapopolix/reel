@@ -77,6 +77,8 @@ static Snap snap(void)
     if (knob[K_ENGINE] != ENG_RESON) s.c.mat = s.c.bright = s.c.ring = s.c.strike = 0;
     if (knob[K_ENGINE] != ENG_FM && knob[K_ENGINE] != ENG_PHASE) s.c.idecay = 0;
     if (knob[K_ENGINE] != ENG_ORGAN) s.c.bar[0] = s.c.bar[1] = s.c.bar[2] = s.c.perc = 0;
+    if (knob[K_ENGINE] != ENG_WAVE) s.c.wtable = 0, s.c.wpos = s.c.wmotion = 0, s.c.wt = 0;
+    if (knob[K_ENGINE] == ENG_PHASE || knob[K_ENGINE] == ENG_WAVE) s.c.detune = 0;   /* (their own DETUNE: VOICE 4, in vk) */
     for (i = 0; i < 4u; i++) { s.t[i] = E.delay.p.l[i].time; s.fb[i] = E.delay.p.l[i].fb; }
     s.bpm = (float)sw_f16;
     return s;
