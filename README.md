@@ -4,8 +4,8 @@
 
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
-The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. The *soft* is for software: the sound
-is made to go dark and gritty. Soft Wax has no connection to the shop, just respect.
+The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. The *soft* is for software. Soft Wax
+has no connection to the shop, just respect.
 
 Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat stab, and a delay that is the instrument.
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
@@ -22,7 +22,7 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | | |
 | --- | --- |
 | **Chord** | m7, m9, m11, sus2, sus4, quartal, maj7, add9; close, drop-2 or open voicing; inversions |
-| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click. PHASE: phase distortion, six waves from saw to resonant, a bend that decays |
+| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click. PHASE: phase distortion, six waves from saw to resonant, a bend that decays. RESON: struck strings, bars and bells (eight partials a note), which ring by themselves |
 | **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan, level, pulse width or FM index |

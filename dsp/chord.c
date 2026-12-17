@@ -65,6 +65,41 @@ SW_INLINE float bent(int w, float ph, const Bend *b)
     return -sin_t(p + 0.25f);
 }
 
+/* RESON: a struck resonator by its modes. Each partial is a point going round a circle (the "magic circle": exact at low
+ * notes, stable at any), drawn in a little every sample. The blow sets where each starts; nothing feeds them after.
+ * MATERIAL goes between four sets of partials (ratios to the note): a string, a stiff wire, a bar, a minor-third bell */
+static const float MODE_T[4][MODES] = {
+    {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f},
+    {1.0f, 2.018f, 3.071f, 4.177f, 5.353f, 6.612f, 7.966f, 9.424f},
+    {1.0f, 2.756f, 3.93f, 5.404f, 7.07f, 8.933f, 10.9f, 13.34f},
+    {1.0f, 1.2f, 1.5f, 2.0f, 2.51f, 2.66f, 3.01f, 4.1f}};
+static SW_HOT void reson_prep(const ChordParams *p, ChordBlock *b, float mat)
+{
+    if (mat == b->mmat && p->bright == b->mbright && p->ring == b->mring) return;       /* as last block */
+    b->mmat = mat; b->mbright = p->bright; b->mring = p->ring;
+    float m = clampf(mat, 0.0f, 1.0f) * 3.0f;
+    int s = m >= 2.999f ? 2 : (int)m;
+    float f = m - (float)s, dull = 1.6f - 1.5f * clampf(p->bright, 0.0f, 1.0f);
+    for (int i = 0; i < MODES; i++) {
+        b->mr[i] = lerpf(MODE_T[s][i], MODE_T[s + 1][i], f);
+        /* the higher partials die sooner, the more so the duller (metal less than string) */
+        b->mq[i] = fm_expf(-6.91f * (1.0f + (b->mr[i] - 1.0f) * dull * (1.0f - 0.2f * m)) / (fm_maxf(p->ring, 0.05f) * SR));
+    }
+}
+static void reson_strike(Voice *v, const ChordParams *p, float idx)
+{
+    float at[MODES], sum = 0.0f, f0 = v->freq, b = 0.45f + 0.5f * clampf(p->bright, 0.0f, 1.0f), g = 1.0f, pos, m = clampf(p->mat, 0.0f, 1.0f) * 3.0f;
+    int s = m >= 2.999f ? 2 : (int)m;
+    pos = 0.04f + 0.46f * clampf(p->strike, 0.0f, 1.0f) + 0.012f * rng_f(&v->rng);      /* no two blows land the same */
+    for (int i = 0; i < MODES; i++) {
+        float shape = fm_fabsf(fm_sinf(PI * pos * (float)(i + 1))), r = lerpf(MODE_T[s][i], MODE_T[s + 1][i], m - (float)s);
+        at[i] = f0 * r < 15000.0f ? g * (0.12f + 0.88f * shape) * (1.0f + 0.1f * rng_f(&v->rng)) : 0.0f;
+        sum += at[i];
+        g *= b;
+    }
+    for (int i = 0; i < MODES; i++) { v->ms[i] = 0.0f; v->mc[i] = idx * at[i] / fm_maxf(sum, 1e-3f); }
+}
+
 void chord_init(Chord *c)
 {
     *c = (Chord){0};
@@ -79,6 +114,7 @@ void chord_init(Chord *c)
     p->ratio = 1.0f; p->index = 2.5f; p->idecay = 0.25f; p->isus = 0.3f; p->fmfb = 0.0f;
     p->bar[0] = 1.0f; p->bar[1] = 0.6f; p->bar[2] = 0.4f; p->perc = 0.5f; p->click = 0.3f;
     p->pwave = PD_SAW; p->bend = 0.7f;
+    p->mat = 0.0f; p->bright = 0.5f; p->ring = 2.0f; p->strike = 0.25f;
     p->drive = 0.0f; p->grit = 0.0f;
     p->a = 0.002f; p->d = 0.18f; p->s = 0.0f; p->r = 0.12f;
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
@@ -160,7 +196,7 @@ void chord_on(Chord *c, int root, float vel)
     c->root = root;
     /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
      * keeps the echoes, and the FM-1 never renders two chords at once */
-    for (int k = 0; k < VOICES; k++) if (c->v[k].on) c->v[k].choke = 1;
+    for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
     c->chord_id++;
     for (int i = 0; i < n; i++) {
         int best = -1, best_age = -1;
@@ -186,6 +222,8 @@ void chord_on(Chord *c, int root, float vel)
             v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f; v->dcx = v->dcy = 0.0f;
             v->amp.v = 0.0f;
         }
+        if (c->p.engine == ENG_RESON) reson_strike(v, &c->p, 0.45f);
+        else for (int m = 0; m < MODES; m++) v->ms[m] = v->mc[m] = 0.0f;
         env_gate(&v->amp, 1); env_gate(&v->fe, 1);
         v->fe.v = 0.0f;
     }
@@ -277,6 +315,8 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
     b->index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
     b->bend = clampf(p->bend + (p->lfo_dest == LD_INDEX || p->lfo_dest == LD_PW ? 0.5f * lfo : 0.0f), 0.0f, 1.0f);
+    if (p->engine == ENG_RESON)                                  /* (the LFO's INDEX and PW bend the material) */
+        reson_prep(p, b, p->mat + (p->lfo_dest == LD_INDEX || p->lfo_dest == LD_PW ? 0.3f * lfo : 0.0f));
     float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR);
     b->fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
     b->kidc = 1.0f;
@@ -326,9 +366,40 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             s2.x = (e2.x - b2.x) * in; s2.k0 = (e2.k0 - b2.k0) * in; s2.k1 = (e2.k1 - b2.k1) * in;
             v->fmi += fmi_step * (float)n;
         }
+        float body[BLOCK];                                     /* RESON: the partials' sum */
+        const int reson = p->engine == ENG_RESON;
+        if (reson) {
+            float left = 0.0f, S[MODES], O[MODES], Q[MODES], W[MODES];
+            int at[MODES], live = 0;
+            for (int m = 0; m < MODES; m++) {                  /* the partials still heard */
+                float s = v->ms[m], o = v->mc[m], h, w = s * s + o * o;
+                if (w < 1e-9f) { v->ms[m] = v->mc[m] = 0.0f; continue; }
+                left += w;
+                h = fm_minf(PI * f * b->mr[m] / SR, 1.3f);
+                S[live] = s; O[live] = o; Q[live] = b->mq[m] * b->mq[m];         /* (both halves' decay on the one) */
+                W[live] = 2.0f * h * (1.0f - h * h * (1.0f / 6.0f) * (1.0f - h * h * 0.05f));   /* 2 sin(h) */
+                at[live++] = m;
+            }
+            for (int i = 0; i < n; i++) body[i] = 0.0f;
+            if (live & 1) { S[live] = O[live] = Q[live] = W[live] = 0.0f; at[live] = -1; }      /* (MODES is even) */
+            for (int m = 0; m < live; m += 2) {                /* two at a time */
+                float s = S[m], o = O[m], s2 = S[m + 1], o2 = O[m + 1];
+                const float w = W[m], q = Q[m], w2 = W[m + 1], q2 = Q[m + 1];
+                for (int i = 0; i < n; i++) {
+                    s += w * o; s2 += w2 * o2;
+                    o = o * q - w * s; o2 = o2 * q2 - w2 * s2;
+                    body[i] += s + s2;
+                }
+                v->ms[at[m]] = s; v->mc[at[m]] = o;
+                if (at[m + 1] >= 0) { v->ms[at[m + 1]] = s2; v->mc[at[m + 1]] = o2; }
+            }
+            if (left < 1e-8f) v->on = 0;                        /* rung out */
+        }
         float gl = fm_sqrtf(0.5f * (1.0f - pan)) * gain * v->vel * amp_lfo, gr = fm_sqrtf(0.5f * (1.0f + pan)) * gain * v->vel * amp_lfo;
         for (int i = 0; i < n; i++) {
-            float e = env_tick(&v->amp, ai, dc, p->s, v->choke ? rck : rc);
+            float e;
+            if (reson && !v->choke) e = v->amp.v = fm_minf(1.0f, v->amp.v + ai);      /* it rings by itself: ATTACK only */
+            else e = env_tick(&v->amp, ai, dc, p->s, v->choke ? rck : rc);
             float x;
             switch (p->engine) {
             case ENG_FM: {                                         /* two operator pairs, the second detuned */
@@ -354,6 +425,10 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                                  * drove the tape stage into audible saturation at the envelope's peak */
                 break;
             }
+            case ENG_RESON:                                        /* and the hammer's tick */
+                x = body[i];
+                if (v->clk > 0.001f) { x += p->bright * v->clk * 0.12f * rng_f(&v->rng); v->clk -= v->clk * cdc; }
+                break;
             case ENG_PHASE:                                        /* two lines, the second detuned */
                 x = 0.36f * (bent(p->pwave, v->p1, &b1) + bent(p->pwave, v->p2, &b2));
                 b1.x += s1.x; b1.k0 += s1.k0; b1.k1 += s1.k1; b2.x += s2.x; b2.k0 += s2.k0; b2.k1 += s2.k1;
@@ -362,7 +437,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                 x = 0.5f * (va(p->wave, v->p1, dt1, pw, &v->tri[0]) + va(p->wave, v->p2, dt2, pw, &v->tri[1]));
                 break;
             }
-            if (p->sub > 0.0f) x += p->sub * 0.6f * (v->psub < 0.5f ? 1.0f : -1.0f) * 0.7f;
+            if (p->sub > 0.0f && !reson) x += p->sub * 0.6f * (v->psub < 0.5f ? 1.0f : -1.0f) * 0.7f;
             if (p->noise > 0.0f) x += p->noise * 0.5f * rng_f(&v->rng);
             if (dg > 1.0f) x = (tanh_a(x * dg + 0.35f) - tb) * dn;   /* asymmetric: even harmonics, weight */
             {   /* DC blocked (10 Hz): DRIVE's, FM's (carrier and modulator out of phase), the triangle's drift */
