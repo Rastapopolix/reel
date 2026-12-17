@@ -395,7 +395,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | MOVEMENT | How far the line wanders: at 0 it stays on the root, higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
+| 1 | MOVEMENT | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
 | 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. Notes hold until the next (four 16ths at most). |
 | 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
 | 4 | LEVEL | OFF, then up. FINE (hold SAVE and turn) for small steps. |
