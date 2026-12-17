@@ -257,6 +257,22 @@ static int32_t mc_offset(uint32_t k)                    /* the macros' move on k
     return (int32_t)(o * (float)K_MAX[k] + (o < 0.0f ? -0.5f : 0.5f));
 }
 static uint8_t sw_kv[K_COUNT];                          /* the knobs as the sound takes them: + the macros' moves */
+/* FINE: SAVE held, KNOB 1-4 turn a smooth knob in eighths of its step (knob_f); a plain turn keeps the eighths, so the
+ * knobs move as before. sw_kf: sw_kv with the eighths, what the smooth settings take */
+static uint8_t knob_f[K_COUNT];
+static float sw_kf[K_COUNT];
+static int sw_is_fine(uint32_t k)
+{
+    switch (k) {
+    case K_FEEDBACK: case K_SEND: case K_ECHO_TONE: case K_FB_RESO: case K_FB_DRIVE: case K_V2: case K_V3: case K_V4:
+    case K_CUTOFF: case K_RESO: case K_ENV_AMT: case K_ATTACK: case K_DECAY: case K_SUSTAIN: case K_RELEASE:
+    case K_LFO_DEPTH: case K_DRIVE: case K_REVERB: case K_REV_DECAY: case K_CHORUS: case K_GRIT:
+        return 1;
+    case K_V1: return knob[K_ENGINE] == ENG_ORGAN;      /* (VA's wave and FM's ratio are lists) */
+    case K_LFO_RATE: return knob[K_LFO_RATE] < SW_LFO_FREE;   /* (synced: whole divisions) */
+    default: return 0;
+    }
+}
 static const char *const ROUTE_NAME[ROUTES] = {"MULTI", "DUAL", "CASCADE", "CROSS", "PING"};
 static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS4", "QUARTAL", "MAJ7", "ADD9", "SCALE"};
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN"};
@@ -322,8 +338,8 @@ static uint32_t fd_shown = 99u;
 static volatile uint8_t sw_cc_hold, sw_cc_rev;          /* 1 off, 2 on (main loop takes them) */
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
-static float sw_time(uint32_t v) { return 0.001f * fm_exp2f(0.25f * (float)v); }   /* 1 ms .. 4 s */
-static float sw_k20(uint32_t k) { return 0.05f * (float)sw_kv[k]; }
+static float sw_time(float v) { return 0.001f * fm_exp2f(0.25f * v); }   /* 1 ms .. 4 s */
+static float sw_k20(uint32_t k) { return 0.05f * sw_kf[k]; }
 
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static void sw_apply(void)
@@ -343,11 +359,13 @@ static void sw_apply(void)
     for (i = 0; i < K_COUNT; i++) {
         int32_t v = (int32_t)knob[i] + (sw_no_macro(i) ? 0 : mc_offset(i));
         kv[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v);
+        sw_kf[i] = (float)kv[i] + (kv[i] < K_MAX[i] && sw_is_fine(i) ? 0.125f * (float)knob_f[i] : 0.0f);
     }
     {   /* a macro moves RATE within its side: free or synced */
         uint32_t lo = knob[K_LFO_RATE] > SW_LFO_FREE ? SW_LFO_FREE + 1u : 0u, hi = lo ? K_MAX[K_LFO_RATE] : SW_LFO_FREE;
         kv[K_LFO_RATE] = (uint8_t)(kv[K_LFO_RATE] < lo ? lo : kv[K_LFO_RATE] > hi ? hi : kv[K_LFO_RATE]);
         sw_lfo_len = lo ? LFO16[kv[K_LFO_RATE] - SW_LFO_FREE - 1u] : 0.0f;
+        if (lo) sw_kf[K_LFO_RATE] = (float)kv[K_LFO_RATE];
     }
     if (knob[K_ROUTE] != route_shown) {                 /* a route turned to: its times */
         route_shown = knob[K_ROUTE];
@@ -378,7 +396,7 @@ static void sw_apply(void)
         if (ln_sync[l]) ln_div[l] = knob[K_LTIME]; else ln_ms[l] = knob[K_LTIME];
     }
     r = kv[K_ROUTE];
-    fb = 0.02f * (float)kv[K_FEEDBACK];
+    fb = 0.02f * sw_kf[K_FEEDBACK];
     for (i = 0; i < 4u; i++) {
         float t, top = ln_max_s(i);
         uint8_t f = 0;
@@ -395,8 +413,8 @@ static void sw_apply(void)
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
     d->mode = r == RT_PINGPONG ? DM_DUAL : (int)r;       /* PING-PONG: DUAL's A-B pair alone */
-    E.m.send = 0.02f * (float)kv[K_SEND];
-    d->cutoff = 200.0f * fm_exp2f(0.125f * (float)kv[K_ECHO_TONE]);
+    E.m.send = 0.02f * sw_kf[K_SEND];
+    d->cutoff = 200.0f * fm_exp2f(0.125f * sw_kf[K_ECHO_TONE]);
     d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
     d->character = kv[K_CHARACTER];
     c->type = kv[K_CHORD]; c->engine = (int)eng; c->spread = kv[K_SPREAD]; c->inversion = kv[K_INVERSION];
@@ -405,23 +423,23 @@ static void sw_apply(void)
     c->scale = kv[K_SCALE]; c->key = kv[K_KEY]; c->notes = 1 + (int)(kv[K_NOTES] > K_MAX[K_NOTES] ? K_MAX[K_NOTES] : kv[K_NOTES]);
     c->stack = 2 + kv[K_STACK];
     if (eng == ENG_VA) {
-        c->wave = kv[K_V1]; c->detune = (float)kv[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (float)(kv[K_V4] + 1u);
+        c->wave = kv[K_V1]; c->detune = sw_kf[K_V2]; c->sub = sw_k20(K_V3); c->pw = 0.05f * (sw_kf[K_V4] + 1.0f);
     } else if (eng == ENG_FM) {
-        c->ratio = FM_RATIO[kv[K_V1] & 7u]; c->index = 0.25f * (float)kv[K_V2];
-        c->idecay = 0.01f * fm_exp2f(0.125f * (float)kv[K_V3]); c->fmfb = sw_k20(K_V4);
+        c->ratio = FM_RATIO[kv[K_V1] & 7u]; c->index = 0.25f * sw_kf[K_V2];
+        c->idecay = 0.01f * fm_exp2f(0.125f * sw_kf[K_V3]); c->fmfb = sw_k20(K_V4);
     } else {
-        c->bar[0] = 0.125f * (float)kv[K_V1]; c->bar[1] = 0.125f * (float)kv[K_V2];
-        c->bar[2] = 0.125f * (float)kv[K_V3]; c->perc = 0.125f * (float)kv[K_V4];
+        c->bar[0] = 0.125f * sw_kf[K_V1]; c->bar[1] = 0.125f * sw_kf[K_V2];
+        c->bar[2] = 0.125f * sw_kf[K_V3]; c->perc = 0.125f * sw_kf[K_V4];
     }
-    c->cutoff = 100.0f * fm_exp2f(0.125f * (float)kv[K_CUTOFF]);
-    c->reso = sw_k20(K_RESO); c->fenv = 0.1f * (float)kv[K_ENV_AMT];
+    c->cutoff = 100.0f * fm_exp2f(0.125f * sw_kf[K_CUTOFF]);
+    c->reso = sw_k20(K_RESO); c->fenv = 0.1f * sw_kf[K_ENV_AMT];
     c->ftype = kv[K_FTYPE] <= 1u ? FT_LP : kv[K_FTYPE] == 2u ? FT_BP : FT_HP;
     c->poles = kv[K_FTYPE] == 0u ? 4 : 2;
-    c->a = sw_time(kv[K_ATTACK]); c->d = sw_time(kv[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(kv[K_RELEASE]);
-    c->lfo_rate = 0.05f * fm_exp2f((float)(kv[K_LFO_RATE] > SW_LFO_FREE ? SW_LFO_FREE : kv[K_LFO_RATE]) * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
+    c->a = sw_time(sw_kf[K_ATTACK]); c->d = sw_time(sw_kf[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(sw_kf[K_RELEASE]);
+    c->lfo_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_LFO_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
     c->lfo_dest = kv[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
-    E.m.rv_level = 0.06f * (float)kv[K_REVERB];
-    E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * (float)kv[K_REV_DECAY]);
+    E.m.rv_level = 0.06f * sw_kf[K_REVERB];
+    E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * sw_kf[K_REV_DECAY]);
     E.chorus.p.mix = sw_k20(K_CHORUS); c->grit = sw_k20(K_GRIT);
 }
 
@@ -615,10 +633,14 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_ECHO_TONE: sw_hz(v, E.delay.p.cutoff); return;
     case K_CUTOFF: sw_hz(v, E.chord.p.cutoff); return;
     case K_INVERSION: fmt_int(v, (int32_t)k); return;
-    case K_ENV_AMT: fmt_int(v, (int32_t)k / 10); str_cpy(v + str_len(v), ".", 2);
-                    fmt_int(v + str_len(v), (int32_t)k % 10); str_cpy(v + str_len(v), " OCT", 5); return;
+    case K_ENV_AMT: {
+        uint32_t c = (uint32_t)(sw_kf[i] * 10.0f + 0.5f);   /* hundredths of an octave */
+        fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
+        if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
+        fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "OCT", 4); return;
+    }
     case K_ATTACK: case K_DECAY: case K_RELEASE: {
-        uint32_t ms = (uint32_t)(sw_time(k) * 1000.0f + 0.5f);
+        uint32_t ms = (uint32_t)(sw_time(sw_kf[i]) * 1000.0f + 0.5f);
         fmt_int(v, (int32_t)ms); str_cpy(v + str_len(v), "MS", 3); return;
     }
     case K_REV_DECAY: fmt_int(v, (int32_t)(E.reverb.p.decay * 10.0f + 0.5f) / 10); str_cpy(v + str_len(v), " S", 3); return;
@@ -630,12 +652,16 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "HZ", 3); return;
     }
     case K_V1: if (eng == ENG_VA) n = WAVE_NAME[k]; else if (eng == ENG_FM) n = FM_RATIO_NAME[k & 7u]; break;
-    case K_V2: if (eng == ENG_VA) { fmt_int(v, (int32_t)k); str_cpy(v + str_len(v), " CT", 4); return; } break;
+    case K_V2: if (eng == ENG_VA) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
     case K_V3: if (eng == ENG_FM) { fmt_int(v, (int32_t)(E.chord.p.idecay * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; } break;
     default: break;
     }
     if (n) { str_cpy(v, n, 10); return; }
-    fmt_int(v, (int32_t)(k * 100u / (K_MAX[i] ? K_MAX[i] : 1u)));
+    if (sw_is_fine(i)) {                                /* FINE's eighths show as tenths of a % */
+        uint32_t c = (uint32_t)(sw_kf[i] * 1000.0f / (float)(K_MAX[i] ? K_MAX[i] : 1u) + 0.5f);
+        fmt_int(v, (int32_t)(c / 10u));
+        if (c % 10u) { str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), (int32_t)(c % 10u)); }
+    } else fmt_int(v, (int32_t)(k * 100u / (K_MAX[i] ? K_MAX[i] : 1u)));
     str_cpy(v + str_len(v), "%", 2);
 }
 static const char *sw_knob_name(uint32_t i)
@@ -695,7 +721,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
         str_cpy(REC.k_val[j], v, 10);
         REC.k_list[j] = (uint8_t)sw_is_list(k);
         if (REC.k_list[j] && str_len(REC.k_val[j]) > 7u) REC.k_val[j][7] = 0;    /* (boxed: 7 fit) */
-        sw_dial(j, K_MAX[k] ? (float)sw_kv[k] / (float)K_MAX[k] : 0.0f);
+        sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     REC.k_tab_n = 0; REC.k_tab_on = 0;
@@ -962,9 +988,15 @@ static void app_frame(uint32_t m)
                 continue;
             }
             k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
-            v = (int32_t)knob[k] + st;
-            v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
-            knob[k] = (uint8_t)v;
+            if (i < 4u && (fm1_in.buttons >> SW_BTN_SAVE) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
+                v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
+                v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
+                knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);
+            } else {
+                v = (int32_t)knob[k] + st;
+                v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
+                knob[k] = (uint8_t)v;
+            }
             sw_turned = k + 1u;
             if (k == K_ENGINE) sw_apply();              /* (VOICE's four follow the engine at once) */
         }
@@ -985,7 +1017,7 @@ static void app_frame(uint32_t m)
         uint32_t v = sw_cc_knob[i];
         if (!v) continue;
         sw_cc_knob[i] = 0;
-        knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u);
+        knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u); knob_f[i] = 0;
         sw_turned = i + 1u; sw_turned_ms = fm1_ms;
     }
     if (sw_cc_hold) { sw_hold = sw_cc_hold == 2u; sw_cc_hold = 0; }
