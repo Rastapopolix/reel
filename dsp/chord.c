@@ -104,6 +104,7 @@ void chord_init(Chord *c)
 {
     *c = (Chord){0};
     if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = fm_sinf(TWO_PI * (float)i / (float)SIN_N);
+    c->room = VOICES;
     c->rng.s = 0x2545F491u;
     c->lfo2_rng.s = 0x1B873593u;
     for (int k = 0; k < VOICES; k++) c->v[k].rng.s = 0x2545F491u + 0x9E3779B9u * (uint32_t)k;
@@ -201,6 +202,28 @@ SW_INLINE float env_tick(Env *e, float ai, float dc, float s, float rc)
     return e->v;
 }
 
+int chord_count(const Chord *c)
+{
+    int n = 0;
+    for (int k = 0; k < VOICES; k++) n += c->v[k].on && !c->v[k].choke;
+    return n;
+}
+/* too little time: let go of fading notes, the oldest first (as CHOKE does, in ~5 ms), until max sound. A note that is
+ * held, or the last stab's, is never taken. How many went */
+int chord_shed(Chord *c, int max)
+{
+    int gone = 0;
+    for (int n = chord_count(c); n > max; n--, gone++) {
+        int best = -1;
+        for (int k = 0; k < VOICES; k++) {
+            const Voice *v = &c->v[k];
+            if (v->on && !v->choke && v->amp.stage == 3 && (best < 0 || v->age < c->v[best].age)) best = k;
+        }
+        if (best < 0) break;
+        c->v[best].choke = 1;
+    }
+    return gone;
+}
 void chord_on(Chord *c, int root, float vel)
 {
     float notes[CHORD_MAX];
@@ -211,12 +234,17 @@ void chord_on(Chord *c, int root, float vel)
      * keeps the echoes, and the FM-1 never renders two chords at once */
     /* (CHOKE OFF: they release as set and ring under it, while voices last; the oldest are taken first) */
     if (c->p.choke) for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
+    else if (c->room < VOICES) chord_shed(c, c->room - n);       /* (an overload was near: make room first) */
     c->chord_id++;
     for (int i = 0; i < n; i++) {
-        int best = -1, best_age = -1;
+        int best = -1, best_age = -1, full = 0;
+        if (c->room < VOICES) {                                /* short of time: past the room, a fading note's voice (not a free one) */
+            for (int k = 0; k < VOICES; k++) full += c->v[k].on;
+            full = full >= c->room;
+        }
         for (int k = 0; k < VOICES; k++) {                     /* a free voice, else the oldest releasing, else the oldest */
             Voice *v = &c->v[k];
-            int score = !v->on ? 1 << 30 : v->amp.stage == 3 ? (1 << 20) + (c->age - v->age) : c->age - v->age;
+            int score = !v->on ? (full ? 1 << 10 : 1 << 30) : v->amp.stage == 3 ? (1 << 20) + (c->age - v->age) : c->age - v->age;
             if (score > best_age) { best_age = score; best = k; }
         }
         Voice *v = &c->v[best];

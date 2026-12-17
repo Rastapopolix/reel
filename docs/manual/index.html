@@ -91,7 +91,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p class="shot"><img class="pix" src="../img/logo.svg" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
 <p>Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, made for the offbeat stab, into a four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut marks into its grooves.</p>
 <p>This guide is for <b>v0.1-dev</b>, the test build. Soft Wax is young, and it changes often. Save a sound you like as a <a href="#presets">preset</a>: settings you haven't saved are gone when you switch off.</p>
-<p><b>Which build you have:</b> test builds are numbered, one up at every change. The number is in the corner of the power-on screen and at the foot of the PRESETS label (tap SAVE), for example <code>BUILD 51</code>. The install page shows the newest one's. Give the number when you report something.</p>
+<p><b>Which build you have:</b> test builds are numbered, one up at every change. The number is in the corner of the power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example <code>BUILD 51</code>. The install page shows the newest one's. Give the number when you report something.</p>
 <blockquote><p><b>In short:</b> press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO CUTOFF on the FX page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.</p></blockquote>
 <p>Contents: <a href="#install">Install</a> · <a href="#first-five-minutes">First five minutes</a> · <a href="#the-record">The record</a> · <a href="#the-keys">The keys</a> · <a href="#buttons-and-knobs">Buttons and knobs</a> · <a href="#the-pages">The pages</a> · <a href="#presets">Presets</a> · <a href="#performance-macros">Performance macros</a> · <a href="#loops">Loops</a> · <a href="#midi">MIDI</a> · <a href="#tips">Tips</a> · <a href="#back-to-tessera">Back to Tessera</a></p>
 <p>---</p>
@@ -104,7 +104,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <ol><li><b>Play a chord.</b> Press any white key. You hear a dark minor 7th (VA engine) and its echoes. The chord's name is printed on the record's label.</li><li><b>Start the groove.</b> Press <b>PLAY</b>. Soft Wax stabs the last chord you played on the offbeat (SKANK) at 110 BPM. Press another white key and the groove moves to that chord.</li><li><b>Ride the delay.</b> At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, <b>FX</b> brings you back.</li><li><b>Throw.</b> Press the first black key (<b>THROW</b>): the next stab goes into the delay at full send.</li><li><b>Clear it.</b> Press the fourth black key (<b>PURGE</b>): the echoes fade away and the delay empties.</li><li><b>Keep it.</b> Tap <b>SAVE</b> for the PRESETS page. Turn KNOB 3 right (<code>SURE?</code>), then right again: <code>SAVED</code>. It comes back the next time you switch on.</li></ol>
 <blockquote><p><b>Try this:</b> with FEEDBACK past about 80 %, turn ECHO RESO up and sweep ECHO CUTOFF slowly. The echoes ring at the cutoff, like a dub mixer's filter being ridden.</p></blockquote>
 <h2 id="the-record">The record</h2>
-<p class="shot"><img class="pix" src="../img/screen-record.png" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the load, engine, tempo and PLAY in the corners"></p>
+<p class="shot"><img class="pix" src="../img/screen-record.png" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the page, engine, tempo and PLAY in the corners"></p>
 <p>The whole screen is one record, in one ink.</p>
 <div class="tbl"><table>
 <tr><th>What you see</th><th>What it means</th></tr>
@@ -112,7 +112,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>The rim</b></td><td>The bar's 16 steps. A stab leaves a mark on its step.</td></tr>
 <tr><td><b>Four grooves</b>, A outermost, D innermost</td><td>The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an <b>H</b> (<b>R</b> when reversed). PURGE wipes the record.</td></tr>
 <tr><td><b>The label</b></td><td>The chord (for example <code>Cm7</code>) and the tempo. It turns with the record.</td></tr>
-<tr><td><b>Top left</b></td><td>The audio's load (keep it under 100 %), and <code>1 CORE</code> or <code>2 CORES</code>.</td></tr>
+<tr><td><b>Top left</b></td><td>The page the knobs are on. When the audio's load gets high it shows that instead, for example <code>91%</code> over <code>LOAD</code> (keep it under 100 %).</td></tr>
 <tr><td><b>Top right</b></td><td>The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route.</td></tr>
 <tr><td><b>Bottom left</b></td><td>The tempo, upright.</td></tr>
 <tr><td><b>Bottom right</b></td><td><code>PLAY</code>, <code>REC</code> (inverted), <code>PURGE</code> or <code>INIT</code>; <code>USB CLOCK</code> or <code>TRS CLOCK</code> when a MIDI clock is followed.</td></tr>
@@ -143,6 +143,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p>Nothing you do while holding a page button changes the sound, so it is a safe way to look around.</p>
 <ul><li><b>What does this knob do?</b> Hold the page's button and turn the knob. The whole record becomes a card that explains it. The setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too.</li><li><b>What pages are there?</b> Hold the button for a moment. The label lists its pages. Turn <b>SELECT</b> either way to pick one, and let go.</li><li><b>What does SAVE do?</b> Hold it for half a second to see everything it does with the other controls.</li><li>While you turn a knob, its full name shows at the foot of the screen.</li></ul>
 <p>A tap on a button you are already on moves to its next page as you let go.</p>
+<p><b>ABOUT</b> is the last page under GLO: the build, the audio's load, how many cores are running, and the credits. Turn KNOB 1 right for a code that opens this manual on your phone.</p>
+<p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img class="pix" src="../img/screen-about-code.png" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"></p>
 <div class="tbl"><table>
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td><b>SELECT</b></td><td>Steps through all the pages in order. With a page button held: among that button's pages.</td></tr>
@@ -157,7 +159,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>ARP</b></td><td>ANSWER, BASS, BASS 2, BASS 3</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE</td></tr>
 <tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
-<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN</td></tr>
+<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, ABOUT</td></tr>
 <tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS</td></tr>
 <tr><td><b>PLAY</b></td><td>The groove on and off. Lit while it runs.</td></tr>
 <tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>).</td></tr>
@@ -250,7 +252,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>1</td><td>TRANSPOSE</td><td>Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it.</td></tr>
 <tr><td>2</td><td>MODE</td><td>CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys).</td></tr>
 <tr><td>3</td><td>GLIDE</td><td>How fast a sounding chord moves to new notes (TRANSPOSE, OCT-/OCT+, SCALE, KEY, CHORD...): 5 ms to 320 ms.</td></tr>
-<tr><td>4</td><td>CHOKE</td><td>ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload.</td></tr></table></div>
+<tr><td>4</td><td>CHOKE</td><td>ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices: when the FM-1 runs short of time, the oldest fading notes go first.</td></tr></table></div>
 <h3 id="edit-voice">EDIT: VOICE</h3>
 <p>The four knobs belong to the engine. Each engine keeps its own settings, and its own DRIVE.</p>
 <div class="tbl"><table>
@@ -352,7 +354,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p><b>MIX</b>: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.</p>
 <h3 id="glo-perform-faders-and-usb-in">GLO: PERFORM, FADERS and USB IN</h3>
 <p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>).</p>
-<p><b>USB IN</b> (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound device: play into <b>Tessera In</b> (a drum loop, a vocal, a whole track) and it goes through the four lines and the reverb as the stab does. The computer can also record Soft Wax from <b>Tessera Out</b>.</p>
+<p><b>USB IN</b> (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound device: play into <b>Soft Wax In</b> (a drum loop, a vocal, a whole track) and it goes through the four lines and the reverb as the stab does. The computer can also record Soft Wax from <b>Soft Wax Out</b>.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>USB SEND</td><td>How much goes into the echoes (50 % at power-on).</td></tr>
@@ -428,11 +430,11 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p><b>FADERS</b> (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE, LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC received. A FADERS link wins over a fixed CC.</p>
 <p><b>MIDI LEARN:</b> turn the knob you want, then hold <b>SAVE</b> and move the controller. Its CC now moves that setting.</p>
 <h2 id="tips">Tips</h2>
-<ul><li><b>Watch the load.</b> The top-left number is the audio's load. The FM engine with many notes is the heaviest. If it passes 100 %, use fewer NOTES or another engine.</li><li><b>Dub mixing:</b> mute lines on LINES and bring them back. The loops keep running underneath.</li><li><b>TAPE and time changes:</b> with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a tape delay being pushed.</li><li><b>Long tails:</b> FEEDBACK high, HOLD on, then play over the frozen loop.</li><li><b>A climbing tail:</b> SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO CUTOFF fairly bright. Each stab rises into a wash.</li><li><b>A loop that wears out:</b> CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with BURN and leave it: a minute later it is a smear of what it was.</li><li><b>One loop, four pitches:</b> CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh sound into it while the others keep playing.</li><li><b>Start from a clean slate:</b> hold SAVE and press PURGE (INIT). Your saved presets aren't touched.</li></ul>
+<ul><li><b>Watch the load.</b> ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it gets too high, the oldest fading notes are cut short to make room. Held notes never are, so past 100 % with nothing left to cut, use fewer NOTES or another engine.</li><li><b>Dub mixing:</b> mute lines on LINES and bring them back. The loops keep running underneath.</li><li><b>TAPE and time changes:</b> with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a tape delay being pushed.</li><li><b>Long tails:</b> FEEDBACK high, HOLD on, then play over the frozen loop.</li><li><b>A climbing tail:</b> SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO CUTOFF fairly bright. Each stab rises into a wash.</li><li><b>A loop that wears out:</b> CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with BURN and leave it: a minute later it is a smear of what it was.</li><li><b>One loop, four pitches:</b> CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh sound into it while the others keep playing.</li><li><b>Start from a clean slate:</b> hold SAVE and press PURGE (INIT). Your saved presets aren't touched.</li></ul>
 <h2 id="back-to-tessera">Back to Tessera</h2>
 <p>Open Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a> and install Tessera as usual. Soft Wax and Tessera share the FM-1's platform, so either can replace the other over USB. Soft Wax keeps its presets in a part of the memory that Tessera and Tessera MIDI don't use.</p>
 <p>---</p>
-<p>Soft Wax is GPL-3.0. Its four routable delay lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it; the <i>soft</i> is for software. Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>.</p>
+<p>Soft Wax is made by Theo Dainis, GPL-3.0. Its four routable delay lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it; the <i>soft</i> is for software. Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>.</p>
 </main>
 </div>
 <footer>Soft Wax is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
