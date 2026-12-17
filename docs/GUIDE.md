@@ -432,8 +432,10 @@ accent, a dotted one a plain hit. The main record never shows them.
 | 3 | Y | The map's other direction. |
 | 4 | DENSITY | How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit. |
 
-**KIT**: KICK, SNARE, HATS, PERC. Each sound from tight (left: higher, shorter) to deep (right: lower, longer); 0 is
-the sound as made.
+**KIT**: KICK, SNARE, HATS, PERC. KICK, HATS and PERC each go from tight (left: higher, shorter) to deep (right:
+lower, longer); 0 is the sound as made. SNARE picks its sound, all short and clicky: **BLOCK** (a high wood block),
+**WOOD** (a low one), **CLAVE**, **STICK** (a cross-stick), **RIM** (a rimshot; at power-on) or **SNARE** (a tight,
+snappy snare).
 
 **MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
 
