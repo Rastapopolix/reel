@@ -87,6 +87,12 @@ contrast.
   the dub moves and macros. The LOOP records the voicings (three a loop)
 - Power-on animation: an ensō drawn in one stroke
 
+**After 1.0**
+- The simulator opens and saves the install page's preset file (`.syx`): shape a sound in the browser with a mouse
+  and the whole screen, then restore it to the FM-1, or the other way round. It's also a way to share sounds. It uses
+  the backup's SysEx, so no new firmware protocol. Not a full web editor: that would be a second map of every
+  setting to keep in step. Sooner if testers ask to share sounds.
+
 **Ideas, not yet decided**
 - MIDI clock and notes out, so Soft Wax can lead other gear
 - Presets that glide when loaded, and a compare with the saved sound
