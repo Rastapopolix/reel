@@ -30,6 +30,10 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sound_test
 	python3 tests/app_host.py tests/hold_test.c build/hold_test
 	./build/hold_test
+	python3 tests/app_host.py tests/answer_test.c build/answer_test
+	./build/answer_test
+	python3 tests/app_host.py tests/pages_test.c build/pages_test
+	./build/pages_test
 	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)
@@ -37,7 +41,7 @@ screens: tests/app_host.py tests/screens.c app/*.c
 	python3 tests/app_host.py tests/screens.c build/screens
 	@mkdir -p build/shots
 	./build/screens build/shots
-	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('P', palette=Image.ADAPTIVE, colors=2).save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/*.ppm')]"
+	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('P', palette=Image.ADAPTIVE, colors=3 if 'vinyl' in f else 2).save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/*.ppm')]"
 
 clean:
 	rm -rf build out

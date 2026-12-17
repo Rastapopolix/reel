@@ -87,7 +87,9 @@ stroke that goes further round as you turn it up (the one you turned has its nam
 
 <p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
 
-**Day and night:** hold **SAVE** and press **HOME** to swap the screen's colours: black on paper, or off-white on black.
+**Day, night and vinyl:** hold **SAVE** and press **HOME** to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
+
+![The record pressed in OXBLOOD](img/screen-vinyl.png)
 The FM-1 remembers it.
 
 ## The keys
@@ -106,7 +108,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | Key | Name | What it does |
 | --- | --- | --- |
 | 1 (F#) | **THROW** | The next stab goes into the delay at full send. |
-| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. |
+| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
@@ -123,7 +125,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
-| **FX** | DUB, DELAY, TIME, LINES, TAPE, SPACE |
+| **FX** | DUB, DELAY, TIME, LINES, TAPE, COLOUR, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | SCALE |
@@ -135,7 +137,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: day or night. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -163,7 +165,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | SEND | How much of the chord goes into the delay. |
-| 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. Turning to a route sets the lines' times to its own. |
+| 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. **ADRIFT**: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own. |
 | 3 | FB FILTER | The loop filter's type: LP, BP or HP. |
 | 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter (set on FX: TAPE) and saturation. **DIGITAL**: the new time crossfades in. |
 
@@ -236,6 +238,18 @@ The delay's tape. Each setting changes every echo and, with BURN, every pass of 
 | 4 | DROPOUT | Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER. |
 
 WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT start at 0.
+
+### FX: COLOUR
+
+Four colours for the feedback path, after Qu-Bit's Nautilus. Each one goes into the delay, so it builds up repeat
+after repeat. All start off.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SHIMMER | **+12 ST** or **+7 ST**: each repeat comes back an octave or a fifth higher, so the tail climbs as it fades. **-12 ST** or **-7 ST** (de-shimmer): each one lower, sinking. Held lines aren't shifted (their SPEED does that), nor reversed ones. |
+| 2 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
+| 3 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
+| 4 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
 
 ### FX: SPACE
 
@@ -497,6 +511,8 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
+- **A climbing tail:** SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO TONE fairly bright. Each stab rises
+  into a wash.
 - **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
   BURN and leave it: a minute later it is a smear of what it was.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line

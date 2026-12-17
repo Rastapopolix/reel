@@ -22,7 +22,7 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     for (int i = 0; i < LINES; i++) { d->ease[i] = 1.0f; d->ln[i].dg = d->ln[i].dgt = 1.0f; }
     DelayParams *p = &d->p;
     p->mode = DM_MULTI; p->character = DC_TAPE;
-    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f; p->flutter = 0.5f;
+    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f; p->flutter = 0.5f; p->shimmer = 1.0f;
     for (int i = 0; i < LINES; i++)
         p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f, .speed = 1.0f };
     float q = (float)(samples / LINES - 8) / DR, eq[LINES] = {q, q, q, q};
@@ -55,6 +55,7 @@ SW_INLINE float rd(const Line *l, float off)
     while (pos < 0.0f) pos += (float)l->len;
     int i = (int)pos;
     float t = pos - (float)i;
+    if (i >= l->len) i -= l->len;   /* (a place a hair behind 0 wraps to len - 1e-6, which rounds to len itself) */
     int im = i - 1 < 0 ? i - 1 + l->len : i - 1;
     int i1 = i + 1 >= l->len ? i + 1 - l->len : i + 1;
     int i2 = i1 + 1 >= l->len ? i1 + 1 - l->len : i1 + 1;
@@ -65,19 +66,53 @@ SW_INLINE float rd(const Line *l, float off)
 
 /* the feedback path, one sample: a low cut, the resonant filter (TPT state-variable), drive, then AGE's low-pass.
  * Its states are passed in: a line's echoes have one set, its BURN another */
-SW_INLINE float fb_path(const Delay *d, float x, float *hpx, float *hpy, float *ic1, float *ic2, float *ag)
+SW_INLINE float fb_path(const Delay *d, float x, Path *s)
 {
     const DelayParams *p = &d->p;
     const float a1 = d->k_a1, a2 = d->k_a2, a3 = d->k_a3, kk = d->k_k, drv = d->k_drv;
-    float y = d->k_hpa * (*hpy + x - *hpx); *hpx = x; *hpy = y;
-    float v3 = y - *ic2;
-    float v1 = a1 * *ic1 + a2 * v3, v2 = *ic2 + a2 * *ic1 + a3 * v3;
-    *ic1 = 2.0f * v1 - *ic1; *ic2 = 2.0f * v2 - *ic2;
+    float y = d->k_hpa * (s->hpy + x - s->hpx); s->hpx = x; s->hpy = y;
+    float v3 = y - s->ic2;
+    float v1 = a1 * s->ic1 + a2 * v3, v2 = s->ic2 + a2 * s->ic1 + a3 * v3;
+    s->ic1 = 2.0f * v1 - s->ic1; s->ic2 = 2.0f * v2 - s->ic2;
     y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
     y *= d->k_pk;
+    if (d->k_fold > 0.0f) {         /* FOLD: pushed past 1 and folded back (a triangle) at half level, mixed in as it turns */
+        float t = y * (1.0f + 7.0f * d->k_fold) * 0.25f + 0.25f;
+        t -= fm_floorf(t);
+        y += (2.0f * fm_fabsf(t - 0.5f) - 0.5f - y) * d->k_fold;
+    }
     y = tanh_a(y * drv) / drv;
-    if (d->k_age < 1.0f) { *ag += (y - *ag) * d->k_age; y = *ag * d->k_agel; }
+    if (d->k_crq < 32768.0f) {      /* CRUSH: a sample held k_crn + 1 ticks, rounded to fewer bits */
+        if (--s->chn < 0) { s->chn = d->k_crn; s->ch = fm_floorf(y * d->k_crq + 0.5f) / d->k_crq; }
+        y = s->ch;
+    }
+    if (d->k_age < 1.0f) { s->ag += (y - s->ag) * d->k_age; y = s->ag * d->k_agel; }
     return y;
+}
+
+/* SHIMMER: two heads sliding through a window W at (ratio - 1) a sample, crossfaded (triangles): each repeat comes back
+ * that much higher or lower. Read at the line's delay `off` and up to W further back */
+#define SHIM_W 1024.0f
+SW_INLINE float shim(Line *l, float off, float r)
+{
+    float w = fm_minf(SHIM_W, (float)(l->len - 8) - off);
+    if (w < 64.0f) return rd(l, off);
+    l->sh -= r - 1.0f;
+    if (l->sh < 0.0f) l->sh += w; else if (l->sh >= w) l->sh -= w;
+    float a = l->sh / w, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
+    float wa = 1.0f - fm_fabsf(2.0f * a - 1.0f);
+    return wa * rd(l, off + w * a) + (1.0f - wa) * rd(l, off + w * b);
+}
+
+/* HALO: two allpasses in series, mixed in by halo: the repeats smear into a wash. 16-bit, as the lines */
+SW_INLINE float halo(Line *l, int i, float x, float g)
+{
+    int na = HALO_A + 3 * i, nb = HALO_B + 7 * i;
+    float da = (float)l->ha[l->hai] * (1.0f / SCALE), va = x + 0.6f * da, ya = da - 0.6f * va;
+    l->ha[l->hai] = (int16_t)clampf(va * SCALE, -32767.0f, 32767.0f); if (++l->hai >= na) l->hai = 0;
+    float db = (float)l->hb[l->hbi] * (1.0f / SCALE), vb = ya + 0.5f * db, yb = db - 0.5f * vb;
+    l->hb[l->hbi] = (int16_t)clampf(vb * SCALE, -32767.0f, 32767.0f); if (++l->hbi >= nb) l->hbi = 0;
+    return x + (yb - x) * g;
 }
 
 /* HOLD (RESAMPLE, TAPE): the reader's place for this sample. Speed 1: it goes back to the loop's own time, as the line
@@ -142,8 +177,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             l->d += clampf(step, -0.5f, 0.5f);               /* at most an octave up or down while it glides */
         }
         float off = l->d;
-        const float wob = tape ? 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i] : 0.0f;
-        if (tape) off = fm_maxf(off + wob, 2.0f);
+        const float wob = tape ? d->k_wow * ws[i] + d->k_flut * fs[i] : 0.0f;
+        if (tape) off = fm_maxf(off + (loose ? clampf(wob, -42.5f, 42.5f) : clampf(wob, -0.45f * off, 0.45f * off)), 2.0f);   /* (short echoes: less room; held: no deeper than before, HOLD_LO) */
         float x;
         if (loose) off = fm_minf(off, (float)(l->len - 4));
         if (lp->rev && !(loose && l->hk >= 1.0f)) {
@@ -154,7 +189,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             x = wa * rd(l, 2.0f + 2.0f * l->d * a) + (1.0f - wa) * rd(l, 2.0f + 2.0f * l->d * b);
             if (loose) x = lerpf(x, rd(l, off), l->hk);
         } else {
-            x = rd(l, off);
+            x = p->shimmer != 1.0f && !loose ? shim(l, off, p->shimmer) : rd(l, off);
             if (l->xf < 1.0f) {
                 x = lerpf(rd(l, l->dold), x, l->xf);
                 l->xf += 1.0f / XFADE;
@@ -170,7 +205,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         } else { l->dn = 0; l->dgt = 1.0f; }
         l->dg += (l->dgt - l->dg) * (1.0f / (0.002f * DR));
         /* the feedback path; a held line is heard through it too, the loop itself left as it is */
-        float y = fb_path(d, x, &l->hpx, &l->hpy, &l->ic1, &l->ic2, &l->agey) * l->dg;
+        float y = fb_path(d, x, &l->pa) * l->dg;
+        if (d->k_halo > 0.0f) y = halo(l, i, y, d->k_halo);
         l->y = y;
         d->ease_sum[i] += y * y;
     }
@@ -190,6 +226,10 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         case DM_CASCADE:
             in = i == 0 ? mono : d->ln[i - 1].y;
             fb = l->y * lp->fb;
+            break;
+        case DM_ADRIFT:                                 /* a ring: the input into A, each line fed by the one before, D into A */
+            in = i == 0 ? mono : 0.0f;
+            fb = d->ln[(i + LINES - 1) & (LINES - 1)].y * lp->fb;
             break;
         case DM_CROSS: {
             float s = 0.0f;
@@ -219,11 +259,12 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (l->hk >= 1.0f) {
             wv = loop;
             if (l->bk > 0.0f) {
-                float o = tape ? clampf((float)l->L + 40.0f * p->tape * ws[i] + 2.5f * p->flutter * fs[i], 2.0f, (float)(l->len - 4)) : 0.0f;
-                float b = fb_path(d, tape ? rd(l, o) : loop, &l->bhpx, &l->bhpy, &l->bic1, &l->bic2, &l->bage) * l->dg;
+                float wb = clampf(d->k_wow * ws[i] + d->k_flut * fs[i], -0.45f * (float)l->L, 0.45f * (float)l->L);
+                float o = tape ? clampf((float)l->L + wb, 2.0f, (float)(l->len - 4)) : 0.0f;
+                float b = fb_path(d, tape ? rd(l, o) : loop, &l->pb) * l->dg;
                 b = LIMIT * soft(b * fm_minf(lp->fb, 1.0f) * (1.0f / LIMIT));   /* (no safety net: at most 1, the limit holds it) */
                 wv += (b - wv) * l->bk;
-            } else { l->bhpx = l->bhpy = l->bic1 = l->bic2 = l->bage = 0.0f; }
+            } else memset(&l->pb, 0, sizeof l->pb);
         } else {
             wv = LIMIT * soft((in + fb * d->ease[i]) * (1.0f / LIMIT));
             if (tape) wv += d->hiss[i] * rng_f(&d->rng);    /* a little tape hiss under the echoes, gone with them */
@@ -250,7 +291,11 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     }
 }
 
-static void flush0(float *f) { if (fm_fabsf(*f) < 1e-15f) *f = 0.0f; }    /* fading to nothing: 0 before denormal (slow) */
+static void path_flush(Path *s)                         /* a state fading to nothing: 0 before it goes denormal (slow) */
+{
+    float *f[6] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->ag, &s->ch};
+    for (int i = 0; i < 6; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
+}
 
 SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
 {
@@ -261,17 +306,29 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     {   /* the resonant filter: TAPE darkens it a little; RESO 1 is a Q of about 12 */
         float fc = clampf(tape ? p->cutoff * 0.85f : p->cutoff, 40.0f, 0.45f * DR);
         float g = fm_tanf(PI * fc / DR), k = 2.0f - 1.92f * clampf(p->reso, 0.0f, 1.0f);
-        /* the peak's gain held to 1.25 (BP: its centre to 1.25): high RESO rings and decays; the echoes sing on by
-         * themselves only with FEEDBACK past about 80 % */
-        d->k_pk = p->fmode == DF_BP ? 1.25f : fm_minf(1.0f, 1.25f * k);
+        /* the peak's level: the loop turned down as RESO rises, but less than the peak rises (k^0.9; BP's centre lifted a
+         * little), so more RESO never sings less; the safety net sits lower with high RESO to hold it near the groove */
+        d->k_pk = p->fmode == DF_BP ? 1.25f * fm_powf(2.0f / k, 0.05f) : fm_minf(1.0f, 1.25f * fm_powf(k, 0.9f));
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
-    {   /* AGE: a low-pass from 9 kHz (none) down to 1.8 kHz, and a little level, a pass. DROPOUT: up to ~3 a second */
+    {   /* AGE: a low-pass from 9 kHz (none) down to 600 Hz, and a little level, a pass. DROPOUT: up to ~3 a second */
         float a = clampf(p->age, 0.0f, 1.0f), dp = clampf(p->dropout, 0.0f, 1.0f);
-        d->k_age = a > 0.0f ? 1.0f - fm_expf(-TWO_PI * 9000.0f * fm_exp2f(-2.3f * a) / DR) : 1.0f;
-        d->k_agel = 1.0f - 0.06f * a;
+        d->k_age = a > 0.0f ? 1.0f - fm_expf(-TWO_PI * 9000.0f * fm_exp2f(-3.9f * a) / DR) : 1.0f;   /* (to ~600 Hz) */
+        d->k_agel = 1.0f - 0.12f * a;
         d->k_drop = dp * dp * (3.0f / DR);
+    }
+    {   /* WOBBLE, FLUTTER: as before up to 60 % (the power-on sound), then steeper: at the top about 40 and 25 cents */
+        float w = clampf(p->tape, 0.0f, 1.0f), f = clampf(p->flutter, 0.0f, 1.0f);
+        float wx = fm_maxf(w - 0.6f, 0.0f), fx = fm_maxf(f - 0.6f, 0.0f);
+        d->k_wow = 40.0f * w + 1000.0f * wx * wx;
+        d->k_flut = 2.5f * f + 31.25f * fx * fx;
+    }
+    {   /* COLOUR. CRUSH: 16 bits at 22 kHz down to 4 bits at 1.4 kHz. FOLD, HALO: as they are */
+        float c = clampf(p->crush, 0.0f, 1.0f);
+        d->k_crn = (int)(15.0f * c * c + 0.5f);
+        d->k_crq = c > 0.0f ? fm_exp2f(15.0f - 11.0f * c) : 32768.0f;
+        d->k_fold = clampf(p->fold, 0.0f, 1.0f); d->k_halo = 0.7f * clampf(p->halo, 0.0f, 1.0f);
     }
     phasor_set(&d->wow, 0.43f, DR); phasor_set(&d->flut, 6.7f, DR);
     if (d->purge == 2) {
@@ -283,22 +340,24 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         if (d->purge_at >= d->pool_n) {
             for (int i = 0; i < LINES; i++) {
                 Line *l = &d->ln[i];
-                l->hpx = l->hpy = l->ic1 = l->ic2 = l->y = l->agey = 0.0f;
-                l->bhpx = l->bhpy = l->bic1 = l->bic2 = l->bage = 0.0f;
+                memset(&l->pa, 0, sizeof l->pa); memset(&l->pb, 0, sizeof l->pb); l->y = 0.0f;
+                memset(l->ha, 0, sizeof l->ha); memset(l->hb, 0, sizeof l->hb);
             }
             d->purge_g = 1.0f; d->purge = 0;
         }
     }
     for (int i = 0; i < LINES; i++) {
         Line *l = &d->ln[i];
-        flush0(&l->hpx); flush0(&l->hpy); flush0(&l->ic1); flush0(&l->ic2); flush0(&l->agey); flush0(&l->y);
-        flush0(&l->bhpx); flush0(&l->bhpy); flush0(&l->bic1); flush0(&l->bic2); flush0(&l->bage);
+        const float at = EASE_AT * (1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f));   /* (high RESO sings louder: a lower net) */
+        path_flush(&l->pa); path_flush(&l->pb);
+        if (fm_fabsf(l->y) < 1e-15f) l->y = 0.0f;
+        if (fm_fabsf(l->dg - 1.0f) < 1e-6f) l->dg = 1.0f;
         float ms = d->ease_sum[i] * (2.0f / (float)n), e = d->ease_ms[i];
         d->ease_sum[i] = 0.0f;
         e += (ms - e) * (ms > e ? (float)n / (0.8f * SR) : (float)n / (1.5f * SR));
         d->ease_ms[i] = e;
         d->hiss[i] = 0.0004f * fm_minf(1.0f, 250.0f * fm_sqrtf(ms));
-        d->ease[i] = e > EASE_AT * EASE_AT ? EASE_AT / fm_sqrtf(e) : 1.0f;
+        d->ease[i] = e > at * at ? at / fm_sqrtf(e) : 1.0f;
     }
     for (int i = 0; i + 1 < n; i += 2) {
         /* down to 22.05 kHz: a [1 2 1] / 4 low-pass and every other sample */

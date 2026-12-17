@@ -43,6 +43,16 @@ static void shot(const char *name)
     for (uint32_t i = 0; i < 57600u; i++) { int on = swap16(fb[i]) == (sw_day ? SW_BLACK : SW_PAPER), l = on != sw_day; fputc(l ? 0xE8 : 8, f); fputc(l ? 0xE0 : 8, f); fputc(l ? 0xCC : 8, f); }
     fclose(f);
 }
+static void shot_rgb(const char *name)                  /* as drawn, every colour (the vinyl's third tone) */
+{
+    char n[512];
+    FILE *f;
+    snprintf(n, sizeof n, "%s/%s.ppm", dir, name);
+    f = fopen(n, "wb");
+    fprintf(f, "P6 240 240 255\n");
+    for (uint32_t i = 0; i < 57600u; i++) { uint32_t c = swap16(fb[i]); fputc((int)((c >> 11) * 255u / 31u), f); fputc((int)(((c >> 5) & 63u) * 255u / 63u), f); fputc((int)((c & 31u) * 255u / 31u), f); }
+    fclose(f);
+}
 #define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); __VA_ARGS__; _exit(0); } wait(0); } while (0)
 int main(int argc, char **argv)
 {
@@ -66,5 +76,6 @@ int main(int argc, char **argv)
     SCENE(press(SW_BTN_PLAY); run(5000); sw_page = PG_TIME; turn(1, 1); turn(3, 1); turn(2, -2); turn(1, 1); turn(4, 2); turn(2, 2);
           turn(1, 1); turn(3, -1); turn(1, -2); run(300); shot("screen-time"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
+    SCENE(sw_vinyl = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl"));
     return 0;
 }

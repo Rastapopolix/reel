@@ -11,6 +11,9 @@ Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat sta
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
 one another. Around them sit a reverb, a chorus and a tape stage.
 
+**Project page:** [rastapopolix.github.io/soft-wax](https://rastapopolix.github.io/soft-wax/), with the
+[install page](https://rastapopolix.github.io/soft-wax/install/) for the newest build.
+
 **Status:** a test build (v0.1-dev) that runs on the FM-1. It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
 platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
 
@@ -27,14 +30,14 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | two: MOVE's (sine) and MOVE 2's (sine, triangle or sample-and-hold), each to the cutoff, pitch, pan, level, pulse width or FM index; on one destination they add |
-| **Delay** | four lines, A to D, each with time, feedback, level and pan, its own HOLD and REVERSE. The HOLD key catches all four; held down with KNOB 1-4 turned, one line at a time. A held line on TAPE or RESAMPLE has a SPEED in octaves, fifths and fourths (-24 to +24 semitones), so held lines can play one loop at different pitches. Held loops are heard through the feedback path (filter, drive, AGE). BURN: a held loop written back through that path each pass at FEEDBACK, so it wears like a tape loop, TAPE's wobble building up in it |
+| **Delay** | four lines, A to D, each with time, feedback, level and pan, its own HOLD and REVERSE. The HOLD key catches all four; held down with KNOB 1-4 turned, one line at a time. A held line on TAPE or RESAMPLE has a SPEED in octaves, fifths and fourths (-24 to +24 semitones), so held lines can play one loop at different pitches. Held loops are heard through the feedback path (filter, drive, AGE). BURN: a held loop written back through that path each pass at FEEDBACK, so it wears like a tape loop, TAPE's wobble building up in it. COLOUR, after Qu-Bit's Nautilus: SHIMMER (each repeat an octave or a fifth up or down), CRUSH, FOLD and HALO in the feedback path |
 | **Times** | each line SYNCED (1/32 to 1 bar, triplets and dotted; halved till it fits the line's memory) or FREE (20 ms up to about 1.3 s on the FM-1); B, C and D can instead follow LINE A by a ratio (1:8 to 8:1, Samarkanda's fifteen). TAP (hold SAVE and press REC) sets the tempo when no MIDI clock is followed. LINES: each of A-D heard or muted (its loop runs on, as on a dub mixer) |
-| **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network. PING (ping-pong): one stereo pair, A left and B right, each echo crossing over |
+| **Routing** | MULTI: four parallel taps. DUAL: two ping-pong pairs. CASCADE: A into B into C into D. CROSS: every line feeds all four, a feedback network. PING (ping-pong): one stereo pair, A left and B right, each echo crossing over. ADRIFT: a ring, A into B into C into D and back into A, each echo wandering round the lines |
 | **Character** | how a time change sounds. RESAMPLE: the read head glides and the echoes bend in pitch. TAPE: as RESAMPLE, with wow, flutter and more saturation. DIGITAL: the new time crossfades in |
-| **Feedback path** | a low cut, a resonant filter (LP, BP or HP) and drive in the loop, so each repeat gets thinner and darker. RESO makes the echoes ring at the cutoff: sweep it while they repeat. The peak is held, so high RESO rings and decays, and the loop sings on by itself only with FEEDBACK past about 80 %. A soft limit lets feedback past 100 % swell without running away |
+| **Feedback path** | a low cut, a resonant filter (LP, BP or HP) and drive in the loop, so each repeat gets thinner and darker. RESO makes the echoes ring at the cutoff: sweep it while they repeat. More RESO rings more: the loop is turned down a little as RESO rises, never so much that the echoes fall away, and the safety net holds a singing loop near the groove's level. A soft limit lets feedback past 100 % swell without running away |
 | **Groove** | PLAY's part on the GROOVE page (SEQ): TEMPO 40-240 BPM, PATTERN (SKANK, 1 DROP, DOUBLE, BUBBLE, HALF, SPARSE, LOOP), SWING 50-74 %, GATE 1/16 to 1/4. TAP: hold SAVE and press REC; a MIDI clock overrides it |
 | **Loop** | REC arms recording (its LED lit, REC inverted on the screen): PATTERN goes to LOOP, PLAY starts, and every root you play is heard and cut into the loop on the nearest QUANTISE place (1/16, 1/8, 1/4), as long as you hold it. The hits show as notches on the record's rim with the root's letter where it changes. LOOP page (SEQ again): BARS 1/2/4, QUANTISE, TRANSPOSE, CLEAR (turn right twice). A key played over a playing loop moves it. STEPS page (SEQ a third time): the record stops at STEP under the needle; KNOB 1 turns it a 16th a click, a key sets that place's root, and ROOT (turned left: none), LEN and VEL edit it |
-| **Panel** | CHORD page: ENGINE, CHORD, SPREAD, INVERSION. FX: DUB (FEEDBACK, ECHO TONE, RESO, DRIVE: the riding page), DELAY (SEND, ROUTE, FILTER TYPE, CHARACTER), TIME, LINES, TAPE (WOBBLE, FLUTTER, AGE, DROPOUT), SPACE. EDIT: VOICE, FILTER, F.ENV (the filter's envelope: F ATTACK, F DECAY, F SUSTAIN, F RELEASE). HOME: CHORD, SCALE, KEYS (TRANSPOSE, OCTAVE, GLIDE, CHOKE). SEL: SCALE. ARP: ANSWER. ENV: SHAPE. LFO: MOVE, MOVE 2. SEQ: GROOVE, LOOP, STEPS. GLO: PERFORM. A button pressed again: its next page. OCT- / OCT+: every note an octave down or up, the sounding chord too (KEYS' OCTAVE) |
+| **Panel** | CHORD page: ENGINE, CHORD, SPREAD, INVERSION. FX: DUB (FEEDBACK, ECHO TONE, RESO, DRIVE: the riding page), DELAY (SEND, ROUTE, FILTER TYPE, CHARACTER), TIME, LINES, TAPE (WOBBLE, FLUTTER, AGE, DROPOUT), COLOUR (SHIMMER, CRUSH, FOLD, HALO), SPACE. EDIT: VOICE, FILTER, F.ENV (the filter's envelope: F ATTACK, F DECAY, F SUSTAIN, F RELEASE). HOME: CHORD, SCALE, KEYS (TRANSPOSE, OCTAVE, GLIDE, CHOKE). SEL: SCALE. ARP: ANSWER. ENV: SHAPE. LFO: MOVE, MOVE 2. SEQ: GROOVE, LOOP, STEPS. GLO: PERFORM. A button pressed again: its next page. OCT- / OCT+: every note an octave down or up, the sounding chord too (KEYS' OCTAVE) |
 | **LFO sync** | MOVE's and MOVE 2's RATE run from 0.05 Hz to 12.8 Hz, then on into synced values: 1/16, 1/8T, 1/8, 1/4T, 1/4, 1/2, 1 BAR, 2, 4, 8 BARS, locked to the bar (it follows a MIDI clock too) |
 | **Chord follows** | turning SCALE, KEY, CHORD, STACK, SPREAD, INVERSION or NOTES while a chord sounds (held or releasing) slides its voices to the new notes in about 30 ms; NOTES turned down releases the extra voices. The delay's echoes keep the old notes |
 | **Fine** | hold SAVE and turn KNOB 1-4: a smooth setting (feedback, send, tones, filters, envelope, LFO, drive, space, organ bars) moves in eighths of a step. A plain turn moves whole steps as before and keeps the fine part |
@@ -42,7 +45,7 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **Record** | turns one bar a turn while PLAY (or a MIDI clock) runs; stopped, it slows to rest at the bar line, label upright, and PLAY starts the bar from there |
 | **Presets** | tap SAVE: the PRESETS page (again: back). SLOT 1-7, LOAD (turn right), SAVE (turn right: SURE?, then right again within 1.5 s), POWER ON: LAST (the preset last loaded or saved comes up at power-on) or INIT. A preset is the whole sound: every page's settings, TEMPO, the macros and the LOOP. The FADERS links are saved along with any preset, once for all seven. A load doesn't cut the sound; a save does, for a moment: save between songs. Don't switch off during a save: a power cut in that moment can lose the presets |
 | **Power-on** | a record drawn in one brush stroke, about two seconds. The sound and keys are live meanwhile: touch anything and the main screen comes at once |
-| **Day and night** | hold SAVE and press HOME: the screen's colours swap, black on paper (DAY) or off-white on black (NIGHT). Kept at power-off; presets and INIT leave it alone |
+| **Day, night and vinyl** | hold SAVE and press HOME: the next look. NIGHT (off-white on black), DAY (black on paper), then the night record pressed in a colour: OXBLOOD, BOTTLE, DUB BLUE (only the vinyl is coloured; label, needle and words stay paper). Kept at power-off; presets and INIT leave it alone |
 | **Scale** | turning SCALE, KEY, NOTES or STACK sets CHORD to SCALE |
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
 | **Safety net** | when a line stays loud for long (RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
@@ -51,6 +54,38 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 
 The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the FM-1. The pool is 300 KiB: about
 7 seconds shared by the four lines, each given what its longest time needs.
+
+## Roadmap
+
+Soft Wax stays one thing done well: the chord stab and the delay. Anything added has to serve the stab or give it
+contrast.
+
+**Now: fixes from playing it on the FM-1**
+- ANSWER: no volume burst when FADE is turned mid-answer (#55)
+- TAPE: WOBBLE, FLUTTER and AGE reach further at the top (#56)
+- Echo RESO: more resonance never makes the echoes fall away (#57)
+- SELECT: the pages in the buttons' order (#58)
+
+**Next**
+- One naming pass, so every name says where it acts (the ECHO settings, the chord's filter) and means one thing only
+- SHIMMER: one attempt at a cleaner pitch shift, or remove it
+- USB audio from a computer into the delay (INPUT: SYNTH, USB or both)
+
+**Then: support for the stab**
+- Drums: kick, snare, hats and a percussion sound on ATLAS patterns (DUB, REGGAE, TECHNO), a glorified metronome.
+  Off at power-on, kept out of the echoes
+- Sub-bass: a Markov line on the chord's roots, its phrase locked until you ask for a new one
+- A NOTES keys mode: the white keys play the scale's notes, so you can hold your own voicings; the black keys keep the
+  dub moves and macros
+- Power-on animation: an ensō drawn in one stroke
+
+**Ideas, not yet decided**
+- MIDI clock and notes out, so Soft Wax can lead other gear
+- Presets that glide when loaded, and a compare with the saved sound
+- Undo for INIT and the loop's CLEAR
+- Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
+- Screen reader words
+- A browser version, to try it without an FM-1
 
 ## Building the demos
 
@@ -86,4 +121,5 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 ## License
 
 GPL-3.0-only (`LICENSE`). Samarkanda is Xaoc Devices' module: Soft Wax borrows its idea of four routable delay lines,
-not its design or code.
+not its design or code. Nautilus is Qu-Bit Electronix's delay: the COLOUR page borrows the ideas of its shimmer,
+de-shimmer and feedback-path effects, not its design or code.

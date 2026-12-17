@@ -146,6 +146,55 @@ int main(void)
         CHECK(!dips[0] && dips[1] >= 3, "DROPOUT: %d dips with it, %d without", dips[1], dips[0]);
         hz = 300;
     }
+    {   /* a read a hair behind the writer: w - off wraps to len - 1e-6, a float's len itself. Not past the line's end */
+        static int16_t b[101]; Line t; memset(&t, 0, sizeof t);
+        b[100] = 32767; t.buf = b; t.len = 100; t.w = 0;
+        float y = rd(&t, 1e-6f);
+        CHECK(fabsf(y) < 0.01f, "a read at the line's very end wraps (%.3f)", y);
+    }
+
+    /* ROUTE ADRIFT: a ring, the input into A alone, A into B into C into D and D back into A */
+    {
+        static const float T4[4] = {0.1f, 0.15f, 0.2f, 0.25f};
+        float on[2];
+        for (int m = 0; m < 2; m++) {
+            hz = 300; fresh(DC_DIGITAL, 0.1f); D.p.mode = m ? DM_ADRIFT : DM_MULTI;
+            for (int i = 0; i < 4; i++) { D.p.l[i].time = T4[i]; D.p.l[i].fb = 0.8f; D.p.l[i].level = i == 3; }
+            for (int i = 0; i < 2000; i++) { float z[BLOCK] = {0}, a[BLOCK], b[BLOCK]; delay_block(&D, z, z, a, b, BLOCK); }
+            play(0.02f, 1); int n = play(1.6f, 0);
+            on[m] = -1; for (int i = 0; i < n; i++) if (fabsf(outb[i]) > 0.01f) { on[m] = 0.02f + i / 44100.0f; break; }
+            if (m) {
+                float late = 0; for (int i = (int)(1.3f * 44100); i < n; i++) late = fmaxf(late, fabsf(outb[i]));
+                CHECK(late > 0.005f, "ADRIFT: D comes round again through A (%.4f)", late);
+            }
+        }
+        CHECK(fabsf(on[0] - 0.25f) < 0.02f, "MULTI: D's first echo at its own time (%.3f s)", on[0]);
+        CHECK(fabsf(on[1] - 0.7f) < 0.03f, "ADRIFT: D's first echo after A, B and C (%.3f s)", on[1]);
+    }
+    /* COLOUR. SHIMMER: an echo comes back an octave or a fifth up or down */
+    {
+        static const float R[4] = {2.0f, 1.4983071f, 0.5f, 0.6674199f};
+        for (int k = 0; k < 4; k++) {
+            hz = 300; fresh(DC_DIGITAL, 0.3f); D.p.shimmer = R[k];
+            int n = play(2, 1); (void)n; float f = freq(play(2, 1));
+            CHECK(fabsf(1200 * log2f(f / (300 * R[k]))) < 15, "SHIMMER x%.3f: %.1f Hz, not %.1f", R[k], f, 300 * R[k]);
+        }
+    }
+    {   /* CRUSH: few levels; FOLD: more zero crossings; HALO: an echo smeared over more samples */
+        int lv[2], zc[2], wide[2];
+        for (int k = 0; k < 2; k++) {
+            hz = 300; fresh(DC_DIGITAL, 0.3f); D.p.crush = (float)k; play(1, 1); int n = play(1, 1);
+            lv[k] = 0; for (int i = 1; i < n; i++) lv[k] += outb[i] != outb[i - 1];
+            fresh(DC_DIGITAL, 0.3f); D.p.fold = (float)k; play(1, 1); n = play(1, 1);
+            zc[k] = 0; for (int i = 1; i < n; i++) zc[k] += (outb[i - 1] < 0) != (outb[i] < 0);
+            fresh(DC_DIGITAL, 0.3f); D.p.halo = (float)k;
+            { float in[BLOCK] = {0}, r[BLOCK]; in[0] = 1; delay_block(&D, in, in, outb, r, BLOCK); }
+            n = play(0.6f, 0); wide[k] = 0; for (int i = 0; i < n; i++) wide[k] += fabsf(outb[i]) > 0.002f;
+        }
+        CHECK(lv[1] < lv[0] / 3, "CRUSH: %d steps, %d plain", lv[1], lv[0]);
+        CHECK(zc[1] > zc[0] * 3 / 2, "FOLD: %d crossings, %d plain", zc[1], zc[0]);
+        CHECK(wide[1] > 4 * wide[0], "HALO: an echo over %d samples, %d plain", wide[1], wide[0]);
+    }
 
     /* the keys and knobs */
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
@@ -175,6 +224,13 @@ int main(void)
     knob[K_WOBBLE] = 20; knob[K_FLUTTER] = 0; knob[K_AGE] = 10; knob[K_DROPOUT] = 5; frames(2);
     CHECK(E.delay.p.tape == 1.0f && E.delay.p.flutter == 0.0f && E.delay.p.age == 0.5f && E.delay.p.dropout == 0.25f, "TAPE's knobs reach the delay");
     knob[K_WOBBLE] = 12; knob[K_FLUTTER] = 12; knob[K_AGE] = 0; knob[K_DROPOUT] = 0; frames(2);
+    knob[K_SHIMMER] = 3; knob[K_CRUSH] = 20; knob[K_FOLD] = 10; knob[K_HALO] = 4; frames(2);
+    CHECK(E.delay.p.shimmer == 0.5f && !strcmp(val(K_SHIMMER), "-12 ST") && E.delay.p.crush == 1.0f && E.delay.p.fold == 0.5f && E.delay.p.halo == 0.2f, "COLOUR's knobs reach the delay");
+    knob[K_SHIMMER] = 0; knob[K_CRUSH] = knob[K_FOLD] = knob[K_HALO] = 0; frames(2);
+    knob[K_ROUTE] = RT_ADRIFT; frames(2);
+    CHECK(E.delay.p.mode == DM_ADRIFT && !strcmp(val(K_ROUTE), "ADRIFT"), "ROUTE ADRIFT reaches the delay (%s)", val(K_ROUTE));
+    knob[K_ROUTE] = RT_PINGPONG; frames(2); CHECK(E.delay.p.mode == DM_DUAL && !strcmp(val(K_ROUTE), "PING"), "PING kept its number");
+    knob[K_ROUTE] = 0; frames(2);
 
     turn(3, 5); CHECK(ln_sync[1] == LS_A && !strcmp(val(K_LSYNC), "LINE A"), "B to LINE A");
     CHECK(ln_ratio[1] == RATIO_1 || ln_ratio[1] == 8u, "the nearest ratio (%s)", val(K_LTIME));
@@ -195,6 +251,26 @@ int main(void)
     for (uint32_t l = 1; l < 4; l++) { ln_sync[l] = LS_A; ln_ratio[l] = 14; }
     ln_shown = 99; turn(1, 0); fm1_in.enc_steps[2] += 1; frames(20);
     for (uint32_t l = 0; l < 4; l++) CHECK(strlen(REC.b_line[l]) <= 10 && (!l || !strcmp(REC.b_line[l], "B HR A 8:1\0C HR A 8:1\0D HR A 8:1" + 11 * (l - 1))), "line %u, the widest (%s)", l, REC.b_line[l]);
+    /* HOLD on the beat: while PLAY runs, caught and let go on the next beat; SAVE held: now */
+    knob[K_CHARACTER] = DC_TAPE; sw_rev = 0; ln_hold_all(0); hold_key = HK_UP; frames(2);
+    sw_groove = 1; sw_restart = 1; frames(3);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); CHECK(!ln_held() && hq_pend && !E.delay.p.l[0].hold, "PLAY running: HOLD waits for the beat (step %u)", sw_step);
+    hold_up(); CHECK(hq_pend, "still waiting after the key is up");
+    { int n = 0; while (hq_pend && n++ < 100) frames(1); }
+    CHECK(ln_held() == 15u && E.delay.p.l[3].hold && (sw_step & 3u) == 0u, "caught on the beat (step %u, %u)", sw_step, ln_held());
+    { int n = 0; while ((sw_step & 3u) != 2u && n++ < 100) frames(1); }
+    hold_down(); hold_up(); CHECK(ln_held() == 15u && hq_pend, "let go: waits too");
+    { int n = 0; while (hq_pend && n++ < 100) frames(1); }
+    CHECK(!ln_held() && (sw_step & 3u) == 0u, "let go on the beat (step %u)", sw_step);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); hold_up(); hold_down(); hold_up(); CHECK(!hq_pend && !ln_held(), "caught and let go before the beat: nothing");
+    fm1_in.buttons |= 1u << SW_BTN_SAVE; hold_down(); CHECK(ln_held() == 15u && !hq_pend, "SAVE held: HOLD now"); hold_up();
+    hold_down(); hold_up(); CHECK(!ln_held() && !hq_pend, "SAVE held: let go now"); fm1_in.buttons &= ~(1u << SW_BTN_SAVE);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); turn(2, 1); hold_up(); CHECK(hq_pend && hq_want == 2u && !ln_held(), "HOLD + KNOB 2 waits too: B (%u)", hq_want);
+    sw_groove = 0; frames(1); CHECK(ln_held() == 2u && !hq_pend, "stopped while waiting: now");
+    ln_hold_all(0); frames(1);
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }

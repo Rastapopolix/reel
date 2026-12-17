@@ -151,8 +151,9 @@ int main(int argc, char **argv)
     }
     for (i = 0; i < 6u; i++)                            /* a v1 slot (before IDs) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 300u);
-             memcpy(knob + K_DR_BANK, knob0 + K_DR_BANK, K_PC_LVL - K_DR_BANK + 1u);   /* (the drums came after v1: they load as at power-on) */
-             Snap a = snap(); pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
+             for (uint32_t k = 0; k < K_COUNT; k++) if (K_ID[k] > 72u) knob[k] = knob0[k], knob_f[k] = 0;   /* (newer than v1) */
+             Snap a = snap();
+             pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
     BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 30000u, "power-on: ink on paper");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
@@ -168,7 +169,12 @@ int main(int argc, char **argv)
              Snap a = snap(); ok(same(&S[0], &a), "the power-on sound as ever");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save in DAY"));
         BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
-        BOOT(ok(!sw_day && pr_used == 2u, "NIGHT kept"));
+        BOOT(ok(!sw_day && sw_vinyl == 1u && REC.vin == swap16(VINYL_INK[1]) && pr_used == 2u, "NIGHT kept, pressed OXBLOOD");
+             frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(VINYL_INK[1]); ok(k > 500u, "OXBLOOD: the record in its colour");
+             for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 500u, "OXBLOOD: label and words still paper");
+             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE);
+             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
+        BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
     }
     BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");

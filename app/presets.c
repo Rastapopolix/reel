@@ -96,7 +96,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 73 (73-76 promised to COLOUR), then 93 */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 93 (89-92: left unused) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -114,14 +114,13 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_L2_RATE] = 53, [K_L2_DEPTH] = 54, [K_L2_DEST] = 55, [K_L2_SHAPE] = 56,
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
+    [K_SHIMMER] = 73, [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76,
     [K_TEMPO] = 65, [K_PATTERN] = 66, [K_SWING] = 67, [K_GATE] = 68,
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
-    /* 73 .. 76: COLOUR's (the delay's thread) */
     [K_DR_BANK] = 77, [K_DR_X] = 78, [K_DR_Y] = 79, [K_DR_DENS] = 80,
-    [K_KICK_TUNE] = 81, [K_KICK_DEC] = 82, [K_SN_TUNE] = 83, [K_SN_DEC] = 84,
-    [K_HAT_TONE] = 85, [K_HAT_DEC] = 86, [K_PC_TUNE] = 87, [K_PC_DEC] = 88,
-    [K_KICK_LVL] = 89, [K_SN_LVL] = 90, [K_HAT_LVL] = 91, [K_PC_LVL] = 92,
+    [K_KICK] = 81, [K_SNARE] = 82, [K_HATS] = 83, [K_PERC] = 84,
+    [K_KICK_LVL] = 85, [K_SN_LVL] = 86, [K_HAT_LVL] = 87, [K_PC_LVL] = 88,
 };
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
@@ -185,7 +184,7 @@ __attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)   
         }
     }
     for (i = j = 0; i < K_FD_SLOT && j < (PS_MORE - PS_KNOB) / 3u; i++) {
-        if (i == K_LP_CLEAR || (i >= K_ST_ROOT && i <= K_ST_VEL)) continue;
+        if (!K_ID[i] || K_ID[i] > 72u) continue;           /* (a v1 slot had IDs 1 .. 72's settings) */
         pr_w16(s + PS_KNOB + 3u * j, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
         s[PS_KNOB + 3u * j + 2u] = knob[i];
         j++;
@@ -286,7 +285,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = sw_day;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
@@ -322,13 +321,14 @@ static void pr_boot(void)
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
-    sw_day = im[14] == 1u;
+    sw_day = im[14] == 1u; sw_vinyl = im[14] != 0xFFu && !(im[14] & 1u) ? (uint8_t)((im[14] >> 1) % VINYLS) : 0u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
         uint32_t v = im[PR_LOG + i];
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
+        else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
     }
     pr_log_n = i;
     sw_theme();
