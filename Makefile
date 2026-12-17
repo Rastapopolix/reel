@@ -30,6 +30,7 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sound_test
 	python3 tests/app_host.py tests/hold_test.c build/hold_test
 	./build/hold_test
+	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)
 screens: tests/app_host.py tests/screens.c app/*.c

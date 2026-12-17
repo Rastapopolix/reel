@@ -15,7 +15,8 @@ one another. Around them sit a reverb, a chorus and a tape stage.
 platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
 
 **The newest build** (from `main`, replaced at every merge): [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
-Install it with Tessera's web installer, as a local file. It is a test build, not a release.
+Install it with Tessera's web installer, as a local file. It is a test build, not a release. Builds are
+numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 
 ## The sound
 

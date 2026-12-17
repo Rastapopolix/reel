@@ -29,6 +29,12 @@
 #ifndef MELODEE_VERSION
 #define MELODEE_VERSION "v0.1-dev"
 #endif
+#if defined(__has_include) && __has_include("build_number.h")
+#include "build_number.h"                   /* tools/build_number.sh: "BUILD 51", on a branch "50+938B3C8" */
+#endif
+#ifndef SW_BUILD
+#define SW_BUILD "DEV BUILD"
+#endif
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
 /* the presets' two flash sectors (presets.c), and with them what the flash driver may write. Before the HAL: its files
@@ -887,7 +893,7 @@ static void sw_big_label(void)
         }
     }
     REC.b_sel = (uint8_t)(at - top);
-    str_cpy(REC.b_foot, sw_page == PG_FADERS ? "CC > SETTING" : pr_start ? "LAST AT BOOT" : "INIT AT BOOT", 16);
+    str_cpy(REC.b_foot, sw_page == PG_FADERS ? "CC > SETTING" : SW_BUILD, 16);   /* (PRESETS: which firmware this is) */
 }
 static uint32_t mc_edit_turned;                         /* PERFORM: the knob last turned + 1 */
 static void sw_perform_dials(void)                      /* PERFORM's corners: KEY, KNOB, SETS, DEPTH */
@@ -937,6 +943,7 @@ static void sw_draw(void)
             for (y = 0; y < 240u; y += 120u) {
                 cv_begin(240, 120, SW_PAPER);
                 boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
+                if (now - boot_ms < BOOT_FLOOD) rec_strip_text(cv_px, (int)y, 120, 4, 229, SW_BUILD, swap16(SW_BLACK));
                 cv_blit(0, y);
             }
             return;
