@@ -122,6 +122,16 @@ static const uint16_t PAT_MASK[PATTERNS - 1] = {0x4444, 0x1010, 0x3030, 0x4C4C, 
 static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14, 10};
 static const char *const PAT_NAME[PATTERNS] = {"SKANK", "ONE DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE", "USER"};
 static volatile uint16_t sw_user = 0x4444;               /* USER's 16ths */
+/* SONG: hold REC and play roots: each press a chord of the progression (a new hold starts a new one; up to 16).
+ * With SONG on, PLAY steps through it, LENGTH each (1/2, 1, 2 or 4 bars), from the first chord at each start; a key
+ * played meanwhile moves the whole progression (its first chord to that key). TRANSPOSE: -12 .. +12. CHORDS: how
+ * many; turned right, cleared */
+#define SG_MAX 16u
+static const uint8_t SG_LEN16[4] = {8, 16, 32, 64};
+static const char *const SG_LEN_NAME[4] = {"1/2 BAR", "1 BAR", "2 BARS", "4 BARS"};
+static volatile uint8_t sg_root[SG_MAX], sg_n;
+static volatile int32_t sg_live;                        /* a key played over it: semitones */
+static uint32_t sg_at, sg_pos, sg_was;                  /* (audio) the chord, 16ths into it, PLAY last step */
 static uint16_t pat_mask(uint32_t p) { return p == PAT_USER ? sw_user : PAT_MASK[p < PAT_USER ? p : 0u]; }
 static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
 
@@ -138,28 +148,29 @@ enum {
     K_LFO_RATE, K_LFO_DEPTH, K_LFO_DEST, K_DRIVE,        /* MOVE */
     K_REVERB, K_REV_DECAY, K_CHORUS, K_GRIT,             /* SPACE */
     K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
+    K_SG_LEN, K_SG_ON, K_SG_SHIFT, K_SG_CHORDS,          /* SONG: the progression REC writes */
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE"};
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "SONG"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "LINE", "TIME", "SYNC", "REVERSE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
     "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
-    "TEMPO", "PATTERN", "SWING", "GATE"};
+    "TEMPO", "PATTERN", "SWING", "GATE", "LENGTH", "SONG", "TRANSPOSE", "CHORDS"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
     CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     48, 20, 5, 20, 20, 40, 20, 20,
-    200, PATTERNS - 1, 12, 3};
+    200, PATTERNS - 1, 12, 3, 3, 1, 24, 1};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, 0, 0, 1, 0, DF_LP, 8, 10, DC_TAPE,
     CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7,
-    BPM - 40u, 0, 0, 0};
+    BPM - 40u, 0, 0, 0, 1, 1, 12, 0};
 /* VOICE: each engine's four, their ranges and power-on values */
 static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
                                                  {"8'", "4'", "2 2/3'", "PERC"}};
@@ -182,7 +193,7 @@ static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 12, "the page buttons' table (PB_LIST) counts thirteen pages");
+_Static_assert(PAGE_PERFORM == 13, "the page buttons' table (PB_LIST) counts fourteen pages");
 
 /* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -250,7 +261,8 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_no_macro(uint32_t k)
 {
-    return k == K_CHORD || k == K_ENGINE || (k >= K_LINE && k <= K_LREV) || k == K_TEMPO || k == K_PATTERN;
+    return k == K_CHORD || k == K_ENGINE || (k >= K_LINE && k <= K_LREV) || k == K_TEMPO || k == K_PATTERN ||
+           k == K_SG_ON || k == K_SG_CHORDS;
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
@@ -408,11 +420,11 @@ static uint32_t sw_key_down;                            /* the white key that so
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE: kept for presets */
 #define PB_COUNT 9u
 enum { PG_DELAY, PG_TIME, PG_DUB, PG_CHORD, PG_SCALE, PG_ANSWER, PG_VOICE, PG_FILTER, PG_SHAPE, PG_MOVE, PG_SPACE,
-       PG_GROOVE, PG_PERFORM };
+       PG_GROOVE, PG_SONG, PG_PERFORM };
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][5] = {          /* its pages, 0xFF ends */
     {PG_DELAY, PG_TIME, PG_DUB, PG_SPACE, 0xFF}, {PG_VOICE, PG_FILTER, 0xFF}, {PG_CHORD, PG_SCALE, 0xFF},
-    {PG_SCALE, 0xFF}, {PG_ANSWER, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, 0xFF}, {PG_PERFORM, 0xFF}, {PG_GROOVE, 0xFF}};
+    {PG_SCALE, 0xFF}, {PG_ANSWER, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, 0xFF}, {PG_PERFORM, 0xFF}, {PG_GROOVE, PG_SONG, 0xFF}};
 static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_CHORD, PG_SCALE, PG_ANSWER, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
@@ -501,6 +513,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     const char *n = 0;
     switch (i) {
     case K_ROUTE: n = ROUTE_NAME[k]; break;
+    case K_SG_LEN: n = SG_LEN_NAME[k & 3u]; break;
+    case K_SG_ON: n = k ? "ON" : "OFF"; break;
+    case K_SG_SHIFT: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
+    case K_SG_CHORDS: fmt_int(v, (int32_t)sg_n); str_cpy(v + str_len(v), sg_n == 1u ? " CHORD" : " CHORDS", 8); return;
     case K_TEMPO: fmt_int(v, (int32_t)k + 40); str_cpy(v + str_len(v), " BPM", 5); return;
     case K_PATTERN: n = PAT_NAME[k < PATTERNS ? k : 0u]; break;
     case K_SWING: fmt_int(v, 50 + 2 * (int32_t)k); str_cpy(v + str_len(v), "%", 2); return;
@@ -670,7 +686,22 @@ static void app_frame(uint32_t m)
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     (void)rel;
     static uint32_t mc_ms;                              /* (the glide's clock) */
-    if ((press >> SW_BTN_TAP) & 1u) sw_tap();
+    {   /* REC: held, the keys write SONG's progression (SONG shows); a quick press with no key: TAP */
+        static uint32_t rec_ms, rec_keys;
+        if ((press >> SW_BTN_TAP) & 1u) { rec_ms = fm1_ms; rec_keys = 0; }
+        if ((rel >> SW_BTN_TAP) & 1u && !rec_keys && fm1_ms - rec_ms < 400u) sw_tap();
+        if ((fm1_in.buttons >> SW_BTN_TAP) & 1u) {
+            uint32_t k;
+            for (k = 0; k < 27u; k++)
+                if (!sw_key_black(k) && (down >> k) & 1u) {
+                    if (!rec_keys) { sg_n = 0; sg_live = 0; sw_page = PG_SONG; }
+                    rec_keys++;
+                    if (sg_n < SG_MAX) { sg_root[sg_n] = (uint8_t)(41 + (int32_t)k + 12 * sw_oct); sg_n++; }
+                    sw_turned = K_SG_CHORDS + 1u; sw_turned_ms = fm1_ms;
+                }
+        }
+    }
+    if (knob[K_SG_CHORDS]) { knob[K_SG_CHORDS] = 0; sg_n = 0; sg_live = 0; }    /* CHORDS turned right: cleared */
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
@@ -745,6 +776,8 @@ static void app_frame(uint32_t m)
             else sw_rev = !sw_rev;
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
             sw_root = (uint32_t)(41 + (int32_t)i + 12 * sw_oct);
+            if (sg_n && knob[K_SG_ON] && sw_groove && !((fm1_in.buttons >> SW_BTN_TAP) & 1u))
+                sg_live = (int32_t)sw_root - (int32_t)sg_root[0];   /* over SONG: the progression moves */
             sw_key_down = i + 1u;
             if (!sw_groove) ev_put(EV_STAB, sw_root);
         } else if (sw_key_down == i + 1u && !(notes & bit)) {
@@ -917,10 +950,21 @@ static void sw_groove_stab(uint32_t accent)
 }
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
-    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc;
+    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc, n = sg_n;
     sw_step = (sw_step + 1u) & 15u;
     an_tick();
-    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
+    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; sg_was = 0; return; }
+    if (n && knob[K_SG_ON]) {                           /* SONG: its chord now */
+        uint32_t len = SG_LEN16[sw_kv[K_SG_LEN] & 3u];
+        if (!sg_was) { sg_at = 0; sg_pos = sw_step % len; }     /* (the changes fall on the bar's lines) */
+        else if (++sg_pos >= len) { sg_pos = 0; if (++sg_at >= n) sg_at = 0; }
+        if (sg_at >= n) sg_at = 0;
+        {
+            int32_t r = (int32_t)sg_root[sg_at] + (int32_t)sw_kv[K_SG_SHIFT] - 12 + sg_live;
+            sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
+        }
+    }
+    sg_was = 1;
     if (sw_gate_left && --sw_gate_left == 0u) engine_release(&E);
     if (!((pat_mask(pat) >> sw_step) & 1u)) return;
     acc = sw_step == PAT_ACCENT[pat];
