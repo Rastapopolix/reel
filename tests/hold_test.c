@@ -146,6 +146,12 @@ int main(void)
         CHECK(!dips[0] && dips[1] >= 3, "DROPOUT: %d dips with it, %d without", dips[1], dips[0]);
         hz = 300;
     }
+    {   /* a read a hair behind the writer: w - off wraps to len - 1e-6, a float's len itself. Not past the line's end */
+        static int16_t b[101]; Line t; memset(&t, 0, sizeof t);
+        b[100] = 32767; t.buf = b; t.len = 100; t.w = 0;
+        float y = rd(&t, 1e-6f);
+        CHECK(fabsf(y) < 0.01f, "a read at the line's very end wraps (%.3f)", y);
+    }
 
     /* COLOUR. SHIMMER: an echo comes back an octave or a fifth up or down */
     {
