@@ -58,20 +58,22 @@ static void ui_save(int s) { to_slot(s); frames(30); turn(3, 1); frames(30); tur
 static void ui_load(int s) { to_slot(s); frames(30); turn(2, 1); frames(3); }
 
 /* everything a preset holds, as the sound takes it */
-typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[12], ed[3], ln[16], dest[28], dep[28], lp[192]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
+typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[192]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
 static Snap snap(void)
 {
     Snap s; uint32_t i;
     memset(&s, 0, sizeof s);
     frames(30);
     for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL) memcpy(s.kf + 4u * i, &sw_kf[i], 4);
-    memcpy(s.vk, vknob, 12); memcpy(s.ed, edrive, 3);
+    memcpy(s.vk, vknob, sizeof vknob); memcpy(s.ed, edrive, sizeof edrive);
     memcpy(s.ln, ln_div, 4); memcpy(s.ln + 4, ln_ms, 4); memcpy(s.ln + 8, ln_sync, 4); memcpy(s.ln + 12, ln_rev, 4);
     memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
     for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; }
     s.c = E.chord.p; s.c.lfo_lock = 0;
-    if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.detune = s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
-    if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.idecay = s.c.fmfb = 0;
+    if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
+    if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.fmfb = 0;
+    if (knob[K_ENGINE] != ENG_PHASE) s.c.pwave = 0, s.c.bend = 0;
+    if (knob[K_ENGINE] != ENG_FM && knob[K_ENGINE] != ENG_PHASE) s.c.idecay = 0;
     if (knob[K_ENGINE] != ENG_ORGAN) s.c.bar[0] = s.c.bar[1] = s.c.bar[2] = s.c.perc = 0;
     for (i = 0; i < 4u; i++) { s.t[i] = E.delay.p.l[i].time; s.fb[i] = E.delay.p.l[i].fb; }
     s.bpm = (float)sw_f16;
@@ -100,12 +102,12 @@ static void scramble(uint32_t seed)                     /* every knob turned som
         knob[K_LSYNC] = rnd() & 1u; frames(1);
         knob[K_LTIME] = (uint8_t)(rnd() % (K_MAX[K_LTIME] + 1u)); knob[K_LREV] = rnd() & 1u; frames(1);
     }
-    for (i = 0; i < 3u; i++) {                          /* each engine's VOICE */
+    for (i = 0; i < ENG_TYPES; i++) {                   /* each engine's VOICE */
         knob[K_ENGINE] = (uint8_t)i; frames(1);
         for (k = 0; k < 4u; k++) knob[K_V1 + k] = (uint8_t)(rnd() % (K_MAX[K_V1 + k] + 1u));
         knob[K_DRIVE] = rnd() % 21u; frames(1);
     }
-    knob[K_ENGINE] = rnd() % 3u; frames(1);
+    knob[K_ENGINE] = rnd() % ENG_TYPES; frames(1);
     for (i = 0; i < 28u; i++) {
         do k = rnd() % K_COUNT; while (sw_no_macro(k));
         mc_dest[i / 4][i & 3] = (uint8_t)k; mc_depth[i / 4][i & 3] = (int8_t)(5 * (int)(rnd() % 41u) - 100);
@@ -162,6 +164,8 @@ int main(int argc, char **argv)
          sw_page = PG_CHORD; frames(2); sw_page = PG_PRESETS; frames(2);
          if (argc > 1) { frames(10); scr(argv[1]); }
          tap(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "tapped again: back");
+         sw_page = PG_SCALE; turn(1, 1); ok(knob[K_CHORD] == CH_SCALE && knob[K_SCALE] == 1u, "SCALE turned: the chord is SCALE's");
+         sw_page = PG_CHORD; knob[K_CHORD] = CH_M7; frames(1);
          press(SW_BTN_SAVE); turn(1, 1); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE + a knob: not a tap");
          press(SW_BTN_SAVE); tap(SW_BTN_TAP); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD && !lp_arm, "SAVE + REC: TAP, not a tap");
          press(SW_BTN_SAVE); frames(40); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE held long: not a tap");
@@ -221,6 +225,9 @@ int main(int argc, char **argv)
         printf("a save cut at each of %d steps: %d times the old preset, %d the new, the rest always whole\n", n - 1, was, now);
         ok(n > 20 && was && now, "the cuts covered the save");
     }
+    BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); vknob[ENG_PHASE][1] = 3u; knob[K_V2] = 12u; frames(2);   /* a preset from before PHASE */
+         pr_pack(old, kk); old[2] = 0; memset(old + ps_v(ENG_PHASE), 0, 4); old[ps_ed(ENG_PHASE)] = 0; pr_unpack(old, kk); frames(2);
+         ok(vknob[ENG_PHASE][1] == vknob0[ENG_PHASE][1] && edrive[ENG_PHASE] == edrive0[ENG_PHASE] && vknob[ENG_VA][1] == 12u, "an older preset leaves PHASE as at power-on"));
     BOOT(fd_cc[0] = 99u; fd_tgt[0] = K_GRIT; fd_shown = 99u; lp_root[0] = 50u; lp_len[0] = 3u; lp_vel[0] = 90u; frames(3);
          press(SW_BTN_SAVE); for (i = 0; i < 27u; i++) if (sw_key_black(i) && sw_key_place(i) == MV_PURGE) key(i);
          let(SW_BTN_SAVE); frames(3);

@@ -25,7 +25,7 @@
 #define PR_SLOT0 128u
 #define PR_SLOT_LEN 512u
 #define PR_MAGIC 0x31505753u                            /* "SWP1" */
-/* a slot: its tag, its knobs' count, then the arrays, then a knob each (u16 key | eighths << 13, u8 value) */
+/* a slot: its tag, its knobs' count, its engines' count (0: three, the first version's), then the arrays, then a knob each (u16 key | eighths << 13, u8 value) */
 #define PS_TAG 0x5Au
 #define PS_V 4u                                         /* VOICE: four knobs an engine (room for four engines) */
 #define PS_ED 20u                                       /* DRIVE: an engine each */
@@ -35,8 +35,9 @@
 #define PS_LP 124u                                      /* LOOP: 64 places of 18 bits (root 7, length - 1 4, velocity 7) */
 #define PS_KNOB 268u
 _Static_assert(PR_SLOT0 + PR_SLOTS * PR_SLOT_LEN == PR_LOG, "the slots end at the log");
-_Static_assert(ENG_TYPES <= 4 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
-_Static_assert(PS_KNOB + 3u * K_FD_SLOT <= PR_SLOT_LEN, "a slot holds every knob before FADERS");
+#define PS_MORE 492u                                    /* engines five to eight: VOICE's four and DRIVE each */
+_Static_assert(ENG_TYPES <= 8 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
+_Static_assert(PS_KNOB + 3u * K_FD_SLOT <= PS_MORE, "a slot holds every knob before FADERS");
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
@@ -86,15 +87,17 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* ---- a slot from the settings, and back ---- */
 
+static uint32_t ps_v(uint32_t e) { return e < 4u ? PS_V + 4u * e : PS_MORE + 5u * (e - 4u); }       /* engine e's VOICE */
+static uint32_t ps_ed(uint32_t e) { return e < 4u ? PS_ED + e : PS_MORE + 5u * (e - 4u) + 4u; }     /* and DRIVE */
 static void pr_pack(uint8_t *s, const uint16_t *key)
 {
     uint32_t i, j, acc = 0, bits = 0;
     uint8_t *q = s + PS_LP;
     memset(s, 0, PR_SLOT_LEN);
-    s[0] = PS_TAG; s[1] = K_FD_SLOT;
+    s[0] = PS_TAG; s[1] = K_FD_SLOT; s[2] = ENG_TYPES;
     for (i = 0; i < ENG_TYPES; i++) {
-        for (j = 0; j < 4u; j++) s[PS_V + 4u * i + j] = vknob[i][j];
-        s[PS_ED + i] = edrive[i];
+        for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
+        s[ps_ed(i)] = edrive[i];
     }
     for (i = 0; i < 4u; i++) {
         s[PS_LN + i] = ln_div[i]; s[PS_LN + 4u + i] = ln_ms[i];
@@ -119,7 +122,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     uint32_t i, j, n, acc = 0, bits = 0;
     const uint8_t *q = s + PS_LP;
     sw_init();
-    n = s[1] > (PR_SLOT_LEN - PS_KNOB) / 3u ? (PR_SLOT_LEN - PS_KNOB) / 3u : s[1];
+    n = s[1] > (PS_MORE - PS_KNOB) / 3u ? (PS_MORE - PS_KNOB) / 3u : s[1];
     for (i = 0; i < n; i++) {
         uint32_t w = pr_r16(s + PS_KNOB + 3u * i), v = s[PS_KNOB + 3u * i + 2u], k = pr_knob_of(key, w & 0x1FFFu);
         if (k >= K_COUNT || k == K_LP_CLEAR) continue;
@@ -127,9 +130,9 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         else if (v > K_MAX[k]) v = K_MAX[k];            /* (VOICE's, DRIVE and TIME's show the arrays below) */
         knob[k] = (uint8_t)v; knob_f[k] = (uint8_t)(w >> 13);
     }
-    for (i = 0; i < ENG_TYPES; i++) {
-        for (j = 0; j < 4u; j++) { uint8_t v = s[PS_V + 4u * i + j]; vknob[i][j] = v > V_MAX[i][j] ? V_MAX[i][j] : v; }
-        edrive[i] = s[PS_ED + i] > K_MAX[K_DRIVE] ? K_MAX[K_DRIVE] : s[PS_ED + i];
+    for (i = 0; i < ENG_TYPES && i < (s[2] ? s[2] : 3u); i++) {     /* (an engine newer than the preset: as at power-on) */
+        for (j = 0; j < 4u; j++) { uint8_t v = s[ps_v(i) + j]; vknob[i][j] = v > V_MAX[i][j] ? V_MAX[i][j] : v; }
+        edrive[i] = s[ps_ed(i)] > K_MAX[K_DRIVE] ? K_MAX[K_DRIVE] : s[ps_ed(i)];
     }
     for (i = 0; i < 4u; i++) {
         uint8_t top = ln_ms_max(i), d = s[PS_LN + i], m = s[PS_LN + 4u + i];

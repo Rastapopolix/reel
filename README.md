@@ -4,8 +4,8 @@
 
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
-The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. Soft Wax has no connection to it:
-just respect, and a softer sound.
+The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. The *soft* is for software: the sound
+is made to go dark and gritty. Soft Wax has no connection to the shop, just respect.
 
 Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat stab, and a delay that is the instrument.
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
@@ -22,7 +22,7 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | | |
 | --- | --- |
 | **Chord** | m7, m9, m11, sus2, sus4, quartal, maj7, add9; close, drop-2 or open voicing; inversions |
-| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click |
+| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click. PHASE: phase distortion, six waves from saw to resonant, a bend that decays |
 | **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | sine, triangle or sample-and-hold, to the cutoff, pitch, pan, level, pulse width or FM index |
@@ -42,6 +42,7 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | **Presets** | tap SAVE: the PRESETS page (again: back). SLOT 1-7, LOAD (turn right), SAVE (turn right: SURE?, then right again within 1.5 s), POWER ON: LAST (the preset last loaded or saved comes up at power-on) or INIT. A preset is the whole sound: every page's settings, TEMPO, the macros and the LOOP. The FADERS links are saved along with any preset, once for all seven. A load doesn't cut the sound; a save does, for a moment: save between songs. Two copies are kept, so a power cut during a save loses nothing |
 | **Power-on** | a record drawn in one brush stroke, about two seconds. The sound and keys are live meanwhile: touch anything and the main screen comes at once |
 | **Day and night** | hold SAVE and press HOME: the screen's colours swap, black on paper (DAY) or off-white on black (NIGHT). Kept at power-off; presets and INIT leave it alone |
+| **Scale** | turning SCALE, KEY, NOTES or STACK sets CHORD to SCALE |
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
 | **Safety net** | when a line stays loud for long (RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
