@@ -82,7 +82,7 @@ typedef struct {
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
-    float k_age, k_agel, k_drop;
+    float k_age, k_agel, k_drop, k_wow, k_flut;
     int k_crn; float k_crq, k_fold, k_halo;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
     float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
     int purge_at;
