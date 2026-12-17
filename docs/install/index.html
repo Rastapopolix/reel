@@ -6,23 +6,40 @@
 <title>Install Soft Wax on the FM-1</title>
 <meta name="description" content="Install Soft Wax, the dub chord firmware, on the M-VAVE FM-1 from the browser over USB.">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Install Soft Wax">
+<meta property="og:description" content="Soft Wax on the M-VAVE FM-1, from the browser over USB.">
+<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/logo.png">
+<script>try { if (localStorage.getItem("softwax-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
-:root { --bg: #080808; --ink: #e8e0cc; --px: "Tessera Mono", ui-monospace, monospace;
-        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+:root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
+:root.night { --bg: #080808; --ink: #e8e0cc; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
-body { margin: 0; color: var(--ink); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+body { margin: 0; color: var(--ink); background: transparent; font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+.pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
 a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
 ::selection { background: var(--ink); color: var(--bg); }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
 header.top a { text-decoration: none; padding: 2px 3px; }
-header.top nav a { margin-left: 24px; }
-h1 { font: 32px/1 var(--px); margin: 72px 0 16px; }
+header.top .brand { display: flex; align-items: center; gap: 12px; }
+header.top .brand img { width: 24px; height: 24px; }
+header.top .brand:hover img { filter: invert(1); }
+header.top nav { display: flex; gap: 24px; }
+header.top button { padding: 2px 3px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+/* the logo: drawn round as the install goes, as the FM-1 draws it at power-on */
+.hero { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; margin: 56px 0 48px; }
+.hero .disc { width: 240px; height: 240px; }
+.hero .etch { font: 16px/1 var(--px); }
+h1 { font: 32px/1 var(--px); margin: 16px 0 16px; }
+@media (max-width: 640px) { .hero { grid-template-columns: 1fr; gap: 24px; } .hero .disc { width: 160px; height: 160px; } }
 h2 { font: 16px/1 var(--px); margin: 0 0 16px; display: flex; gap: 16px; }
-.lede { margin: 0 0 56px; max-width: 56ch; }
+.lede { margin: 0; max-width: 52ch; }
 section { border-top: 2px dotted var(--ink); padding: 40px 0; }
 p { max-width: 60ch; }
 .btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
@@ -47,16 +64,23 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </style>
 </head>
 <body>
+<canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap">
-<header class="top"><a href="../">SOFT WAX</a><nav aria-label="Pages"><a href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">GUIDE</a></nav></header>
+<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">GUIDE</a></nav></header>
 
-<h1>INSTALL</h1>
-<p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
-Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
+<div class="hero">
+  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Soft Wax logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
+  <div>
+    <span class="etch">SW-382 A · CUT TO ORDER</span>
+    <h1>INSTALL</h1>
+    <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
+    Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
+  </div>
+</div>
 
 <section aria-labelledby="dev">
   <h2 id="dev"><span>01</span>THE NEWEST BUILD</h2>
-  <p>The test build from <code>main</code>, replaced at every change. It is a test build, not a release.</p>
+  <p>The newest build from <code>main</code>, replaced at every change. It is a test build, not a release.</p>
   <button class="btn" id="go" disabled>INSTALL SOFT WAX</button>
   <p class="build" id="build">Looking for the build...</p>
 </section>
@@ -93,14 +117,68 @@ import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
 
 const SOFT_WAX = "FM-1_382";
+
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
-const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; };
+const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; cut(pct); };
 let dev = null, local = null, writing = false;
 const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
+const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* the logo on the disc: whole at rest; while installing, shown through a wedge that opens clockwise from where the
+ * brush lands, as far round as the install has got, in rings a little ahead or behind like bristles */
+const logo = new Image(), dc = $("disc").getContext("2d");
+let s = 382;
+const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const lag = Array.from({ length: 40 }, () => rnd() * 0.10);
+function cut(pct) {
+  if (!logo.complete || !logo.naturalWidth) return;
+  const C = 120, LAND = 0.555 * Math.PI * 2 - Math.PI / 2;
+  dc.imageSmoothingEnabled = false;
+  dc.fillStyle = "#e8e0cc"; dc.fillRect(0, 0, 240, 240);
+  dc.save(); dc.beginPath();
+  if (pct === null || pct >= 100) dc.rect(0, 0, 240, 240);
+  else {
+    const head = Math.PI * 2 * pct / 100;
+    for (let r = 0; r < 40; r++) {
+      const a = Math.max(0, head - lag[r] * (pct < 98 ? 1 : 0)), r0 = 41 + r * 1.9;
+      if (a > 0) { dc.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); dc.arc(C, C, r0 + 1.9, LAND, LAND + a); dc.arc(C, C, r0, LAND + a, LAND, true); dc.closePath(); }
+    }
+  }
+  dc.clip(); dc.drawImage(logo, 0, 0, 240, 240); dc.restore();
+}
+logo.onload = () => cut(null);
+logo.src = "../img/logo.svg";
+
+/* day and night, as on the project page (the same choice) */
+const sw = $("theme");
+const named = () => { sw.textContent = root.className === "night" ? "DAY" : "NIGHT"; };
+named();
+sw.addEventListener("click", () => {
+  root.className = root.className === "night" ? "" : "night";
+  try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
+  named(); paint(0);
+});
+
+/* dust, as on the project page */
+const dust = $("dust"), dx = dust.getContext("2d");
+let specks = [];
+function paint(f) {
+  dx.clearRect(0, 0, dust.width, dust.height);
+  dx.fillStyle = root.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
+  for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
+}
+function lay() {
+  const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
+  dust.width = w; dust.height = h; specks = [];
+  for (let i = 0, n = Math.floor(w * h / 1400); i < n; i++) specks.push([Math.floor(rnd() * w), Math.floor(rnd() * h), rnd() < 0.12, rnd() < 0.08 ? 2 : 1]);
+  paint(0);
+}
+lay(); addEventListener("resize", lay);
+if (!still) { let f = 0; setInterval(() => paint(f += 16), 260); }
 
 /* a package is Soft Wax's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
 function check(raw) {
@@ -158,7 +236,7 @@ async function flash(image) {
   if (writing) return;
   if (!navigator.requestMIDIAccess) { say("This browser has no Web MIDI. Use Chrome or Edge."); return; }
   if (!confirm("Install Soft Wax on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.")) return;
-  lock(true); $("log").textContent = ""; bar(0);
+  lock(true); $("log").textContent = ""; bar(0.001);
   let midi, done = false;
   try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
   catch (_) { say("The browser refused MIDI access. Allow it (the icon in the address bar) and press Install again."); lock(false); bar(null); return; }
