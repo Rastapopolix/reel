@@ -38,9 +38,20 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
         e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
         sl[i] = cl[i] * e->send_now; sr[i] = cr[i] * e->send_now;
     }
+    if (e->in_send > 0.0f || e->in_rev > 0.0f) {         /* USB IN: the outside input, its lows cut (one pole), sent */
+        for (int i = 0; i < BLOCK; i++) {
+            float xl = e->in_l[i], xr = e->in_r[i];
+            if (e->in_hp > 0.0f) {
+                e->in_hy[0] += e->in_hp * (xl - e->in_hy[0]); xl -= e->in_hy[0];
+                e->in_hy[1] += e->in_hp * (xr - e->in_hy[1]); xr -= e->in_hy[1];
+            }
+            e->in_l[i] = xl; e->in_r[i] = xr;
+            sl[i] += xl * e->in_send; sr[i] += xr * e->in_send;
+        }
+    }
     delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
-        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]);
+        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]);
         dl[i] *= e->m.wet; dr[i] *= e->m.wet;
         L[i] = e->m.dry * cl[i] + dl[i];
         R[i] = e->m.dry * cr[i] + dr[i];
