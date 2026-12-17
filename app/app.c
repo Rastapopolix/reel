@@ -993,11 +993,10 @@ static void sw_draw(void)
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
-    {   /* a setup page: the label grows (about 0.2 s), and shrinks back */
-        uint32_t want = REC.panel_on && sw_is_setup(sw_page) && !mc_held ? REC_BIG : 0u, b = REC.big;
-        if (want) { b = b < REC_LABEL ? REC_LABEL + 8u : b + 9u; if (b > want) b = want; sw_big_label(); }
-        else b = b > REC_LABEL + 9u ? b - 9u : 0u;
-        REC.big = (uint8_t)b;
+    {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
+        uint32_t want = REC.panel_on && sw_is_setup(sw_page) && !mc_held ? REC_BIG : 0u;
+        if (want) sw_big_label();
+        REC.big = (uint8_t)want;
     }
     REC.knobs_on = 0;
     if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves, as dials */
