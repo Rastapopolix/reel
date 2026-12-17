@@ -113,7 +113,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>Four grooves</b>, A outermost, D innermost</td><td>The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an <b>H</b> (<b>R</b> when reversed). PURGE wipes the record.</td></tr>
 <tr><td><b>The label</b></td><td>The chord (for example <code>Cm7</code>) and the tempo. It turns with the record.</td></tr>
 <tr><td><b>Top left</b></td><td>The page the knobs are on. When the audio's load gets high it shows that instead, for example <code>91%</code> over <code>LOAD</code> (keep it under 100 %).</td></tr>
-<tr><td><b>Top right</b></td><td>The engine (VA, FM, ORGAN, PHASE, RESON) and the delay's route.</td></tr>
+<tr><td><b>Top right</b></td><td>The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route.</td></tr>
 <tr><td><b>Bottom left</b></td><td>The tempo, upright.</td></tr>
 <tr><td><b>Bottom right</b></td><td><code>PLAY</code>, <code>REC</code> (inverted), <code>PURGE</code> or <code>INIT</code>; <code>USB CLOCK</code> or <code>TRS CLOCK</code> when a MIDI clock is followed.</td></tr>
 <tr><td><b>The knob map</b> (small, inside each corner)</td><td>What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example <code>FDBK 54%</code>). Turning one shows the big dials instead for a moment.</td></tr></table></div>
@@ -233,7 +233,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <h3 id="home-chord">HOME: CHORD</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>ENGINE</td><td><b>VA</b>: two detuned oscillators with a sub. <b>FM</b>: an electric-piano-like stab. <b>ORGAN</b>: three drawbars with percussion. <b>PHASE</b>: hollow, glassy stabs by phase distortion. <b>RESON</b>: struck strings, bars and bells that ring. Also on PRESETS.</td></tr>
+<tr><td>1</td><td>ENGINE</td><td><b>VA</b>: two detuned oscillators with a sub. <b>FM</b>: an electric-piano-like stab. <b>ORGAN</b>: three drawbars with percussion. <b>PHASE</b>: hollow, glassy stabs by phase distortion. <b>RESON</b>: struck strings, bars and bells that ring. <b>WAVE</b>: a wavetable, each stab moving through it. Also on PRESETS.</td></tr>
 <tr><td>2</td><td>CHORD</td><td>M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or <b>SCALE</b> (built from the SCALE page). Also on ALGORITHM.</td></tr>
 <tr><td>3</td><td>SPREAD</td><td>CLOSE, DROP 2, OPEN or WIDE (over three octaves).</td></tr>
 <tr><td>4</td><td>INVERSION</td><td>The lowest notes go up an octave, one per step.</td></tr></table></div>
@@ -244,7 +244,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>SCALE</td><td>MINOR, DORIAN, PHRYGIAN, MAJOR, MIXOLYDIAN, LYDIAN, HARMONIC MINOR, PENTATONIC MINOR, PENTATONIC MAJOR.</td></tr>
 <tr><td>2</td><td>KEY</td><td>The scale's key, C to B.</td></tr>
-<tr><td>3</td><td>NOTES</td><td>How many notes in the chord: up to 7 on VA, 6 on FM, PHASE and RESON, 8 on ORGAN.</td></tr>
+<tr><td>3</td><td>NOTES</td><td>How many notes in the chord: up to 7 on VA, 6 on FM, PHASE, RESON and WAVE, 8 on ORGAN.</td></tr>
 <tr><td>4</td><td>STACK</td><td>Stacked in 3RDS, 4THS or 5THS along the scale.</td></tr></table></div>
 <h3 id="home-again-keys">HOME again: KEYS</h3>
 <div class="tbl"><table>
@@ -261,9 +261,11 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>FM</td><td>RATIO</td><td>INDEX</td><td>I DECAY (the tine's attack)</td><td>FM FB</td></tr>
 <tr><td>ORGAN</td><td>8'</td><td>4'</td><td>2 2/3'</td><td>PERC</td></tr>
 <tr><td>PHASE</td><td>WAVE (saw, square, pulse, double, reso, reso 2)</td><td>BEND (how bright each stab starts)</td><td>B DECAY (how fast it falls back)</td><td>DETUNE</td></tr>
-<tr><td>RESON</td><td>MATERIAL (string, wire, bar, bell, and anything between)</td><td>BRIGHT (how hard and bright the blow)</td><td>RING (0.2 to 12 seconds)</td><td>STRIKE (from the end to the middle)</td></tr></table></div>
+<tr><td>RESON</td><td>MATERIAL (string, wire, bar, bell, and anything between)</td><td>BRIGHT (how hard and bright the blow)</td><td>RING (0.2 to 12 seconds)</td><td>STRIKE (from the end to the middle)</td></tr>
+<tr><td>WAVE</td><td>TABLE (vocal, glass, reed, hollow, metal, worn, chord, SID)</td><td>POSITION (where each stab starts)</td><td>MOTION (how far it moves on)</td><td>DETUNE</td></tr></table></div>
 <p>PHASE is phase distortion: it starts from a sine and bends it into brighter shapes, so each stab opens and closes without the filter. RESO and RESO 2 whistle like a resonant filter being swept. LFO DEST INDEX or PW moves the bend.</p>
 <p>RESON strikes a chord of strings, bars or bells and lets them ring. It rings by itself, held or not, so on SHAPE only ATTACK acts on it; DECAY, SUSTAIN and RELEASE show <code>-</code>. The filter closes over the ring at first: turn CUTOFF up to hear the metal. MATERIAL can be turned while it rings, and LFO DEST INDEX or PW moves it. The next chord damps the last one; its echoes go on.</p>
+<p>WAVE plays through a table of eight cycles. POSITION picks where each stab starts and MOTION how far the filter envelope carries it on (FILTER's ATTACK and DECAY set how fast), so a stab can open from one sound into another. With either LFO on INDEX (shown <code>WT POS</code> on WAVE), the position moves slowly by itself. The tables: VOCAL (vowels from oo to ee), GLASS (far apart partials climbing), REED (hollow, then brighter), HOLLOW (a square thinning to a pulse), METAL (a ring modulator's comb), WORN (a soft saw, darker and worn along), CHORD (a minor 7th in the harmonics) and SID (the C64 chip's waves and their mixes). They are made from sums of harmonics, with no samples.</p>
 <h3 id="edit-filter">EDIT: FILTER</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>

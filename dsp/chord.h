@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the chord voice. One stab is a chord of up to six notes, each a voice from one of five engines (VA, FM,
- * ORGAN, PHASE, RESON), then DRIVE, a 12 or 24 dB filter with its own envelope, and an amp envelope; GRIT on the sum; one LFO. */
+ * Soft Wax: the chord voice. One stab is a chord of up to six notes, each a voice from one of six engines (VA, FM,
+ * ORGAN, PHASE, RESON, WAVE), then DRIVE, a 12 or 24 dB filter with its own envelope, and an amp envelope; GRIT on the sum; one LFO. */
 #ifndef SOFTWAX_CHORD_H
 #define SOFTWAX_CHORD_H
 #include "dsp.h"
@@ -15,7 +15,12 @@ enum { CH_M7, CH_M9, CH_M11, CH_SUS2, CH_SUS4, CH_QUARTAL, CH_MAJ7, CH_ADD9, CH_
 /* CH_SCALE (after 4ms's Ensemble Oscillator): the chord is built in a scale: the note played, moved down to the scale,
  * then every STACK-th degree above it (2 thirds, 3 fourths, 4 fifths), NOTES of them */
 enum { SC_MINOR, SC_DORIAN, SC_PHRYGIAN, SC_MAJOR, SC_MIXOLYDIAN, SC_LYDIAN, SC_HARMONIC, SC_PENT_MIN, SC_PENT_MAJ, SC_TYPES };
-enum { ENG_VA, ENG_FM, ENG_ORGAN, ENG_PHASE, ENG_RESON, ENG_TYPES };
+enum { ENG_VA, ENG_FM, ENG_ORGAN, ENG_PHASE, ENG_RESON, ENG_WAVE, ENG_TYPES };
+#define WT_TABLES 8                                     /* WAVE: the tables, each WT_FRAMES cycles to move through */
+#define WT_FRAMES 8
+#define WT_FRAME 484                                    /* a cycle in four sizes, each with its first sample again after it:
+                                                           256 (64 harmonics), 128 (32), 64 (16), 32 (8) */
+#define WT_LEN (WT_FRAMES * WT_FRAME)
 #define MODES 8                                         /* RESON: the partials a struck note rings with */
 enum { PD_SAW, PD_SQUARE, PD_PULSE, PD_DOUBLE, PD_RESO, PD_RESO2, PD_TYPES };   /* PHASE's waves */
 enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
@@ -45,6 +50,9 @@ typedef struct {
     /* RESON */ float mat, bright, ring, strike;            /* what is struck (0 string, 1/3 stiff wire, 2/3 bar, 1 bell); how
                                                              bright the blow and the body; the fundamental's time to -60 dB
                                                              (s); where it is struck (0 the end .. 1 the middle) */
+    /* WAVE  */ int wtable; float wpos, wmotion;            /* the table; where in it (0..1); how far each stab's filter envelope
+                                                             moves it on (0..1); detune its second line */
+    const int16_t *wt;                                    /* the table's cycles (wt_build); 0: silent */
     /* GRIT  */ float drive, grit;                        /* drive: before the filter, asymmetric (0..1);
                                                              grit: a sampler's lower rate and fewer bits (0..1) */
     /* AMP   */ float a, d, s, r;                         /* seconds, sustain 0..1 */
@@ -82,6 +90,7 @@ typedef struct {                                          /* a block's control-r
     float ai, dc, rc, rck, fai, fkd, fkr, detune, pw, index, bend, fbk, kidc, pdc, cdc, k, gain, dg, tb, dn;
     float mr[MODES], mq[MODES];                           /* RESON: each partial's ratio to the note, its decay a sample */
     float mmat, mbright, mring;                           /* .. made for these (ring 0: not yet) */
+    float wpos;                                           /* WAVE: POSITION with the LFOs' INDEX */
 } ChordBlock;
 
 typedef struct {
@@ -107,5 +116,6 @@ void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L
 void chord_prep(Chord *c, int n);                                  /* the block's control-rate values */
 void chord_voices(Chord *c, float *L, float *R, int n, int first, int step);   /* those voices, adds into L, R */
 void chord_grit(Chord *c, float *L, float *R, int n);              /* GRIT on the sum, in place */
+void wt_build(int16_t *out, float *tmp, int table);                /* WAVE: a table's cycles into out (WT_LEN), tmp 256 floats */
 
 #endif

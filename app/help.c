@@ -88,7 +88,9 @@ static const char *const HELP_V[ENG_TYPES][4] = {
     {"The shape the sine is bent into.", "How bright each stab starts.", "How fast the brightness falls back.",
      "Thickens it with a second, detuned line."},
     {"What is struck: string, wire, bar or bell.", "How hard and bright the blow is.", "How long it rings.",
-     "Where it is struck: the end or the middle."}};
+     "Where it is struck: the end or the middle."},
+    {"The table: vocal, glass, reed, hollow, metal, worn, chord or SID.", "Where in the table each stab starts.",
+     "How far each stab moves through the table, with the filter envelope.", "Thickens it with a second, detuned line."}};
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
