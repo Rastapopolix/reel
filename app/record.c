@@ -64,6 +64,8 @@ static char rec_tex_for[24];
 static const uint8_t REC_BAYER[16] = {8, 136, 40, 168, 200, 72, 232, 104, 56, 184, 24, 152, 248, 120, 216, 88};
 static uint8_t rec_dial_r[27 * 27] REC_POOL, rec_dial_s[27 * 27] REC_POOL;   /* a dial: radius x 16, place round it (0 ..
                                          * 250 over 270 degrees from the lower left; 255: the gap at the foot) */
+static uint8_t rec_press[256];          /* by radius x 2: 1 a groove's line (and one outside A, one inside D); a finer line:
+                                         * 2 + the groove whose echoes hide it, 6 none */
 static uint8_t rec_gamma[256];          /* a cut's brightness: v^0.8 */
 
 #define REC_OCT(ax, ay) ((ax) * ((ax) + 1) / 2 + (ay))
@@ -92,6 +94,10 @@ static void rec_init(void)
         if (i <= 2 * REC_LABEL) v = 0x10;
         if (i <= 2 * REC_HOLE) v = 0x08;
         rec_ring[i] = (uint8_t)v;
+        if (v & 0x20) {                 /* 22 (11 px) from groove to groove; r2 = 192, 170, 148, 126: A .. D */
+            int o = (236 - i) % 22;
+            rec_press[i] = (uint8_t)(o < 2 ? 1 : (o == 7 || o == 8 || o == 14 || o == 15) ? (i > 203 || i < 116 ? 6 : 2 + (203 - i) / 22) : 0);
+        }
         rec_gamma[i] = i ? (uint8_t)(255.0f * fm_powf((float)i / 255.0f, 0.8f) + 0.5f) : 0u;
     }
     for (ay = 0; ay < 27; ay++)
@@ -287,10 +293,17 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 uint32_t d = (uint32_t)rec_dust((rot4 - ((uint32_t)th >> 1)) & 1023u, r2 >> 1);
                 if (d > v) v = d;
             }
-            if ((ring & 0x20) && (236u - r2) % 22u < 2u) {          /* the pressing: a dotted line down each groove, */
-                uint32_t k = (uint32_t)th * r2 / 652u;              /* one outside A, one inside D (px along it). The */
-                uint32_t wr = (pos - ((uint32_t)th << 5)) >> 10 & 63u;      /* dots stand still (turning, they would */
-                if (k % 3u && rec_hash(wr, r2 / 22u + 50u) >> 24 >= 40u) v = 255u + 8u;  /* strobe); its worn gaps turn */
+            if (rec_press[r2]) {                                    /* the pressing: a dotted line down each groove, finer */
+                /* ones between them where no echo is cut, closer dotted in the light's two wedges. The dots stand still
+                 * (turning, they would strobe); the worn gaps in the lines turn with the record */
+                uint32_t pr = rec_press[r2], k = ((uint32_t)th * r2 * 201u) >> 17, on;      /* px along the line */
+                if (pr == 1u) on = k % 3u != 0u;
+                else {
+                    uint32_t w = (uint32_t)(th + 1792) & 1023u;
+                    on = w < 130u || w > 894u ? !(k & 1u) : k % 5u == 0u;
+                    if (on && pr < 6u && rec_gamma[r->groove[pr - 2u][(rot - ((uint32_t)th >> 3)) & 255u]] >= 40u) on = 0;
+                }
+                if (on && rec_hash((pos - ((uint32_t)th << 5)) >> 10 & 63u, pr == 1u ? r2 / 22u + 50u : r2 + 9u) >> 24 >= 40u) v = 255u + 8u;
             }
             if (v > 5u) {                                           /* grain */
                 grain = grain * 1664525u + 1013904223u;
