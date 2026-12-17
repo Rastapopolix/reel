@@ -49,15 +49,15 @@ int main(int argc, char **argv)
         if (atoi(getenv("SW_LOOP")) == 2) { R.view = 4 * 4096 + 2048; R.cur_len = 2; }
         else { strcpy(R.corner[3], "REC"); R.corner_inv = 1; strcpy(R.corner_br2, "Q 1/16"); }
     }         /* SW_MUTE=1: line B muted on LINES */
-    if (getenv("SW_KNOBS")) {                   /* SW_KNOBS=1: the DELAY page's dials in the corners (FEEDBACK turned) */
-        static const char *L[4] = {"FDBK", "SEND", "TONE", "ROUT"}, *V[4] = {"60%", "50%", "2.3K", "CASCADE"};
-        static const float F[4] = {0.55f, 0.5f, 0.52f, 0.0f};
-        static const char *T[5] = {"DELAY", "TIME", "LINES", "DUB", "SPACE"};
+    if (getenv("SW_KNOBS")) {                   /* SW_KNOBS=1: the DUB page's dials in the corners (FEEDBACK turned) */
+        static const char *L[4] = {"FDBK", "TONE", "RESO", "DRIV"}, *V[4] = {"60%", "2.3K", "40%", "50%"};
+        static const float F[4] = {0.55f, 0.52f, 0.4f, 0.5f};
+        static const char *T[5] = {"DUB", "DELAY", "TIME", "LINES", "SPACE"};
         strcpy(R.k_tabs[4], T[4]);
         for (int j = 0; j < 4; j++) {
             float a = (-225.0f + 270.0f * F[j]) * 3.14159265f / 180.0f;
             strcpy(R.k_label[j], L[j]); strcpy(R.k_val[j], V[j]); strcpy(R.k_tabs[j], T[j]);
-            R.k_list[j] = j == 3;
+            R.k_list[j] = 0;
             R.kx[j] = (int8_t)lrintf(6.0f * cosf(a)); R.ky[j] = (int8_t)lrintf(6.0f * sinf(a));
         }
         R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 5; R.k_tab_on = 0;
