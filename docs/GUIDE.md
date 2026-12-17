@@ -9,6 +9,10 @@ marks into its grooves.
 This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it changes often. Save a sound you like as a
 [preset](#presets): settings you haven't saved are gone when you switch off.
 
+**Which build you have:** test builds are numbered, one up at every change. The number is in the corner of the
+power-on screen and at the foot of the PRESETS label (tap SAVE), for example `BUILD 51`. The install page shows the
+newest one's. Give the number when you report something.
+
 > **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO TONE on the FX
 > page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
 
