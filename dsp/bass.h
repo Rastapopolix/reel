@@ -9,10 +9,12 @@
 typedef struct {
     float level;                                          /* 0..1 */
     float hz, hz_to, ph, env, gate, lp, kg;               /* pitch now, its target, phase, envelope, gate, filter, glide */
+    float tone;                                           /* 0 dark (the low-pass at 200 Hz) .. 1 bright (1.2 kHz, more octave) */
+    int hold;                                             /* samples until the note lets go (0: held until bass_off) */
 } Bass;
 
 void bass_init(Bass *b);
-void bass_note(Bass *b, int note, float vel);             /* between blocks; legato if sounding */
+void bass_note(Bass *b, int note, float vel, int hold);   /* between blocks; legato if sounding; hold: samples (0: on) */
 void bass_off(Bass *b);
 void bass_block(Bass *b, float *L, float *R, int n);      /* adds into L, R */
 #endif

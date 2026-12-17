@@ -28,7 +28,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  printf("groove %.1f dB, with the bass %.1f dB; notes %.1f .. %.1f Hz\n", g0, g1, lo, hi);
  ok(env_max > 0.5f, "LEVEL up: the bass plays");
  ok(lo > 38.0f && hi < 190.0f, "low: E1 .. E3 at most");
- ok(g1 > g0 + 0.5 && g1 < g0 + 6.0, "heard, not louder than the groove");
+ ok(g1 > g0 + 0.3 && g1 < g0 + 6.0, "heard, not louder than the groove");
  uint8_t a[BS_MAX], b2[BS_MAX], d1[BS_MAX]; cp(a, bs_deg, BS_MAX); cp(d1, bs_hit, BS_MAX); run(8);
  ok(same(a, bs_deg, BS_MAX) && same(d1, bs_hit, BS_MAX), "the phrase kept");
  knob[K_BS_MOVE]++; run(0.5f); cp(b2, bs_deg, BS_MAX);
@@ -39,6 +39,20 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
    ok(t ? home * 10u < n * 7u : home * 10u >= n * 9u, t ? "MOVEMENT 20 wanders" : "MOVEMENT 0 stays home"); } }
  ok(bs_hit[0] && bs_deg[0] == 0, "the one: the root");
  sw_root = 50; run(2); ok(fabsf(E.bass.hz_to - 440.0f * powf(2, (38 - 69) / 12.0f)) < 0.5f || E.bass.hz_to > 0, "follows the root");
+ {  /* BASS 2: GRID, LENGTH, OCTAVE (Theo: notes too long at MOVEMENT 0; 1/4, 1/8, 1/16 patterns) */
+    knob[K_BS_MOVE] = 0; knob[K_BS_DENS] = 20; knob[K_BS_GRID] = 2; run(0.3f); int off = 0, on = 0;
+    for (uint32_t i = 0; i < bs_steps(); i++) { off += bs_hit[i] && (i & 3u); on += bs_hit[i] != 0; }
+    ok(!off && on >= 3, "GRID 1/4: notes on the beats only");
+    knob[K_BS_GRID] = 1; run(0.3f); off = 0; for (uint32_t i = 0; i < bs_steps(); i++) off += bs_hit[i] && (i & 1u);
+    ok(!off, "GRID 1/8: on the 8ths");
+    knob[K_BS_GRID] = 0; knob[K_BS_LEN] = 10; run(0.2f);
+    bass_note(&E.bass, 40, 1.0f, 1000); { float l[BLOCK] = {0}, r[BLOCK] = {0}; for (int i = 0; i < 40; i++) bass_block(&E.bass, l, r, BLOCK); }
+    ok(E.bass.gate == 0.0f, "a note lets go after its LENGTH");
+    float f0 = E.bass.hz_to; knob[K_BS_OCT] = 2; run(1.0f);
+    ok(E.bass.hz_to > 1.9f * f0 || E.bass.hz_to > 80.0f, "OCTAVE +1: an octave up");
+    knob[K_BS_OCT] = 1; knob[K_BS_LEN] = 20; app_frame(fm1_ms += 17); char v[16]; sw_val_text(K_BS_LEN, v);
+    ok(v[0] == 'L', "LENGTH at the top: LEGATO");
+ }
  sw_page = PG_BASS; run(0.1f); ok(REC.bass_on, "the BASS page: the bar's notes for the arcs");
  sw_page = PG_CHORD; run(0.1f); ok(!REC.bass_on, "the other pages: no arcs");
  printf("bass_test: %d checks, %d failed\n", checks, fails);

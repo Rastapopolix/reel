@@ -7,6 +7,9 @@
 #define EASE_AT 0.02f               /* the safety net: a line this loud for long (rms, over about a second) has its feedback
                                      * eased, so a tail that has begun to howl rings on near the groove's level. Played
                                      * echoes stay under it: they come and go */
+#define SHIM_W  1536.0f             /* SHIMMER: the heads' window, samples; the search either way; the match, samples */
+#define SHIM_S  200
+#define SHIM_C  160
 #define XFADE   (0.03f * DR)        /* DIGITAL's crossfade, samples */
 #define HOLD_K  (1.0f / (0.01f * DR))   /* HOLD's fade in and out, a sample */
 #define HOLD_LO 24                  /* the held reader's nearest to the writer: room for the wow */
@@ -42,6 +45,7 @@ int delay_alloc(Delay *d, const float max_sec[LINES])
         off += need[i];
         float t = clampf(d->p.l[i].time * DR, 2.0f, (float)(l->len - 4));
         l->d = l->dold = t; l->xf = 1.0f; l->g = -1.0f;
+        l->sh = (float)i * (0.125f * SHIM_W); l->sj[0] = l->sj[1] = 0.0f;   /* SHIMMER: the lines' heads start again at different times */
     }
     return 1;
 }
@@ -74,8 +78,15 @@ SW_INLINE float fb_path(const Delay *d, float x, Path *s)
     float v3 = y - s->ic2;
     float v1 = a1 * s->ic1 + a2 * v3, v2 = s->ic2 + a2 * s->ic1 + a3 * v3;
     s->ic1 = 2.0f * v1 - s->ic1; s->ic2 = 2.0f * v2 - s->ic2;
-    y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
-    y *= d->k_pk;
+    if (p->fmode != DF_BP) {        /* LP, HP: the flat filter plus part of the resonant one's peak (all of it below about
+                                     * RESO 60 %), so the echoes go on as without RESO and only the peak is kept in bounds.
+                                     * (The twin always runs: no jump as RESO crosses into it) */
+        float w3 = y - s->fc2;
+        float u1 = d->k_b1 * s->fc1 + d->k_b2 * w3, u2 = s->fc2 + d->k_b2 * s->fc1 + d->k_b3 * w3;
+        s->fc1 = 2.0f * u1 - s->fc1; s->fc2 = 2.0f * u2 - s->fc2;
+        float f = p->fmode == DF_HP ? y - 2.0f * u1 - u2 : u2, r = p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
+        y = f + d->k_eg * (r - f);
+    } else y = kk * v1 * d->k_pk;
     if (d->k_fold > 0.0f) {         /* FOLD: pushed past 1 and folded back (a triangle) at half level, mixed in as it turns */
         float t = y * (1.0f + 7.0f * d->k_fold) * 0.25f + 0.25f;
         t -= fm_floorf(t);
@@ -90,18 +101,54 @@ SW_INLINE float fb_path(const Delay *d, float x, Path *s)
     return y;
 }
 
-/* SHIMMER: two heads sliding through a window W at (ratio - 1) a sample, crossfaded (triangles): each repeat comes back
- * that much higher or lower. Read at the line's delay `off` and up to W further back */
-#define SHIM_W 1024.0f
+/* SHIMMER: two heads sliding through a window W at (ratio - 1) a sample, crossfaded: each repeat comes back that much
+ * higher or lower. A head starting again (at weight 0) first looks, within +-SHIM_S, for the place where the line
+ * matches what the other head is playing (correlation over SHIM_C samples, coarse then fine), so the two add up in
+ * phase: without it the crossfade cancels much of the shifted pitch and leaves a warble. The window sits half before
+ * and half after the line's delay, so the echo keeps its time (short echoes: as near as there's room) */
+SW_INLINE int16_t shim_at(const Line *l, int p) { return l->buf[p < 0 ? p + l->len : p >= l->len ? p - l->len : p]; }
+SW_INLINE float match(const Line *l, int pn, int pr, int step)
+{
+    float c = 0.0f;
+    for (int i = 0; i < SHIM_C; i += step) c += (float)shim_at(l, pn + i) * (float)shim_at(l, pr + i);
+    return c;
+}
+SW_INLINE float shim_find(const Line *l, float on, float oref)
+{
+    int pn = l->w - (int)on, pr = l->w - (int)oref;
+    if (pn < 0) pn += l->len;
+    if (pr < 0) pr += l->len;
+    const int top = (int)on - SHIM_C - 2;                /* (no nearer than the match's length: it reads ahead) */
+    int best = 0;                                        /* every 16th place, then every 2nd near the best, then 1 */
+    for (int k = 0; k < 3; k++) {
+        const int span = k == 0 ? SHIM_S : k == 1 ? 14 : 1, step = k == 0 ? 16 : k == 1 ? 2 : 1, every = 8 >> k;
+        int j0 = k ? best : 0; float bc = -3.4e38f;
+        for (int j = j0 - span; j <= j0 + span && j <= top; j += step) { float c = match(l, pn - j, pr, every); if (c > bc) { bc = c; best = j; } }
+    }
+    return (float)best;
+}
 SW_INLINE float shim(Line *l, float off, float r)
 {
-    float w = fm_minf(SHIM_W, (float)(l->len - 8) - off);
+    float w = fm_minf(SHIM_W, (float)(l->len - 8 - SHIM_S) - off);
     if (w < 64.0f) return rd(l, off);
+    float lo = fm_minf(off, (float)(4 + SHIM_S)), base = fm_maxf(off - 0.5f * w, lo);
+    float hi = (float)(l->len - 4);
+    float was = l->sh;
     l->sh -= r - 1.0f;
     if (l->sh < 0.0f) l->sh += w; else if (l->sh >= w) l->sh -= w;
     float a = l->sh / w, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
-    float wa = 1.0f - fm_fabsf(2.0f * a - 1.0f);
-    return wa * rd(l, off + w * a) + (1.0f - wa) * rd(l, off + w * b);
+    float h = 0.5f * w;
+    /* a head starts again when it crosses its window's edge: A at 0/w, B at w/2 */
+    int up = r > 1.0f;
+    int na = up ? l->sh > was : l->sh < was;
+    int nb = up ? (was >= h && l->sh < h) : (was < h && l->sh >= h);
+    int deep = off > (float)(2 * SHIM_C);                /* the match reads ahead of the heads: not for the shortest echoes */
+    if (na) l->sj[0] = deep ? shim_find(l, fm_minf(base + w * a, hi - SHIM_S), base + w * b + l->sj[1]) : 0.0f;
+    if (nb) l->sj[1] = deep ? shim_find(l, fm_minf(base + w * b, hi - SHIM_S), base + w * a + l->sj[0]) : 0.0f;
+    float t = 1.0f - fm_fabsf(2.0f * a - 1.0f);           /* A's weight, smoothed (near a Hann window); B's is the rest */
+    float ga = t * t * (3.0f - 2.0f * t);
+    float oa = clampf(base + w * a + l->sj[0], 2.0f, hi), ob = clampf(base + w * b + l->sj[1], 2.0f, hi);
+    return ga * rd(l, oa) + (1.0f - ga) * rd(l, ob);
 }
 
 /* HALO: two allpasses in series, mixed in by halo: the repeats smear into a wash. 16-bit, as the lines */
@@ -293,8 +340,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
 
 static void path_flush(Path *s)                         /* a state fading to nothing: 0 before it goes denormal (slow) */
 {
-    float *f[6] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->ag, &s->ch};
-    for (int i = 0; i < 6; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
+    float *f[8] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->fc1, &s->fc2, &s->ag, &s->ch};
+    for (int i = 0; i < 8; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
 }
 
 SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
@@ -306,10 +353,15 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     {   /* the resonant filter: TAPE darkens it a little; RESO 1 is a Q of about 12 */
         float fc = clampf(tape ? p->cutoff * 0.85f : p->cutoff, 40.0f, 0.45f * DR);
         float g = fm_tanf(PI * fc / DR), k = 2.0f - 1.92f * clampf(p->reso, 0.0f, 1.0f);
-        /* the peak's level: the loop turned down as RESO rises, but less than the peak rises (k^0.9; BP's centre lifted a
-         * little), so more RESO never sings less; the safety net sits lower with high RESO to hold it near the groove */
-        d->k_pk = p->fmode == DF_BP ? 1.25f * fm_powf(2.0f / k, 0.05f) : fm_minf(1.0f, 1.25f * fm_powf(k, 0.9f));
+        /* BP: the centre's level lifted a little with RESO. LP, HP: the passband stays at 1 (the echoes don't die away,
+         * Theo: FEEDBACK, ECHO RESO and DRIVE at 100 % cut them off), the peak at the cutoff (1/k unchecked: 12 at the top)
+         * held to at most 0.5 + 0.85 RESO^0.7: a twin without resonance (k 2) and that much of the difference. Below about
+         * RESO 60 % the filter is as it is. BP: the safety net sits lower with high RESO to hold a ring near the groove */
+        d->k_pk = 1.25f * fm_powf(2.0f / k, 0.05f);          /* (BP's) */
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
+        float top = 0.5f + 0.85f * fm_powf(clampf(p->reso, 0.0f, 1.0f), 0.7f), pk = 1.0f / k;
+        d->k_eg = p->fmode != DF_BP && pk > top ? (top - 0.5f) / (pk - 0.5f) : 1.0f;
+        d->k_b1 = 1.0f / (1.0f + g * (g + 2.0f)); d->k_b2 = g * d->k_b1; d->k_b3 = g * d->k_b2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
     {   /* AGE: a low-pass from 9 kHz (none) down to 600 Hz, and a little level, a pass. DROPOUT: up to ~3 a second */
@@ -348,7 +400,7 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     }
     for (int i = 0; i < LINES; i++) {
         Line *l = &d->ln[i];
-        const float at = EASE_AT * (1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f));   /* (high RESO sings louder: a lower net) */
+        const float at = EASE_AT * (p->fmode == DF_BP ? 1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f) : 1.0f);   /* (BP's high RESO sings louder: a lower net) */
         path_flush(&l->pa); path_flush(&l->pb);
         if (fm_fabsf(l->y) < 1e-15f) l->y = 0.0f;
         if (fm_fabsf(l->dg - 1.0f) < 1e-6f) l->dg = 1.0f;

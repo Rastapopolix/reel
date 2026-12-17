@@ -396,9 +396,20 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | MOVEMENT | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
-| 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. Notes hold until the next (four 16ths at most). |
+| 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
 | 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
 | 4 | LEVEL | OFF, then up. FINE (hold SAVE and turn) for small steps. |
+
+### ARP a third time: BASS 2
+
+How the line's notes are played. The arcs show here too.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | GRID | **1/16**, **1/8** or **1/4**: where notes may fall. Coarser, the line steadier (a new phrase is drawn). |
+| 2 | LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
+| 3 | OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
+| 4 | TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
 
 ### SEQ: GROOVE
 
