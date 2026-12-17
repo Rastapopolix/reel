@@ -83,8 +83,9 @@ static Snap snap(void)
 static int same(const Snap *a, const Snap *b)
 {
     const uint8_t *p = (const uint8_t *)a, *q = (const uint8_t *)b;
-    for (uint32_t i = 0; i < 4u; i++)                   /* the lines' times follow the tempo to within 0.3 % */
-        if (fm_fabsf(a->t[i] - b->t[i]) > 0.004f * a->t[i]) { printf("  (line %u: %f s, %f s)\n", i, a->t[i], b->t[i]); return 0; }
+    for (uint32_t i = 0; i < 4u; i++)                   /* the lines' times follow the tempo to within 0.3 %, from above
+                                                         * or from below: two snapshots can be 0.6 % apart */
+        if (fm_fabsf(a->t[i] - b->t[i]) > 0.0065f * a->t[i]) { printf("  (line %u: %f s, %f s)\n", i, a->t[i], b->t[i]); return 0; }
     for (uint32_t i = 0; i < __builtin_offsetof(Snap, t); i++) if (p[i] != q[i]) { printf("  (differs at byte %u: %u, %u)\n", i, p[i], q[i]); return 0; }
     return 1;
 }

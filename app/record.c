@@ -32,7 +32,7 @@ typedef struct {
     volatile uint8_t groove[4][256];    /* the cuts round each groove (audio: rec_cut; screen: rec_wear) */
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
-    uint8_t hold, rev, purge;                           /* (hold, rev: a bit a line, A the lowest) */
+    uint8_t hold, rev, purge, burn;                          /* (hold, rev: a bit a line, A the lowest) */
     uint8_t muted;
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
     int32_t view;                       /* STEPS: the turn shown (the record stopped there); -1: pos */
@@ -50,7 +50,7 @@ typedef struct {
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     uint8_t k_f[4];
-    char k_tabs[5][8]; uint8_t k_tab_n, k_tab_on;
+    char k_tabs[6][8]; uint8_t k_tab_n, k_tab_on;
     /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
      * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
     uint8_t big, b_sel;
@@ -358,7 +358,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     for (s = 0; s < 4; s++) {                                       /* the lines' letters, with HOLD / REVERSE */
         if (r->big + 6 > REC_GROOVE_R[s]) continue;                 /* (under the grown label) */
         int hd = (r->hold >> s) & 1, rv = (r->rev >> s) & 1;
-        char t[4] = {(char)('A' + s), hd ? 'H' : rv ? 'R' : 0, hd && rv ? 'R' : 0, 0};
+        char t[4] = {(char)('A' + s), hd ? ((r->burn >> s) & 1 ? 'B' : 'H') : rv ? 'R' : 0, hd && rv ? 'R' : 0, 0};
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (1 + (hd || rv) + (hd && rv)) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
         if ((r->muted >> s) & 1u) {                                 /* muted: the letter faded to every other pixel */

@@ -123,7 +123,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
-| **FX** | DUB, DELAY, TIME, LINES, SPACE |
+| **FX** | DUB, DELAY, TIME, LINES, TAPE, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | SCALE |
@@ -165,7 +165,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 | 1 | SEND | How much of the chord goes into the delay. |
 | 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. Turning to a route sets the lines' times to its own. |
 | 3 | FB FILTER | The loop filter's type: LP, BP or HP. |
-| 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter and saturation. **DIGITAL**: the new time crossfades in. |
+| 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter (set on FX: TAPE) and saturation. **DIGITAL**: the new time crossfades in. |
 
 ### FX: TIME
 
@@ -181,7 +181,7 @@ after the last turn.
 | 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
 | 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. LINE A: a ratio of line A's time, from `A 1:8` (an eighth of it) through `A 1:1` to `A 8:1` (eight times). A time too long for the line is halved until it fits, shown as `/2`. On a held line with CHARACTER on TAPE or RESAMP, this knob is **SPEED** instead (see below). |
 | 3 | SYNC | SYNCED to the tempo, FREE in milliseconds, or (lines B, C and D) **LINE A**: the line follows A's time by a ratio, as on a Samarkanda. Turning to LINE A starts at the ratio nearest the line's present time. Only the time follows A: feedback, level, HOLD and REVERSE stay the line's own. |
-| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has) or **HOLD+R** (both). |
+| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has), **HOLD+R** (both), **BURN** (held, and worn a little more each pass: see below) or **BURN+R**. |
 
 #### Holding lines
 
@@ -206,11 +206,36 @@ The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on
 the tempo changes. On the record, held lines show **H** (and **R** when reversed) beside their letters, and only their
 grooves stop wearing.
 
+**Held loops go through the feedback path.** You hear a held line through ECHO TONE, FB RESO, FB DRIVE, FB FILTER and
+AGE, as you hear its echoes, so a loop sounds the same the moment it is caught. The loop itself isn't changed: sweep
+ECHO TONE down over it and back up, and it comes back whole.
+
+**BURN** (HOLD/REV on the TIME page) goes further: each pass, the loop is written back through the feedback path at
+the line's FEEDBACK, so it wears like a tape loop played to death. ECHO TONE darkens it a little more every turn,
+FB DRIVE grinds it, FB RESO rings into it, AGE dulls it and DROPOUT punches holes in it. On TAPE it is read through
+the wobbling head, so WOBBLE and FLUTTER build up in it too. FEEDBACK sets how much of each pass survives: at 100 % it
+lasts and only changes colour, lower and it fades away (BURN's feedback stops at 100 %). There is no undo. SPEED only
+changes how it plays back, not what is written. Its letter on the record is **B**. Letting go ends BURN; the next
+HOLD is a plain one.
+
 ### FX: LINES
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1-4 | LINE A-D | Each line heard or muted. A muted line's loop runs on, as on a dub mixer, so you can bring it back in. Its letter fades on the record. |
+
+### FX: TAPE
+
+The delay's tape. Each setting changes every echo and, with BURN, every pass of a held loop.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | WOBBLE | Wow: the slow drift of the read heads, so the echoes sway in pitch. CHARACTER TAPE only. |
+| 2 | FLUTTER | The quick one, a shimmer in the pitch. CHARACTER TAPE only. |
+| 3 | AGE | Each pass through the feedback path loses a little top and a little level, so later echoes are older and duller. Every CHARACTER. |
+| 4 | DROPOUT | Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER. |
+
+WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT start at 0.
 
 ### FX: SPACE
 
@@ -472,6 +497,8 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
+- **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
+  BURN and leave it: a minute later it is a smear of what it was.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line
   its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh
   sound into it while the others keep playing.
