@@ -105,6 +105,7 @@ void chord_init(Chord *c)
     *c = (Chord){0};
     if (SIN_T[SIN_N / 4] == 0.0f) for (int i = 0; i <= SIN_N; i++) SIN_T[i] = fm_sinf(TWO_PI * (float)i / (float)SIN_N);
     c->rng.s = 0x2545F491u;
+    c->lfo2_rng.s = 0x1B873593u;
     for (int k = 0; k < VOICES; k++) c->v[k].rng.s = 0x2545F491u + 0x9E3779B9u * (uint32_t)k;
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
@@ -120,6 +121,8 @@ void chord_init(Chord *c)
     p->cutoff = 900.0f; p->reso = 0.25f; p->fenv = 2.0f; p->keytrack = 0.3f; p->poles = 2;
     p->fa = 0.001f; p->fd = 0.12f; p->fs = 0.0f; p->fr = 0.1f;
     p->lfo_rate = 0.1f; p->lfo_shape = LFO_SINE; p->lfo_depth = 0.0f; p->lfo_dest = LD_CUTOFF; p->lfo_lock = -1.0f;
+    p->transpose = 0; p->glide = 0.01f; p->choke = 1;
+    p->lfo2_rate = 0.2f; p->lfo2_shape = LFO_SINE; p->lfo2_depth = 0.0f; p->lfo2_dest = LD_PAN; p->lfo2_lock = -1.0f;
     p->level = 0.5f; p->width = 0.6f;
 }
 
@@ -159,7 +162,7 @@ int chord_notes(const ChordParams *p, int root, float *out)
     if (p->spread == SP_DROP2 && n >= 3) notes[n - 2] -= 12;      /* the second from the top drops an octave */
     if (p->spread == SP_OPEN) for (int i = 1; i < n; i += 2) notes[i] += 12;   /* every other note up */
     if (p->spread == SP_WIDE) for (int i = 1; i < n; i++) notes[i] += 12 * (i % 3);   /* over three octaves */
-    for (int i = 0; i < n; i++) out[i] = (float)notes[i];
+    for (int i = 0; i < n; i++) out[i] = (float)(notes[i] + p->transpose);   /* TRANSPOSE: the whole chord, as built */
     return n;
 }
 
@@ -196,7 +199,8 @@ void chord_on(Chord *c, int root, float vel)
     c->root = root;
     /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
      * keeps the echoes, and the FM-1 never renders two chords at once */
-    for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
+    /* (CHOKE OFF: they release as set and ring under it, while voices last; the oldest are taken first) */
+    if (c->p.choke) for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
     c->chord_id++;
     for (int i = 0; i < n; i++) {
         int best = -1, best_age = -1;
@@ -281,29 +285,42 @@ SW_INLINE float va(int wave, float ph, float dt, float pw, float *tri)
     }
 }
 
+/* an LFO's next block: its phase free at rate (Hz) or the bar's (lock >= 0); its value -1..1 */
+SW_INLINE float lfo_step(float *ph, float *v, float *sh, Rng *r, float rate, float lock, int shape, int n)
+{
+    if (lock >= 0.0f) {                                         /* synced: the phase the bar gives */
+        if (lock + 0.5f < *ph) *sh = rng_f(r);
+        *ph = lock;
+    } else {
+        *ph += rate * (float)n / SR;
+        if (*ph >= 1.0f) { *ph -= 1.0f; *sh = rng_f(r); }
+    }
+    switch (shape) {
+    case LFO_TRI: *v = 4.0f * fm_fabsf(*ph - 0.5f) - 1.0f; break;
+    case LFO_SH:  *v += (*sh - *v) * 0.3f; break;               /* stepped, slightly smoothed */
+    default:      *v = fm_sinf(TWO_PI * *ph); break;
+    }
+    return *v;
+}
+
 /* the block's control-rate values, for every voice (chord_voices reads them on either core) */
 SW_HOT void chord_prep(Chord *c, int n)
 {
     ChordParams *p = &c->p;
     ChordBlock *b = &c->blk;
-    /* the LFO, at control rate */
-    if (p->lfo_lock >= 0.0f) {                                  /* synced: the phase the bar gives */
-        if (p->lfo_lock + 0.5f < c->lfo_ph) c->lfo_sh = rng_f(&c->rng);
-        c->lfo_ph = p->lfo_lock;
-    } else {
-        c->lfo_ph += p->lfo_rate * (float)n / SR;
-        if (c->lfo_ph >= 1.0f) { c->lfo_ph -= 1.0f; c->lfo_sh = rng_f(&c->rng); }
-    }
-    switch (p->lfo_shape) {
-    case LFO_TRI: c->lfo_v = 4.0f * fm_fabsf(c->lfo_ph - 0.5f) - 1.0f; break;
-    case LFO_SH:  c->lfo_v += (c->lfo_sh - c->lfo_v) * 0.3f; break;     /* stepped, slightly smoothed */
-    default:      c->lfo_v = fm_sinf(TWO_PI * c->lfo_ph); break;
-    }
-    float lfo = c->lfo_v * p->lfo_depth;
-    b->cut_lfo = p->lfo_dest == LD_CUTOFF ? lfo : 0.0f;           /* octaves */
-    b->pitch_lfo = p->lfo_dest == LD_PITCH ? fm_exp2f(lfo / 12.0f) : 1.0f;
-    b->pan_lfo = p->lfo_dest == LD_PAN ? lfo : 0.0f;
-    b->amp_lfo = p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f;
+    /* the two LFOs, at control rate; both on one destination add */
+    float lfo = lfo_step(&c->lfo_ph, &c->lfo_v, &c->lfo_sh, &c->rng, p->lfo_rate, p->lfo_lock, p->lfo_shape, n) * p->lfo_depth;
+    float lfo2 = lfo_step(&c->lfo2_ph, &c->lfo2_v, &c->lfo2_sh, &c->lfo2_rng, p->lfo2_rate, p->lfo2_lock, p->lfo2_shape, n)
+                 * p->lfo2_depth;
+    float at[LD_INDEX + 1];
+    at[LD_CUTOFF] = 0.0f; at[LD_PITCH] = 0.0f; at[LD_PAN] = 0.0f; at[LD_AMP] = 0.0f; at[LD_PW] = 0.0f; at[LD_INDEX] = 0.0f;
+    at[p->lfo_dest] += lfo;
+    at[p->lfo2_dest] += lfo2;
+    b->cut_lfo = at[LD_CUTOFF];                                     /* octaves */
+    b->pitch_lfo = p->lfo_dest == LD_PITCH || p->lfo2_dest == LD_PITCH ? fm_exp2f(at[LD_PITCH] / 12.0f) : 1.0f;
+    b->pan_lfo = at[LD_PAN];
+    b->amp_lfo = (p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f) *
+                 (p->lfo2_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo2_v) * p->lfo2_depth : 1.0f);
 
     b->ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR); b->dc = tc(p->d * 0.4f, SR); b->rc = tc(p->r * 0.4f, SR);
     b->rck = fm_maxf(b->rc, tc(0.002f, SR));                         /* a choked voice's release */
@@ -312,11 +329,11 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->fkd = 1.0f; b->fkr = 1.0f;
     for (int i = 0; i < n; i++) { b->fkd *= 1.0f - fdc; b->fkr *= 1.0f - frc; }
     b->detune = fm_exp2f(p->detune / 1200.0f);
-    b->pw = clampf(p->pw + (p->lfo_dest == LD_PW ? 0.45f * lfo : 0.0f), 0.05f, 0.95f);
-    b->index = fm_maxf(p->index + (p->lfo_dest == LD_INDEX ? 4.0f * lfo : 0.0f), 0.0f) * (1.0f / TWO_PI);
-    b->bend = clampf(p->bend + (p->lfo_dest == LD_INDEX || p->lfo_dest == LD_PW ? 0.5f * lfo : 0.0f), 0.0f, 1.0f);
+    b->pw = clampf(p->pw + 0.45f * at[LD_PW], 0.05f, 0.95f);
+    b->index = fm_maxf(p->index + 4.0f * at[LD_INDEX], 0.0f) * (1.0f / TWO_PI);
+    b->bend = clampf(p->bend + 0.5f * (at[LD_INDEX] + at[LD_PW]), 0.0f, 1.0f);
     if (p->engine == ENG_RESON)                                  /* (the LFO's INDEX and PW bend the material) */
-        reson_prep(p, b, p->mat + (p->lfo_dest == LD_INDEX || p->lfo_dest == LD_PW ? 0.3f * lfo : 0.0f));
+        reson_prep(p, b, p->mat + 0.3f * (at[LD_INDEX] + at[LD_PW]));
     float idc = tc(fm_maxf(p->idecay, 0.005f) * 0.4f, SR);
     b->fbk = 0.25f * clampf(p->fmfb, 0.0f, 1.0f);
     b->kidc = 1.0f;
@@ -342,10 +359,10 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
     for (int vi = first; vi < VOICES; vi += step) {
         Voice *v = &c->v[vi];
         if (!v->on) continue;
-        if (v->note != v->to) {                                /* chord_retune: a glide, ~10 ms a third of the way */
+        if (v->note != v->to) {                                /* chord_retune: a glide, p->glide a third of the way */
             float d = v->to - v->note;
             if (fm_fabsf(d) < 0.01f) v->note = v->to;
-            else v->note += d * fm_minf(1.0f, (float)n * (1.0f / (0.01f * SR)));
+            else v->note += d * fm_minf(1.0f, (float)n / (fm_maxf(p->glide, 0.001f) * SR));
             v->freq = mtof(v->note);
         }
         /* the filter's cutoff this block, from the filter envelope's value now */

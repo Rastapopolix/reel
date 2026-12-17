@@ -98,7 +98,8 @@ The FM-1 remembers it.
 The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
-key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down or up (their LEDs show it).
+key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up, the chord already sounding
+included (their LEDs show it; it is KEYS' OCTAVE).
 
 **Black keys**, left to right:
 
@@ -123,12 +124,12 @@ key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
 | **FX** | DUB, DELAY, TIME, LINES, TAPE, SPACE |
-| **EDIT** | VOICE, FILTER |
-| **HOME** | CHORD, SCALE |
+| **EDIT** | VOICE, FILTER, F.ENV |
+| **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | SCALE |
 | **ARP** | ANSWER |
 | **ENV** | SHAPE |
-| **LFO** | MOVE |
+| **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
@@ -269,6 +270,15 @@ back to the other chords. ANSWER always follows them.
 | 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE and RESON, 8 on ORGAN. |
 | 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
 
+### HOME again: KEYS
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TRANSPOSE | Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it. |
+| 2 | OCTAVE | -1, 0 or +1, the same as OCT- and OCT+. The sounding chord moves too. |
+| 3 | GLIDE | How fast a sounding chord moves to new notes (TRANSPOSE, OCTAVE, SCALE, KEY, CHORD...): 5 ms to 320 ms. |
+| 4 | CHOKE | ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices, so FM with many notes can overload. |
+
 ### EDIT: VOICE
 
 The four knobs belong to the engine. Each engine keeps its own settings, and its own DRIVE.
@@ -298,6 +308,18 @@ echoes go on.
 | 3 | ENV AMT | How far the filter envelope opens it, in octaves. |
 | 4 | TYPE | LP 24, LP 12, BP or HP. |
 
+### EDIT again: F.ENV
+
+The filter's own envelope. ENV AMT on FILTER sets how far it opens the filter. At power-on it is a quick pluck:
+1 ms, about 90 ms, nothing held, about 75 ms.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | F ATTACK | How fast the filter opens, 1 ms to 4 s. Slow it for swells. |
+| 2 | F DECAY | How fast it falls back to F SUSTAIN. |
+| 3 | F SUSTAIN | Where it stays while the chord is held. |
+| 4 | F RELEASE | How fast it closes after the chord ends. |
+
 ### ENV: SHAPE
 
 ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
@@ -310,6 +332,17 @@ ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
 | 2 | LFO DEPTH | How much. |
 | 3 | LFO DEST | CUTOFF, PITCH, PAN, AMP, PW or INDEX. |
 | 4 | DRIVE | Saturation before the filter, for weight. |
+
+### LFO again: MOVE 2
+
+A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the same destination add up.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LFO2 RATE | As LFO RATE: free, then synced to the bar. |
+| 2 | LFO2 DEPTH | How much (0 at power-on). |
+| 3 | LFO2 DEST | CUTOFF, PITCH, PAN (at power-on), AMP, PW or INDEX. |
+| 4 | LFO2 SHAPE | SINE, TRI or S+H (sample and hold). |
 
 ### ARP: ANSWER
 

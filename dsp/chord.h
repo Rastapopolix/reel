@@ -26,6 +26,8 @@ enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pas
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;
+    int transpose; float glide; int choke;                /* KEYS: semitones on every note; chord_retune's glide (s, a third
+                                                             of the way); a stab fades the last chord's tails (else they ring) */
     /* SCALE */ int scale, key, notes, stack;               /* CH_SCALE: the scale, its key (0 C .. 11 B), 2..8 notes, 2..4 */
     /* ENGINE*/ int engine;
     /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
@@ -46,6 +48,8 @@ typedef struct {
     /* FENV  */ float fa, fd, fs, fr;
     /* LFO   */ float lfo_rate; int lfo_shape; float lfo_depth; int lfo_dest;   /* Hz; depth: octaves / semitones / 0..1 */
     float lfo_lock;                                       /* < 0: free at lfo_rate; else the LFO's phase (0..1), synced */
+    /* LFO 2 */ float lfo2_rate; int lfo2_shape; float lfo2_depth; int lfo2_dest; float lfo2_lock;   /* as LFO's; both
+                                                             on one destination add */
     float level, width;                                   /* width: the notes spread across the stereo field */
 } ChordParams;
 
@@ -81,6 +85,7 @@ typedef struct {
     Voice v[VOICES];
     int chord_id, age, root;
     float lfo_ph, lfo_v, lfo_sh;
+    float lfo2_ph, lfo2_v, lfo2_sh; Rng lfo2_rng;         /* (its own noise: LFO's sequence stays as it was) */
     float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
     Rng rng;
 } Chord;

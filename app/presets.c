@@ -37,7 +37,11 @@
 _Static_assert(PR_SLOT0 + PR_SLOTS * PR_SLOT_LEN == PR_LOG, "the slots end at the log");
 #define PS_MORE 492u                                    /* engines five to eight: VOICE's four and DRIVE each */
 _Static_assert(ENG_TYPES <= 8 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
-_Static_assert(PS_KNOB + 3u * K_FD_SLOT <= PS_MORE, "a slot holds every knob before FADERS");
+/* the knobs a slot keeps: all before FADERS but CLEAR and the STEPS place's ROOT, LENGTH and VELOCITY (the LOOP keeps
+ * those). A slot lists them by key, so leaving some out reads back as before. Room: (PS_MORE - PS_KNOB) / 3 = 74 */
+#define PS_SKIP 4u
+static int ps_kept(uint32_t k) { return k != K_LP_CLEAR && !(k >= K_ST_ROOT && k <= K_ST_VEL); }
+_Static_assert(PS_KNOB + 3u * (K_FD_SLOT - PS_SKIP) <= PS_MORE, "a slot holds every kept knob before FADERS");
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
@@ -93,7 +97,7 @@ static void pr_pack(uint8_t *s, const uint16_t *key)
     uint32_t i, j, acc = 0, bits = 0;
     uint8_t *q = s + PS_LP;
     memset(s, 0, PR_SLOT_LEN);
-    s[0] = PS_TAG; s[1] = K_FD_SLOT; s[2] = ENG_TYPES;
+    s[0] = PS_TAG; s[1] = (uint8_t)(K_FD_SLOT - PS_SKIP); s[2] = ENG_TYPES;
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
         s[ps_ed(i)] = edrive[i];
@@ -111,9 +115,11 @@ static void pr_pack(uint8_t *s, const uint16_t *key)
         acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (lp_vel[i] & 127u) << 11) << bits;
         for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
     }
-    for (i = 0; i < K_FD_SLOT; i++) {
-        pr_w16(s + PS_KNOB + 3u * i, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
-        s[PS_KNOB + 3u * i + 2u] = knob[i];
+    for (i = j = 0; i < K_FD_SLOT; i++) {
+        if (!ps_kept(i)) continue;
+        pr_w16(s + PS_KNOB + 3u * j, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
+        s[PS_KNOB + 3u * j + 2u] = knob[i];
+        j++;
     }
 }
 static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the power-on values: what a slot lacks stays so */
