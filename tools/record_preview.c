@@ -36,7 +36,7 @@ int main(int argc, char **argv)
     strcpy(R.tempo, "110");
     strcpy(R.corner[0], "71% 2 CORES");
     strcpy(R.corner[1], "VA  MULTI");
-    strcpy(R.corner[2], "SOFT WAX");
+    strcpy(R.corner[2], "110 BPM");
     strcpy(R.corner[3], "PLAY");
     while (fread(fr, sizeof fr, 1, f) == 1) {
         float steps = fr[1] - 16.0f * (float)(int)(fr[1] / 16.0f);
