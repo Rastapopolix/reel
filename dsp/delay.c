@@ -4,6 +4,9 @@
 
 #define SCALE   16384.0f            /* 1.0 in the buffer: room for the soft limit's 1.8 */
 #define LIMIT   1.8f
+#define EASE_AT 0.02f               /* the safety net: a line this loud for long (rms, over about a second) has its feedback
+                                     * eased, so a tail that has begun to howl rings on near the groove's level. Played
+                                     * echoes stay under it: they come and go */
 #define XFADE   (0.03f * DR)        /* DIGITAL's crossfade, samples */
 
 int delay_ram_bytes(void) { return (int)sizeof(Delay); }
@@ -14,6 +17,7 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     d->pool = pool; d->pool_n = samples;
     d->rng.s = 0x1234567u;
     d->purge_g = 1.0f;
+    for (int i = 0; i < LINES; i++) d->ease[i] = 1.0f;
     DelayParams *p = &d->p;
     p->mode = DM_MULTI; p->character = DC_TAPE;
     p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f;
@@ -111,6 +115,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         y *= d->k_pk;
         y = tanh_a(y * drv) / drv;
         l->y = y;
+        d->ease_sum[i] += y * y;
     }
 
     /* the routing: each line's input and what is fed back into it */
@@ -148,8 +153,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             int ri = l->w - back; if (ri < 0) ri += l->len;
             wv = (float)l->buf[ri] * (1.0f / SCALE);
         } else {
-            wv = LIMIT * soft((in + fb) * (1.0f / LIMIT));
-            if (tape) wv += 0.0004f * rng_f(&d->rng);       /* a little tape hiss in the loop */
+            wv = LIMIT * soft((in + fb * d->ease[i]) * (1.0f / LIMIT));
+            if (tape) wv += d->hiss[i] * rng_f(&d->rng);    /* a little tape hiss under the echoes, gone with them */
         }
         wv *= d->purge_g;
         l->buf[l->w] = (int16_t)clampf(wv * SCALE, -32767.0f, 32767.0f);
@@ -198,6 +203,14 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
             for (int i = 0; i < LINES; i++) { Line *l = &d->ln[i]; l->hpx = l->hpy = l->ic1 = l->ic2 = l->y = 0.0f; }
             d->purge_g = 1.0f; d->purge = 0;
         }
+    }
+    for (int i = 0; i < LINES; i++) {
+        float ms = d->ease_sum[i] * (2.0f / (float)n), e = d->ease_ms[i];
+        d->ease_sum[i] = 0.0f;
+        e += (ms - e) * (ms > e ? (float)n / (0.8f * SR) : (float)n / (1.5f * SR));
+        d->ease_ms[i] = e;
+        d->hiss[i] = 0.0004f * fm_minf(1.0f, 250.0f * fm_sqrtf(ms));
+        d->ease[i] = e > EASE_AT * EASE_AT ? EASE_AT / fm_sqrtf(e) : 1.0f;
     }
     for (int i = 0; i + 1 < n; i += 2) {
         /* down to 22.05 kHz: a [1 2 1] / 4 low-pass and every other sample */

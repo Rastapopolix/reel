@@ -145,7 +145,7 @@ Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | FEEDBACK | How long the echoes go on. Past 100 % they swell, held back by a soft limit. |
+| 1 | FEEDBACK | How long the echoes go on. With RESO high, past about 90 % they ring on by themselves. Soft Wax holds such a tail near the groove's level; PURGE ends it. |
 | 2 | ECHO TONE | The cutoff in the delay's loop: each repeat gets darker (or thinner). |
 | 3 | FB RESO | Resonance in the loop. High, the echoes ring at the cutoff. |
 | 4 | FB DRIVE | Saturation in the loop: each repeat gets dirtier. |

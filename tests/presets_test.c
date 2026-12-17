@@ -157,6 +157,9 @@ int main(int argc, char **argv)
     BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");
          S[0] = snap();
          sw_page = PG_CHORD; frames(1); tap(SW_BTN_SAVE); ok(sw_page == PG_PRESETS, "SAVE tapped: PRESETS");
+         for (i = 0; i <= PG_PERFORM; i++) { sw_page = i; sw_turned = 0; sw_turned_ms = fm1_ms; frames(4);   /* every page draws */
+             for (uint32_t b = 0; b < REC.k_tab_n; b++) ok(REC.k_tabs[b][0] >= 'A' && REC.k_tabs[b][0] <= 'Z', "a page's tabs have their names"); }
+         sw_page = PG_CHORD; frames(2); sw_page = PG_PRESETS; frames(2);
          if (argc > 1) { frames(10); scr(argv[1]); }
          tap(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "tapped again: back");
          press(SW_BTN_SAVE); turn(1, 1); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE + a knob: not a tap");

@@ -43,6 +43,7 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | **Power-on** | a record drawn in one brush stroke, about two seconds. The sound and keys are live meanwhile: touch anything and the main screen comes at once |
 | **Day and night** | hold SAVE and press HOME: the screen's colours swap, black on paper (DAY) or off-white on black (NIGHT). Kept at power-off; presets and INIT leave it alone |
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
+| **Safety net** | when a line stays loud for long (RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, hiss and crackle, a limiter |
 
