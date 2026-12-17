@@ -11,8 +11,8 @@ Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat sta
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
 one another. Around them sit a reverb, a chorus and a tape stage.
 
-**Status:** a sound prototype on the PC. Nothing runs on the FM-1 yet. The firmware will be built on Tessera's
-platform ([Tessera](https://github.com/Rastapopolix/tessera)), as a separate firmware with its own identity.
+**Status:** a test build (v0.1-dev) that runs on the FM-1. It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
+platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
 
 **The newest build** (from `main`, replaced at every merge): [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
 Install it with Tessera's web installer, as a local file. It is a test build, not a release.
