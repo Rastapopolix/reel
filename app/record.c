@@ -24,6 +24,7 @@
 #define REC_DISC 113                    /* the record's edge */
 #define REC_LABEL 40
 #define REC_HOLE 3
+#define REC_BIG 74                      /* the label grown, for a setup page's list */
 #define REC_LT (2 * REC_LABEL + 2)      /* the label's texture: REC_LT x REC_LT */
 static const uint8_t REC_GROOVE_R[4] = {96, 85, 74, 63};    /* A .. D, each 7 px wide */
 
@@ -41,7 +42,6 @@ typedef struct {
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
     char corner2[24];                   /* small words under the top left */
     char corner_tr2[16], corner_br2[16];  /* small words under the top right, over the bottom right */
-    char panel[3][41];                  /* PERFORM's text, over the record's foot */
     uint8_t panel_on;
     /* a knob page while a knob turns, in Tessera MIDI's words: each knob in its corner, off the disc (1 top left ..
      * 4 bottom right): its label (inverted: the one turned), a dial (k_f: 0 .. 255, a brush stroke that far round) and, for a
@@ -51,6 +51,10 @@ typedef struct {
     uint8_t k_list[4];
     uint8_t k_f[4];
     char k_tabs[5][8]; uint8_t k_tab_n, k_tab_on;
+    /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
+     * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
+    uint8_t big, b_sel;
+    char b_title[8], b_line[4][12], b_foot[16];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
 } Record;
 
@@ -274,6 +278,11 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             r2 = rec_r2[o];
             if (r2 > 2 * REC_DISC) continue;
             ring = rec_ring[r2];
+            if (r->big && r2 <= 2u * r->big) {                      /* grown: plain paper (its words below) */
+                v = r2 < 2u * r->big - 14u ? 255u : 252u - (rec_hash((uint32_t)x, (uint32_t)y) >> 27);   /* (its rim worn) */
+                if (v > bay[x & 3]) row[x] = ink;
+                continue;
+            }
             if (ring & 0x08) continue;                              /* the hole */
             if (ring & 0x10) {                                      /* the label: turned with the record */
                 int fx = 2 * ix + 1, fy = 2 * iy + 1;               /* (half pixels) */
@@ -344,9 +353,10 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         }
     }
     /* the needle, fixed at the top */
-    rec_strip_box(px, y0, h, REC_C, 2, 1, REC_C - REC_LABEL - 4, ink);
+    rec_strip_box(px, y0, h, REC_C, 2, 1, REC_C - (r->big > REC_LABEL ? r->big : REC_LABEL) - 4, ink);
     rec_strip_box(px, y0, h, REC_C - 2, 2, 5, 4, ink);
     for (s = 0; s < 4; s++) {                                       /* the lines' letters, with HOLD / REVERSE */
+        if (r->big + 6 > REC_GROOVE_R[s]) continue;                 /* (under the grown label) */
         char t[3] = {(char)('A' + s), r->hold ? 'H' : r->rev ? 'R' : 0, 0};
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (t[1] ? 2 : 1) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
@@ -355,6 +365,16 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             for (y = 0; y < 7; y++)
                 for (x = (y & 1); x < 5; x += 2) rec_strip_box(px, y0, h, REC_C + 4 + x, ty + y, 1, 1, bg);
         }
+    }
+    if (r->big >= REC_BIG) {                                        /* the grown label's words */
+        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, bg);
+        for (s = 0; s < 4; s++) {
+            int w = 12 * (int)rec_slen(r->b_line[s]) - 2, x = REC_C - w / 2, y = REC_C - 37 + 19 * s;
+            if (!r->b_line[s][0]) continue;
+            if (s == r->b_sel) rec_strip_box(px, y0, h, x - 3, y - 2, w + 6, 18, bg);
+            rec_strip_text2(px, y0, h, x, y, r->b_line[s], s == r->b_sel ? ink : bg);
+        }
+        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->b_foot, 1) / 2, REC_C + 45, r->b_foot, bg);
     }
     /* the corners: a word of six letters at most at scale 2, off the disc (rows 1-14 and 225-238 leave 80 px each
      * side), and small words beside the disc's edge */
@@ -431,12 +451,6 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 x += tw + 6;
             }
         }
-        return;
-    }
-    if (r->panel_on) {                                              /* PERFORM: three lines at the foot */
-        rec_strip_box(px, y0, h, 0, 196, 240, 44, bg);
-        rec_strip_box(px, y0, h, 0, 196, 240, 1, ink);
-        for (s = 0; s < 3; s++) rec_strip_text(px, y0, h, 1, 201 + 12 * s, r->panel[s], ink);
         return;
     }
     rec_strip_text2(px, y0, h, 3, 224, r->corner[2], ink);

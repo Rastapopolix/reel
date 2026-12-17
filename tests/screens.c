@@ -60,6 +60,7 @@ int main(int argc, char **argv)
           to(3); shot("screen-loop-rec");
           press(SW_BTN_TAP); press(SW_BTN_SEQ); run(200); turn(1, 2); press(SW_BTN_PLAY); run(3000); turn(3, 1); run(500); shot("screen-steps"));
     SCENE(for (i = 0; i < 3u; i++) pr_save(i); press(SW_BTN_PLAY); run(5000); press(SW_BTN_SAVE); turn(1, 1); run(500); to(9); shot("screen-presets"));
+    SCENE(press(SW_BTN_PLAY); run(5000); press(7); turn(1, 4); turn(2, 1); run(300); to(5); shot("screen-perform"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
     return 0;
 }
