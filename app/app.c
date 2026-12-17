@@ -840,6 +840,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     }
     case K_DR_BANK: n = DR_BANK_NAME[k & 3u]; break;
     case K_BS_PHRASE: n = k == 0u ? "1 BAR" : k == 1u ? "2 BARS" : "4 BARS"; break;
+    case K_BS_MOVE: if (!k) n = "1 NOTE"; break;        /* (0: the root alone; then %) */
     case K_BS_LEVEL: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
