@@ -31,6 +31,12 @@
 #endif
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
+/* the presets' two flash sectors (presets.c), and with them what the flash driver may write. Before the HAL: its files
+ * are compiled with this (fm1_clock.h brings fm1_flash.h in) */
+#define PR_MAIN 0xFB000u
+#define PR_BACK 0x8F000u
+#define FL_RANGE_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || \
+                             FL_IN(off, n, PR_MAIN, PR_MAIN + 0x1000u) || FL_IN(off, n, PR_BACK, PR_BACK + 0x1000u))
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_power.h"
@@ -89,6 +95,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define REC_POOL __attribute__((section(".pool")))
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
+#include "boot.c"
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
@@ -143,6 +150,7 @@ static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR aske
 static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PAT_LOOP ? p : 0u]; }
 static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
 
+#define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
 enum {
@@ -161,29 +169,32 @@ enum {
     K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
     K_LP_BARS, K_LP_QUANT, K_LP_SHIFT, K_LP_CLEAR,       /* LOOP: what REC records into, how */
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
-    K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs (keep last) */
+    K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
+    K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "LOOP", "STEPS", "FADERS"};
+static const char *const PAGE_NAME[PAGES] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE", "LOOP", "STEPS", "FADERS", "PRESETS"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
     "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
-    "TEMPO", "PATTERN", "SWING", "GATE", "BARS", "QUANTISE", "TRANSPOSE", "CLEAR", "STEP", "ROOT", "LENGTH", "VELOCITY", "SLOT", "CC", "SETS", "IN"};
+    "TEMPO", "PATTERN", "SWING", "GATE", "BARS", "QUANTISE", "TRANSPOSE", "CLEAR", "STEP", "ROOT", "LENGTH", "VELOCITY", "SLOT", "CC", "SETS", "IN",
+    "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 3, DIVS - 1, 1, 1, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
     ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 20, 20, 40, 20, 20,
-    200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0};
+    200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
+    PR_SLOTS - 1, 1, 1, 1};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10, 0, 0, 1, 0, 1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
     ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 10, 28, 7, 7,
-    BPM - 40u, 0, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16, 0, 32, K_FEEDBACK, 0};
+    BPM - 40u, 0, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16, 0, 32, K_FEEDBACK, 0, 0, 0, 0, 1};
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
 static uint32_t lp_first(void) { uint32_t i; for (i = 0; i < lp_places(); i++) if (lp_root[i]) return lp_root[i]; return 0; }
@@ -213,7 +224,8 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "MODE", "SPAC", "VARY", "FADE",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "ATK", "DEC", "SUS", "REL",
     "RATE", "DPTH", "DEST", "DRIV", "REVB", "DCAY", "CHRS", "GRIT", "TMPO", "PATT", "SWNG", "GATE",
-    "BARS", "QUAN", "TRNS", "CLR", "STEP", "ROOT", "LEN", "VEL", "SLOT", "CC", "SETS", "IN"};
+    "BARS", "QUAN", "TRNS", "CLR", "STEP", "ROOT", "LEN", "VEL", "SLOT", "CC", "SETS", "IN",
+    "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
                                                   {"8'", "4'", "2'", "PERC"}};
 static int sw_is_list(uint32_t k)
@@ -224,6 +236,7 @@ static int sw_is_list(uint32_t k)
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_AN_MODE:
     case K_FTYPE: case K_LFO_DEST: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
+    case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
         return 1;
     case K_V1: return knob[K_ENGINE] != ENG_ORGAN;
     default: return 0;
@@ -231,7 +244,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 16, "the page buttons' table (PB_LIST) counts seventeen pages");
+_Static_assert(PAGE_PERFORM == 17, "the page buttons' table (PB_LIST) counts eighteen pages");
 
 /* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -493,10 +506,10 @@ static uint32_t sw_key_down;                            /* the white key that so
 #define SW_BTN_TAP 13u                                   /* REC's: TAP, the tempo */
 
 /* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
- * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE: kept for presets */
+ * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
 enum { PG_DUB, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_ANSWER, PG_VOICE, PG_FILTER, PG_SHAPE, PG_MOVE, PG_SPACE,
-       PG_GROOVE, PG_LOOP, PG_STEPS, PG_FADERS, PG_PERFORM };
+       PG_GROOVE, PG_LOOP, PG_STEPS, PG_FADERS, PG_PRESETS, PG_PERFORM };
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][5] = {          /* its pages, 0xFF ends (five: none) */
     {PG_DUB, PG_DELAY, PG_TIME, PG_LINES, PG_SPACE}, {PG_VOICE, PG_FILTER, 0xFF}, {PG_CHORD, PG_SCALE, 0xFF},
@@ -509,7 +522,8 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     for (j = 0; j < 5u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
 }
-#define SW_BTN_SAVE 9u                                   /* held: MIDI LEARN (FADERS) */
+#define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
+#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
@@ -540,17 +554,19 @@ static void sw_tap(void)
 
 /* ---- the platform's hooks: boot ---- */
 
-static void app_boot_settings(void)                    /* Soft Wax's ink, off-white on near black */
+#define SW_BLACK RGB(8, 8, 8)
+#define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
+static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
+static void sw_theme(void)
 {
-    ux.bg = RGB(8, 8, 8);
-    ux.theme = ux.text = ux.ink = RGB(0xE8, 0xE0, 0xCC);
+    ux.bg = sw_day ? SW_PAPER : SW_BLACK;
+    ux.theme = ux.text = ux.ink = sw_day ? SW_BLACK : SW_PAPER;
 }
+static void app_boot_settings(void) { sw_theme(); }     /* (NIGHT until the flash is read: pr_boot) */
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void)
 {
-    lcd_fill(0, 0, 240, 240, T_BG);
-    draw_text_box(0, 96, 240, &AF_M, "SOFT WAX", T_THEME, 1);
-    draw_text_box(0, 124, 240, &AF_S, MELODEE_VERSION, T_THEME, 1);
+    lcd_fill(0, 0, 240, 240, SW_PAPER);                 /* the paper, in both themes; the record is drawn on it in the main loop (boot.c) */
 }
 static void app_boot_state(void) { sw_engine_init(); rec_init(); }
 static void app_boot_cores(void) {}
@@ -590,6 +606,11 @@ static volatile uint32_t sw_cores = 1;                  /* the cores the last au
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+/* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
+ * first frame; what LOAD and SAVE show, and since when */
+enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED };
+static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
+static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
 static const char *sw_knob_short(uint32_t i);
 static void sw_hz(char *v, float hz)                    /* 800HZ, 2.3K, 12K: five letters at most */
@@ -615,6 +636,14 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (!fd_n) n = "-";
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
         break;
+    case K_PR_SLOT: fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), pr_used >> k & 1u ? " USED" : " EMPTY", 7); return;
+    case K_PR_LOAD: case K_PR_SAVE: {
+        uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
+        if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : pr_used >> (knob[K_PR_SLOT] % PR_SLOTS) & 1u ? "TURN >" : "EMPTY";
+        else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : "TURN >";
+        break;
+    }
+    case K_PR_START: n = k ? "LAST" : "INIT"; break;
     case K_LP_BARS: n = LP_BARS_NAME[k % 3u]; break;
     case K_LP_QUANT: n = LP_Q_NAME[k % 3u]; break;
     case K_LP_CLEAR: if (fm1_ms - lp_ask_ms < 1500u) n = "SURE?"; else if (!lp_count()) n = "EMPTY";
@@ -758,12 +787,27 @@ static void sw_corner_dials(void)                       /* the page's four knobs
                 if (PB_LIST[b][n] == k0 / 4u) REC.k_tab_on = (uint8_t)n;
                 REC.k_tab_n = (uint8_t)(n + 1u);
             }
+    if (!REC.k_tab_n) { str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 8); REC.k_tab_n = 1; }   /* PRESETS: SAVE's alone */
     REC.knobs_on = 1; REC.k_outline = 1;
 }
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
+    static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     if (now - sw_frame_ms < 33u) return;                /* about 30 frames a second */
+    if (!boot_done) {
+        if (!boot_ms) boot_ms = now;
+        if (now - boot_ms >= (sw_day ? BOOT_FLOOD : BOOT_END) || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;
+        else {
+            sw_frame_ms = now;
+            for (y = 0; y < 240u; y += 120u) {
+                cv_begin(240, 120, SW_PAPER);
+                boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
+                cv_blit(0, y);
+            }
+            return;
+        }
+    }
     rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
     str_cpy(REC.label, NOTE_NAME[sw_root % 12u], 4);
@@ -867,24 +911,33 @@ static void sw_init_keep(void)                          /* (at the first frame: 
     memcpy(knob0, knob, sizeof knob); memcpy(vknob0, vknob, sizeof vknob); memcpy(edrive0, edrive, sizeof edrive);
     memcpy(mc_dest0, mc_dest, sizeof mc_dest); memcpy(mc_depth0, mc_depth, sizeof mc_depth);
 }
+static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
 static void sw_init(void)
 {
     uint32_t i;
+    uint8_t slot = knob[K_PR_SLOT], start = knob[K_PR_START];
     memcpy(knob, knob0, sizeof knob); memcpy(vknob, vknob0, sizeof vknob); memcpy(edrive, edrive0, sizeof edrive);
     memcpy(mc_dest, mc_dest0, sizeof mc_dest); memcpy(mc_depth, mc_depth0, sizeof mc_depth);
     memset(knob_f, 0, sizeof knob_f); memset(mc_amt, 0, sizeof mc_amt); mc_keep = 0;
     for (i = 0; i < 4u; i++) { ln_sync[i] = 1; ln_rev[i] = 0; ln_ms[i] = 0; }
+    knob[K_PR_SLOT] = slot; knob[K_PR_START] = start;
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
+    fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     sw_hold = 0; sw_rev = 0; sw_oct = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
+#include "presets.c"
 static void app_frame(uint32_t m)
 {
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
     static uint32_t load_ms;
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
-    (void)rel;
     static uint32_t mc_ms;                              /* (the glide's clock) */
+    static uint32_t sv_ms, sv_tap, sv_page;             /* SAVE: down at, still a tap, the page to go back to */
+    uint32_t sv_held = (fm1_in.buttons >> SW_BTN_SAVE) & 1u;
+    if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
+    if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
+    pr_frame();
     {   /* REC: arms recording into the LOOP (its LED lit): PATTERN goes to LOOP and PLAY starts; again: disarmed.
          * SAVE held + REC: TAP, the tempo */
         if ((press >> SW_BTN_TAP) & 1u) {
@@ -919,6 +972,7 @@ static void app_frame(uint32_t m)
                 fd_cc[at] = (uint8_t)c; fd_tgt[at] = (uint8_t)t;
                 knob[K_FD_SLOT] = (uint8_t)at; fd_shown = 99u;
                 sw_turned = t + 1u; sw_turned_ms = fm1_ms;
+                sv_tap = 0;
             }
         }
     }
@@ -931,24 +985,29 @@ static void app_frame(uint32_t m)
         } else lp_ask_ms = fm1_ms;
     }
     {   /* STEPS: the place STEP points at; ROOT, LEN, VEL show it, and turned (or a key on STEPS), write it */
-        static uint32_t shown = 999u;
         static uint8_t kr, kl, kvl;                     /* the knobs as last shown or written */
         uint32_t at;
         if (knob[K_ST_STEP] >= lp_places()) knob[K_ST_STEP] = (uint8_t)(lp_places() - 1u);
         at = knob[K_ST_STEP];
         if (knob[K_ST_ROOT] != kr || knob[K_ST_LEN] != kl || knob[K_ST_VEL] != kvl) {
-            if (at == shown) {                          /* turned: written */
+            if (at == st_shown) {                       /* turned: written */
                 lp_len[at] = (uint8_t)(knob[K_ST_LEN] + 1u);
                 lp_vel[at] = (uint8_t)(knob[K_ST_VEL] * 127u / 20u);
                 lp_root[at] = knob[K_ST_ROOT] ? (uint8_t)(knob[K_ST_ROOT] + 35u) : 0u;
             }
             kr = knob[K_ST_ROOT]; kl = knob[K_ST_LEN]; kvl = knob[K_ST_VEL];
         }
-        if (at != shown || (lp_root[at] ? lp_root[at] - 35u : 0u) != kr) {   /* another place, or REC wrote it */
-            shown = at;
+        if (at != st_shown || (lp_root[at] ? lp_root[at] - 35u : 0u) != kr) {   /* another place, or REC wrote it */
+            st_shown = at;
             kr = knob[K_ST_ROOT] = lp_root[at] ? (uint8_t)(lp_root[at] - 35u) : 0u;
             if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
+    }
+    if (sv_held && (press >> SW_BTN_HOME) & 1u) {       /* SAVE + HOME: the screen's colours the other way round, kept */
+        press &= ~(1u << SW_BTN_HOME);
+        sw_day = !sw_day;
+        sw_theme();
+        pr_note(0x20u | sw_day);
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
@@ -1050,6 +1109,7 @@ static void app_frame(uint32_t m)
          * ALGORITHM: CHORD, PRESETS: ENGINE (encoders as Tessera's panel maps them by default). One step a detent */
         int32_t pg = fm1_enc_take(0);
         if (pg) {
+            sv_tap = 0;
             pg += (int32_t)sw_page;
             sw_page = (uint32_t)(pg < 0 ? 0 : pg > (int32_t)PAGE_PERFORM ? (int32_t)PAGE_PERFORM : pg);
             sw_turned = 0; sw_turned_ms = fm1_ms;
@@ -1058,6 +1118,7 @@ static void app_frame(uint32_t m)
             int32_t st = fm1_enc_take(i < 4u ? 2u + i : i == 4u ? 1u : 6u), v;
             uint32_t k;
             if (!st) continue;
+            sv_tap = 0;
             sw_turned_ms = fm1_ms;
             if (i < 4u && mc_held) {                    /* a macro key held: its move */
                 uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held);
@@ -1094,6 +1155,16 @@ static void app_frame(uint32_t m)
             if (k == K_ENGINE) sw_apply();              /* (VOICE's four follow the engine at once) */
         }
     }
+    /* SAVE tapped (let go within 0.5 s, nothing else touched): PRESETS, or from there the page before. Its LED: PRESETS */
+    if ((rel >> SW_BTN_SAVE) & 1u && sv_tap && !sv_held) {
+        sv_tap = 0;
+        if (fm1_ms - sv_ms < 500u) {
+            sw_page = sw_page == PG_PRESETS ? sv_page : PG_PRESETS;
+            sw_turned = 0; sw_turned_ms = fm1_ms;
+        }
+    }
+    if (sw_page != PG_PRESETS) sv_page = sw_page;
+    fm1_led_key(SW_BTN_SAVE, sw_page == PG_PRESETS);
     for (i = 0; i < MV_COUNT + MACROS; i++) {           /* HOLD and REVERSE light their keys while on; a macro */
         uint32_t k, p = 0, on;                          /* key while its moves are in */
         if (i < MV_COUNT) on = (i == MV_HOLD && sw_hold) || (i == MV_REVERSE && sw_rev);
@@ -1444,6 +1515,30 @@ static uint32_t app_audio_done(uint32_t all)
 #include "audio.c"
 #include "fm1_flash.h"
 #include "storage_hw.c"
+static int pr_erase(uint32_t off)                       /* as st_erase: the sound stops for the erase (0.05 - 0.3 s) */
+{
+    uint32_t took, f;
+    int rc;
+    if (off != PR_MAIN && off != PR_BACK) return -8;
+    f = irq_save();
+    audio_silence();
+    fm1__led_lines(0);
+    rc = FL_FAR(fl_erase4k_ram)(off, &took);
+    irq_restore(f);
+    return rc;
+}
+static int pr_prog(uint32_t off, const void *src, uint32_t n)
+{
+    if (!FL_IN(off, n, PR_MAIN, PR_MAIN + PR_LEN) && !FL_IN(off, n, PR_BACK, PR_BACK + PR_LEN)) return -8;
+    return fl_write(off, src, n);
+}
+static void space_report(uint32_t *flash, uint32_t *ram);   /* main.c */
+static int pr_back_room(void)                           /* the app ends before PR_BACK (the body may go up to 0x91000) */
+{
+    uint32_t room, ram;
+    space_report(&room, &ram);
+    return room > 0x91000u - PR_BACK;
+}
 #include "ota.c"
 #include "ota_hw.c"
 
@@ -1457,6 +1552,7 @@ static void app_boot_storage(void)
     irq_restore(f);
     if (flash_ok)
         ota_boot_cleanup();
+    pr_boot();
 }
 static int app_flash_ok(void) { return flash_ok; }
 

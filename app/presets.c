@@ -1,0 +1,320 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: the presets. Seven slots, each the whole sound (every knob, each engine's VOICE knobs and drive, the
+ * delay lines' times, the macros' targets and depths, the LOOP); with them, once for all slots, the FADERS' links and
+ * POWER ON.
+ *
+ * Two copies, one flash sector each: PR_MAIN (app.c), the one sector free in Tessera and Tessera MIDI too, so the presets
+ * outlive a change of firmware; and PR_BACK, at the app area's end, past Soft Wax's own body (the boot stub's CRC
+ * stops at the body; ChoralRoot's experiment 2: the SPL checks nothing there). An install wipes PR_BACK; the next
+ * power-on writes it again. A save writes PR_BACK, then PR_MAIN, so a power cut always leaves one whole copy.
+ *
+ * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
+ *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
+ *         the theme (1: DAY)
+ *     16  FADERS: 32 CCs, 32 setting keys (u16)
+ *    128  seven slots of 512 B (PS_*)
+ *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
+ *         of the theme (0x2t), programmed without an erase, so a
+ *         load doesn't cut the sound. The last one counts. A save clears it, a power-on finding it half full too
+ *
+ * A setting is kept by its KEY, a hash of its name: moving or adding settings doesn't disturb the presets (renaming
+ * one does: it then loads as its power-on value). A list's values are kept by number: add new ones at the end. */
+#define PR_LEN 3840u
+#define PR_LOG 3712u
+#define PR_LOG_N (PR_LEN - PR_LOG)
+#define PR_SLOT0 128u
+#define PR_SLOT_LEN 512u
+#define PR_MAGIC 0x31505753u                            /* "SWP1" */
+/* a slot: its tag, its knobs' count, then the arrays, then a knob each (u16 key | eighths << 13, u8 value) */
+#define PS_TAG 0x5Au
+#define PS_V 4u                                         /* VOICE: four knobs an engine (room for four engines) */
+#define PS_ED 20u                                       /* DRIVE: an engine each */
+#define PS_LN 24u                                       /* ln_div, ln_ms, ln_sync, ln_rev */
+#define PS_MCT 40u                                      /* the macros' targets (keys) */
+#define PS_MCD 96u                                      /* .. depths */
+#define PS_LP 124u                                      /* LOOP: 64 places of 18 bits (root 7, length - 1 4, velocity 7) */
+#define PS_KNOB 268u
+_Static_assert(PR_SLOT0 + PR_SLOTS * PR_SLOT_LEN == PR_LOG, "the slots end at the log");
+_Static_assert(ENG_TYPES <= 4 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
+_Static_assert(PS_KNOB + 3u * K_FD_SLOT <= PR_SLOT_LEN, "a slot holds every knob before FADERS");
+_Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
+
+static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
+static uint8_t flash_ok;
+static int pr_erase(uint32_t off);                      /* app.c, after the flash driver */
+static int pr_prog(uint32_t off, const void *src, uint32_t n);
+static int pr_back_room(void);
+static void sw_init(void);
+
+static uint32_t pr_at;                                  /* the copy to read: PR_MAIN, PR_BACK; 0: nothing saved yet */
+static uint32_t pr_log_n;                               /* the log's bytes used */
+
+static uint32_t pr_r16(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
+static void pr_w16(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+static uint32_t pr_r32(const uint8_t *p) { return pr_r16(p) | pr_r16(p + 2) << 16; }
+static void pr_w32(uint8_t *p, uint32_t v) { pr_w16(p, v); pr_w16(p + 2, v >> 16); }
+static uint32_t pr_crc(const uint8_t *p, uint32_t n)    /* zlib's CRC-32; bytes 8 .. 11 (its field) as 0 */
+{
+    uint32_t c = 0xFFFFFFFFu, i, j;
+    for (i = 0; i < n; i++) {
+        c ^= i >= 8u && i < 12u ? 0u : p[i];
+        for (j = 0; j < 8u; j++) c = c & 1u ? (c >> 1) ^ 0xEDB88320u : c >> 1;
+    }
+    return ~c;
+}
+static void pr_keys(uint16_t *key)                      /* each setting's: 13 bits of FNV-1a over its name and, for a */
+{                                                       /* name used again (VOICE's are empty), which one it is */
+    uint32_t i, j, n;
+    for (i = 0; i < K_FD_SLOT; i++) {
+        uint32_t h = 2166136261u;
+        for (n = 0; K_NAME[i][n]; n++) h = (h ^ (uint8_t)K_NAME[i][n]) * 16777619u;
+        for (n = 0, j = 0; j < i; j++) {
+            const char *a = K_NAME[j], *b = K_NAME[i];
+            while (*a && *a == *b) { a++; b++; }
+            n += *a == *b;
+        }
+        h = (h ^ n) * 16777619u;
+        key[i] = (uint16_t)((h ^ h >> 13 ^ h >> 26) & 0x1FFFu);
+    }
+}
+static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no such setting (any more) */
+{
+    uint32_t i;
+    for (i = 0; i < K_FD_SLOT; i++) if (key[i] == k) return i;
+    return K_COUNT;
+}
+
+/* ---- a slot from the settings, and back ---- */
+
+static void pr_pack(uint8_t *s, const uint16_t *key)
+{
+    uint32_t i, j, acc = 0, bits = 0;
+    uint8_t *q = s + PS_LP;
+    memset(s, 0, PR_SLOT_LEN);
+    s[0] = PS_TAG; s[1] = K_FD_SLOT;
+    for (i = 0; i < ENG_TYPES; i++) {
+        for (j = 0; j < 4u; j++) s[PS_V + 4u * i + j] = vknob[i][j];
+        s[PS_ED + i] = edrive[i];
+    }
+    for (i = 0; i < 4u; i++) {
+        s[PS_LN + i] = ln_div[i]; s[PS_LN + 4u + i] = ln_ms[i];
+        s[PS_LN + 8u + i] = ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
+    }
+    for (i = 0; i < MACROS * 4u; i++) {
+        pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
+        s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
+    }
+    for (i = 0; i < LP_MAX; i++) {
+        uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u;
+        acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (lp_vel[i] & 127u) << 11) << bits;
+        for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
+    }
+    for (i = 0; i < K_FD_SLOT; i++) {
+        pr_w16(s + PS_KNOB + 3u * i, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
+        s[PS_KNOB + 3u * i + 2u] = knob[i];
+    }
+}
+static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the power-on values: what a slot lacks stays so */
+{
+    uint32_t i, j, n, acc = 0, bits = 0;
+    const uint8_t *q = s + PS_LP;
+    sw_init();
+    n = s[1] > (PR_SLOT_LEN - PS_KNOB) / 3u ? (PR_SLOT_LEN - PS_KNOB) / 3u : s[1];
+    for (i = 0; i < n; i++) {
+        uint32_t w = pr_r16(s + PS_KNOB + 3u * i), v = s[PS_KNOB + 3u * i + 2u], k = pr_knob_of(key, w & 0x1FFFu);
+        if (k >= K_COUNT || k == K_LP_CLEAR) continue;
+        if (k == K_NOTES) v = v > 8u ? 8u : v;          /* (its top is the engine's: sw_apply) */
+        else if (v > K_MAX[k]) v = K_MAX[k];            /* (VOICE's, DRIVE and TIME's show the arrays below) */
+        knob[k] = (uint8_t)v; knob_f[k] = (uint8_t)(w >> 13);
+    }
+    for (i = 0; i < ENG_TYPES; i++) {
+        for (j = 0; j < 4u; j++) { uint8_t v = s[PS_V + 4u * i + j]; vknob[i][j] = v > V_MAX[i][j] ? V_MAX[i][j] : v; }
+        edrive[i] = s[PS_ED + i] > K_MAX[K_DRIVE] ? K_MAX[K_DRIVE] : s[PS_ED + i];
+    }
+    for (i = 0; i < 4u; i++) {
+        uint8_t top = ln_ms_max(i), d = s[PS_LN + i], m = s[PS_LN + 4u + i];
+        ln_div[i] = d < DIVS ? d : (uint8_t)(DIVS - 1); ln_ms[i] = m > top ? top : m;
+        ln_sync[i] = s[PS_LN + 8u + i] != 0; ln_rev[i] = s[PS_LN + 12u + i] != 0;
+    }
+    if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
+    route_shown = knob[K_ROUTE];                        /* (a ROUTE turned to would set the lines' times to its own) */
+    for (i = 0; i < MACROS * 4u; i++) {
+        uint32_t k = pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
+        int32_t d = (int8_t)s[PS_MCD + i];
+        if (k >= K_COUNT || sw_no_macro(k)) continue;
+        mc_dest[i / 4u][i & 3u] = (uint8_t)k;
+        mc_depth[i / 4u][i & 3u] = (int8_t)(d < -100 ? -100 : d > 100 ? 100 : d);
+    }
+    for (i = 0; i < LP_MAX; i++) {
+        uint32_t r;
+        for (; bits < 18u; bits += 8u) acc |= (uint32_t)*q++ << bits;
+        r = acc & 127u;
+        lp_len[i] = (uint8_t)((acc >> 7 & 15u) + 1u); lp_vel[i] = (uint8_t)(acc >> 11 & 127u);
+        lp_root[i] = (uint8_t)(r >= 24u && r <= 96u ? r : 0u);
+        acc >>= 18; bits -= 18u;
+    }
+    lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
+    sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
+}
+
+/* ---- the copies ---- */
+
+static int pr_read(uint32_t off, uint8_t *im)           /* 1: a whole image there, now in im */
+{
+    return !st_read(off, im, PR_LEN) && pr_r32(im) == PR_MAGIC && pr_r32(im + 8) == pr_crc(im, PR_LOG);
+}
+static int pr_put(uint32_t off, const uint8_t *im)      /* im into a sector, read back; 1: right */
+{
+    uint8_t b[128];
+    uint32_t tries, i, j;
+    for (tries = 0; tries < 2u; tries++) {
+        fm1_wdt_feed();
+        if (pr_erase(off) || pr_prog(off, im, PR_LEN)) continue;
+        for (i = 0; i < PR_LEN; i += sizeof b) {
+            if (st_read(off + i, b, sizeof b)) break;
+            for (j = 0; j < sizeof b && b[j] == im[i + j]; j++) {}
+            if (j < sizeof b) break;
+        }
+        if (i >= PR_LEN) return 1;
+    }
+    return 0;
+}
+static int pr_write(uint8_t *im)                        /* both copies, the spare first; 1: at least one is right */
+{
+    int back = pr_back_room() && pr_put(PR_BACK, im), main_ok = pr_put(PR_MAIN, im);
+    pr_log_n = 0;
+    pr_at = main_ok ? PR_MAIN : back ? PR_BACK : 0u;
+    return pr_at != 0u;
+}
+static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
+{
+    pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
+    im[12] = pr_start; im[13] = pr_last; im[14] = sw_day;
+    memset(im + PR_LOG, 0xFF, PR_LOG_N);
+    pr_w32(im + 8, pr_crc(im, PR_LOG));
+}
+static void pr_links(uint8_t *im, const uint16_t *key)  /* the FADERS' links into the image */
+{
+    uint32_t i;
+    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, key[fd_tgt[i] < K_FD_SLOT ? fd_tgt[i] : 0u]); }
+}
+static void pr_note(uint32_t v)                         /* a byte into the log (full: no more till it is cleared) */
+{
+    uint8_t b = (uint8_t)v;
+    if (!pr_at && flash_ok) {                           /* nothing saved yet: an image without presets, to keep it in */
+        uint8_t *im = cv_work();
+        uint16_t key[K_FD_SLOT];
+        memset(im, 0, PR_LEN);
+        pr_keys(key);
+        pr_links(im, key);
+        pr_seal(im);
+        (void)pr_write(im);
+        return;
+    }
+    if (!pr_at || pr_log_n >= PR_LOG_N) return;
+    (void)pr_prog(pr_at + PR_LOG + pr_log_n, &b, 1u);
+    pr_log_n++;
+}
+
+/* power-on, before the audio: which copy, what it holds. A copy missing or torn is written again from the other */
+static void pr_boot(void)
+{
+    uint8_t *im = cv_work();                            /* (the screen's canvas, free between two drawings) */
+    uint16_t key[K_FD_SLOT];
+    uint32_t i, seq = 0, crc = 0, mend;
+    int m, b;
+    if (!flash_ok) return;
+    b = pr_read(PR_BACK, im);
+    if (b) { seq = pr_r32(im + 4); crc = pr_r32(im + 8); }
+    m = pr_read(PR_MAIN, im);
+    if (m && b && (int32_t)(seq - pr_r32(im + 4)) > 0) m = 0;   /* a save cut off between the two: the newer */
+    mend = m ? (!b || crc != pr_r32(im + 8) ? PR_BACK : 0u) : b ? PR_MAIN : 0u;
+    if (!m && !(b && pr_read(PR_BACK, im))) return;     /* nothing saved yet */
+    pr_at = m ? PR_MAIN : PR_BACK;
+    sw_day = im[14] == 1u;
+    pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
+    for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
+        uint32_t v = im[PR_LOG + i];
+        if (v < PR_SLOTS) pr_last = (uint8_t)v;
+        else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
+        else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
+    }
+    pr_log_n = i;
+    sw_theme();
+    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG) pr_used |= 1u << i;
+    pr_keys(key);
+    for (i = 0; i < FD_SLOTS; i++) {
+        uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
+        fd_cc[i] = k < K_COUNT && im[16u + i] < 128u ? im[16u + i] : 0xFFu;
+        fd_tgt[i] = (uint8_t)(k < K_COUNT ? k : 0u);
+    }
+    knob[K_PR_SLOT] = pr_last; knob[K_PR_START] = pr_start;
+    pr_wait = pr_start && (pr_used >> pr_last & 1u);    /* loaded at the first frame (the engine is not up yet) */
+    if (pr_log_n >= PR_LOG_N / 2u) {                    /* the log half full: both copies again, it cleared */
+        pr_seal(im);
+        (void)pr_write(im);
+    } else if (mend == PR_MAIN) {
+        memset(im + PR_LOG, 0xFF, PR_LOG_N);
+        if (pr_put(PR_MAIN, im)) { pr_at = PR_MAIN; pr_log_n = 0; }
+    } else if (mend == PR_BACK && pr_back_room()) {
+        memset(im + PR_LOG, 0xFF, PR_LOG_N);
+        (void)pr_put(PR_BACK, im);
+    }
+}
+static int pr_load(uint32_t slot)
+{
+    uint8_t *im = cv_work();
+    uint16_t key[K_FD_SLOT];
+    const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
+    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || s[0] != PS_TAG) return 0;
+    pr_keys(key);
+    pr_unpack(s, key);
+    if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
+    return 1;
+}
+static int pr_save(uint32_t slot)
+{
+    uint8_t *im = cv_work();
+    uint16_t key[K_FD_SLOT];
+    if (slot >= PR_SLOTS || !flash_ok) return 0;
+    if (pr_at) { if (!pr_read(pr_at, im)) return 0; }   /* (never over slots that can't be read now) */
+    else memset(im, 0, PR_LEN);
+    pr_keys(key);
+    pr_links(im, key);
+    pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN, key);
+    pr_last = (uint8_t)slot;
+    pr_seal(im);
+    if (!pr_write(im)) return 0;
+    pr_used |= 1u << slot;
+    return 1;
+}
+
+/* the PRESETS page (main loop, before the knobs are read): LOAD and SAVE turned right, POWER ON turned */
+static void pr_frame(void)
+{
+    static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
+    uint32_t now = fm1_ms, slot = knob[K_PR_SLOT] % PR_SLOTS;
+    if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
+    if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
+    if (knob[K_PR_LOAD]) {
+        uint32_t again = now - turn_ms < 250u;
+        knob[K_PR_LOAD] = 0; turn_ms = now;
+        if (!again && (pr_used >> slot & 1u)) {
+            pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+            pr_msg_ms = fm1_ms;
+            sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
+        }
+    }
+    if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
+        uint32_t again = now - turn_ms < 250u;
+        knob[K_PR_SAVE] = 0; turn_ms = now;
+        if (!again) {
+            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) pr_msg = pr_save(slot) ? PM_SAVED : PM_FAILED;
+            else pr_msg = PM_SURE;
+            pr_msg_ms = fm1_ms;
+            sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;
+            turn_ms = fm1_ms;
+        }
+    }
+    if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
+}

@@ -1,5 +1,7 @@
 # Soft Wax
 
+<img src="docs/img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke">
+
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
 The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. Soft Wax has no connection to it:
@@ -37,6 +39,9 @@ Install it with Tessera's web installer, as a local file. It is a test build, no
 | **Fine** | hold SAVE and turn KNOB 1-4: a smooth setting (feedback, send, tones, filters, envelope, LFO, drive, space, organ bars) moves in eighths of a step. A plain turn moves whole steps as before and keeps the fine part |
 | **Faders** | FADERS (GLO, pressed again): 32 slots, each linking a CC (any channel) to a setting. At power-on CCs 32-47 (a 16n's) are on sixteen settings. MIDI LEARN: hold SAVE and move a controller: its CC goes to the setting last turned. IN shows the last CC received |
 | **Record** | turns one bar a turn while PLAY (or a MIDI clock) runs; stopped, it slows to rest at the bar line, label upright, and PLAY starts the bar from there |
+| **Presets** | tap SAVE: the PRESETS page (again: back). SLOT 1-7, LOAD (turn right), SAVE (turn right: SURE?, then right again within 1.5 s), POWER ON: LAST (the preset last loaded or saved comes up at power-on) or INIT. A preset is the whole sound: every page's settings, TEMPO, the macros and the LOOP. The FADERS links are saved along with any preset, once for all seven. A load doesn't cut the sound; a save does, for a moment: save between songs. Two copies are kept, so a power cut during a save loses nothing |
+| **Power-on** | a record drawn in one brush stroke, about two seconds. The sound and keys are live meanwhile: touch anything and the main screen comes at once |
+| **Day and night** | hold SAVE and press HOME: the screen's colours swap, black on paper (DAY) or off-white on black (NIGHT). Kept at power-off; presets and INIT leave it alone |
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
 | **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, hiss and crackle, a limiter |

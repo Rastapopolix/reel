@@ -17,6 +17,16 @@ demos: build/render
 	@mkdir -p out
 	./build/render out
 
+boot-picture: tools/boot_image.c
+	@mkdir -p build
+	$(CC) -O2 -ffp-contract=off -Itessera/firmware/src -o build/boot_image tools/boot_image.c -lm
+	./build/boot_image 2000 0 header > app/boot_picture.h
+
+# the whole firmware on the PC, on a simulated flash chip (needs clang, Pillow)
+test: tests/app_host.py tests/presets_test.c app/*.c
+	python3 tests/app_host.py tests/presets_test.c build/presets_test
+	./build/presets_test
+
 clean:
 	rm -rf build out
-.PHONY: demos clean
+.PHONY: boot-picture demos test clean
