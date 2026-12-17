@@ -98,8 +98,20 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="bar" id="bar" hidden><i></i></div>
 <details><summary>DETAILS</summary><pre id="log"></pre></details>
 
+<section aria-labelledby="presets" style="margin-top:40px">
+  <h2 id="presets"><span>03</span>YOUR PRESETS</h2>
+  <p>The FM-1 keeps all seven presets and the FADERS links in one place, so a power cut during a save can lose them all.
+    Keep a copy here: <b>BACK UP</b> saves them as a <code>.syx</code> file, and <b>RESTORE</b> puts a file back, all of it,
+    over what the FM-1 has now. The FM-1 checks the file first and writes nothing if it isn't whole. Installing a new build
+    keeps your presets anyway.</p>
+  <button class="btn" id="bk-go">BACK UP PRESETS</button>
+  <p><input id="bk-file" type="file" accept=".syx" aria-label="Soft Wax presets (.syx)"></p>
+  <button class="btn" id="rs-go" disabled>RESTORE THIS FILE</button>
+  <p class="build" id="pr-status" role="status" aria-live="polite"></p>
+</section>
+
 <section aria-labelledby="help" style="margin-top:40px">
-  <h2 id="help"><span>03</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span>04</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -265,6 +277,95 @@ async function flash(image) {
   lock(false);
 }
 $("go").addEventListener("click", () => dev && flash(dev));
+
+const sayP = (t) => { $("pr-status").textContent = t; };
+/* the presets (app/presets.c pr_sysex): F0 7D 'S' 'W' cmd .. F7. 01 asks for them: 10 n, then n chunks 11 i (56 bytes,
+ * 7 bits a byte). A file is the restore's own messages: 02 i .. for each chunk, then 03. The FM-1 answers 12 i to each,
+ * 13 r at the end (0 written, 1 not whole, 2 flash refused, 3 no flash) */
+const HDR = [0xF0, 0x7D, 0x53, 0x57];
+const ours = (m, cmd) => m && m.length >= 6 && HDR.every((b, i) => m[i] === b) && m[4] === cmd;
+async function softWax() {
+  if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI. Use Chrome or Edge.");
+  let midi;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (_) { throw new Error("The browser refused MIDI access. Allow it (the icon in the address bar) and try again."); }
+  const up = new Updater(midi, log), d = await up.find((id) => id.text === SOFT_WAX);
+  if (d) return d;
+  const busy = (up.scan && up.scan.busy) || [];
+  throw new Error(busy.length ? ERR.busy : "No FM-1 running Soft Wax found. Connect it by USB, switch it on and try again.");
+}
+async function answer(link, cmd, ms = 2000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const m = await link.read(end - Date.now()); if (ours(m, cmd)) return m; }
+  return null;
+}
+let busy = false;
+$("bk-go").addEventListener("click", async () => {
+  if (busy || writing) return;
+  busy = true; $("log").textContent = "";
+  let d = null;
+  try {
+    sayP("Looking for Soft Wax..."); d = await softWax();
+    d.link.drain(); d.link.send([...HDR, 0x01, 0xF7]);
+    const head = await answer(d.link, 0x10);
+    if (!head) throw new Error("The FM-1 didn't answer. Is it on the newest build?");
+    const n = head[5];
+    if (!n) throw new Error("No presets saved on this FM-1 yet: nothing to back up.");
+    const chunks = [];
+    for (let i = 0; i < n; i++) {
+      const m = await answer(d.link, 0x11);
+      if (!m || m[5] !== i) throw new Error(`The backup stopped at part ${i + 1} of ${n}. Try again.`);
+      chunks.push(m);
+      bar(((i + 1) / n) * 100);
+    }
+    const out = chunks.flatMap((m) => [...HDR, 0x02, ...m.slice(5)]).concat([...HDR, 0x03, 0xF7]);
+    const a = document.createElement("a"), day = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/octet-stream" }));
+    a.download = `soft-wax-presets-${day}.syx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    sayP(`Backed up: soft-wax-presets-${day}.syx, in your downloads.`);
+  } catch (e) { sayP(e.message); log(String(e && e.stack || e)); }
+  if (d) d.link.close();
+  bar(null); busy = false;
+});
+let backup = null;
+$("bk-file").addEventListener("change", async () => {
+  backup = null; $("rs-go").disabled = true;
+  const f = $("bk-file").files[0];
+  if (!f) return;
+  const b = new Uint8Array(await f.arrayBuffer()), msgs = [];
+  for (let i = 0; i < b.length; i++) if (b[i] === 0xF0) { const j = b.indexOf(0xF7, i); if (j < 0) break; msgs.push(Array.from(b.slice(i, j + 1))); i = j; }
+  const parts = msgs.filter((m) => ours(m, 0x02));
+  if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => m[5] !== i || m.length !== 71)) { sayP(`${f.name}: not a Soft Wax presets backup.`); return; }
+  backup = msgs; $("rs-go").disabled = false;
+  sayP(`${f.name}: a presets backup, ready to restore.`);
+});
+$("rs-go").addEventListener("click", async () => {
+  if (busy || writing || !backup) return;
+  if (!confirm("Restore these presets? They replace all seven presets and the FADERS links on the FM-1.")) return;
+  busy = true; $("log").textContent = "";
+  let d = null;
+  try {
+    sayP("Looking for Soft Wax..."); d = await softWax();
+    d.link.drain();
+    const parts = backup.length - 1;
+    for (let i = 0; i < parts; i++) {
+      let ok = null;
+      for (let t = 0; t < 3 && !ok; t++) { d.link.send(backup[i]); ok = await answer(d.link, 0x12, 1000); }
+      if (!ok || ok[5] !== i) throw new Error(`The FM-1 didn't take part ${i + 1} of ${parts}. Nothing was changed. Try again.`);
+      bar(((i + 1) / parts) * 95);
+    }
+    sayP("Writing...");
+    d.link.send(backup[parts]);
+    const r = await answer(d.link, 0x13, 4000);
+    const WHY = ["Restored. The FM-1 has the presets from this file.", "The FM-1 found the file damaged. Nothing was changed.",
+      "The FM-1's memory refused the write. Try again; if it keeps failing, switch the FM-1 off and on.", "The FM-1 has no memory to write to."];
+    if (!r) throw new Error("The FM-1 didn't confirm. Load a preset to see whether they arrived.");
+    sayP(WHY[r[5]] || `The FM-1 answered ${r[5]}.`);
+    if (!r[5]) bar(100);
+  } catch (e) { sayP(e.message); log(String(e && e.stack || e)); }
+  if (d) d.link.close();
+  setTimeout(() => bar(null), 1500); busy = false;
+});
 $("local-go").addEventListener("click", () => local && flash(local));
 </script>
 </body>
