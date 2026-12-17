@@ -227,7 +227,7 @@ static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
     ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, 3, 16, 20, 16, 20, 20, 2, 20, 2, 20, 2, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
-    SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, 5, 2, 20, 40, 20, 20, 20, 20, 20, 20, SHIMS - 1, 20, 20, 20,
+    SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, SHIMS - 1, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
     3, 20, 20, 20, 20, SN_TYPES - 1, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
     PR_SLOTS - 1, 1, 1, 1};
@@ -263,7 +263,7 @@ static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
 static const char *const AN_MODE_NAME[4] = {"OFF", "PLAYED", "REVERSE", "SHUFFLE"};
 static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8, 6, 6};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
-static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
+static const char *const LFO_DEST_NAME[LD_COUNT] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX", "E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO"};   /* (added at the end: presets keep them by number) */
 static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
@@ -613,6 +613,7 @@ static void sw_apply(void)
     c->lfo2_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_L2_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo2_depth = sw_k20(K_L2_DEPTH);
     c->lfo2_dest = kv[K_L2_DEST]; c->lfo2_shape = kv[K_L2_SHAPE];
     E.m.rv_level = 0.06f * sw_kf[K_REVERB];
+    E.fb_top = 0.02f * (float)K_MAX[K_FEEDBACK];        /* (an LFO on FEEDBACK: no further than the knob goes) */
     E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * sw_kf[K_REV_DECAY]);
     E.chorus.p.mix = sw_k20(K_CHORUS); c->grit = sw_k20(K_GRIT);
 }

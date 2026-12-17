@@ -322,10 +322,11 @@ SW_HOT void chord_prep(Chord *c, int n)
     float lfo = lfo_step(&c->lfo_ph, &c->lfo_v, &c->lfo_sh, &c->rng, p->lfo_rate, p->lfo_lock, p->lfo_shape, n) * p->lfo_depth;
     float lfo2 = lfo_step(&c->lfo2_ph, &c->lfo2_v, &c->lfo2_sh, &c->lfo2_rng, p->lfo2_rate, p->lfo2_lock, p->lfo2_shape, n)
                  * p->lfo2_depth;
-    float at[LD_INDEX + 1];
-    at[LD_CUTOFF] = 0.0f; at[LD_PITCH] = 0.0f; at[LD_PAN] = 0.0f; at[LD_AMP] = 0.0f; at[LD_PW] = 0.0f; at[LD_INDEX] = 0.0f;
-    at[p->lfo_dest] += lfo;
-    at[p->lfo2_dest] += lfo2;
+    float at[LD_COUNT];
+    for (int d = 0; d < LD_COUNT; d++) at[d] = 0.0f;
+    at[p->lfo_dest >= 0 && p->lfo_dest < LD_COUNT ? p->lfo_dest : LD_CUTOFF] += lfo;
+    at[p->lfo2_dest >= 0 && p->lfo2_dest < LD_COUNT ? p->lfo2_dest : LD_PAN] += lfo2;
+    b->send_lfo = at[LD_SEND]; b->fb_lfo = at[LD_FB]; b->ecut_lfo = at[LD_ECUT]; b->ereso_lfo = at[LD_ERESO]; b->rev_lfo = at[LD_REVERB];
     b->cut_lfo = at[LD_CUTOFF];                                     /* octaves */
     b->pitch_lfo = p->lfo_dest == LD_PITCH || p->lfo2_dest == LD_PITCH ? fm_exp2f(at[LD_PITCH] / 12.0f) : 1.0f;
     b->pan_lfo = at[LD_PAN];
@@ -349,7 +350,7 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->kidc = 1.0f;
     for (int i = 0; i < n; i++) b->kidc *= 1.0f - idc;
     b->pdc = tc(0.12f, SR); b->cdc = tc(0.004f, SR);
-    b->k = 2.0f - 1.95f * clampf(p->reso, 0.0f, 1.0f);           /* SVF damping: 2 (flat) .. 0.05 */
+    b->k = 2.0f - 1.95f * clampf(p->reso + 0.6f * at[LD_RESO], 0.0f, 1.0f);   /* SVF damping: 2 (flat) .. 0.05; an LFO on RESO: +-60 % */
     b->gain = p->level * 0.35f;
     b->dg = 1.0f + 6.0f * clampf(p->drive, 0.0f, 1.0f); b->tb = tanh_a(0.35f);
     b->dn = 1.0f / (b->dg * (1.0f - b->tb * b->tb));               /* dn: quiet signals stay at unity, loud ones fold over */

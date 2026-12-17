@@ -33,7 +33,8 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
     drums_block(&e->drums, ql, qr, BLOCK);
     bass_block(&e->bass, ql, qr, BLOCK);
     chorus_block(&e->chorus, cl, cr, BLOCK);
-    float target = fm_maxf(e->m.send, e->throw_g);
+    const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
+    float target = fm_maxf(clampf(e->m.send + 0.5f * lb->send_lfo, 0.0f, 1.0f), e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
         e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
         sl[i] = cl[i] * e->send_now; sr[i] = cr[i] * e->send_now;
@@ -49,7 +50,16 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
             sl[i] += xl * e->in_send; sr[i] += xr * e->in_send;
         }
     }
-    delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
+    if (lb->fb_lfo != 0.0f || lb->ecut_lfo != 0.0f || lb->ereso_lfo != 0.0f) {   /* the knobs' values kept, moved for this block */
+        DelayParams *dp = &e->delay.p;
+        float fb[LINES], cut = dp->cutoff, reso = dp->reso, top = e->fb_top > 0.0f ? e->fb_top : 1.1f;
+        for (int i = 0; i < LINES; i++) { fb[i] = dp->l[i].fb; dp->l[i].fb = clampf(fb[i] + 0.35f * lb->fb_lfo, 0.0f, fm_maxf(fb[i], top)); }
+        dp->cutoff = cut * fm_exp2f(2.0f * lb->ecut_lfo);   /* (+-2 octaves) */
+        dp->reso = clampf(reso + 0.5f * lb->ereso_lfo, 0.0f, 1.0f);
+        delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
+        for (int i = 0; i < LINES; i++) dp->l[i].fb = fb[i];
+        dp->cutoff = cut; dp->reso = reso;
+    } else delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
         rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]);
         dl[i] *= e->m.wet; dr[i] *= e->m.wet;
@@ -57,9 +67,10 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
         R[i] = e->m.dry * cr[i] + dr[i];
     }
     reverb_block(&e->reverb, rv, wl, wr, BLOCK);
+    float rvl = clampf(e->m.rv_level + 0.6f * lb->rev_lfo, 0.0f, 1.2f);
     for (int i = 0; i < BLOCK; i++) {
-        L[i] = (L[i] + wl[i] * e->m.rv_level + ql[i]) * e->m.master;
-        R[i] = (R[i] + wr[i] * e->m.rv_level + qr[i]) * e->m.master;
+        L[i] = (L[i] + wl[i] * rvl + ql[i]) * e->m.master;
+        R[i] = (R[i] + wr[i] * rvl + qr[i]) * e->m.master;
     }
     tape_block(&e->tape, L, R, BLOCK);
 }
