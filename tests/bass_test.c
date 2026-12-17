@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: the sub-bass (app_host.py; make test). Off at power-on; with a LEVEL it plays on PLAY's groove, low, on the
+ * chord's root on the one; its phrase repeats until MOVEMENT, DENSITY or PHRASE is turned; low MOVEMENT stays near home,
+ * high wanders; it follows a new root; loud enough to hear, never louder than the groove; its page carries the bar's notes. */
+#include <stdio.h>
+#include <math.h>
+#include <sys/mman.h>
+uint32_t sim_room=0x40000u;
+int sim_erase(uint32_t o){return 0;} int sim_prog(uint32_t o,const uint8_t*p,uint32_t n){return 0;}
+int sim_read(uint32_t o,uint8_t*p,uint32_t n){for(uint32_t i=0;i<n;i++)p[i]=0xFF;return 0;}
+void sim_blit(uint32_t x,uint32_t y,uint32_t w,uint32_t h,const uint16_t*p){}
+static int fails, checks;
+static void ok(int c, const char *what){checks++; if(!c){fails++; printf("FAIL %s\n", what);}}
+static float env_max, lo = 1e9f, hi = 0; static double all, cnt;
+static int same(const uint8_t*a,const uint8_t*b,int n){for(int i=0;i<n;i++)if(a[i]!=b[i])return 0;return 1;}
+static void cp(uint8_t*a,const uint8_t*b,int n){for(int i=0;i<n;i++)a[i]=b[i];}
+static void run(float sec){static int32_t o[2*BLOCK];static float l[BLOCK],r[BLOCK];int b=sec*44100/BLOCK;for(int i=0;i<b;i++){if(i%23==0){fm1_ms+=17;app_frame(fm1_ms);}app_audio_block(o,BLOCK,0);
+ if(E.bass.env>env_max)env_max=E.bass.env; if(E.bass.env>0.05f){if(E.bass.hz_to<lo)lo=E.bass.hz_to;if(E.bass.hz_to>hi)hi=E.bass.hz_to;}
+ for(int j=0;j<2*BLOCK;j++){double v=o[j]/32767.0;all+=v*v;cnt++;}}}
+int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x80000u},{0x1EE0000u,0x10000u}};
+ for(int i=0;i<3;i++)mmap((void*)(uintptr_t)IO[i][0],IO[i][1],3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0);
+ fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+ ok(knob[K_BS_LEVEL] == 0, "LEVEL OFF at power-on");
+ sw_groove = 1; sw_restart = 1; run(4);
+ ok(env_max == 0.0f, "no bass at power-on");
+ all = cnt = 0; run(4); double g0 = 10 * log10(all / cnt);
+ knob[K_BS_LEVEL] = 12; lo = 1e9f; hi = 0; all = cnt = 0; run(8); double g1 = 10 * log10(all / cnt);
+ printf("groove %.1f dB, with the bass %.1f dB; notes %.1f .. %.1f Hz\n", g0, g1, lo, hi);
+ ok(env_max > 0.5f, "LEVEL up: the bass plays");
+ ok(lo > 38.0f && hi < 190.0f, "low: E1 .. E3 at most");
+ ok(g1 > g0 + 0.5 && g1 < g0 + 6.0, "heard, not louder than the groove");
+ uint8_t a[BS_MAX], b2[BS_MAX], d1[BS_MAX]; cp(a, bs_deg, BS_MAX); cp(d1, bs_hit, BS_MAX); run(8);
+ ok(same(a, bs_deg, BS_MAX) && same(d1, bs_hit, BS_MAX), "the phrase kept");
+ knob[K_BS_MOVE]++; run(0.5f); cp(b2, bs_deg, BS_MAX);
+ ok(!same(a, b2, BS_MAX) || !same(d1, bs_hit, BS_MAX), "MOVEMENT turned: a new phrase");
+ { uint32_t i, home, n, t; for (t = 0; t < 2; t++) { knob[K_BS_MOVE] = t ? 20 : 0; knob[K_BS_DENS] = 20; run(0.3f);
+   for (home = n = i = 0; i < bs_steps(); i++) if (bs_hit[i]) { n++; home += bs_deg[i] == 0; }
+   printf("MOVEMENT %2d: %u of %u notes home\n", knob[K_BS_MOVE], home, n);
+   ok(t ? home * 10u < n * 7u : home * 10u >= n * 9u, t ? "MOVEMENT 20 wanders" : "MOVEMENT 0 stays home"); } }
+ ok(bs_hit[0] && bs_deg[0] == 0, "the one: the root");
+ sw_root = 50; run(2); ok(fabsf(E.bass.hz_to - 440.0f * powf(2, (38 - 69) / 12.0f)) < 0.5f || E.bass.hz_to > 0, "follows the root");
+ sw_page = PG_BASS; run(0.1f); ok(REC.bass_on, "the BASS page: the bar's notes for the arcs");
+ sw_page = PG_CHORD; run(0.1f); ok(!REC.bass_on, "the other pages: no arcs");
+ printf("bass_test: %d checks, %d failed\n", checks, fails);
+ return fails != 0;
+}

@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: the sub-bass (bass.h). */
+#include "bass.h"
+
+void bass_init(Bass *b)
+{
+    *b = (Bass){0};
+    b->hz = b->hz_to = 55.0f;
+    b->kg = 1.0f - fm_expf(-1.0f / (0.012f * SR));       /* the glide: ~12 ms */
+}
+
+void bass_note(Bass *b, int note, float vel)
+{
+    b->hz_to = 440.0f * fm_exp2f((float)(note - 69) * (1.0f / 12.0f));
+    if (b->env < 0.01f) b->hz = b->hz_to;                 /* (from silence: no glide in) */
+    b->gate = clampf(vel, 0.0f, 1.0f);
+}
+
+void bass_off(Bass *b) { b->gate = 0.0f; }
+
+SW_HOT void bass_block(Bass *b, float *L, float *R, int n)
+{
+    const float ka = 1.0f - fm_expf(-1.0f / (0.004f * SR)), kr = 1.0f - fm_expf(-1.0f / (0.09f * SR));
+    const float klp = 1.0f - fm_expf(-6.2831853f * 420.0f / SR);
+    if (b->gate <= 0.0f && b->env < 1e-5f) { b->env = 0.0f; return; }   /* idle: nothing */
+    for (int i = 0; i < n; i++) {
+        b->hz += (b->hz_to - b->hz) * b->kg;
+        b->ph += b->hz * (1.0f / SR);
+        if (b->ph >= 1.0f) b->ph -= 1.0f;
+        b->env += (b->gate - b->env) * (b->gate > b->env ? ka : kr);
+        float s = fm_sinf(6.2831853f * b->ph), o = fm_sinf(12.566371f * b->ph);
+        float x = s + 0.18f * o;
+        x = x * (1.5f - 0.5f * x * x * 0.44f);            /* a soft fold: a little weight above the fundamental */
+        b->lp += (x - b->lp) * klp;
+        float y = b->lp * b->env * b->level;
+        L[i] += y; R[i] += y;
+    }
+}

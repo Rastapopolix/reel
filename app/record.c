@@ -58,6 +58,8 @@ typedef struct {
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t drums_on, dhit[16];         /* the drum pages: each 16th's hits (KICK SNARE HATS PERC bits, accents << 4), as
                                          * spokes in a cleared band inside the grooves A and B */
+    uint8_t bass_on, bdeg[16], blen[16];/* the BASS page: the bar's notes (blen 0: none), arcs in the same band, a note's
+                                         * scale degree its radius, its length the arc's */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
                                          * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
 } Record;
@@ -289,7 +291,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 continue;
             }
             if (ring & 0x08) continue;                              /* the hole */
-            if (r->drums_on && r2 >= 2u * 44u && r2 <= 2u * 84u) continue;   /* the drums' band, cleared for the spokes */
+            if ((r->drums_on || r->bass_on) && r2 >= 2u * 44u && r2 <= 2u * 84u) continue;   /* the drums' band, cleared for the spokes */
             if (ring & 0x10) {                                      /* the label: turned with the record */
                 int fx = 2 * ix + 1, fy = 2 * iy + 1;               /* (half pixels) */
                 int tx = ((fx * cs + fy * sn) >> 9) + REC_LT / 2, ty = ((-fx * sn + fy * cs) >> 9) + REC_LT / 2;
@@ -348,6 +350,26 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             }
         }
     }
+    if (r->bass_on) {                                               /* the bass: an arc a note, higher degrees further out */
+        for (s = 0; s < 16; s++) {
+            float a0, rr, da, a;
+            int k;
+            if (!r->blen[s]) continue;
+            rr = 48.0f + 4.0f * (float)r->bdeg[s];
+            a0 = ang - (float)s * (6.2831853f / 16.0f);
+            da = 0.8f / rr;
+            for (a = a0; a > a0 - ((float)r->blen[s] - 0.15f) * (6.2831853f / 16.0f); a -= da) {
+                float sa = fm_sinf(a), ca = fm_cosf(a);
+                for (k = 0; k < 2; k++)                             /* two pixels thick */
+                    rec_strip_box(px, y0, h, REC_C + (int)((rr + (float)k) * sa), REC_C - (int)((rr + (float)k) * ca), 1, 1, vin);
+            }
+            {   /* its start: a short tick across */
+                float sa = fm_sinf(a0), ca = fm_cosf(a0);
+                for (k = -2; k <= 3; k++)
+                    rec_strip_box(px, y0, h, REC_C + (int)((rr + (float)k) * sa), REC_C - (int)((rr + (float)k) * ca), 1, 1, vin);
+            }
+        }
+    }
     /* LOOP: a notch cut at each place it stabs, and the root's letter where it changes */
     for (s = 0; s < 16; s++) {
         float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
@@ -375,7 +397,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     rec_strip_box(px, y0, h, REC_C, 2, 1, REC_C - (r->big > REC_LABEL ? r->big : REC_LABEL) - 4, ink);
     rec_strip_box(px, y0, h, REC_C - 2, 2, 5, 4, ink);
     for (s = 0; s < 4; s++) {                                       /* the lines' letters, with HOLD / REVERSE */
-        if (r->big + 6 > REC_GROOVE_R[s] || (r->drums_on && REC_GROOVE_R[s] < 84)) continue;   /* (under the grown label, the drums) */
+        if (r->big + 6 > REC_GROOVE_R[s] || ((r->drums_on || r->bass_on) && REC_GROOVE_R[s] < 84)) continue;   /* (under the grown label, the drums) */
         int hd = (r->hold >> s) & 1, rv = (r->rev >> s) & 1;
         char t[4] = {(char)('A' + s), hd ? ((r->burn >> s) & 1 ? 'B' : 'H') : rv ? 'R' : 0, hd && rv ? 'R' : 0, 0};
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (1 + (hd || rv) + (hd && rv)) + 1, 9, bg);

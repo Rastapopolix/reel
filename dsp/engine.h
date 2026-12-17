@@ -3,7 +3,7 @@
  *   chord voice -> chorus -> dry
  *                         -> delay send (+ THROW: the next stab at full send) -> four-line delay
  *   dry + delay -> reverb send -> reverb
- *   drums -> dry (not into the delay or reverb)
+ *   drums, bass -> dry (not into the delay or reverb)
  *   dry + delay + reverb + drums -> tape (wow, flutter, saturation, hiss) -> limiter -> out */
 #ifndef SOFTWAX_ENGINE_H
 #define SOFTWAX_ENGINE_H
@@ -11,6 +11,7 @@
 #include "delay.h"
 #include "space.h"
 #include "drums.h"
+#include "bass.h"
 
 typedef struct {
     float dry;              /* 0..1 */
@@ -28,6 +29,7 @@ typedef struct {
     Reverb reverb;
     Tape tape;
     Drums drums;            /* dry, beside the chord: into the tape stage, not the delay or reverb */
+    Bass bass;              /* dry too: the sub under the chords */
     MixParams m;
     int throw_armed;        /* THROW pressed: the next stab goes in at full send */
     float throw_g;          /* the throw's send now (held until the next stab) */

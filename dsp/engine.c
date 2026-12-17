@@ -11,6 +11,7 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     reverb_init(&e->reverb);
     tape_init(&e->tape);
     drums_init(&e->drums);
+    bass_init(&e->bass);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
 }
 
@@ -30,6 +31,7 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
     static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK];
     for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; }
     drums_block(&e->drums, ql, qr, BLOCK);
+    bass_block(&e->bass, ql, qr, BLOCK);
     chorus_block(&e->chorus, cl, cr, BLOCK);
     float target = fm_maxf(e->m.send, e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
