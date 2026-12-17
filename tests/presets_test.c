@@ -58,7 +58,7 @@ static void ui_save(int s) { to_slot(s); frames(30); turn(3, 1); frames(30); tur
 static void ui_load(int s) { to_slot(s); frames(30); turn(2, 1); frames(3); }
 
 /* everything a preset holds, as the sound takes it */
-typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[192]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
+typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[256]; uint16_t vm[3]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
 static Snap snap(void)
 {
     Snap s; uint32_t i;
@@ -68,7 +68,8 @@ static Snap snap(void)
     memcpy(s.vk, vknob, sizeof vknob); memcpy(s.ed, edrive, sizeof edrive);
     memcpy(s.ln, ln_div, 4); memcpy(s.ln + 4, ln_ms, 4); memcpy(s.ln + 8, ln_sync, 4); memcpy(s.ln + 12, ln_rev, 4);
     memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
-    for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; }
+    for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; s.lp[192 + i] = lp_vox[i]; }
+    memcpy(s.vm, lp_vmask, sizeof s.vm);
     s.c = E.chord.p; s.c.lfo_lock = 0;
     if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
     if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.fmfb = 0;
@@ -114,7 +115,8 @@ static void scramble(uint32_t seed)                     /* every knob turned som
         do k = rnd() % K_COUNT; while (sw_no_macro(k));
         mc_dest[i / 4][i & 3] = (uint8_t)k; mc_depth[i / 4][i & 3] = (int8_t)(5 * (int)(rnd() % 41u) - 100);
     }
-    for (i = 0; i < LP_MAX; i++) { lp_root[i] = rnd() & 1u ? 29u + rnd() % 55u : 0u; lp_len[i] = 1u + rnd() % 16u; lp_vel[i] = rnd() % 128u; }
+    for (i = 0; i < LP_MAX; i++) { lp_root[i] = rnd() & 1u ? 29u + rnd() % 55u : 0u; lp_len[i] = 1u + rnd() % 16u; lp_vel[i] = (uint8_t)(rnd() % 21u * 127u / 20u); lp_vox[i] = (uint8_t)(rnd() % 4u); }   /* (STEPS' 21 velocities) */
+    for (i = 0; i < 3u; i++) lp_vmask[i] = (uint16_t)(1u + rnd() % 0xFFFFu);
     frames(3);
 }
 static void scr(const char *path)
@@ -152,6 +154,7 @@ int main(int argc, char **argv)
     for (i = 0; i < 6u; i++)                            /* a v1 slot (before IDs) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 300u);
              for (uint32_t k = 0; k < K_COUNT; k++) if (K_ID[k] > 72u) knob[k] = knob0[k], knob_f[k] = 0;   /* (newer than v1) */
+             memset((void *)lp_vox, 0, sizeof lp_vox); memset(lp_vmask, 0, sizeof lp_vmask);
              Snap a = snap();
              pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });

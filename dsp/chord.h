@@ -31,6 +31,7 @@ typedef struct {
     /* SCALE */ int scale, key, notes, stack;               /* CH_SCALE: the scale, its key (0 C .. 11 B), 2..8 notes, 2..4 */
     /* KEYS NOTES */ uint32_t own;                        /* white keys held (bit j: the j-th from the left): the SCALE's notes
                                                              from KEY's tonic up, played as they are (0: the chord as built) */
+    int own_shift;                                        /* semitones on an own voicing (the LOOP's SHIFT and a key's move) */
     /* ENGINE*/ int engine;
     /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
                                                              noise, sub 0..1. detune also spreads FM's two carriers */
