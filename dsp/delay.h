@@ -45,13 +45,20 @@ typedef struct {
     float flutter;          /* 0 .. 1: flutter, the quick one (TAPE) */
     float age;              /* 0 .. 1: each pass through the feedback path loses top and a little level */
     float dropout;          /* 0 .. 1: how often a pass drops out for a moment, as worn tape */
+    float shimmer;          /* COLOUR: each repeat's pitch, as a ratio (1: none); held lines aren't shifted */
+    float crush, fold, halo;     /* 0 .. 1 each, in the feedback path: fewer bits and a lower rate; a wavefolder; diffusion */
 } DelayParams;
+
+/* a feedback path's state: the low cut, the SVF, AGE's low-pass, CRUSH's held sample */
+typedef struct { float hpx, hpy, ic1, ic2, ag, ch; int chn; } Path;
+#define HALO_A 97                   /* HALO's two allpasses a line, samples (each line a few more: no shared ringing) */
+#define HALO_B 233
 
 typedef struct {
     int16_t *buf;
     int len, w;
     float d, dold, xf;      /* the read delay in samples now, the old one while DIGITAL crossfades */
-    float hpx, hpy, ic1, ic2;    /* the low cut; the SVF's two states */
+    Path pa;                /* the feedback path's state */
     float y;                /* this sample's output, after the feedback path's filters */
     float rev_ph;
     float g;                /* the level heard: glides to the line's level in ~5 ms (no click); -1 before the first */
@@ -60,8 +67,9 @@ typedef struct {
     int was_hold, L, d0, age;                           /* age: samples since it was caught, to a second */
     float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
     /* BURN: the held loop's own feedback path (the reader's may be at another speed), faded in over 10 ms (bk) */
-    float bhpx, bhpy, bic1, bic2, bage, bk;
-    float agey;             /* AGE's low-pass on the feedback path */
+    Path pb; float bk;
+    float sh;               /* SHIMMER: the two heads' place in their window */
+    int16_t ha[HALO_A + 3 * LINES], hb[HALO_B + 7 * LINES]; int hai, hbi;    /* HALO's allpasses */
     float dg, dgt; int dn;  /* DROPOUT: the gain now, where it goes, samples left in this one */
 } Line;
 
@@ -73,7 +81,8 @@ typedef struct {
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
-    float k_age, k_agel, k_drop;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
+    float k_age, k_agel, k_drop;
+    int k_crn; float k_crq, k_fold, k_halo;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
     float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
     int purge_at;
     /* the safety net: each line's loudness over the last seconds (sum this block, mean square), its feedback's gain */

@@ -153,6 +153,31 @@ int main(void)
         CHECK(fabsf(y) < 0.01f, "a read at the line's very end wraps (%.3f)", y);
     }
 
+    /* COLOUR. SHIMMER: an echo comes back an octave or a fifth up or down */
+    {
+        static const float R[4] = {2.0f, 1.4983071f, 0.5f, 0.6674199f};
+        for (int k = 0; k < 4; k++) {
+            hz = 300; fresh(DC_DIGITAL, 0.3f); D.p.shimmer = R[k];
+            int n = play(2, 1); (void)n; float f = freq(play(2, 1));
+            CHECK(fabsf(1200 * log2f(f / (300 * R[k]))) < 15, "SHIMMER x%.3f: %.1f Hz, not %.1f", R[k], f, 300 * R[k]);
+        }
+    }
+    {   /* CRUSH: few levels; FOLD: more zero crossings; HALO: an echo smeared over more samples */
+        int lv[2], zc[2], wide[2];
+        for (int k = 0; k < 2; k++) {
+            hz = 300; fresh(DC_DIGITAL, 0.3f); D.p.crush = (float)k; play(1, 1); int n = play(1, 1);
+            lv[k] = 0; for (int i = 1; i < n; i++) lv[k] += outb[i] != outb[i - 1];
+            fresh(DC_DIGITAL, 0.3f); D.p.fold = (float)k; play(1, 1); n = play(1, 1);
+            zc[k] = 0; for (int i = 1; i < n; i++) zc[k] += (outb[i - 1] < 0) != (outb[i] < 0);
+            fresh(DC_DIGITAL, 0.3f); D.p.halo = (float)k;
+            { float in[BLOCK] = {0}, r[BLOCK]; in[0] = 1; delay_block(&D, in, in, outb, r, BLOCK); }
+            n = play(0.6f, 0); wide[k] = 0; for (int i = 0; i < n; i++) wide[k] += fabsf(outb[i]) > 0.002f;
+        }
+        CHECK(lv[1] < lv[0] / 3, "CRUSH: %d steps, %d plain", lv[1], lv[0]);
+        CHECK(zc[1] > zc[0] * 3 / 2, "FOLD: %d crossings, %d plain", zc[1], zc[0]);
+        CHECK(wide[1] > 4 * wide[0], "HALO: an echo over %d samples, %d plain", wide[1], wide[0]);
+    }
+
     /* the keys and knobs */
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
     hold_down(); CHECK(ln_held() == 15u, "HOLD catches all at once"); hold_up(); CHECK(ln_held() == 15u, "HOLD stays");
@@ -181,6 +206,9 @@ int main(void)
     knob[K_WOBBLE] = 20; knob[K_FLUTTER] = 0; knob[K_AGE] = 10; knob[K_DROPOUT] = 5; frames(2);
     CHECK(E.delay.p.tape == 1.0f && E.delay.p.flutter == 0.0f && E.delay.p.age == 0.5f && E.delay.p.dropout == 0.25f, "TAPE's knobs reach the delay");
     knob[K_WOBBLE] = 12; knob[K_FLUTTER] = 12; knob[K_AGE] = 0; knob[K_DROPOUT] = 0; frames(2);
+    knob[K_SHIMMER] = 3; knob[K_CRUSH] = 20; knob[K_FOLD] = 10; knob[K_HALO] = 4; frames(2);
+    CHECK(E.delay.p.shimmer == 0.5f && !strcmp(val(K_SHIMMER), "-12 ST") && E.delay.p.crush == 1.0f && E.delay.p.fold == 0.5f && E.delay.p.halo == 0.2f, "COLOUR's knobs reach the delay");
+    knob[K_SHIMMER] = 0; knob[K_CRUSH] = knob[K_FOLD] = knob[K_HALO] = 0; frames(2);
 
     turn(3, 5); CHECK(ln_sync[1] == LS_A && !strcmp(val(K_LSYNC), "LINE A"), "B to LINE A");
     CHECK(ln_ratio[1] == RATIO_1 || ln_ratio[1] == 8u, "the nearest ratio (%s)", val(K_LTIME));

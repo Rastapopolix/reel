@@ -96,7 +96,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 73 */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 77 */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -114,6 +114,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_L2_RATE] = 53, [K_L2_DEPTH] = 54, [K_L2_DEST] = 55, [K_L2_SHAPE] = 56,
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
+    [K_SHIMMER] = 73, [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76,
     [K_TEMPO] = 65, [K_PATTERN] = 66, [K_SWING] = 67, [K_GATE] = 68,
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
@@ -180,7 +181,7 @@ __attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)   
         }
     }
     for (i = j = 0; i < K_FD_SLOT && j < (PS_MORE - PS_KNOB) / 3u; i++) {
-        if (i == K_LP_CLEAR || (i >= K_ST_ROOT && i <= K_ST_VEL)) continue;
+        if (!K_ID[i] || K_ID[i] > 72u) continue;           /* (a v1 slot had IDs 1 .. 72's settings) */
         pr_w16(s + PS_KNOB + 3u * j, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
         s[PS_KNOB + 3u * j + 2u] = knob[i];
         j++;
