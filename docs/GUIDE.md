@@ -135,7 +135,7 @@ many notes as the engine's NOTES allows.
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | DRUMS, KIT, MIX |
-| **ARP** | ANSWER, BASS |
+| **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS, USB IN |
@@ -416,6 +416,17 @@ How the line's notes are played. The arcs show here too.
 | 2 | LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
 | 3 | OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
+
+### ARP a fourth time: BASS 3
+
+Where the line is at home, and how it moves between notes. The arcs show here too.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, as before. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. MOVEMENT still moves the line around it. |
+| 2 | PEDAL NOTE | **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
+| 3 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
+| 4 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
 
 ### SEQ: GROOVE
 
