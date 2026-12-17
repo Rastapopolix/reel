@@ -194,6 +194,27 @@ static const char *const AN_MODE_NAME[4] = {"OFF", "AS PLAYED", "REVERSE", "SHUF
 static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
+/* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
+static const char *const K_SHORT[K_COUNT] = {
+    "FDBK", "SEND", "TONE", "ROUTE", "LINE", "TIME", "SYNC", "REV", "FILTER", "RESO", "DRIVE", "CHAR",
+    "CHORD", "ENGINE", "SPREAD", "INV", "SCALE", "KEY", "NOTES", "STACK", "MODE", "SPACE", "VARY", "FADE",
+    "", "", "", "", "CUTOFF", "RESO", "ENV", "TYPE", "ATTACK", "DECAY", "SUSTN", "RELEAS",
+    "RATE", "DEPTH", "DEST", "DRIVE", "REVERB", "DECAY", "CHORUS", "GRIT", "TEMPO", "PATTRN", "SWING", "GATE",
+    "LENGTH", "SONG", "TRANS", "CHORDS", "SLOT", "CC", "SETS", "IN"};
+static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "IDECAY", "FM FB"},
+                                                  {"8'", "4'", "2 2/3'", "PERC"}};
+static int sw_is_list(uint32_t k)
+{
+    switch (k) {
+    case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_FB_FILTER: case K_CHARACTER:
+    case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_AN_MODE:
+    case K_FTYPE: case K_LFO_DEST: case K_PATTERN: case K_GATE: case K_SG_LEN: case K_SG_ON: case K_FD_CC:
+    case K_FD_TGT: case K_FD_IN: case K_SG_CHORDS: case K_FD_SLOT:
+        return 1;
+    case K_V1: return knob[K_ENGINE] != ENG_ORGAN;
+    default: return 0;
+    }
+}
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
 _Static_assert(PAGE_PERFORM == 14, "the page buttons' table (PB_LIST) counts fifteen pages");
@@ -625,6 +646,37 @@ static void sw_macro_cell(char *line, uint32_t at, uint32_t k, int32_t pct)   /*
     for (n = 0; v[n] && n < 7u; n++) line[at + 11u + n] = v[n];
     line[at + 19u] = 0;
 }
+static void sw_dial(uint32_t j, float f)               /* a dial's pointer: 0 .. 1 over 270 degrees, from lower left */
+{
+    float a = (-225.0f + 270.0f * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f)) * (PI / 180.0f);
+    REC.kx[j] = (int8_t)(6.0f * fm_cosf(a) + (fm_cosf(a) < 0.0f ? -0.5f : 0.5f));
+    REC.ky[j] = (int8_t)(6.0f * fm_sinf(a) + (fm_sinf(a) < 0.0f ? -0.5f : 0.5f));
+}
+static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
+{
+    uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 99u, j, b, n = 0;
+    if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
+    for (j = 0; j < 4u; j++) {
+        uint32_t k = k0 + j;
+        char v[16];
+        str_cpy(REC.k_label[j], k >= K_V1 && k <= K_V4 ? V_SHORT[knob[K_ENGINE]][k - K_V1] : K_SHORT[k], 8);
+        sw_val_text(k, v); v[8] = 0;
+        str_cpy(REC.k_val[j], v, 10);
+        REC.k_list[j] = (uint8_t)sw_is_list(k);
+        if (REC.k_list[j] && str_len(REC.k_val[j]) > 7u) REC.k_val[j][7] = 0;    /* (boxed: 7 fit) */
+        sw_dial(j, K_MAX[k] ? (float)sw_kv[k] / (float)K_MAX[k] : 0.0f);
+    }
+    REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
+    REC.k_tab_n = 0; REC.k_tab_on = 0;
+    for (b = 0; b < PB_COUNT && !REC.k_tab_n; b++)       /* the first button with this page: its pages */
+        if (pb_at(b, k0 / 4u))
+            for (n = 0; n < 5u && PB_LIST[b][n] != 0xFF; n++) {
+                str_cpy(REC.k_tabs[n < 4u ? n : 3u], PAGE_NAME[PB_LIST[b][n]], 8);
+                if (PB_LIST[b][n] == k0 / 4u) REC.k_tab_on = (uint8_t)n;
+                REC.k_tab_n = (uint8_t)(n + 1u > 4u ? 4u : n + 1u);
+            }
+    REC.knobs_on = 1;
+}
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -658,12 +710,23 @@ static void sw_draw(void)
     str_cpy(REC.corner[2], REC.tempo, 8);               /* the tempo, upright (the label's turns with the record) */
     str_cpy(REC.corner[2] + str_len(REC.corner[2]), " BPM", 5);
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < 2500u);
-    if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves */
+    REC.knobs_on = 0;
+    if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves, as dials */
         uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held), j;
-        str_cpy(REC.panel[0], MACRO_NAME[mm], 12);
-        str_cpy(REC.panel[0] + str_len(REC.panel[0]), (mc_keep >> mm) & 1u ? "  KEEP" : "  (HOLD: KEEP)", 16);
-        for (j = 0; j < 4u; j++) sw_macro_cell(REC.panel[1 + j / 2u], 20u * (j & 1u), mc_dest[mm][j],
-                                               (int32_t)(mc_amt[mm][j] * (float)mc_depth[mm][j]));
+        for (j = 0; j < 4u; j++) {
+            int32_t pct = (int32_t)(mc_amt[mm][j] * (float)mc_depth[mm][j]);
+            uint32_t k = mc_dest[mm][j];
+            str_cpy(REC.k_label[j], k >= K_V1 && k <= K_V4 ? V_SHORT[knob[K_ENGINE]][k - K_V1] : K_SHORT[k], 8);
+            REC.k_val[j][0] = pct < 0 ? '-' : '+';
+            fmt_int(REC.k_val[j] + 1, pct < 0 ? -pct : pct); str_cpy(REC.k_val[j] + str_len(REC.k_val[j]), "%", 2);
+            REC.k_list[j] = 0;
+            sw_dial(j, mc_amt[mm][j]);
+        }
+        REC.k_mark = 0;
+        str_cpy(REC.k_tabs[0], MACRO_NAME[mm], 8);
+        str_cpy(REC.k_tabs[1], (mc_keep >> mm) & 1u ? "KEEP" : "", 8);
+        REC.k_tab_n = (mc_keep >> mm) & 1u ? 2u : 1u; REC.k_tab_on = 0;
+        REC.knobs_on = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {   /* PERFORM: a macro's target and depth */
         str_cpy(REC.panel[0], "PERFORM ", 10);
         fmt_int(REC.panel[0] + 8, PAGES + 1); str_cpy(REC.panel[0] + str_len(REC.panel[0]), "/", 2);
@@ -675,18 +738,8 @@ static void sw_draw(void)
         sw_macro_cell(REC.panel[1], 0, mc_dest[mc_edit_key][mc_edit_slot], mc_depth[mc_edit_key][mc_edit_slot]);
         str_cpy(REC.panel[1] + 19, " (TARGET, DEPTH)", 20);
         str_cpy(REC.panel[2], "HOLD THE KEY, TURN KNOB 1-4", 40);
-    } else if (REC.panel_on) {                          /* the page: its name, its four knobs (the one turned: >) */
-        uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 99u, n;
-        if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
-        str_cpy(REC.panel[0], PAGE_NAME[k0 / 4u], 12);
-        n = str_len(REC.panel[0]);
-        REC.panel[0][n++] = ' '; REC.panel[0][n] = 0;
-        fmt_int(REC.panel[0] + n, (int32_t)(k0 / 4u) + 1); str_cpy(REC.panel[0] + str_len(REC.panel[0]), "/", 2);
-        fmt_int(REC.panel[0] + str_len(REC.panel[0]), PAGES + 1);
-        sw_panel_cell(REC.panel[1], 0, k0, tk == k0);
-        sw_panel_cell(REC.panel[1], 20, k0 + 1u, tk == k0 + 1u);
-        sw_panel_cell(REC.panel[2], 0, k0 + 2u, tk == k0 + 2u);
-        sw_panel_cell(REC.panel[2], 20, k0 + 3u, tk == k0 + 3u);
+    } else if (REC.panel_on && sw_page != PAGE_PERFORM) {
+        sw_corner_dials();
     }
     str_cpy(REC.corner[3], REC.purge ? "PURGE" : sw_sync == 2u ? (sw_groove ? "PLAY TRS" : "TRS") :
             sw_sync == 1u ? (sw_groove ? "PLAY USB" : "USB") : sw_groove ? "PLAY" : "", 10);

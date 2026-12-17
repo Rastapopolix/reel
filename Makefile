@@ -11,7 +11,7 @@ build/render: host/render.c $(SRC) dsp/*.h
 
 build/record_preview: tools/record_preview.c app/record.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -o $@ tools/record_preview.c
+	$(CC) $(CFLAGS) -o $@ tools/record_preview.c -lm
 
 demos: build/render
 	@mkdir -p out
