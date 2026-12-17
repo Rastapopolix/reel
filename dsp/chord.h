@@ -89,6 +89,7 @@ typedef struct {
     ChordBlock blk;
     Voice v[VOICES];
     int chord_id, age, root;
+    int room;                                             /* the notes there is time for (VOICES, or what an overload taught) */
     float lfo_ph, lfo_v, lfo_sh;
     float lfo2_ph, lfo2_v, lfo2_sh; Rng lfo2_rng;         /* (its own noise: LFO's sequence stays as it was) */
     float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
@@ -99,6 +100,8 @@ void chord_init(Chord *c);
 int  chord_notes(const ChordParams *p, int root, float *out);      /* MIDI notes of the chord on root */
 void chord_on(Chord *c, int root, float vel);                     /* a stab: the chord's notes start */
 void chord_off(Chord *c);                                         /* the stab's notes release */
+int  chord_count(const Chord *c);                                 /* the notes sounding, not fading from CHOKE */
+int  chord_shed(Chord *c, int max);                                /* fading notes let go, the oldest first, until max sound */
 void chord_retune(Chord *c);                                      /* the sounding chord glides to the params' notes */
 void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R: the three below */
 void chord_prep(Chord *c, int n);                                  /* the block's control-rate values */

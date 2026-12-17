@@ -228,7 +228,7 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES + 1] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "KEYS", "ANSWER", "BASS", "BASS 2", "BASS 3", "VOICE", "FILTER", "F.ENV", "SHAPE", "MOVE", "MOVE 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "USB IN", "FADERS", "PRESETS", "PERFORM"};
+static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "KEYS", "ANSWER", "BASS", "BASS 2", "BASS 3", "VOICE", "FILTER", "F.ENV", "SHAPE", "MOVE", "MOVE 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "USB IN", "FADERS", "PRESETS", "PERFORM", "ABOUT"};
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
@@ -695,11 +695,11 @@ static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i+
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
 enum { PG_DUB, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_BASS, PG_BASS2, PG_BASS3, PG_VOICE, PG_FILTER, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
-       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_USBIN, PG_FADERS, PG_PRESETS, PG_PERFORM };
+       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_USBIN, PG_FADERS, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][7] = {          /* its pages, 0xFF ends (seven: none) */
     {PG_DUB, PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE}, {PG_VOICE, PG_FILTER, PG_FENV, 0xFF}, {PG_CHORD, PG_SCALE, PG_KEYS, 0xFF},
-    {PG_DRUMS, PG_KIT, PG_DMIX, 0xFF}, {PG_ANSWER, PG_BASS, PG_BASS2, PG_BASS3, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, 0xFF}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
+    {PG_DRUMS, PG_KIT, PG_DMIX, 0xFF}, {PG_ANSWER, PG_BASS, PG_BASS2, PG_BASS3, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_ABOUT, 0xFF}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
 static uint8_t pb_last[PB_COUNT] = {PG_DUB, PG_VOICE, PG_CHORD, PG_DRUMS, PG_ANSWER, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
@@ -710,16 +710,16 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
 }
 /* SELECT: the pages in the buttons' order (FX's, EDIT's, HOME's, .. SEQ's), each once, then any no button opens
  * (PRESETS); it stops at either end. Built from PB_LIST, so a page added to a button falls into place */
-static uint8_t sel_order[PAGES + 1], sel_n;
+static uint8_t sel_order[PAGES + 2], sel_n;
 static uint32_t sel_index(uint32_t pg)
 {
     uint32_t i, b, j;
     if (!sel_n) {
-        uint8_t seen[PAGES + 1] = {0};
+        uint8_t seen[PAGES + 2] = {0};
         for (b = 0; b < PB_COUNT; b++)
             for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++)
                 if (!seen[PB_LIST[b][j]]) { seen[PB_LIST[b][j]] = 1; sel_order[sel_n++] = PB_LIST[b][j]; }
-        for (i = 0; i <= PAGES; i++) if (!seen[i]) sel_order[sel_n++] = (uint8_t)i;
+        for (i = 0; i < PAGES + 2u; i++) if (!seen[i]) sel_order[sel_n++] = (uint8_t)i;
     }
     for (i = 0; i < sel_n; i++) if (sel_order[i] == pg) return i;
     return 0;
@@ -1037,6 +1037,23 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_sel = (uint8_t)(at - top);
     str_cpy(REC.b_foot, "KNOB 1-4: HELP", 16);
 }
+static uint32_t ab_qr;                                  /* ABOUT: KNOB 1 turned right: the manual's code */
+static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
+{
+    char t[96];
+    if (ab_qr) {
+        str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
+        str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
+        return;
+    }
+    str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
+    str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
+    fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
+    str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
+    str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
+    help_wrap(t);
+    str_cpy(REC.h_foot, "KNOB 1: MANUAL", sizeof REC.h_foot);
+}
 static void sw_big_label(void)
 {
     uint32_t j, at = sw_page == PG_FADERS ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = sw_page == PG_FADERS ? FD_SLOTS : PR_SLOTS, top;
@@ -1173,9 +1190,13 @@ static void sw_draw(void)
     REC.rev = (uint8_t)(sw_rev ? 15u : (uint32_t)(ln_rev[0] | ln_rev[1] << 1 | ln_rev[2] << 2 | ln_rev[3] << 3));
     REC.purge = (uint8_t)(E.delay.purge != 0);
     REC.muted = (uint8_t)(!knob[K_LON_A] | !knob[K_LON_B] << 1 | !knob[K_LON_C] << 2 | !knob[K_LON_D] << 3);
-    fmt_int(REC.corner[0], (int32_t)cpu);               /* the load, large; the cores under it */
-    str_cpy(REC.corner[0] + str_len(REC.corner[0]), "%", 2);
-    str_cpy(REC.corner2, sw_cores == 2u ? "2 CORES" : "1 CORE", 10);
+    {   /* the page the knobs are on, large; the load only while it is high (always on ABOUT) */
+        static uint32_t high;
+        high = cpu >= (high ? 80u : 88u);
+        if (high) { fmt_int(REC.corner[0], (int32_t)cpu); str_cpy(REC.corner[0] + str_len(REC.corner[0]), "%", 2); }
+        else str_cpy(REC.corner[0], PAGE_NAME[sw_page], 8);
+        str_cpy(REC.corner2, high ? "LOAD" : "", 10);
+    }
     (void)sw_draw_ms;
     str_cpy(REC.corner[1], ENGINE_NAME[knob[K_ENGINE]], 8);  /* the engine, large; the route under it */
     str_cpy(REC.corner_tr2, ROUTE_NAME[knob[K_ROUTE]], 10);
@@ -1205,9 +1226,12 @@ static void sw_draw(void)
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
         if (pb_list) sw_list_label(); else if (want) sw_big_label();
-        REC.help = (uint8_t)(pb_help != 0 || sv_card);
+        uint32_t ab = sw_page == PG_ABOUT && !pb_list && !(REC.panel_on && sw_turned) && !mc_held;   /* (CHORD, ENGINE turned: their dials) */
+        REC.help = (uint8_t)(pb_help != 0 || sv_card || ab);
+        REC.h_foot[0] = 0; REC.h_day = sw_day;
         if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
+        else if (ab) { sw_about(); if (ab_qr) REC.help = 2u; }
         if (REC.help) want = REC_HELP;
         REC.big = (uint8_t)want;
     }
@@ -1230,7 +1254,7 @@ static void sw_draw(void)
         REC.knobs_on = 1; REC.k_outline = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {
         sw_perform_dials();
-    } else if (REC.panel_on && sw_page != PAGE_PERFORM) {
+    } else if (REC.panel_on && (sw_page != PG_ABOUT || sw_turned)) {
         sw_corner_dials();
     }
     REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_FADERS);
@@ -1548,6 +1572,7 @@ static void app_frame(uint32_t m)
             uint32_t k;
             if (!st) continue;
             sv_tap = 0;
+            if (pb_down && i < 4u && sw_page == PG_ABOUT) continue;   /* (no settings to explain) */
             if (pb_down) {                              /* a page button held: what the knob does, its value left alone */
                 pb_help = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
                 pb_list = pb_tap = 0;
@@ -1568,6 +1593,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
+            if (i < 4u && sw_page == PG_ABOUT) { if (!i) ab_qr = st > 0; sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }
@@ -2139,10 +2165,29 @@ static const int32_t *app_audio_stems(void) { return 0; }   /* (the computer rec
 static uint32_t app_audio_usb_q12(void) { return (uint32_t)(sw_kf[K_IN_DRY] * (4096.0f / 20.0f)); }   /* USB IN: DRY */
 #endif
 static void app_audio_post(int32_t *out, uint32_t n) { (void)out; (void)n; }
+/* too much for the FM-1 (two blocks in a row over 92 %, or one over 97 %): the oldest fading note goes, at most one every
+ * 8 ms so that each one's effect shows first, and chord_on keeps to the notes that fitted (E.chord.room). After 4 s
+ * under 80 % there is room for one more again; another ENGINE starts afresh */
+static uint32_t sw_shed_n;                              /* notes let go so (the tests) */
+static void sw_overload(uint32_t q8)
+{
+    static uint32_t over, wait, calm, eng = 99u;
+    if (E.chord.p.engine != (int)eng) { eng = (uint32_t)E.chord.p.engine; E.chord.room = VOICES; calm = 0; }
+    over = q8 >= 236u ? over + 1u : 0u;
+    if (wait) wait--;
+    else if (over >= 2u || q8 >= 248u) {
+        int n = chord_count(&E.chord);
+        if (chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
+        wait = 44100u * 8u / 1000u / HALF_FRAMES + 1u;
+    }
+    calm = q8 < 205u ? calm + 1u : 0u;
+    if (calm >= 4u * 44100u / HALF_FRAMES) { calm = 0; if (E.chord.room < VOICES) E.chord.room++; }
+}
 static uint32_t app_audio_done(uint32_t all)
 {
     uint32_t q8 = all / FM1_TICKS_PER_US * 256u / (HALF_FRAMES * 1000000u / 44100u);
     sw_cpu_q8 = q8 > sw_cpu_q8 ? q8 : sw_cpu_q8 - ((sw_cpu_q8 - q8) >> 6);   /* the peak, falling slowly */
+    sw_overload(q8);
     return q8;
 }
 
