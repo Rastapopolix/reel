@@ -10,6 +10,7 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     delay_init(&e->delay, pool, pool_samples);
     reverb_init(&e->reverb);
     tape_init(&e->tape);
+    drums_init(&e->drums);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
 }
 
@@ -26,8 +27,9 @@ void engine_throw(Engine *e) { e->throw_armed = 1; }
 SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
-    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK];
-    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; }
+    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK];
+    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; }
+    drums_block(&e->drums, ql, qr, BLOCK);
     chorus_block(&e->chorus, cl, cr, BLOCK);
     float target = fm_maxf(e->m.send, e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
@@ -43,8 +45,8 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
     }
     reverb_block(&e->reverb, rv, wl, wr, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
-        L[i] = (L[i] + wl[i] * e->m.rv_level) * e->m.master;
-        R[i] = (R[i] + wr[i] * e->m.rv_level) * e->m.master;
+        L[i] = (L[i] + wl[i] * e->m.rv_level + ql[i]) * e->m.master;
+        R[i] = (R[i] + wr[i] * e->m.rv_level + qr[i]) * e->m.master;
     }
     tape_block(&e->tape, L, R, BLOCK);
 }
