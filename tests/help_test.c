@@ -33,13 +33,17 @@ int main(void)
     down(2); CHECK(sw_page == PG_DUB, "FX down on DUB: not yet"); up(2); CHECK(sw_page == PG_DELAY, "let go: the next page");
     down(6); CHECK(sw_page == PG_VOICE, "another button: its page at once"); up(6); CHECK(sw_page == PG_VOICE, "and it stays");
     sw_page = PG_DUB; frames(1); was = knob[K_FB_DRIVE];
-    down(2); turn(4, 3);
-    CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && knob[K_FB_DRIVE] == was, "FX held, KNOB 4: its help, its value alone");
-    up(2); CHECK(!REC.help && sw_page == PG_DUB, "let go: gone, the same page");
+    { int ov = sw_octv; down(1); turn(4, 3);
+      CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && knob[K_FB_DRIVE] == was, "OCT+ held, KNOB 4: its help, its value alone");
+      up(1); CHECK(!REC.help && sw_page == PG_DUB && sw_octv == ov, "let go: gone, the same page, no octave");
+      down(1); up(1); CHECK(sw_octv == ov + 1, "OCT+ tapped: an octave up, as it comes up"); down(0); up(0); }
+    down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_TIME && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
+    turn(4, -1); CHECK(sw_page == PG_DELAY, "any knob, either way"); up(2); CHECK(sw_page == PG_DELAY, "let go: there");
+    sw_page = PG_DUB; frames(1);
     down(2); frames(30); CHECK(REC.big && !REC.help && !strcmp(REC.b_title, "SELECT") && !strcmp(REC.b_line[0], "DUB"), "FX held: its pages");
     select_by(3); CHECK(sw_page == PG_LINES && !strcmp(REC.b_line[REC.b_sel], "LINES"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SPACE && !strcmp(REC.b_line[REC.b_sel], "SPACE"), "and no further");
     select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
-    down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(7);
+    down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
     down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
     sw_page = PG_DUB; was = knob_f[K_FEEDBACK]; turn(1, 1); CHECK(!REC.help && knob_f[K_FEEDBACK] != was, "a knob: FINE, the card gone"); up(9);
     CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
@@ -49,7 +53,7 @@ int main(void)
     down(7); up(7); down(7); frames(30); select_by(9); up(7); frames(200); CHECK(sw_page == PG_ABOUT && REC.help == 1, "ABOUT, and it stays");
     CHECK(!strcmp(REC.h_title, "SOFT WAX") && !strcmp(REC.h_line[2], "BY THEO DAINIS") && !strcmp(REC.h_line[5], "GPL-3.0"), "its words fit (%s, %s)", REC.h_line[2], REC.h_line[5]);
     { uint8_t k0[K_COUNT]; uint32_t j; for (j = 0; j < K_COUNT; j++) k0[j] = knob[j];
-      for (j = 1; j < 5u; j++) { turn(j, 1); turn(j, -1); down(7); turn(j, 1); up(7); sw_page = PG_ABOUT; }
+      for (j = 1; j < 5u; j++) { turn(j, 1); turn(j, -1); down(1); turn(j, 1); up(1); down(0); up(0); sw_page = PG_ABOUT; }
       turn(1, 1); CHECK(REC.help == 2, "KNOB 1: the manual's code");
       for (j = 0; j < K_COUNT; j++) CHECK(k0[j] == knob[j], "ABOUT left knob %u alone", j); }
     sw_page = PG_COLOUR; frames(200); CHECK(!strcmp(REC.corner[0], "COLOUR") && !REC.help, "the page in the corner");

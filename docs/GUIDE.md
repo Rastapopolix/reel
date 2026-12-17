@@ -101,7 +101,7 @@ The FM-1 remembers it.
 The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
-key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up, the chord already sounding
+key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up (OCT+ as it comes up), the chord already sounding
 included (their LEDs show it).
 
 **NOTES mode** (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
@@ -121,19 +121,20 @@ many notes as the engine's NOTES allows.
 
 ## Buttons and knobs
 
-> **In short:** each button opens its own pages. Press it again for its next page. Hold it to see them all, or hold it
-> and turn a knob to read what that knob does.
+> **In short:** each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to
+> pick one. Hold OCT+ and turn a knob to read what that knob does.
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label lists its pages, DELAY, TIME highlighted, LINES and TAPE"> <img src="img/screen-help.png" width="240" alt="FX held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label lists its pages, DELAY, TIME highlighted, LINES and TAPE"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 
-Nothing you do while holding a page button changes the sound, so it is a safe way to look around.
+Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
-- **What does this knob do?** Hold the page's button and turn the knob. The whole record becomes a card that explains
-  it. The setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too.
-- **What pages are there?** Hold the button for a moment. The label lists its pages. Turn **SELECT** either way to pick
-  one, and let go.
+- **What does this knob do?** Hold **OCT+** and turn the knob. The whole record becomes a card that explains it. The
+  setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move
+  the octave: a plain tap moves it up as the button comes up.
+- **What pages are there?** Hold the page's button for a moment. The label lists its pages. Turn **SELECT** or any knob
+  either way to pick one, and let go.
 - **What does SAVE do?** Hold it for half a second to see everything it does with the other controls.
 - While you turn a knob, its full name shows at the foot of the screen.
 

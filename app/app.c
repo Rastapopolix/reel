@@ -1041,6 +1041,7 @@ static void sw_pct(char *v, int32_t p)                  /* +60% */
 /* the setup pages' list, on the label grown over the inner grooves (record.c): PERFORM the macro's four moves, FADERS and
  * PRESETS the four slots round the chosen one */
 static uint32_t pb_down, pb_list, pb_help;             /* a page button held (+ 1); its pages on the label; the knob helped with + 1 */
+static uint32_t oc_used;                                /* OCT+ held and a knob turned: help, not an octave up */
 static uint32_t sv_card;                                /* SAVE held, nothing else yet: what it does with the other controls */
 #include "help.c"
 static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS || pg == PG_TIME; }
@@ -1053,7 +1054,7 @@ static void sw_list_label(void)                         /* a page button held: i
     str_cpy(REC.b_title, "SELECT", 8);
     for (j = 0; j < 4u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
     REC.b_sel = (uint8_t)(at - top);
-    str_cpy(REC.b_foot, "KNOB 1-4: HELP", 16);
+    str_cpy(REC.b_foot, "ANY KNOB: PAGE", 16);
 }
 static uint32_t ab_qr;                                  /* ABOUT: KNOB 1 turned right: the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
@@ -1466,7 +1467,9 @@ static void app_frame(uint32_t m)
         fm1_led_key(PB_ID[i], (int)on);
     }
     if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_octv--;
-    if ((press >> SW_BTN_OCTUP) & 1u && sw_oct < 1) sw_octv++;
+    if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
+    if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
+    if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
@@ -1594,10 +1597,19 @@ static void app_frame(uint32_t m)
             uint32_t k;
             if (!st) continue;
             sv_tap = 0;
-            if (pb_down && i < 4u && sw_page == PG_ABOUT) continue;   /* (no settings to explain) */
-            if (pb_down) {                              /* a page button held: what the knob does, its value left alone */
-                pb_help = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
-                pb_list = pb_tap = 0;
+            if (pb_down) {                              /* a page button held: any knob moves among its pages, as SELECT */
+                int32_t n = 0, pg = st;
+                while (n < 7 && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+                pg += (int32_t)pb_at(pb_down - 1u, sw_page) - 1;
+                sw_page = PB_LIST[pb_down - 1u][pg < 0 ? 0 : pg >= n ? n - 1 : pg];
+                pb_list = 1; pb_help = pb_tap = 0;
+                sw_turned = 0; sw_turned_ms = fm1_ms;
+                continue;
+            }
+            if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
+                oc_used = 1;
+                if (!(i < 4u && sw_page == PG_ABOUT))   /* (no settings to explain) */
+                    pb_help = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
                 continue;
             }
             sw_turned_ms = fm1_ms;
