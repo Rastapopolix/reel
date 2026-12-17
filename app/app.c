@@ -113,6 +113,15 @@ static const float DIV16[DIVS] = {0.5f, 2.0f / 3.0f, 1, 4.0f / 3.0f, 1.5f, 2, 8.
 static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
                                            "5/16", "1/2T", "1/4D", "7/16", "1/2", "1/2D", "1 BAR"};
 
+/* GROOVE's patterns: the 16ths PLAY stabs on (bit n: the bar's 16th n), and the one it leans on. All dub parts as
+ * played: SKANK the offbeat eighths; ONE DROP beats 2 and 4; DOUBLE a "chk-chk" on 2 and 4; BUBBLE the organ's
+ * shuffle; HALF beat 3 alone; SPARSE the and of 4 */
+#define PATTERNS 6
+static const uint16_t PAT_MASK[PATTERNS] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000};
+static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14};
+static const char *const PAT_NAME[PATTERNS] = {"SKANK", "ONE DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE"};
+static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
+
 enum {
     K_FEEDBACK, K_SEND, K_ECHO_TONE, K_ROUTE,            /* DELAY */
     K_LINE, K_LTIME, K_LSYNC, K_LREV,                    /* TIME: the line LINE picks (each line keeps its own) */
@@ -125,25 +134,29 @@ enum {
     K_ATTACK, K_DECAY, K_SUSTAIN, K_RELEASE,             /* SHAPE */
     K_LFO_RATE, K_LFO_DEPTH, K_LFO_DEST, K_DRIVE,        /* MOVE */
     K_REVERB, K_REV_DECAY, K_CHORUS, K_GRIT,             /* SPACE */
+    K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE"};
+static const char *const PAGE_NAME[PAGES] = {"DELAY", "TIME", "DUB", "CHORD", "SCALE", "ANSWER", "VOICE", "FILTER", "SHAPE", "MOVE", "SPACE", "GROOVE"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "SEND", "ECHO TONE", "ROUTE", "LINE", "TIME", "SYNC", "REVERSE", "FB FILTER", "FB RESO", "FB DRIVE", "CHARACTER",
     "CHORD", "ENGINE", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "ANSWER", "SPACE", "VARY", "FADE", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
-    "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT"};
+    "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
+    "TEMPO", "PATTERN", "SWING", "GATE"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 50, 42, ROUTES - 1, 3, DIVS - 1, 1, 1, DF_TYPES - 1, 20, 20, DC_TYPES - 1,
     CH_TYPES - 1, ENG_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 3, 16, 20, 16, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48,
-    48, 20, 5, 20, 20, 40, 20, 20};
+    48, 20, 5, 20, 20, 40, 20, 20,
+    200, PATTERNS - 1, 12, 3};
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 25, 22, DM_MULTI, 0, 0, 1, 0, DF_LP, 8, 10, DC_TAPE,
     CH_M7, ENG_VA, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 0, 4, 4, 3, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 31, 0, 27,
-    0, 6, LD_CUTOFF, 12, 10, 28, 7, 7};
+    0, 6, LD_CUTOFF, 12, 10, 28, 7, 7,
+    BPM - 40u, 0, 0, 0};
 /* VOICE: each engine's four, their ranges and power-on values */
 static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
                                                  {"8'", "4'", "2 2/3'", "PERC"}};
@@ -166,7 +179,7 @@ static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
 static const char *const LFO_DEST_NAME[6] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX"};
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 11, "the page buttons' table (PB_FIRST) counts twelve pages");
+_Static_assert(PAGE_PERFORM == 12, "the page buttons' table (PB_LIST) counts thirteen pages");
 
 /* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -232,7 +245,10 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
     for (i = 1; i < DIVS; i++) if (fm_fabsf(DIV16[i] - s16) < fm_fabsf(DIV16[b] - s16)) b = i;
     return (uint8_t)b;
 }
-static int sw_no_macro(uint32_t k) { return k == K_CHORD || k == K_ENGINE || (k >= K_LINE && k <= K_LREV); }
+static int sw_no_macro(uint32_t k)
+{
+    return k == K_CHORD || k == K_ENGINE || (k >= K_LINE && k <= K_LREV) || k == K_TEMPO || k == K_PATTERN;
+}
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
 enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE };
@@ -388,10 +404,23 @@ static uint32_t sw_key_down;                            /* the white key that so
 /* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE: kept for presets */
 #define PB_COUNT 9u
+enum { PG_DELAY, PG_TIME, PG_DUB, PG_CHORD, PG_SCALE, PG_ANSWER, PG_VOICE, PG_FILTER, PG_SHAPE, PG_MOVE, PG_SPACE,
+       PG_GROOVE, PG_PERFORM };
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
-static const uint8_t PB_FIRST[PB_COUNT] = {0, 6, 3, 4, 5, 8, 9, 10, 11}; /* its first page */
-static const uint8_t PB_PAGES[PB_COUNT] = {3, 2, 1, 1, 1, 1, 1, 1, 1};   /* how many */
-static uint8_t pb_last[PB_COUNT] = {0, 6, 3, 4, 5, 8, 9, 10, 11};
+static const uint8_t PB_LIST[PB_COUNT][5] = {          /* its pages, 0xFF ends */
+    {PG_DELAY, PG_TIME, PG_DUB, PG_SPACE, 0xFF}, {PG_VOICE, PG_FILTER, 0xFF}, {PG_CHORD, PG_SCALE, 0xFF},
+    {PG_SCALE, 0xFF}, {PG_ANSWER, 0xFF}, {PG_SHAPE, 0xFF}, {PG_MOVE, 0xFF}, {PG_PERFORM, 0xFF}, {PG_GROOVE, 0xFF}};
+static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_CHORD, PG_SCALE, PG_ANSWER, PG_SHAPE, PG_MOVE, PG_PERFORM,
+                                    PG_GROOVE};
+static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
+{
+    uint32_t j;
+    for (j = 0; j < 5u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
+    return 0;
+}
+#define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
+#define SW_BTN_OCTUP 1u
+static int32_t sw_oct;                                  /* -1 .. 1 */
 
 /* TAP (REC): the tempo from the last taps' average (up to four gaps; a gap over 2 s starts again), 40-240 BPM.
  * Not while a MIDI clock is followed: the clock sets it */
@@ -467,6 +496,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     const char *n = 0;
     switch (i) {
     case K_ROUTE: n = ROUTE_NAME[k]; break;
+    case K_TEMPO: fmt_int(v, (int32_t)k + 40); str_cpy(v + str_len(v), " BPM", 5); return;
+    case K_PATTERN: n = PAT_NAME[k < PATTERNS ? k : 0u]; break;
+    case K_SWING: fmt_int(v, 50 + 2 * (int32_t)k); str_cpy(v + str_len(v), "%", 2); return;
+    case K_GATE: n = GATE_NAME[k & 3u]; break;
     case K_LINE: v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
     case K_LSYNC: n = k ? "SYNCED" : "FREE"; break;
     case K_LREV: n = k ? "ON" : "OFF"; break;
@@ -634,17 +667,22 @@ static void app_frame(uint32_t m)
     static uint32_t mc_ms;                              /* (the glide's clock) */
     if ((press >> SW_BTN_TAP) & 1u) sw_tap();
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
-        uint32_t f = PB_FIRST[i];
+        uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
-        if (sw_page >= f && sw_page < f + PB_PAGES[i]) sw_page = sw_page + 1u < f + PB_PAGES[i] ? sw_page + 1u : f;
+        at = pb_at(i, sw_page);
+        if (at) sw_page = at < 5u && PB_LIST[i][at] != 0xFF ? PB_LIST[i][at] : PB_LIST[i][0];
         else sw_page = pb_last[i];
         sw_turned = 0; sw_turned_ms = fm1_ms;
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* its LED: one of its pages shows */
-        uint32_t f = PB_FIRST[i], on = sw_page >= f && sw_page < f + PB_PAGES[i];
+        uint32_t on = pb_at(i, sw_page) != 0;
         if (on) pb_last[i] = (uint8_t)sw_page;
         fm1_led_key(PB_ID[i], (int)on);
     }
+    if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_oct--;
+    if ((press >> SW_BTN_OCTUP) & 1u && sw_oct < 1) sw_oct++;
+    fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
+    fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
     if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
         sw_groove = !sw_groove;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
@@ -681,7 +719,7 @@ static void app_frame(uint32_t m)
             else if (mv == MV_HOLD) sw_hold = !sw_hold;
             else sw_rev = !sw_rev;
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
-            sw_root = 41u + i;
+            sw_root = (uint32_t)(41 + (int32_t)i + 12 * sw_oct);
             sw_key_down = i + 1u;
             if (!sw_groove) ev_put(EV_STAB, sw_root);
         } else if (sw_key_down == i + 1u && !(notes & bit)) {
@@ -760,6 +798,13 @@ static void app_frame(uint32_t m)
     }
     if (sw_cc_hold) { sw_hold = sw_cc_hold == 2u; sw_cc_hold = 0; }
     if (sw_cc_rev) { sw_rev = sw_cc_rev == 2u; sw_cc_rev = 0; }
+    {   /* GROOVE's TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
+        static uint32_t shown = 999u;
+        uint32_t f = sw_f16, bpm = (169344000u + f / 2u) / f, kb = bpm < 40u ? 0u : bpm > 240u ? 200u : bpm - 40u;
+        if (shown != 999u && knob[K_TEMPO] != shown && !sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);
+        else knob[K_TEMPO] = (uint8_t)kb;
+        shown = knob[K_TEMPO];
+    }
     {   /* the delay lines follow the tempo, smoothed; a change under 0.3 % is let be (a clock's jitter would bend
          * TAPE's echoes all the time) */
         float s16 = (float)sw_f16 * (1.0f / (256.0f * 44100.0f)), d = s16 - sw_step_s;
@@ -836,15 +881,28 @@ static struct {
 #define MF_TICKS_FRAME 544u                             /* TIMER4 ticks a frame (24 MHz / 44,117.6 Hz) */
 #define MF_LOST (500u * MIDI_TICKS_PER_MS)
 
+/* PLAY's groove: GROOVE's PATTERN, each stab GATE 16ths long; SWING holds back the odd 16ths' stabs (up to half a 16th,
+ * counted in frames by the audio loop: sw_pend) */
+static uint32_t sw_gate_left, sw_pend, sw_pend_vel;
+static void sw_groove_stab(uint32_t accent)
+{
+    engine_stab(&E, (int)sw_root, accent ? 0.9f : 0.75f);
+    rec_stab(&REC, sw_pos16());
+    sw_gate_left = 1u + (sw_kv[K_GATE] & 3u);
+}
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
+    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc;
     sw_step = (sw_step + 1u) & 15u;
     an_tick();
-    if (sw_groove && (sw_step & 3u) == 2u) {
-        engine_stab(&E, (int)sw_root, sw_step == 10u ? 0.9f : 0.75f);
-        rec_stab(&REC, sw_pos16());
-    } else if (sw_groove && (sw_step & 3u) == 3u)
-        engine_release(&E);
+    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
+    if (sw_gate_left && --sw_gate_left == 0u) engine_release(&E);
+    if (!((PAT_MASK[pat] >> sw_step) & 1u)) return;
+    acc = sw_step == PAT_ACCENT[pat];
+    if ((sw_step & 1u) && sw_kv[K_SWING]) {
+        sw_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);   /* frames, Q8 */
+        sw_pend_vel = acc;
+    } else sw_groove_stab(acc);
 }
 static uint32_t mf_lowest(void)
 {
@@ -977,6 +1035,10 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             sw_q8 -= f;
             if (sw_q8 >= f) sw_q8 = 0;
             sw_step_on();
+        }
+        if (sw_pend) {                                  /* a swung stab, held back */
+            if (sw_pend <= BLOCK * 256u) { sw_pend = 0; if (sw_groove) sw_groove_stab(sw_pend_vel); }
+            else sw_pend -= BLOCK * 256u;
         }
         sw_render();
         rec_cut(&REC, sw_pos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
