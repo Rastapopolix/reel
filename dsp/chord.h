@@ -20,7 +20,8 @@ enum { ENG_VA, ENG_FM, ENG_ORGAN, ENG_PHASE, ENG_RESON, ENG_TYPES };
 enum { PD_SAW, PD_SQUARE, PD_PULSE, PD_DOUBLE, PD_RESO, PD_RESO2, PD_TYPES };   /* PHASE's waves */
 enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
 enum { LFO_SINE, LFO_TRI, LFO_SH };
-enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX };
+enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX,
+       LD_SEND, LD_FB, LD_ECUT, LD_ERESO, LD_REVERB, LD_RESO, LD_COUNT };   /* (then the echoes', the reverb's and the filter's RESO: engine_post) */
 enum { SP_CLOSE, SP_DROP2, SP_OPEN, SP_WIDE };          /* WIDE: across three octaves */
 enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB) */
 
@@ -31,6 +32,7 @@ typedef struct {
     /* SCALE */ int scale, key, notes, stack;               /* CH_SCALE: the scale, its key (0 C .. 11 B), 2..8 notes, 2..4 */
     /* KEYS NOTES */ uint32_t own;                        /* white keys held (bit j: the j-th from the left): the SCALE's notes
                                                              from KEY's tonic up, played as they are (0: the chord as built) */
+    int own_shift;                                        /* semitones on an own voicing (the LOOP's SHIFT and a key's move) */
     /* ENGINE*/ int engine;
     /* VA    */ int wave; float pw, detune, noise, sub;    /* SAW, SQUARE, TRI; pw 0.05..0.95 (SQUARE); detune in cents;
                                                              noise, sub 0..1. detune also spreads FM's two carriers */
@@ -76,6 +78,7 @@ typedef struct {
 
 typedef struct {                                          /* a block's control-rate values (chord_prep) */
     float cut_lfo, pitch_lfo, pan_lfo, amp_lfo;
+    float send_lfo, fb_lfo, ecut_lfo, ereso_lfo, rev_lfo;     /* -depth .. +depth each: engine_post's */
     float ai, dc, rc, rck, fai, fkd, fkr, detune, pw, index, bend, fbk, kidc, pdc, cdc, k, gain, dg, tb, dn;
     float mr[MODES], mq[MODES];                           /* RESON: each partial's ratio to the note, its decay a sample */
     float mmat, mbright, mring;                           /* .. made for these (ring 0: not yet) */

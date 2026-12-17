@@ -40,6 +40,11 @@ _Static_assert(ENG_TYPES <= 8 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX *
 /* a v2 slot (tag 0x5B): the same header, VOICE, DRIVE and lines, then the macros' targets as IDs (K_ID) and their
  * depths, the LOOP, then the knobs: (ID, value) each, then their FINE eighths, 3 bits each in the same order */
 #define PS2_TAG 0x5Bu
+/* a v3 slot (tag 0x5C, 2026-12-18): as v2, but a LOOP place's 18 bits are root 7, length - 1 4, velocity 5 (STEPS'
+ * 0 .. 20), its NOTES voicing 2 (0 none, 1 .. 3); the loop's three voicings (16 bits each) at the slot's end */
+#define PS3_TAG 0x5Cu
+#define PS3_VOX 506u
+_Static_assert(PS3_VOX >= PS_MORE + 5u * 2u && PS3_VOX + 6u <= PR_SLOT_LEN && ENG_TYPES <= 6, "a v3 slot's voicings (room for six engines)");
 #define PS2_MCT 40u
 #define PS2_MCD 68u
 #define PS2_LP 96u
@@ -96,7 +101,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 107 (89-92: left unused; retired: 82 SNARE's old TIGHT .. DEEP, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 111 (89-92: left unused; retired: 82 SNARE's old TIGHT .. DEEP, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -124,6 +129,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
     [K_BS_MOVE] = 93, [K_BS_DENS] = 94, [K_BS_PHRASE] = 95, [K_BS_LEVEL] = 96,
     [K_BS_GRID] = 102, [K_BS_LEN] = 103, [K_BS_OCT] = 104, [K_BS_TONE] = 105,
+    [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
 };
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
@@ -139,7 +145,8 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
     uint32_t i, j, n, acc = 0, bits = 0;
     uint8_t *q = s + PS2_LP;
     memset(s, 0, PR_SLOT_LEN);
-    s[0] = PS2_TAG; s[2] = ENG_TYPES;
+    s[0] = PS3_TAG; s[2] = ENG_TYPES;
+    for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
         s[ps_ed(i)] = edrive[i];
@@ -153,8 +160,8 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
         s[PS2_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
     }
     for (i = 0; i < LP_MAX; i++) {
-        uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u;
-        acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (lp_vel[i] & 127u) << 11) << bits;
+        uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u, vel = (lp_vel[i] * 20u + 63u) / 127u;
+        acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (vel & 31u) << 11 | (lp_vox[i] & 3u) << 16) << bits;
         for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
     }
     for (i = n = 0; i < K_COUNT && n < PS2_N; i++) if (K_ID[i]) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
@@ -203,7 +210,7 @@ static void pr_knob_in(uint32_t k, uint32_t v, uint32_t f)
 }
 static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the power-on values: what a slot lacks stays so */
 {
-    uint32_t i, j, n, acc = 0, bits = 0, v2 = s[0] == PS2_TAG;
+    uint32_t i, j, n, acc = 0, bits = 0, v3 = s[0] == PS3_TAG, v2 = s[0] == PS2_TAG || v3;
     const uint8_t *q;
     sw_init();
     if (v2) {
@@ -248,10 +255,13 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         uint32_t r;
         for (; bits < 18u; bits += 8u) acc |= (uint32_t)*q++ << bits;
         r = acc & 127u;
-        lp_len[i] = (uint8_t)((acc >> 7 & 15u) + 1u); lp_vel[i] = (uint8_t)(acc >> 11 & 127u);
+        lp_len[i] = (uint8_t)((acc >> 7 & 15u) + 1u);
+        if (v3) { uint32_t v = acc >> 11 & 31u; lp_vel[i] = (uint8_t)((v > 20u ? 20u : v) * 127u / 20u); lp_vox[i] = (uint8_t)(acc >> 16 & 3u); }
+        else { lp_vel[i] = (uint8_t)(acc >> 11 & 127u); lp_vox[i] = 0; }
         lp_root[i] = (uint8_t)(r >= 24u && r <= 96u ? r : 0u);
         acc >>= 18; bits -= 18u;
     }
+    for (i = 0; i < 3u; i++) lp_vmask[i] = v3 ? pr_r16(s + PS3_VOX + 2u * i) : 0u;
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
 }
@@ -335,7 +345,7 @@ static void pr_boot(void)
     }
     pr_log_n = i;
     sw_theme();
-    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG) pr_used |= 1u << i;
+    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS3_TAG) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
         uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
@@ -354,7 +364,7 @@ static int pr_load(uint32_t slot)
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG)) return 0;
+    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG)) return 0;
     pr_keys(key);
     pr_unpack(s, key);
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
