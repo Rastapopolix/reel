@@ -1,0 +1,210 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: the presets, through the firmware's own main loop and flash driver on a simulated chip (app_host.py). Each
+ * power-on is a fresh process; the chip is shared memory. An argument: the PRESETS page's picture goes there (PPM) */
+#include <stdio.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+extern int fork(void); extern void _exit(int); extern void *memcpy(void *, const void *, unsigned);
+
+static struct { uint8_t nor[0x100000]; int cut, ops, erases, bad; } *C;   /* cut: the chip dies at this operation */
+static uint16_t fb[240 * 240];
+uint32_t sim_room = 0x40000u;
+static uint32_t sr = 1u;
+static uint32_t rnd(void) { sr ^= sr << 13; sr ^= sr >> 17; sr ^= sr << 5; return sr; }
+static int sim_dead(void) { return C->cut && ++C->ops >= C->cut; }
+int sim_erase(uint32_t off)
+{
+    int dead = sim_dead();
+    if (off != 0xFB000u && off != 0x8F000u) C->bad++;
+    for (uint32_t i = 0; i < 4096u; i++) C->nor[off + i] = dead ? (uint8_t)(C->nor[off + i] | rnd()) : 0xFFu;
+    C->erases++;
+    if (dead) _exit(99);
+    return 0;
+}
+int sim_prog(uint32_t off, const uint8_t *p, uint32_t n)
+{
+    int dead = sim_dead();
+    if (off >> 12 != 0xFBu && off >> 12 != 0x8Fu) C->bad++;
+    for (uint32_t i = 0; i < (dead ? n / 2u : n); i++) C->nor[off + i] &= p[i];
+    if (dead) _exit(99);
+    return 0;
+}
+int sim_read(uint32_t off, uint8_t *p, uint32_t n) { memcpy(p, C->nor + off, n); return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
+{
+    for (uint32_t r = 0; r < h; r++) for (uint32_t c = 0; c < w; c++) fb[(y + r) * 240u + x + c] = p[r * w + c];
+}
+
+static int fails, checks;
+static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL  %s\n", what); } }
+#define BOOT(...) do { fflush(stdout); int st_, p_ = fork(); if (!p_) { power_on(); __VA_ARGS__; fflush(stdout); _exit(fails ? 1 : 0); } \
+    waitpid(p_, &st_, 0); died = WIFEXITED(st_) && WEXITSTATUS(st_) == 99; checks++; \
+    if (!died && !(WIFEXITED(st_) && !WEXITSTATUS(st_))) { fails++; printf("  (the power-on at line %d, status %x)\n", __LINE__, st_); } } while (0)
+static int died;
+static void frames(uint32_t n) { while (n--) app_frame(fm1_ms); }
+static void power_on(void)
+{
+    fails = 0; fm1_ms = 1000u;
+    app_boot_settings(); app_boot_storage(); app_boot_state();
+    frames(2);
+}
+static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; frames(1); }
+static void let(uint32_t b) { fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; frames(1); }
+static void tap(uint32_t b) { press(b); frames(3); let(b); }
+static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(1); }     /* KNOB 1-4 */
+static void key(uint32_t k) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; frames(1); fm1_in.notes &= ~(1u << k); frames(1); }
+static void to_slot(int s) { sw_page = PG_PRESETS; turn(1, -10); turn(1, s); }
+static void ui_save(int s) { to_slot(s); frames(30); turn(3, 1); frames(30); turn(3, 1); frames(2); }
+static void ui_load(int s) { to_slot(s); frames(30); turn(2, 1); frames(3); }
+
+/* everything a preset holds, as the sound takes it */
+typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[12], ed[3], ln[16], dest[28], dep[28], lp[192]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
+static Snap snap(void)
+{
+    Snap s; uint32_t i;
+    memset(&s, 0, sizeof s);
+    frames(30);
+    for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL) memcpy(s.kf + 4u * i, &sw_kf[i], 4);
+    memcpy(s.vk, vknob, 12); memcpy(s.ed, edrive, 3);
+    memcpy(s.ln, ln_div, 4); memcpy(s.ln + 4, ln_ms, 4); memcpy(s.ln + 8, ln_sync, 4); memcpy(s.ln + 12, ln_rev, 4);
+    memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
+    for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; }
+    s.c = E.chord.p; s.c.lfo_lock = 0;
+    if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.detune = s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
+    if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.idecay = s.c.fmfb = 0;
+    if (knob[K_ENGINE] != ENG_ORGAN) s.c.bar[0] = s.c.bar[1] = s.c.bar[2] = s.c.perc = 0;
+    for (i = 0; i < 4u; i++) { s.t[i] = E.delay.p.l[i].time; s.fb[i] = E.delay.p.l[i].fb; }
+    s.bpm = (float)sw_f16;
+    return s;
+}
+static int same(const Snap *a, const Snap *b)
+{
+    const uint8_t *p = (const uint8_t *)a, *q = (const uint8_t *)b;
+    for (uint32_t i = 0; i < 4u; i++)                   /* the lines' times follow the tempo to within 0.3 % */
+        if (fm_fabsf(a->t[i] - b->t[i]) > 0.004f * a->t[i]) { printf("  (line %u: %f s, %f s)\n", i, a->t[i], b->t[i]); return 0; }
+    for (uint32_t i = 0; i < __builtin_offsetof(Snap, t); i++) if (p[i] != q[i]) { printf("  (differs at byte %u: %u, %u)\n", i, p[i], q[i]); return 0; }
+    return 1;
+}
+static void scramble(uint32_t seed)                     /* every knob turned somewhere, as a player could */
+{
+    uint32_t i, k, l;
+    sr = seed * 2654435761u | 1u;
+    for (k = 0; k < K_FD_SLOT; k++) {
+        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL)) continue;
+        knob[k] = (uint8_t)(rnd() % (K_MAX[k] + 1u)); knob_f[k] = sw_is_fine(k) ? rnd() & 7u : 0;
+        if (k == K_ENGINE || k == K_ROUTE || k == K_LINE) frames(1);
+    }
+    frames(2);
+    for (l = 0; l < 4u; l++) {                          /* TIME, a line at a time */
+        knob[K_LINE] = (uint8_t)l; frames(1);
+        knob[K_LSYNC] = rnd() & 1u; frames(1);
+        knob[K_LTIME] = (uint8_t)(rnd() % (K_MAX[K_LTIME] + 1u)); knob[K_LREV] = rnd() & 1u; frames(1);
+    }
+    for (i = 0; i < 3u; i++) {                          /* each engine's VOICE */
+        knob[K_ENGINE] = (uint8_t)i; frames(1);
+        for (k = 0; k < 4u; k++) knob[K_V1 + k] = (uint8_t)(rnd() % (K_MAX[K_V1 + k] + 1u));
+        knob[K_DRIVE] = rnd() % 21u; frames(1);
+    }
+    knob[K_ENGINE] = rnd() % 3u; frames(1);
+    for (i = 0; i < 28u; i++) {
+        do k = rnd() % K_COUNT; while (sw_no_macro(k));
+        mc_dest[i / 4][i & 3] = (uint8_t)k; mc_depth[i / 4][i & 3] = (int8_t)(5 * (int)(rnd() % 41u) - 100);
+    }
+    for (i = 0; i < LP_MAX; i++) { lp_root[i] = rnd() & 1u ? 29u + rnd() % 55u : 0u; lp_len[i] = 1u + rnd() % 16u; lp_vel[i] = rnd() % 128u; }
+    frames(3);
+}
+static void scr(const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    fprintf(f, "P6 240 240 255\n");
+    for (uint32_t i = 0; i < 57600u; i++) { uint16_t v = swap16(fb[i]); fputc(v >> 11 << 3, f); fputc((v >> 5 & 63) << 2, f); fputc((v & 31) << 3, f); }
+    fclose(f);
+}
+
+int main(int argc, char **argv)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    Snap *S = mmap(0, 1u << 20, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    uint32_t i;
+    for (i = 0; i < 3u; i++)                            /* the chip's registers: plain memory */
+        if (mmap((void *)(uintptr_t)IO[i][0], IO[i][1], PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) { perror("mmap"); return 2; }
+    C = mmap(0, sizeof *C, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    memset(C->nor, 0xFF, sizeof C->nor);
+    memset(C->nor, 0xA5, 0x15000u); memset(C->nor + 0x90000u, 0x5A, 0x6B000u); memset(C->nor + 0xFC000u, 0x3C, 0x4000u);
+    memset(C->nor + 0xE0000u, 0xFF, 0x5000u); memset(C->nor + 0xFB000u, 0xFF, 4096);
+
+    BOOT(uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+         for (i = 0; i < K_FD_SLOT; i++) for (uint32_t j = 0; j < i; j++) if (kk[i] == kk[j]) { printf("%s %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one key"); });
+    BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");
+         S[0] = snap();
+         sw_page = PG_CHORD; frames(1); tap(SW_BTN_SAVE); ok(sw_page == PG_PRESETS, "SAVE tapped: PRESETS");
+         if (argc > 1) { frames(10); scr(argv[1]); }
+         tap(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "tapped again: back");
+         press(SW_BTN_SAVE); turn(1, 1); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE + a knob: not a tap");
+         press(SW_BTN_SAVE); tap(SW_BTN_TAP); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD && !lp_arm, "SAVE + REC: TAP, not a tap");
+         press(SW_BTN_SAVE); frames(40); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE held long: not a tap");
+         ui_load(2); ok(!C->erases && !pr_at, "an empty slot doesn't load");
+         to_slot(2); frames(30); turn(3, 1); frames(2); turn(3, 1); frames(2); turn(3, 2); ok(!C->erases, "one quick turn of SAVE only asks");
+         frames(120); turn(3, 1); frames(2); ok(!C->erases, "asked too long ago: asks again"));
+    for (i = 0; i < 12u; i++) {                         /* a save and a load, whatever the settings */
+        uint32_t s = i % 7u;
+        BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; S[1] = snap(); ui_save((int)s);
+             ok(pr_msg == PM_SAVED && pr_at == 0xFB000u, "saved"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
+             scramble(i + 100u); ui_load((int)s); ok(pr_msg == PM_LOADED, "loaded"); a = snap(); ok(same(&S[1], &a), "the preset comes back"));
+        BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"));
+        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, 4096), "two equal copies");
+    }
+    for (i = 0; i < 256u; i++) if (C->nor[0xFBF00u + i] != 0xFFu || C->nor[0x8FF00u + i] != 0xFFu) { ok(0, "the last 256 B stay erased"); break; }
+    ok(!C->bad, "no write outside the two sectors");
+    BOOT(sw_page = PG_PRESETS; turn(4, -1); frames(2); ok(!pr_start, "POWER ON INIT"));
+    BOOT(Snap a = snap(); ok(!pr_start && same(&S[0], &a), "INIT at power-on");
+         sw_page = PG_PRESETS; turn(4, 1));
+    {   /* loads: no erase, the last one is LAST, the log cleared at a power-on */
+        int e = C->erases;
+        BOOT(for (i = 0; i < 50u; i++) ui_load((int)(i % 6u)));
+        ok(C->erases == e, "a load doesn't erase");
+        BOOT(ok(pr_last == 1u, "LAST is the last loaded"); for (i = 0; i < 50u; i++) ui_load((int)(i % 5u)));
+        BOOT(ok(pr_last == 4u && pr_log_n == 0u, "a long log: cleared, LAST kept"));
+        BOOT(ok(pr_last == 4u, "and again"));
+    }
+    {   /* an install wipes the spare; a torn main sector */
+        BOOT(S[2] = snap());
+        memset(C->nor + 0x8F000u, 0x77, 4096);
+        BOOT(Snap a = snap(); ok(same(&S[2], &a), "the spare wiped: all there"));
+        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, PR_LOG), "the spare written again");
+        C->nor[0xFB000u + 900u] ^= 4u;
+        BOOT(Snap a = snap(); ok(same(&S[2], &a), "main torn: the spare loads"));
+        ok(!memcmp(C->nor + 0xFB000u, C->nor + 0x8F000u, PR_LOG), "main written again");
+        memset(C->nor + 0x8F000u, 0x77, 4096);
+        BOOT(sim_room = 0x1800u);
+        BOOT(sim_room = 0x1800u; ui_save(6); ok(pr_msg == PM_SAVED, "an app too long for the spare: saved all the same"));
+    }
+    memset(C->nor + 0x8F000u, 0x77, 4096);
+    BOOT(ui_load(3); S[3] = snap(); ui_load(0); S[4] = snap());
+    {   /* the power cut at every step of a save */
+        static uint8_t keep[0x100000];
+        int n, was = 0, now = 0;
+        memcpy(keep, C->nor, sizeof keep);
+        for (n = 1;; n++) {
+            memcpy(C->nor, keep, sizeof keep);
+            C->ops = 0; C->cut = 0;
+            BOOT(scramble(777u); S[5] = snap(); C->cut = n; C->ops = 0; ui_save(0));
+            C->cut = 0;
+            if (!died) break;
+            BOOT(ok(pr_used == 0x7Fu, "cut: seven slots still"); ui_load(3); Snap a = snap(); ok(same(&S[3], &a), "cut: another slot whole");
+                 ui_load(0); a = snap(); int o = !memcmp(&a, &S[4], __builtin_offsetof(Snap, t)), w = !memcmp(&a, &S[5], __builtin_offsetof(Snap, t)); ok(o || w, "cut: the slot old or new");
+                 S[6].vk[0] = (uint8_t)w);
+            if (S[6].vk[0]) now++; else was++;
+        }
+        printf("a save cut at each of %d steps: %d times the old preset, %d the new, the rest always whole\n", n - 1, was, now);
+        ok(n > 20 && was && now, "the cuts covered the save");
+    }
+    BOOT(fd_cc[0] = 99u; fd_tgt[0] = K_GRIT; fd_shown = 99u; lp_root[0] = 50u; lp_len[0] = 3u; lp_vel[0] = 90u; frames(3);
+         press(SW_BTN_SAVE); for (i = 0; i < 27u; i++) if (sw_key_black(i) && sw_key_place(i) == MV_PURGE) key(i);
+         let(SW_BTN_SAVE); frames(3);
+         ok(fd_cc[0] == 99u && fd_tgt[0] == K_GRIT, "INIT leaves the FADERS' first link"); ok(lp_root[0] == 50u && lp_len[0] == 3u, "INIT leaves the LOOP's first place");
+         ok(knob[K_FEEDBACK] == 30u && sw_page != PG_PRESETS, "INIT: the settings at power-on's"));
+    for (i = 0; i < 0x15000u; i++) if (C->nor[i] != 0xA5u) { ok(0, "the app's body untouched"); break; }
+    printf("presets: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
