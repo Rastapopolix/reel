@@ -135,7 +135,7 @@ many notes as the engine's NOTES allows.
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
 | **SEL** | DRUMS, KIT, MIX |
-| **ARP** | ANSWER, BASS |
+| **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS, USB IN |
@@ -181,7 +181,7 @@ ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's 
 | 1 | ECHO SEND | How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says. |
 | 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. **ADRIFT**: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own. |
 | 3 | ECHO TYPE | The type of the filter in the delay's loop: LP, BP or HP. |
-| 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter (set on FX: TAPE) and saturation. **DIGITAL**: the new time crossfades in. |
+| 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, darker and saturated. **DIGITAL**: the new time crossfades in. WOBBLE and FLUTTER (FX: TAPE) sway every character; turn them to 0 for steady echoes. |
 
 ### FX: TIME
 
@@ -246,8 +246,8 @@ The delay's tape. Each setting changes every echo and, with BURN, every pass of 
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | WOBBLE | Wow: the slow drift of the read heads, so the echoes sway in pitch. CHARACTER TAPE only. |
-| 2 | FLUTTER | The quick one, a shimmer in the pitch. CHARACTER TAPE only. |
+| 1 | WOBBLE | Wow: the slow drift of the read heads, so the echoes sway in pitch. Every CHARACTER. |
+| 2 | FLUTTER | The quick one, a shimmer in the pitch. Every CHARACTER. |
 | 3 | AGE | Each pass through the feedback path loses a little top and a little level, so later echoes are older and duller. Every CHARACTER. |
 | 4 | DROPOUT | Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER. |
 
@@ -358,7 +358,7 @@ ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
 | --- | --- | --- |
 | 1 | LFO RATE | 0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar. |
 | 2 | LFO DEPTH | How much. |
-| 3 | LFO DEST | CUTOFF, PITCH, PAN, AMP, PW or INDEX. |
+| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
 | 4 | DRIVE | Saturation before the filter, for weight. |
 
 ### LFO again: MOVE 2
@@ -369,7 +369,7 @@ A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the s
 | --- | --- | --- |
 | 1 | LFO2 RATE | As LFO RATE: free, then synced to the bar. |
 | 2 | LFO2 DEPTH | How much (0 at power-on). |
-| 3 | LFO2 DEST | CUTOFF, PITCH, PAN (at power-on), AMP, PW or INDEX. |
+| 3 | LFO2 DEST | The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up. |
 | 4 | LFO2 SHAPE | SINE, TRI or S+H (sample and hold). |
 
 ### ARP: ANSWER
@@ -416,6 +416,17 @@ How the line's notes are played. The arcs show here too.
 | 2 | LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
 | 3 | OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
+
+### ARP a fourth time: BASS 3
+
+Where the line is at home, and how it moves between notes. The arcs show here too.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, as before. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. MOVEMENT still moves the line around it. |
+| 2 | PEDAL NOTE | **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
+| 3 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
+| 4 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
 
 ### SEQ: GROOVE
 
@@ -493,6 +504,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Tessera Ou
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
 - **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
+- **Older builds:** presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.
 
 ## Performance macros
 
@@ -534,6 +546,12 @@ key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it
 3. Press **REC** again to stop recording. The loop plays on.
 
 A key played over a playing loop moves the whole loop to that root.
+
+**In NOTES mode** (KEYS page, MODE) the loop records each hand you play as well as its lowest note: played back, every
+place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three
+voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only
+until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page
+gives that place the hand's voicing too.
 
 **SEQ: LOOP**
 

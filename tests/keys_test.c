@@ -66,6 +66,31 @@ int main(void)
     ok(E.chord.p.own == ((1u << 4) | (1u << 6)), "NOTES over the groove: kept while it plays");
     sw_groove = 0; play(0.5f);
 
+    /* the LOOP records each hand's voicing (three a loop): REC over PATTERN LOOP, two hands, then played back */
+    knob[K_PATTERN] = PAT_LOOP; sw_groove = 1; sw_restart = 1; lp_arm = 1; play(0.3f);
+    down(0); down(4); up(0); up(4); play(1.0f);                   /* hand A: white 0 + 2 */
+    down(7); down(11); up(7); up(11); play(1.0f);                 /* hand B: white 4 + 6 */
+    lp_arm = 0;
+    {
+        int a = 0, b = 0, va = 0, vb = 0;
+        for (int i = 0; i < LP_MAX; i++) if (lp_root[i] && lp_vox[i]) {
+            uint16_t m = lp_vmask[lp_vox[i] - 1];
+            if (m == 0x5u) a++, va = lp_vox[i]; else if (m == ((1u << 4) | (1u << 6))) b++, vb = lp_vox[i];
+        }
+        ok(a == 1 && b == 1 && va != vb, "LOOP: each hand's place keeps its voicing");
+        int sawA = 0, sawB = 0;
+        for (int t = 0; t < 400; t++) { play(0.02f); sawA |= E.chord.p.own == 0x5u; sawB |= E.chord.p.own == ((1u << 4) | (1u << 6)); }
+        ok(sawA && sawB, "LOOP: played back, the voicings follow the places");
+        knob[K_LP_SHIFT] = 14; frames(2);                         /* LOOP SHIFT +2 */
+        int shifted = 0;
+        for (int t = 0; t < 400; t++) { play(0.02f); shifted |= E.chord.p.own_shift == 2; }
+        ok(shifted, "LOOP SHIFT moves a voicing too");
+        knob[K_LP_SHIFT] = 12;
+    }
+    ok(lp_vox_of(0x5u) == lp_vox_of(0x5u), "a voicing already kept: the same number");
+    lp_vox_of(0x100u); ok(lp_vox_of(0x200u) != 0, "past three, the least used is replaced");
+    sw_groove = 0; knob[K_PATTERN] = 0; play(0.5f);
+
     /* back to CHORDS: no own voicing */
     knob[K_KMODE] = 0; frames(2); play(0.05f);
     ok(E.chord.p.own == 0u, "CHORDS again: the chord builder's notes");

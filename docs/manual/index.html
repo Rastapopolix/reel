@@ -149,7 +149,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, F.ENV</td></tr>
 <tr><td><b>HOME</b></td><td>CHORD, SCALE, KEYS</td></tr>
 <tr><td><b>SEL</b></td><td>DRUMS, KIT, MIX</td></tr>
-<tr><td><b>ARP</b></td><td>ANSWER, BASS</td></tr>
+<tr><td><b>ARP</b></td><td>ANSWER, BASS, BASS 2, BASS 3</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE</td></tr>
 <tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN</td></tr>
@@ -177,7 +177,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>1</td><td>ECHO SEND</td><td>How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says.</td></tr>
 <tr><td>2</td><td>ROUTE</td><td><b>MULTI</b>: four parallel taps. <b>DUAL</b>: two ping-pong pairs. <b>CASCADE</b>: A into B into C into D. <b>CROSS</b>: every line feeds all four, a feedback network. <b>PING</b>: one ping-pong pair, A left and B right. <b>ADRIFT</b>: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own.</td></tr>
 <tr><td>3</td><td>ECHO TYPE</td><td>The type of the filter in the delay's loop: LP, BP or HP.</td></tr>
-<tr><td>4</td><td>CHARACTER</td><td>How a time change sounds. <b>RESAMP</b>: the echoes bend in pitch. <b>TAPE</b>: the same, with wow, flutter (set on FX: TAPE) and saturation. <b>DIGITAL</b>: the new time crossfades in.</td></tr></table></div>
+<tr><td>4</td><td>CHARACTER</td><td>How a time change sounds. <b>RESAMP</b>: the echoes bend in pitch. <b>TAPE</b>: the same, darker and saturated. <b>DIGITAL</b>: the new time crossfades in. WOBBLE and FLUTTER (FX: TAPE) sway every character; turn them to 0 for steady echoes.</td></tr></table></div>
 <h3 id="fx-time">FX: TIME</h3>
 <p class="shot"><img class="pix" src="../img/screen-time.png" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
 <p>The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line. <code>B A 2:3</code> is line B at two thirds of A's time, <code>R</code> a reversed line, <code>HOLD +7</code> a held line and its SPEED (<code>H+R</code> when reversed too; plain <code>H</code> or <code>HR</code> on DIGITAL). The label covers the inner two grooves until the page goes, 2.5 seconds after the last turn.</p>
@@ -203,8 +203,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p>The delay's tape. Each setting changes every echo and, with BURN, every pass of a held loop.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>WOBBLE</td><td>Wow: the slow drift of the read heads, so the echoes sway in pitch. CHARACTER TAPE only.</td></tr>
-<tr><td>2</td><td>FLUTTER</td><td>The quick one, a shimmer in the pitch. CHARACTER TAPE only.</td></tr>
+<tr><td>1</td><td>WOBBLE</td><td>Wow: the slow drift of the read heads, so the echoes sway in pitch. Every CHARACTER.</td></tr>
+<tr><td>2</td><td>FLUTTER</td><td>The quick one, a shimmer in the pitch. Every CHARACTER.</td></tr>
 <tr><td>3</td><td>AGE</td><td>Each pass through the feedback path loses a little top and a little level, so later echoes are older and duller. Every CHARACTER.</td></tr>
 <tr><td>4</td><td>DROPOUT</td><td>Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER.</td></tr></table></div>
 <p>WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT start at 0.</p>
@@ -279,7 +279,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>LFO RATE</td><td>0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar.</td></tr>
 <tr><td>2</td><td>LFO DEPTH</td><td>How much.</td></tr>
-<tr><td>3</td><td>LFO DEST</td><td>CUTOFF, PITCH, PAN, AMP, PW or INDEX.</td></tr>
+<tr><td>3</td><td>LFO DEST</td><td>The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: <b>E SEND</b> (ECHO SEND), <b>E FDBK</b> (FEEDBACK, never past its knob's top), <b>E CUT</b> (ECHO CUTOFF, +-2 octaves), <b>E RESO</b> (ECHO RESO); <b>REVERB</b> (its level); <b>RESO</b> (the synth filter's). Synced to bars, the echo ones make slow throws and sweeps by themselves.</td></tr>
 <tr><td>4</td><td>DRIVE</td><td>Saturation before the filter, for weight.</td></tr></table></div>
 <h3 id="lfo-again-move-2">LFO again: MOVE 2</h3>
 <p>A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the same destination add up.</p>
@@ -287,7 +287,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>LFO2 RATE</td><td>As LFO RATE: free, then synced to the bar.</td></tr>
 <tr><td>2</td><td>LFO2 DEPTH</td><td>How much (0 at power-on).</td></tr>
-<tr><td>3</td><td>LFO2 DEST</td><td>CUTOFF, PITCH, PAN (at power-on), AMP, PW or INDEX.</td></tr>
+<tr><td>3</td><td>LFO2 DEST</td><td>The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up.</td></tr>
 <tr><td>4</td><td>LFO2 SHAPE</td><td>SINE, TRI or S+H (sample and hold).</td></tr></table></div>
 <h3 id="arp-answer">ARP: ANSWER</h3>
 <p>Soft Wax answers what you play. Your stabs (up to 16) are a phrase. A bar with no stab ends it. Then Soft Wax plays it back in your rhythm, changed a little more and a little softer each time.</p>
@@ -316,6 +316,14 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>LENGTH</td><td>How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top <b>LEGATO</b>, each note held to the next.</td></tr>
 <tr><td>3</td><td>OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
 <tr><td>4</td><td>TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
+<h3 id="arp-a-fourth-time-bass-3">ARP a fourth time: BASS 3</h3>
+<p>Where the line is at home, and how it moves between notes. The arcs show here too.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BASS FOLLOW</td><td><b>ROOT</b>: the line is built on each chord's root, as before. <b>PEDAL</b>: on one held note instead, whatever the chord, so the chords move over a still bass. MOVEMENT still moves the line around it.</td></tr>
+<tr><td>2</td><td>PEDAL NOTE</td><td><b>KEY</b> (power-on): the KEY's tonic. Or any note, C to B.</td></tr>
+<tr><td>3</td><td>BASS SLIDE</td><td>How long each note glides into the next: 12 ms (a quick slur) to about 300 ms.</td></tr>
+<tr><td>4</td><td>BASS ACCENT</td><td>How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right.</td></tr></table></div>
 <h3 id="seq-groove">SEQ: GROOVE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -355,7 +363,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>LOAD</td><td>Turn right: the slot's preset comes in (<code>LOADED</code>).</td></tr>
 <tr><td>3</td><td>SAVE</td><td>Turn right: <code>SURE?</code>. Turn right again within 1.5 s: <code>SAVED</code>. It replaces what the slot held.</td></tr>
 <tr><td>4</td><td>BOOT</td><td><b>LAST</b>: the preset you last loaded or saved comes up at power-on. <b>INIT</b>: the built-in sound does.</td></tr></table></div>
-<ul><li><b>What a preset holds:</b> every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.</li><li><b>FADERS links</b> are shared by all seven presets. They are stored whenever you save one, so after changing links, save a preset to keep them.</li><li><b>While you play:</b> a load is made to leave the sound running. A save stops it for a moment, so save between songs.</li><li><b>Safety:</b> each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).</li><li>While a MIDI clock is followed, the clock's tempo wins over the preset's.</li></ul>
+<ul><li><b>What a preset holds:</b> every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.</li><li><b>FADERS links</b> are shared by all seven presets. They are stored whenever you save one, so after changing links, save a preset to keep them.</li><li><b>While you play:</b> a load is made to leave the sound running. A save stops it for a moment, so save between songs.</li><li><b>Safety:</b> each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).</li><li>While a MIDI clock is followed, the clock's tempo wins over the preset's.</li><li><b>Older builds:</b> presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.</li></ul>
 <h2 id="performance-macros">Performance macros</h2>
 <blockquote><p><b>In short:</b> hold black key 5-11 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.</p></blockquote>
 <p>Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in about 0.2 seconds. Hold two macro keys and their moves add.</p>
@@ -377,6 +385,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>In short:</b> press REC, play roots in time, press REC again. PATTERN LOOP plays it back.</p></blockquote>
 <ol><li>Press <b>REC</b> (its LED lights). PATTERN goes to LOOP, PLAY starts and the LOOP page shows.</li><li>Play white keys in time. Each root is heard and cut into the loop on the nearest QUANTISE place, as long as you hold it. The hits show as notches on the record's rim, with the root's letter where it changes.</li><li>Press <b>REC</b> again to stop recording. The loop plays on.</li></ol>
 <p>A key played over a playing loop moves the whole loop to that root.</p>
+<p><b>In NOTES mode</b> (KEYS page, MODE) the loop records each hand you play as well as its lowest note: played back, every place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page gives that place the hand's voicing too.</p>
 <p><b>SEQ: LOOP</b></p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>

@@ -39,6 +39,17 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
    ok(t ? home * 10u < n * 7u : home * 10u >= n * 9u, t ? "MOVEMENT 20 wanders" : "MOVEMENT 0 stays home"); } }
  ok(bs_hit[0] && bs_deg[0] == 0, "the one: the root");
  sw_root = 50; run(2); ok(fabsf(E.bass.hz_to - 440.0f * powf(2, (38 - 69) / 12.0f)) < 0.5f || E.bass.hz_to > 0, "follows the root");
+ {  /* BASS 3: FOLLOW ROOT plays the chord's root's note; PEDAL a held home (KEY's tonic, or a note) */
+    knob[K_KEY] = 0; knob[K_SCALE] = SC_MINOR; run(0.05f);
+    sw_root = 55; run(0.05f); ok(bs_note_of(0) % 12 == 7, "FOLLOW ROOT: G's root is a G");
+    sw_root = 51; run(0.05f); ok(bs_note_of(0) % 12 == 3, "FOLLOW ROOT: D#'s root is a D#");
+    knob[K_BS_FOLLOW] = 1; run(0.05f); ok(bs_note_of(0) % 12 == 0, "PEDAL KEY: C minor's tonic, the chord a D#");
+    sw_root = 55; run(0.05f); ok(bs_note_of(0) % 12 == 0, "PEDAL: it stays when the chord moves");
+    knob[K_BS_PEDAL] = 8; run(0.05f); ok(bs_note_of(0) % 12 == 7, "PEDAL G");
+    knob[K_BS_FOLLOW] = 0; knob[K_BS_PEDAL] = 0; run(0.05f);
+    int lo = bs_note_of(0); for (uint32_t r = 36; r < 60; r++) { sw_root = r; run(0.05f); int n = bs_note_of(0); if (n < lo) lo = n; }
+    ok(lo >= 26, "the root stays low but not under D1");
+ }
  {  /* BASS 2: GRID, LENGTH, OCTAVE (Theo: notes too long at MOVEMENT 0; 1/4, 1/8, 1/16 patterns) */
     knob[K_BS_MOVE] = 0; knob[K_BS_DENS] = 20; knob[K_BS_GRID] = 2; run(0.3f); int off = 0, on = 0;
     for (uint32_t i = 0; i < bs_steps(); i++) { off += bs_hit[i] && (i & 3u); on += bs_hit[i] != 0; }
