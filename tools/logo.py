@@ -34,6 +34,8 @@ def icon(x, y):                                          # 32 x 32: the stroke f
 
 
 def svg(name, n, px):
+    # width and height as well as the viewBox: Safari draws an SVG with no size of its own into a canvas at 300 x 150,
+    # which squashed the project page's brush-stroke animation sideways on iPhones
     path = []
     for y in range(n):
         x = 0
@@ -45,7 +47,7 @@ def svg(name, n, px):
                 path.append(f"M{x} {y}h{e - x}v1H{x}z")
             x = e + 1
     (out / name).write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" shape-rendering="crispEdges" role="img" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{n}" height="{n}" viewBox="0 0 {n} {n}" shape-rendering="crispEdges" role="img" '
         f'aria-label="Soft Wax"><path fill="{PAPER}" d="M0 0h{n}v{n}H0z"/><path fill="{INK}" d="{"".join(path)}"/></svg>\n')
 
 

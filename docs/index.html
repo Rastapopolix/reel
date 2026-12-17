@@ -33,7 +33,7 @@ header.top button:hover, header.top button:focus-visible { background: var(--ink
 
 /* the hero: the logo, drawn in one stroke as at power-on, and the name */
 .hero { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; padding: 72px 0 96px; }
-.hero .logo { width: 480px; height: 480px; max-width: 100%; }
+.hero .logo { width: 480px; height: auto; aspect-ratio: 1; max-width: 100%; justify-self: start; }
 .hero h1 { font: 48px/1 var(--px); margin: 0 0 24px; }
 .hero .lede { max-width: 30ch; margin: 0 0 32px; font-size: 16px; }
 .etch { font: 16px/1 var(--px); opacity: 1; }
@@ -89,7 +89,7 @@ footer .etch { display: block; margin-bottom: 8px; }
 
 @media (max-width: 760px) {
   .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 72px; }
-  .hero .logo { width: 240px; height: 240px; }
+  .hero .logo { width: 240px; }
   .hero h1 { font-size: 32px; }
   .three { grid-template-columns: 1fr; }
   header.top nav { gap: 12px; }
