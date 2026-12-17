@@ -107,6 +107,13 @@ int main(void)
     { float m = 0; int n = play(0.3f, 0); for (int i = 0; i < n; i++) m = fmaxf(m, fabsf(outb[i])); CHECK(m < 0.01f, "A let go rings on (%.3f)", m); }
     { hz = 500; play(1, 1); float f = freq(play(1, 1)); CHECK(fabsf(f - 500) < 2, "A let go doesn't take sound (%.1f Hz)", f); }
 
+    {   /* a read a hair behind the writer: w - off wraps to len - 1e-6, a float's len itself. Not past the line's end */
+        static int16_t b[101]; Line t; memset(&t, 0, sizeof t);
+        b[100] = 32767; t.buf = b; t.len = 100; t.w = 0;
+        float y = rd(&t, 1e-6f);
+        CHECK(fabsf(y) < 0.01f, "a read at the line's very end wraps (%.3f)", y);
+    }
+
     /* the keys and knobs */
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
     hold_down(); CHECK(ln_held() == 15u, "HOLD catches all at once"); hold_up(); CHECK(ln_held() == 15u, "HOLD stays");

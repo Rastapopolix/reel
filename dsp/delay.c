@@ -55,6 +55,7 @@ SW_INLINE float rd(const Line *l, float off)
     while (pos < 0.0f) pos += (float)l->len;
     int i = (int)pos;
     float t = pos - (float)i;
+    if (i >= l->len) i -= l->len;   /* (a place a hair behind 0 wraps to len - 1e-6, which rounds to len itself) */
     int im = i - 1 < 0 ? i - 1 + l->len : i - 1;
     int i1 = i + 1 >= l->len ? i + 1 - l->len : i + 1;
     int i2 = i1 + 1 >= l->len ? i1 + 1 - l->len : i1 + 1;
