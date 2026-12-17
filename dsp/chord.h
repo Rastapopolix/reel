@@ -38,6 +38,7 @@ typedef struct {
     /* FILTER*/ float cutoff, reso, fenv, keytrack; int poles, ftype;  /* cutoff Hz, reso 0..1, fenv octaves, keytrack 0..1, 2 or 4 */
     /* FENV  */ float fa, fd, fs, fr;
     /* LFO   */ float lfo_rate; int lfo_shape; float lfo_depth; int lfo_dest;   /* Hz; depth: octaves / semitones / 0..1 */
+    float lfo_lock;                                       /* < 0: free at lfo_rate; else the LFO's phase (0..1), synced */
     float level, width;                                   /* width: the notes spread across the stereo field */
 } ChordParams;
 
