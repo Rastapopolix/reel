@@ -13,7 +13,7 @@ This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it change
 power-on screen and at the foot of the PRESETS label (tap SAVE), for example `BUILD 51`. The install page shows the
 newest one's. Give the number when you report something.
 
-> **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO TONE on the FX
+> **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO CUTOFF on the FX
 > page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
@@ -50,14 +50,14 @@ Your presets stay when you install a newer Soft Wax.
    printed on the record's label.
 2. **Start the groove.** Press **PLAY**. Soft Wax stabs the last chord you played on the offbeat (SKANK) at 110 BPM.
    Press another white key and the groove moves to that chord.
-3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO TONE, RESO and DRIVE. Turn FEEDBACK
-   up and ECHO TONE down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
+3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
+   up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
 4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
 5. **Clear it.** Press the fourth black key (**PURGE**): the echoes fade away and the delay empties.
 6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
    the next time you switch on.
 
-> **Try this:** with FEEDBACK past about 80 %, turn RESO up and sweep ECHO TONE slowly. The echoes ring at the
+> **Try this:** with FEEDBACK past about 80 %, turn ECHO RESO up and sweep ECHO CUTOFF slowly. The echoes ring at the
 > cutoff, like a dub mixer's filter being ridden.
 
 ## The record
@@ -80,7 +80,7 @@ The whole screen is one record, in one ink.
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
 there.
 
-<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, TONE, RESO and DRIV, with the FX pages as tabs at the foot"></p>
+<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
 **While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
 stroke that goes further round as you turn it up (the one you turned has its name inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
@@ -111,7 +111,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
-| 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, SWAY, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 
 ## Buttons and knobs
 
@@ -151,22 +151,30 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 
 Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
+**The names:** a setting that starts with **ECHO** acts in the delay, on the echoes only (ECHO SEND, ECHO CUTOFF,
+ECHO RESO, ECHO DRIVE, ECHO TYPE). The same word without it acts on the chord itself (CUTOFF, RESO, DRIVE, FILTER
+TYPE on EDIT and LFO). **ECHO SEND** is how much of the chord goes into the delay; **FEEDBACK** is how much of each
+echo goes round again, so how long they last.
+
+On the screen each setting shows four letters, and no two settings share them: the delay's start with **E** (ECUT,
+ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS.
+
 ### FX: DUB (the riding page)
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | FEEDBACK | How long the echoes go on. With RESO high, past about 90 % they ring on by themselves. Soft Wax holds such a tail near the groove's level; PURGE ends it. |
-| 2 | ECHO TONE | The cutoff in the delay's loop: each repeat gets darker (or thinner). |
-| 3 | FB RESO | Resonance in the loop. High, the echoes ring at the cutoff. |
-| 4 | FB DRIVE | Saturation in the loop: each repeat gets dirtier. |
+| 1 | FEEDBACK | How much of each echo goes round again: how long the echoes go on. Nothing to do with how much goes in (that is ECHO SEND). With ECHO RESO high, past about 90 % they ring on by themselves. Soft Wax holds such a tail near the groove's level; PURGE ends it. |
+| 2 | ECHO CUTOFF | The cutoff of the filter in the delay's loop (its type: ECHO TYPE): each repeat gets darker (or thinner). The chord's own filter is CUTOFF on EDIT. |
+| 3 | ECHO RESO | Resonance in the loop. High, the echoes ring at the cutoff. |
+| 4 | ECHO DRIVE | Saturation in the loop: each repeat gets dirtier. |
 
 ### FX: DELAY (set and left)
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | SEND | How much of the chord goes into the delay. |
+| 1 | ECHO SEND | How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says. |
 | 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. **ADRIFT**: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own. |
-| 3 | FB FILTER | The loop filter's type: LP, BP or HP. |
+| 3 | ECHO TYPE | The type of the filter in the delay's loop: LP, BP or HP. |
 | 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter (set on FX: TAPE) and saturation. **DIGITAL**: the new time crossfades in. |
 
 ### FX: TIME
@@ -208,13 +216,13 @@ The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on
 the tempo changes. On the record, held lines show **H** (and **R** when reversed) beside their letters, and only their
 grooves stop wearing.
 
-**Held loops go through the feedback path.** You hear a held line through ECHO TONE, FB RESO, FB DRIVE, FB FILTER and
+**Held loops go through the feedback path.** You hear a held line through ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE and
 AGE, as you hear its echoes, so a loop sounds the same the moment it is caught. The loop itself isn't changed: sweep
-ECHO TONE down over it and back up, and it comes back whole.
+ECHO CUTOFF down over it and back up, and it comes back whole.
 
 **BURN** (HOLD/REV on the TIME page) goes further: each pass, the loop is written back through the feedback path at
-the line's FEEDBACK, so it wears like a tape loop played to death. ECHO TONE darkens it a little more every turn,
-FB DRIVE grinds it, FB RESO rings into it, AGE dulls it and DROPOUT punches holes in it. On TAPE it is read through
+the line's FEEDBACK, so it wears like a tape loop played to death. ECHO CUTOFF darkens it a little more every turn,
+ECHO DRIVE grinds it, ECHO RESO rings into it, AGE dulls it and DROPOUT punches holes in it. On TAPE it is read through
 the wobbling head, so WOBBLE and FLUTTER build up in it too. FEEDBACK sets how much of each pass survives: at 100 % it
 lasts and only changes colour, lower and it fades away (BURN's feedback stops at 100 %). There is no undo. SPEED only
 changes how it plays back, not what is written. Its letter on the record is **B**. Letting go ends BURN; the next
@@ -320,7 +328,7 @@ echoes go on.
 | 1 | CUTOFF | The chord's filter. |
 | 2 | RESO | Its resonance. |
 | 3 | ENV AMT | How far the filter envelope opens it, in octaves. |
-| 4 | TYPE | LP 24, LP 12, BP or HP. |
+| 4 | FILTER TYPE | LP 24, LP 12, BP or HP. |
 
 ### EDIT again: F.ENV
 
@@ -366,7 +374,7 @@ it back in your rhythm, changed a little more and a little softer each time.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | ANSWER | OFF, PLAYED (your order), REVERSE or SHUFFLE. |
-| 2 | SPACE | How many 16ths it waits before answering. |
+| 2 | WAIT | How many 16ths it waits before answering. |
 | 3 | VARY | How much it changes: a root a scale step or two away, an octave, a note left out. |
 | 4 | FADE | How many answers before it stops. At the top, NEVER. |
 
@@ -463,13 +471,13 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 
 | Key | Macro | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- | --- |
-| 5 | SPIRAL | FEEDBACK up | ECHO TONE down | SEND up | FB RESO up |
+| 5 | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
 | 6 | FILTER | CUTOFF | RESO | ENV AMT | LFO DEPTH |
-| 7 | SPACE | REVERB | REV DECAY | CHORUS | SEND |
-| 8 | DIRT | DRIVE | GRIT | FB DRIVE | FB RESO |
-| 9 | DARK | CUTOFF down | ECHO TONE down | RELEASE up | REVERB up |
-| 10 | WOBBLE | LFO RATE | LFO DEPTH | CHORUS | VOICE KNOB 2 (DETUNE on VA, INDEX on FM) |
-| 11 | SWELL | ATTACK | RELEASE | SUSTAIN | SEND |
+| 7 | SPACE | REVERB | REV DECAY | CHORUS | ECHO SEND |
+| 8 | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
+| 9 | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
+| 10 | SWAY | LFO RATE | LFO DEPTH | CHORUS | VOICE KNOB 2 (DETUNE on VA, INDEX on FM) |
+| 11 | SWELL | ATTACK | RELEASE | SUSTAIN | ECHO SEND |
 
 **Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
 
@@ -501,7 +509,7 @@ A key played over a playing loop moves the whole loop to that root.
 | --- | --- | --- |
 | 1 | BARS | 1, 2 or 4 bars. |
 | 2 | QUANTISE | 1/16, 1/8 or 1/4. |
-| 3 | TRANSPOSE | Moves the loop -12 to +12 semitones. |
+| 3 | LOOP SHIFT | Moves the loop -12 to +12 semitones (KEYS' TRANSPOSE moves every note, the loop too). |
 | 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. |
 
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
@@ -531,8 +539,8 @@ into the **TRS MIDI input**.
 | CC | Setting | CC | Setting |
 | --- | --- | --- | --- |
 | 12 | FEEDBACK | 71 | RESO |
-| 13 | SEND | 72 | RELEASE |
-| 14 | ECHO TONE | 73 | ATTACK |
+| 13 | ECHO SEND | 72 | RELEASE |
+| 14 | ECHO CUTOFF | 73 | ATTACK |
 | 15 | ROUTE | 74 | CUTOFF |
 | 16 | CHORD | 75 | DECAY |
 | 17 | ENGINE | 76 | LFO RATE |
@@ -545,7 +553,7 @@ into the **TRS MIDI input**.
 | 24-27 | HOLD line A, B, C or D (on at 64 and up) | | |
 
 **FADERS** (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's
-faders) are on FEEDBACK, SEND, ECHO TONE, FB RESO, FB DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE,
+faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE,
 LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
 received. A FADERS link wins over a fixed CC.
 
@@ -559,7 +567,7 @@ received. A FADERS link wins over a fixed CC.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
-- **A climbing tail:** SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO TONE fairly bright. Each stab rises
+- **A climbing tail:** SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO CUTOFF fairly bright. Each stab rises
   into a wash.
 - **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
   BURN and leave it: a minute later it is a smear of what it was.

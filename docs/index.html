@@ -155,7 +155,7 @@ footer .etch { display: block; margin-bottom: 8px; }
     <li><span>Install: connect the FM-1 by USB, open the <a href="install/">install page</a> in Chrome or Edge and press Install.</span></li>
     <li><span>Press a white key. A dark minor seventh, and its echoes.</span></li>
     <li><span>Press PLAY. The chord stabs on the offbeat. Another white key moves it.</span></li>
-    <li><span>Turn KNOB 1 (FEEDBACK) up and KNOB 2 (ECHO TONE) down. The echoes go on longer, each one darker.</span></li>
+    <li><span>Turn KNOB 1 (FEEDBACK) up and KNOB 2 (ECHO CUTOFF) down. The echoes go on longer, each one darker.</span></li>
     <li><span>Press THROW for one stab at full send. PURGE empties the delay.</span></li>
     <li><span>Keep HOLD down and turn KNOB 1 right: line A loops what it has while the others go on. HOLD again lets it go.</span></li>
     <li><span>Tap SAVE, then turn KNOB 3 right twice. The sound is kept.</span></li>
@@ -165,7 +165,7 @@ footer .etch { display: block; margin-bottom: 8px; }
 <section aria-labelledby="hands">
   <h2 id="hands" class="px"><span class="no">04</span>UNDER YOUR HANDS</h2>
   <p>White keys are chords. The first four black keys are the dub moves. Hold one of the other seven and turn the knobs: the move glides back when you let go.</p>
-  <div class="keysbox"><div class="keys" id="keys" role="img" aria-label="The FM-1's keys: white keys play chords; black keys from the left are THROW, HOLD, REVERSE, PURGE, then the macros SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL"></div></div>
+  <div class="keysbox"><div class="keys" id="keys" role="img" aria-label="The FM-1's keys: white keys play chords; black keys from the left are THROW, HOLD, REVERSE, PURGE, then the macros SPIRAL, FILTER, SPACE, DIRT, DARK, SWAY, SWELL"></div></div>
   <div class="legend"><span class="l1">a dub move: press</span><span class="l2">a macro: hold and turn KNOB 1-4</span></div>
   <table style="margin-top:48px">
     <tr><th>FX</th><td>DUB, the riding page: feedback, echo tone, resonance and drive in the loop. Then DELAY, TIME, LINES, TAPE, COLOUR (shimmer up or down, crush, fold, halo), SPACE.</td></tr>
@@ -273,7 +273,7 @@ footer .etch { display: block; margin-bottom: 8px; }
   const K = document.getElementById("keys");
   const roots = ["F", "G", "A", "B", "C", "D", "E", "F", "G", "A", "B", "C", "D", "E", "F", "G"];
   const after = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
-  const names = ["THROW", "HOLD", "REVERSE", "PURGE", "SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "WOBBLE", "SWELL"];
+  const names = ["THROW", "HOLD", "REVERSE", "PURGE", "SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "SWAY", "SWELL"];
   const w = 100 / roots.length;
   roots.forEach((r, i) => {
     const d = document.createElement("div"); d.className = "w"; d.style.left = (i * w) + "%"; d.style.width = w + "%";
