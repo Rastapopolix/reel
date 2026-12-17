@@ -51,7 +51,7 @@ typedef struct {
 } DelayParams;
 
 /* a feedback path's state: the low cut, the SVF, AGE's low-pass, CRUSH's held sample */
-typedef struct { float hpx, hpy, ic1, ic2, ag, ch; int chn; } Path;
+typedef struct { float hpx, hpy, ic1, ic2, fc1, fc2, ag, ch; int chn; } Path;   /* fc1, fc2: RESO's flat twin */
 #define HALO_A 97                   /* HALO's two allpasses a line, samples (each line a few more: no shared ringing) */
 #define HALO_B 233
 
@@ -82,6 +82,7 @@ typedef struct {
     float o_l, o_r;         /* the last 22.05 kHz output, for the upsampler */
     Phasor wow, flut;
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
+    float k_b1, k_b2, k_b3, k_eg;   /* RESO's flat twin (no resonance) and how much of the resonant filter's peak is kept */
     float k_age, k_agel, k_drop, k_wow, k_flut;
     int k_crn; float k_crq, k_fold, k_halo;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
     float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */

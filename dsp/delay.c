@@ -78,8 +78,15 @@ SW_INLINE float fb_path(const Delay *d, float x, Path *s)
     float v3 = y - s->ic2;
     float v1 = a1 * s->ic1 + a2 * v3, v2 = s->ic2 + a2 * s->ic1 + a3 * v3;
     s->ic1 = 2.0f * v1 - s->ic1; s->ic2 = 2.0f * v2 - s->ic2;
-    y = p->fmode == DF_BP ? kk * v1 : p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
-    y *= d->k_pk;
+    if (p->fmode != DF_BP) {        /* LP, HP: the flat filter plus part of the resonant one's peak (all of it below about
+                                     * RESO 60 %), so the echoes go on as without RESO and only the peak is kept in bounds.
+                                     * (The twin always runs: no jump as RESO crosses into it) */
+        float w3 = y - s->fc2;
+        float u1 = d->k_b1 * s->fc1 + d->k_b2 * w3, u2 = s->fc2 + d->k_b2 * s->fc1 + d->k_b3 * w3;
+        s->fc1 = 2.0f * u1 - s->fc1; s->fc2 = 2.0f * u2 - s->fc2;
+        float f = p->fmode == DF_HP ? y - 2.0f * u1 - u2 : u2, r = p->fmode == DF_HP ? y - kk * v1 - v2 : v2;
+        y = f + d->k_eg * (r - f);
+    } else y = kk * v1 * d->k_pk;
     if (d->k_fold > 0.0f) {         /* FOLD: pushed past 1 and folded back (a triangle) at half level, mixed in as it turns */
         float t = y * (1.0f + 7.0f * d->k_fold) * 0.25f + 0.25f;
         t -= fm_floorf(t);
@@ -333,8 +340,8 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
 
 static void path_flush(Path *s)                         /* a state fading to nothing: 0 before it goes denormal (slow) */
 {
-    float *f[6] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->ag, &s->ch};
-    for (int i = 0; i < 6; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
+    float *f[8] = {&s->hpx, &s->hpy, &s->ic1, &s->ic2, &s->fc1, &s->fc2, &s->ag, &s->ch};
+    for (int i = 0; i < 8; i++) if (fm_fabsf(*f[i]) < 1e-15f) *f[i] = 0.0f;
 }
 
 SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n)
@@ -346,10 +353,15 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     {   /* the resonant filter: TAPE darkens it a little; RESO 1 is a Q of about 12 */
         float fc = clampf(tape ? p->cutoff * 0.85f : p->cutoff, 40.0f, 0.45f * DR);
         float g = fm_tanf(PI * fc / DR), k = 2.0f - 1.92f * clampf(p->reso, 0.0f, 1.0f);
-        /* the peak's level: the loop turned down as RESO rises, but less than the peak rises (k^0.9; BP's centre lifted a
-         * little), so more RESO never sings less; the safety net sits lower with high RESO to hold it near the groove */
-        d->k_pk = p->fmode == DF_BP ? 1.25f * fm_powf(2.0f / k, 0.05f) : fm_minf(1.0f, 1.25f * fm_powf(k, 0.9f));
+        /* BP: the centre's level lifted a little with RESO. LP, HP: the passband stays at 1 (the echoes don't die away,
+         * Theo: FEEDBACK, ECHO RESO and DRIVE at 100 % cut them off), the peak at the cutoff (1/k unchecked: 12 at the top)
+         * held to at most 0.5 + 0.85 RESO^0.7: a twin without resonance (k 2) and that much of the difference. Below about
+         * RESO 60 % the filter is as it is. BP: the safety net sits lower with high RESO to hold a ring near the groove */
+        d->k_pk = 1.25f * fm_powf(2.0f / k, 0.05f);          /* (BP's) */
         d->k_k = k; d->k_a1 = 1.0f / (1.0f + g * (g + k)); d->k_a2 = g * d->k_a1; d->k_a3 = g * d->k_a2;
+        float top = 0.5f + 0.85f * fm_powf(clampf(p->reso, 0.0f, 1.0f), 0.7f), pk = 1.0f / k;
+        d->k_eg = p->fmode != DF_BP && pk > top ? (top - 0.5f) / (pk - 0.5f) : 1.0f;
+        d->k_b1 = 1.0f / (1.0f + g * (g + 2.0f)); d->k_b2 = g * d->k_b1; d->k_b3 = g * d->k_b2;
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
     {   /* AGE: a low-pass from 9 kHz (none) down to 600 Hz, and a little level, a pass. DROPOUT: up to ~3 a second */
@@ -388,7 +400,7 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
     }
     for (int i = 0; i < LINES; i++) {
         Line *l = &d->ln[i];
-        const float at = EASE_AT * (1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f));   /* (high RESO sings louder: a lower net) */
+        const float at = EASE_AT * (p->fmode == DF_BP ? 1.0f - 0.3f * clampf(p->reso, 0.0f, 1.0f) : 1.0f);   /* (BP's high RESO sings louder: a lower net) */
         path_flush(&l->pa); path_flush(&l->pb);
         if (fm_fabsf(l->y) < 1e-15f) l->y = 0.0f;
         if (fm_fabsf(l->dg - 1.0f) < 1e-6f) l->dg = 1.0f;
