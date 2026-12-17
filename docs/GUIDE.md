@@ -84,7 +84,7 @@ there.
 <p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
 **While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
-stroke that goes further round as you turn it up (the one you turned has its name inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
+stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The record keeps turning behind them.
 
 <p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
 
@@ -121,12 +121,27 @@ many notes as the engine's NOTES allows.
 
 ## Buttons and knobs
 
-> **In short:** each button opens its own pages. Press it again for its next page. Turn SELECT to walk through every
-> page.
+> **In short:** each button opens its own pages. Press it again for its next page. Hold it to see them all, or hold it
+> and turn a knob to read what that knob does.
+
+### Help on the FM-1
+
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label lists its pages, DELAY, TIME highlighted, LINES and TAPE"> <img src="img/screen-help.png" width="240" alt="FX held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+
+Nothing you do while holding a page button changes the sound, so it is a safe way to look around.
+
+- **What does this knob do?** Hold the page's button and turn the knob. The whole record becomes a card that explains
+  it. The setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too.
+- **What pages are there?** Hold the button for a moment. The label lists its pages. Turn **SELECT** either way to pick
+  one, and let go.
+- **What does SAVE do?** Hold it for half a second to see everything it does with the other controls.
+- While you turn a knob, its full name shows at the foot of the screen.
+
+A tap on a button you are already on moves to its next page as you let go.
 
 | Control | What it does |
 | --- | --- |
-| **SELECT** | Steps through all the pages in order. |
+| **SELECT** | Steps through all the pages in order. With a page button held: among that button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |

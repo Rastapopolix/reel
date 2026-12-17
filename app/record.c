@@ -24,6 +24,8 @@
 #define REC_DISC 113                    /* the record's edge */
 #define REC_LABEL 40
 #define REC_HOLE 3
+#define REC_HELP 108                    /* grown over the whole record: help */
+#define HELP_LINES 7
 #define REC_BIG 74                      /* the label grown, for a setup page's list */
 #define REC_LT (2 * REC_LABEL + 2)      /* the label's texture: REC_LT x REC_LT */
 static const uint8_t REC_GROOVE_R[4] = {96, 85, 74, 63};    /* A .. D, each 7 px wide */
@@ -50,11 +52,14 @@ typedef struct {
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     uint8_t k_f[4];
-    char k_tabs[7][8]; uint8_t k_tab_n, k_tab_on;
+    char k_tabs[7][14]; uint8_t k_tab_n, k_tab_on;
     /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
      * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
     uint8_t big, b_sel;
     char b_title[8], b_line[4][12], b_foot[16];
+    /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
+    uint8_t help;
+    char h_title[14], h_line[HELP_LINES][18];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
     char k_map[4][16];
@@ -409,6 +414,13 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             for (y = 0; y < 7; y++)
                 for (x = (y & 1); x < 5; x += 2) rec_strip_box(px, y0, h, REC_C + 4 + x, ty + y, 1, 1, bg);
         }
+    }
+    if (r->help) {                                                  /* help: the title over a rule, the lines */
+        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - 82, r->h_title, bg);
+        rec_strip_box(px, y0, h, REC_C - 60, REC_C - 63, 120, 2, bg);
+        for (s = 0; s < HELP_LINES; s++)
+            rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_line[s]), REC_C - 54 + 18 * s, r->h_line[s], bg);
+        return;
     }
     if (r->big >= REC_BIG) {                                        /* the grown label's words */
         rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, bg);
