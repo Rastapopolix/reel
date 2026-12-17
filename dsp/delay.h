@@ -63,6 +63,9 @@ typedef struct {
     float k_gl, k_hpa, k_drv, k_a1, k_a2, k_a3, k_k, k_pk;    /* this block's coefficients */
     float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
     int purge_at;
+    /* the safety net: each line's loudness over the last seconds (sum this block, mean square), its feedback's gain */
+    float ease_sum[LINES], ease_ms[LINES], ease[LINES];
+    float hiss[LINES];      /* TAPE's hiss now: it follows the echoes, so silence is silent */
     float vis[LINES]; int vis_n;    /* each line's output energy since the screen last read it */
     Rng rng;
 } Delay;

@@ -26,6 +26,8 @@ boot-picture: tools/boot_image.c
 test: tests/app_host.py tests/presets_test.c app/*.c
 	python3 tests/app_host.py tests/presets_test.c build/presets_test
 	./build/presets_test
+	python3 tests/app_host.py tests/sound_test.c build/sound_test
+	./build/sound_test
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)
 screens: tests/app_host.py tests/screens.c app/*.c
