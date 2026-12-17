@@ -198,11 +198,11 @@ function check(raw) {
     const r = await fetch("../softwax.fwsc", { cache: "no-cache" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     dev = check(new Uint8Array(await r.arrayBuffer()));
-    let info = "";
-    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
-    $("build").textContent = `softwax.fwsc${info}`;
+    let info = "", name = "softwax.fwsc";
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
+    $("build").textContent = `${name}${info}`;
   } catch (e) {
-    $("build").innerHTML = 'The build isn\'t on this site yet. Download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 02.';
+    $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 02.';
     log(`newest build: ${e.message}`);
   }
   lock(false);

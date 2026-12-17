@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    outputs:
+      number: ${{ steps.number.outputs.number }}
     defaults:
       run:
         shell: bash
@@ -23,6 +25,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          fetch-depth: 0            # (the build's number counts main's merges)
+      - name: Number the build
+        id: number
+        run: |
+          n=$(tools/build_number.sh)
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+          echo "::notice title=build::build $n"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -88,18 +97,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.build.outputs.number }}
         run: |
           set -e
           f=$(find . -name 'softwax*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" softwax.fwsc
-          notes="The newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc with the web installer's local file option."
+          notes="Build $NUMBER, the newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc with the web installer's local file option."
           if gh release view dev >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-            gh release edit dev --prerelease --title "Soft Wax dev build" --notes "$notes"
+            gh release edit dev --prerelease --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
             gh release upload dev softwax.fwsc --clobber
           else
-            gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax dev build" --notes "$notes"
+            gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
           fi
 
   # Every merge to main: the site (docs/) with the newest package beside it, so the install page
@@ -123,6 +133,8 @@ jobs:
           name: softwax
           path: pkg
       - name: Lay out the site
+        env:
+          NUMBER: ${{ needs.build.outputs.number }}
         run: |
           set -e
           mkdir -p site
@@ -130,7 +142,7 @@ jobs:
           f=$(find pkg -name 'softwax*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" site/softwax.fwsc
-          printf '{"commit":"%s","builtAt":"%s"}\n' "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
+          printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
