@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: help. A page button held and a knob turned: what that knob does, on the label grown over the whole record,
+ * Soft Wax: help. OCT+ held and a knob turned: what that knob does, on the label grown over the whole record,
  * its value left alone (as Tessera's help card was, ARP held). Wrapped to the disc, large type: about 100 letters fit
  * (tests/help_test.c checks every one). In K_ order; "" where VOICE's or no knob is. */
 static const char *const HELP[K_COUNT] = {

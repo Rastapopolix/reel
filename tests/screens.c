@@ -77,7 +77,7 @@ int main(int argc, char **argv)
     SCENE(press(SW_BTN_PLAY); run(5000); sw_page = PG_TIME; turn(1, 1); turn(3, 1); turn(2, -2); turn(1, 1); turn(4, 2); turn(2, 2);
           turn(1, 1); turn(3, -1); turn(1, -2); run(300); shot("screen-time"));
     SCENE(press(SW_BTN_PLAY); run(6000); fm1_in.buttons |= 4u; fm1_in.pressed |= 4u; run(500); fm1_in.enc_steps[0] += 2; run(100); shot("screen-pages");
-          turn(2, 1); run(100); fm1_in.buttons = 0; run(100); sw_page = PG_DUB; fm1_in.buttons |= 4u; fm1_in.pressed |= 4u; run(50); turn(1, 1); run(100); shot("screen-help");
+          turn(2, 1); run(100); fm1_in.buttons = 0; run(100); sw_page = PG_DUB; fm1_in.buttons |= 2u; fm1_in.pressed |= 2u; run(50); turn(1, 1); run(100); shot("screen-help");
           fm1_in.buttons = 0; run(100); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; run(700); shot("screen-save-held"));
     SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
