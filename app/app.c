@@ -484,6 +484,8 @@ static volatile uint32_t sw_sync;                       /* the clock followed: 0
 static float sw_time(float v) { return 0.001f * fm_exp2f(0.25f * v); }   /* 1 ms .. 4 s */
 static float sw_k20(uint32_t k) { return 0.05f * sw_kf[k]; }
 static const char *const DR_BANK_NAME[4] = {"OFF", "DUB", "REGGAE", "TECHNO"};
+/* BANK as the knob steps through it: OFF, TECHNO, DUB, REGGAE. The value stays the bank (presets keep it), only the order turns */
+static const uint8_t DR_BANK_AT[4] = {0, 2, 3, 1}, DR_BANK_OF[4] = {0, 3, 1, 2};
 static float sw_in_cut_hz(uint32_t k) { return 25.0f * fm_exp2f(0.3f * (float)k); }   /* USB IN's LOW CUT: 31 Hz .. 1.6 kHz */
 static const char *const SN_NAME[SN_TYPES] = {"BLOCK", "WOOD", "CLAVE", "STICK", "RIM", "SNARE"};   /* KIT: SNARE's sounds */
 static const char *const KK_NAME[KK_TYPES] = {"THUMP", "SOFT", "DUB", "PUNCH", "DRIVEN", "HARD"};   /* KICK's */
@@ -1637,6 +1639,9 @@ static void app_frame(uint32_t m)
                 v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
                 v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);
+            } else if (k == K_DR_BANK) {               /* (TECHNO first after OFF) */
+                v = (int32_t)DR_BANK_AT[knob[k] & 3u] + st;
+                knob[k] = DR_BANK_OF[v < 0 ? 0 : v > 3 ? 3 : v];
             } else {
                 v = (int32_t)knob[k] + st;
                 v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
