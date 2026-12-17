@@ -50,7 +50,7 @@ int main(int argc, char **argv)
             R.k_list[j] = j == 3;
             R.kx[j] = (int8_t)lrintf(6.0f * cosf(a)); R.ky[j] = (int8_t)lrintf(6.0f * sinf(a));
         }
-        R.knobs_on = 1; R.k_outline = getenv("SW_OUTLINE") != 0; R.k_mark = 1; R.k_tab_n = 4; R.k_tab_on = 0;
+        R.knobs_on = 1; R.k_outline = getenv("SW_SOLID") == 0; R.k_mark = 1; R.k_tab_n = 4; R.k_tab_on = 0;
     }
     while (fread(fr, sizeof fr, 1, f) == 1) {
         float steps = fr[1] - 16.0f * (float)(int)(fr[1] / 16.0f);

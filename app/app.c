@@ -685,7 +685,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
                 if (PB_LIST[b][n] == k0 / 4u) REC.k_tab_on = (uint8_t)n;
                 REC.k_tab_n = (uint8_t)(n + 1u > 4u ? 4u : n + 1u);
             }
-    REC.knobs_on = 1;
+    REC.knobs_on = 1; REC.k_outline = 1;
 }
 static void sw_draw(void)
 {
@@ -736,7 +736,7 @@ static void sw_draw(void)
         str_cpy(REC.k_tabs[0], MACRO_NAME[mm], 8);
         str_cpy(REC.k_tabs[1], (mc_keep >> mm) & 1u ? "KEEP" : "", 8);
         REC.k_tab_n = (mc_keep >> mm) & 1u ? 2u : 1u; REC.k_tab_on = 0;
-        REC.knobs_on = 1;
+        REC.knobs_on = 1; REC.k_outline = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {   /* PERFORM: a macro's target and depth */
         str_cpy(REC.panel[0], "PERFORM ", 10);
         fmt_int(REC.panel[0] + 8, PAGES + 1); str_cpy(REC.panel[0] + str_len(REC.panel[0]), "/", 2);
