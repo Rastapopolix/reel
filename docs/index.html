@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft Wax: dub chords and a four-line delay for the FM-1</title>
+<meta name="description" content="Soft Wax is a dub chord firmware for the M-VAVE FM-1: one chord voice for the offbeat stab, a four-line delay you play, and a screen that is a turning record.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Soft Wax">
+<meta property="og:description" content="Dub chords and a four-line delay for the M-VAVE FM-1.">
+<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/logo.png">
+<script>try { if (localStorage.getItem("softwax-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
+:root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
+:root.night { --bg: #080808; --ink: #e8e0cc; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); background: transparent; font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
+a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--ink); color: var(--bg); }
+.px { font-family: var(--px); font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
+img.pix, canvas.pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
+header.top nav { display: flex; gap: 24px; }
+header.top nav a, header.top button { padding: 2px 3px; text-decoration: none; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+
+/* the hero: the logo, drawn in one stroke as at power-on, and the name */
+.hero { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; padding: 72px 0 96px; }
+.hero .logo { width: 480px; height: 480px; max-width: 100%; }
+.hero h1 { font: 48px/1 var(--px); margin: 0 0 24px; }
+.hero .lede { max-width: 30ch; margin: 0 0 32px; font-size: 16px; }
+.etch { font: 16px/1 var(--px); opacity: 1; }
+.btns { display: flex; flex-wrap: wrap; gap: 16px; }
+.btn { display: inline-block; font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--ink); text-decoration: none; }
+.btn.solid { background: var(--ink); color: var(--bg); }
+.btn.solid:hover { background: var(--bg); color: var(--ink); }
+.note { font-size: 13px; margin-top: 16px; }
+
+/* sections: a dotted rule, a small etched number, a heading, then air */
+section { padding: 72px 0; border-top: 2px dotted var(--ink); }
+section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: baseline; }
+section h2 .no { font-size: 16px; }
+section p { max-width: 62ch; }
+
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.three h3 { font: 16px/1 var(--px); margin: 0 0 12px; }
+.three p { margin: 0; }
+
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 40px 32px; }
+.screens figure { margin: 0; }
+.screens img { width: 240px; height: 240px; border: 2px solid var(--ink); }
+.screens figcaption { font-size: 13px; margin-top: 12px; max-width: 240px; }
+.screens figcaption b { font: 16px/1.4 var(--px); font-weight: 400; display: block; }
+
+ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; max-width: 62ch; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 48px 1fr; padding: 12px 0; }
+ol.steps li::before { content: counter(s); font: 24px/1 var(--px); }
+
+/* the keys: 27 of them, F to G, one-ink boxes */
+.keysbox { overflow-x: auto; padding-bottom: 8px; }
+.keys { position: relative; height: 200px; min-width: 672px; }
+.keys .w { position: absolute; top: 0; height: 200px; border: 2px solid var(--ink); border-right-width: 0; }
+.keys .w:last-child { border-right-width: 2px; }
+.keys .b { position: absolute; top: 0; width: 28px; height: 128px; margin-left: -14px; background: var(--ink); color: var(--bg);
+           font: 16px/1 var(--px); writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; padding: 8px 6px; }
+.keys .b.move { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); }
+.keys .root { position: absolute; bottom: 10px; width: 100%; text-align: center; font: 16px/1 var(--px); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 24px; font-size: 13px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
+.legend .l1::before { border: 2px solid var(--ink); }
+.legend .l2::before { background: var(--ink); }
+
+table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 2px dotted var(--ink); }
+th { font: 16px/1.2 var(--px); font-weight: 400; white-space: nowrap; }
+
+.status { border: 2px solid var(--ink); padding: 24px; max-width: 62ch; }
+.status .px { font-size: 16px; display: block; margin-bottom: 8px; }
+
+footer { padding: 48px 0 72px; border-top: 2px dotted var(--ink); font-size: 13px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+footer .etch { display: block; margin-bottom: 8px; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 72px; }
+  .hero .logo { width: 240px; height: 240px; }
+  .hero h1 { font-size: 32px; }
+  .three { grid-template-columns: 1fr; }
+  header.top nav { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn, a { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="dust" aria-hidden="true"></canvas>
+<div class="wrap">
+
+<header class="top">
+  <span class="px">SOFT WAX</span>
+  <nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">GUIDE</a><a href="https://github.com/Rastapopolix/soft-wax">SOURCE</a></nav>
+</header>
+
+<div class="hero">
+  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper">
+  <div>
+    <span class="etch">SW-382 A</span>
+    <h1 class="px">SOFT<br>WAX</h1>
+    <p class="lede">Dub chords and a four-line delay for the M-VAVE FM-1.</p>
+    <div class="btns">
+      <a class="btn solid" href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">DOWNLOAD</a>
+      <a class="btn" href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">USER GUIDE</a>
+    </div>
+    <p class="note">Test build, v0.1-dev. Installs with Tessera's web installer.</p>
+  </div>
+</div>
+
+<section aria-labelledby="what">
+  <h2 id="what" class="px"><span class="no">01</span>WHAT IT IS</h2>
+  <div class="three">
+    <div><h3>ONE CHORD</h3><p>One voice, made for the offbeat stab. VA, FM or organ, minor sevenths to quartal stacks, played from the keys or from a groove.</p></div>
+    <div><h3>FOUR LINES</h3><p>A delay with four lines you can route into each other, after Xaoc Devices' Samarkanda. Ride the feedback, darken the echoes, throw a stab in.</p></div>
+    <div><h3>ONE RECORD</h3><p>The screen is a record. It turns once a bar, and every echo cuts a mark into its groove, then wears away.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="screen">
+  <h2 id="screen" class="px"><span class="no">02</span>THE SCREEN</h2>
+  <p>These are the FM-1's own screens, drawn by the firmware as it plays. The marks in the grooves are the echoes you hear.</p>
+  <div class="screens">
+    <figure><img class="pix" src="img/screen-record.png" alt="The record: four rings of echo marks under a needle, the chord on the label" width="240" height="240" loading="lazy">
+      <figcaption><b>THE RECORD</b>The needle is now. The four grooves are the delay's lines, A outermost.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-knobs.png" alt="Four dials in the corners while FEEDBACK turns" width="240" height="240" loading="lazy">
+      <figcaption><b>A PAGE</b>Turn a knob and its page shows in the corners, then fades back to the record.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-loop-rec.png" alt="Loop hits cut into the record's rim with root letters" width="240" height="240" loading="lazy">
+      <figcaption><b>RECORDING</b>Roots you play are cut into the rim, quantised, with their letters.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-steps.png" alt="The record stopped at one step for editing" width="240" height="240" loading="lazy">
+      <figcaption><b>STEPS</b>The record stops. Scratch it a 16th at a time to edit the loop.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-presets.png" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners" width="240" height="240" loading="lazy">
+      <figcaption><b>PRESETS</b>Seven of them. The last one comes back when you switch on.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-day.png" alt="The main screen in black on paper" width="240" height="240" loading="lazy">
+      <figcaption><b>DAY</b>Hold SAVE and press HOME: black on paper, or back to night.</figcaption></figure>
+  </div>
+</section>
+
+<section aria-labelledby="start">
+  <h2 id="start" class="px"><span class="no">03</span>FIRST FIVE MINUTES</h2>
+  <ol class="steps">
+    <li><span>Install: download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a>, open Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a> in Chrome or Edge, and pick the file as a local file.</span></li>
+    <li><span>Press a white key. A dark minor seventh, and its echoes.</span></li>
+    <li><span>Press PLAY. The chord stabs on the offbeat. Another white key moves it.</span></li>
+    <li><span>Turn KNOB 1 (FEEDBACK) up and KNOB 2 (ECHO TONE) down. The echoes go on longer, each one darker.</span></li>
+    <li><span>Press THROW for one stab at full send. PURGE empties the delay.</span></li>
+    <li><span>Tap SAVE, then turn KNOB 3 right twice. The sound is kept.</span></li>
+  </ol>
+</section>
+
+<section aria-labelledby="hands">
+  <h2 id="hands" class="px"><span class="no">04</span>UNDER YOUR HANDS</h2>
+  <p>White keys are chords. The first four black keys are the dub moves. Hold one of the other seven and turn the knobs: the move glides back when you let go.</p>
+  <div class="keysbox"><div class="keys" id="keys" role="img" aria-label="The FM-1's keys: white keys play chords; black keys from the left are THROW, HOLD, REVERSE, PURGE, then the macros SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL"></div></div>
+  <div class="legend"><span class="l1">a dub move: press</span><span class="l2">a macro: hold and turn KNOB 1-4</span></div>
+  <table style="margin-top:48px">
+    <tr><th>FX</th><td>DUB, the riding page: feedback, echo tone, resonance and drive in the loop. Then DELAY, TIME, LINES, SPACE.</td></tr>
+    <tr><th>HOME</th><td>CHORD: engine, chord, spread, inversion. SCALE: build a chord from a scale, 2 to 8 notes.</td></tr>
+    <tr><th>SEQ</th><td>GROOVE: tempo, pattern (SKANK, 1 DROP, BUBBLE ...), swing, gate. LOOP and STEPS: your own loop.</td></tr>
+    <tr><th>ARP</th><td>ANSWER: Soft Wax plays your phrase back, changed a little more and softer each time.</td></tr>
+    <tr><th>GLO</th><td>PERFORM: set the macros. FADERS: link a 16n or any MIDI controller.</td></tr>
+    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: fine knob steps, TAP tempo with REC, day or night with HOME, MIDI LEARN, INIT with PURGE.</td></tr>
+  </table>
+  <p style="margin-top:32px">Every page and setting is in the <a href="https://github.com/Rastapopolix/soft-wax/blob/main/docs/GUIDE.md">user guide</a>.</p>
+</section>
+
+<section aria-labelledby="midi">
+  <h2 id="midi" class="px"><span class="no">05</span>MIDI</h2>
+  <p>Soft Wax follows a MIDI clock over USB or the TRS input, plays incoming chords (the lowest note is the root), and takes CCs for the delay, the chord and the four dub moves. A 16n's faders work out of the box on CCs 32-47.</p>
+</section>
+
+<section aria-labelledby="state">
+  <h2 id="state" class="px"><span class="no">06</span>STATE</h2>
+  <div class="status">
+    <span class="px">V0.1-DEV / A TEST BUILD</span>
+    It plays on the FM-1 and every change goes straight into the download. Seven presets keep your
+    sounds when you switch off. Tessera installs back over it at any time. If an install is cut off, hold OCT- alone at
+    power-on for the update mode.
+  </div>
+</section>
+
+<footer>
+  <div><span class="etch">SW-382 A · CUT ON TESSERA</span>
+    Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0.</div>
+  <div style="max-width:44ch">The four routable lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it.</div>
+</footer>
+
+</div>
+<script>
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.documentElement;
+
+  /* a seeded noise, so the dust is the same every visit */
+  let s = 382;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+  /* the logo drawn once round, as the FM-1 does at power-on: the picture shown through a wedge that opens clockwise
+   * from where the brush lands, in rings that run a little ahead or behind, like bristles. Click: again */
+  const logo = document.getElementById("logo");
+  const stroke = () => {
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d");
+    cv.width = cv.height = 480; cv.className = "pix logo"; cv.setAttribute("aria-hidden", "true");
+    cx.imageSmoothingEnabled = false;
+    const C = 240, LAND = 0.555 * Math.PI * 2 - Math.PI / 2, lag = [];
+    for (let r = 0; r < 40; r++) lag.push(rnd() * 0.10);
+    const t0 = performance.now() + 250;
+    logo.style.display = "none"; logo.before(cv);
+    const tick = (now) => {
+      const ms = Math.max(0, now - t0), u = Math.min(1, ms / 1150);
+      const head = Math.PI * 2 * (0.30 * u + 0.70 * (1 - Math.pow(1 - u, 1.7)));
+      cx.fillStyle = "#e8e0cc"; cx.fillRect(0, 0, 480, 480);
+      cx.save(); cx.beginPath();
+      if (u >= 1) cx.rect(0, 0, 480, 480);
+      else for (let r = 0; r < 40; r++) {
+        const a = Math.max(0, head - lag[r]), r0 = 82 + r * 3.8;
+        if (a > 0) { cx.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); cx.arc(C, C, r0 + 3.8, LAND, LAND + a); cx.arc(C, C, r0, LAND + a, LAND, true); cx.closePath(); }
+      }
+      cx.clip(); cx.drawImage(logo, 0, 0, 480, 480); cx.restore();
+      if (ms < 1290) { cx.fillStyle = "#e8e0cc"; cx.beginPath(); cx.arc(C, C, 81, 0, Math.PI * 2); cx.fill(); requestAnimationFrame(tick); }
+      else { cv.remove(); logo.style.display = ""; }
+    };
+    requestAnimationFrame(tick);
+  };
+  if (!still) { logo.addEventListener("click", stroke); logo.complete && logo.naturalWidth ? stroke() : logo.addEventListener("load", stroke, { once: true }); }
+
+  /* day and night, as on the FM-1 */
+  const sw = document.getElementById("theme");
+  const named = () => { sw.textContent = root.className === "night" ? "DAY" : "NIGHT"; };
+  named();
+  sw.addEventListener("click", () => {
+    root.className = root.className === "night" ? "" : "night";
+    try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
+    named(); paint(0);
+  });
+
+  /* dust: single pixels on the page, a 2 x 2 screen pixel each, a few that flicker */
+  const dust = document.getElementById("dust"), dx = dust.getContext("2d");
+  let specks = [];
+  const lay = () => {
+    const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
+    dust.width = w; dust.height = h;
+    specks = [];
+    const n = Math.floor(w * h / 1400);
+    for (let i = 0; i < n; i++) specks.push([Math.floor(rnd() * w), Math.floor(rnd() * h), rnd() < 0.12, rnd() < 0.08 ? 2 : 1]);
+    paint(0);
+  };
+  const paint = (f) => {
+    dx.clearRect(0, 0, dust.width, dust.height);
+    dx.fillStyle = root.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
+    for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
+  };
+
+  lay();
+  addEventListener("resize", lay);
+  if (!still) { let f = 0; setInterval(() => paint(f += 16), 260); }
+
+  /* the keys */
+  const K = document.getElementById("keys");
+  const roots = ["F", "G", "A", "B", "C", "D", "E", "F", "G", "A", "B", "C", "D", "E", "F", "G"];
+  const after = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
+  const names = ["THROW", "HOLD", "REVERSE", "PURGE", "SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "WOBBLE", "SWELL"];
+  const w = 100 / roots.length;
+  roots.forEach((r, i) => {
+    const d = document.createElement("div"); d.className = "w"; d.style.left = (i * w) + "%"; d.style.width = w + "%";
+    const t = document.createElement("span"); t.className = "root"; t.textContent = r; d.appendChild(t); K.appendChild(d);
+  });
+  after.forEach((i, n) => {
+    const d = document.createElement("div"); d.className = "b" + (n < 4 ? " move" : ""); d.style.left = ((i + 1) * w) + "%";
+    d.textContent = names[n]; K.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+# Soft Wax user guide
+
+<p align="center"><img src="img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
+
+Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, made for the offbeat stab, into a
+four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
+marks into its grooves.
+
+This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it changes often. Save a sound you like as a
+[preset](#presets): settings you haven't saved are gone when you switch off.
+
+> **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO TONE on the FX
+> page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
+
+Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
+[The keys](#the-keys) · [Buttons and knobs](#buttons-and-knobs) · [The pages](#the-pages) ·
+[Presets](#presets) · [Performance macros](#performance-macros) · [Loops](#loops) · [MIDI](#midi) · [Tips](#tips) ·
+[Back to Tessera](#back-to-tessera)
+
+---
+
+## Install
+
+> **In short:** download `softwax.fwsc`, open Tessera's web installer, pick the file as a local file.
+
+1. Download the newest build: [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
+   It is replaced every time a change goes in, so download it again for the latest.
+2. Connect the FM-1 to your computer by USB and open Tessera's
+   [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) in Chrome or Edge.
+3. Choose **local file** and pick `softwax.fwsc`. The installer says that it is not Tessera: confirm.
+4. The FM-1 restarts into Soft Wax. A record is drawn in one brush stroke, then the main screen comes. You can play
+   straight away: touch anything and the drawing ends.
+
+The FM-1 can take another firmware over USB at any time, from Soft Wax as from Tessera. If an install was cut off, or
+Soft Wax doesn't start, hold **OCT-** alone while you switch on. The update mode starts (three short flashes of the key
+lights): connect the USB cable and install again.
+
+Your presets stay when you install a newer Soft Wax.
+
+## First five minutes
+
+1. **Play a chord.** Press any white key. You hear a dark minor 7th (VA engine) and its echoes. The chord's name is
+   printed on the record's label.
+2. **Start the groove.** Press **PLAY**. Soft Wax stabs the last chord you played on the offbeat (SKANK) at 110 BPM.
+   Press another white key and the groove moves to that chord.
+3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO TONE, RESO and DRIVE. Turn FEEDBACK
+   up and ECHO TONE down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
+4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
+5. **Clear it.** Press the fourth black key (**PURGE**): the echoes fade away and the delay empties.
+6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
+   the next time you switch on.
+
+> **Try this:** with FEEDBACK past about 80 %, turn RESO up and sweep ECHO TONE slowly. The echoes ring at the
+> cutoff, like a dub mixer's filter being ridden.
+
+## The record
+
+<p align="center"><img src="img/screen-record.png" width="240" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the load, engine, tempo and PLAY in the corners"></p>
+
+The whole screen is one record, in one ink.
+
+| What you see | What it means |
+| --- | --- |
+| **The needle** (top) | Now. The record turns under it once a bar. |
+| **The rim** | The bar's 16 steps. A stab leaves a mark on its step. |
+| **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. HOLD stops the wear. PURGE wipes the record. |
+| **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
+| **Top left** | The audio's load (keep it under 100 %), and `1 CORE` or `2 CORES`. |
+| **Top right** | The engine (VA, FM, ORGAN) and the delay's route. |
+| **Bottom left** | The tempo, upright. |
+| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
+
+When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
+there.
+
+<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, TONE, RESO and DRIV, with the FX pages as tabs at the foot"></p>
+
+**While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
+stroke that goes further round as you turn it up (the one you turned has its name inverted), and the button's pages as tabs at the foot. The record keeps turning behind them.
+
+<p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
+
+**Day and night:** hold **SAVE** and press **HOME** to swap the screen's colours: black on paper, or off-white on black.
+The FM-1 remembers it.
+
+## The keys
+
+> **In short:** white keys are chords. The first four black keys are the dub moves. The other seven black keys are
+> performance macros.
+
+The FM-1's 27 keys run from F to G.
+
+**White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
+key sets the groove's chord. **OCT-** and **OCT+** move the roots an octave down or up (their LEDs show it).
+
+**Black keys**, left to right:
+
+| Key | Name | What it does |
+| --- | --- | --- |
+| 1 (F#) | **THROW** | The next stab goes into the delay at full send. |
+| 2 (G#) | **HOLD** | The delay loops what it has, forever, and takes no new sound. Press again to let go. Lit while on. |
+| 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
+| 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
+| 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+
+## Buttons and knobs
+
+> **In short:** each button opens its own pages. Press it again for its next page. Turn SELECT to walk through every
+> page.
+
+| Control | What it does |
+| --- | --- |
+| **SELECT** | Steps through all the pages in order. |
+| **KNOB 1-4** | The four settings of the page that shows. |
+| **ALGORITHM** | CHORD, from any page. |
+| **PRESETS** | ENGINE, from any page. |
+| **MASTER** | Volume. |
+| **FX** | DUB, DELAY, TIME, LINES, SPACE |
+| **EDIT** | VOICE, FILTER |
+| **HOME** | CHORD, SCALE |
+| **SEL** | SCALE |
+| **ARP** | ANSWER |
+| **ENV** | SHAPE |
+| **LFO** | MOVE |
+| **GLO** | PERFORM, FADERS |
+| **SEQ** | GROOVE, LOOP, STEPS |
+| **PLAY** | The groove on and off. Lit while it runs. |
+| **REC** | Arms loop recording ([Loops](#loops)). |
+| **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: day or night. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
+
+A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
+
+- **FINE:** hold SAVE and turn KNOB 1-4. Smooth settings (feedback, send, tones, filters, envelope, LFO, drive,
+  space, organ drawbars) move in eighths of a step. A plain turn moves whole steps again.
+- **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
+- **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
+  recorded loop and your saved presets stay.
+
+## The pages
+
+Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
+
+### FX: DUB (the riding page)
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | FEEDBACK | How long the echoes go on. Past 100 % they swell, held back by a soft limit. |
+| 2 | ECHO TONE | The cutoff in the delay's loop: each repeat gets darker (or thinner). |
+| 3 | FB RESO | Resonance in the loop. High, the echoes ring at the cutoff. |
+| 4 | FB DRIVE | Saturation in the loop: each repeat gets dirtier. |
+
+### FX: DELAY (set and left)
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SEND | How much of the chord goes into the delay. |
+| 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. Turning to a route sets the lines' times to its own. |
+| 3 | FB FILTER | The loop filter's type: LP, BP or HP. |
+| 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, with wow, flutter and saturation. **DIGITAL**: the new time crossfades in. |
+
+### FX: TIME
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
+| 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. A synced time too long for the line is halved until it fits, shown as `/2`. |
+| 3 | SYNC | SYNCED to the tempo, or FREE in milliseconds. |
+| 4 | REVERSE | This line plays backwards. |
+
+### FX: LINES
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1-4 | LINE A-D | Each line heard or muted. A muted line's loop runs on, as on a dub mixer, so you can bring it back in. Its letter fades on the record. |
+
+### FX: SPACE
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | REVERB | How much reverb. |
+| 2 | REV DECAY | How long it lasts. |
+| 3 | CHORUS | Stereo chorus. |
+| 4 | GRIT | An old sampler's lower rate and fewer bits. |
+
+### HOME: CHORD
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. Also on PRESETS. |
+| 2 | CHORD | M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or **SCALE** (built from the SCALE page). Also on ALGORITHM. |
+| 3 | SPREAD | CLOSE, DROP 2, OPEN or WIDE (over three octaves). |
+| 4 | INVERSION | The lowest notes go up an octave, one per step. |
+
+Turning any chord setting while a chord sounds slides its notes to the new ones in about 30 ms. The echoes keep the
+old notes.
+
+### HOME or SEL: SCALE
+
+These shape the chord when CHORD is **SCALE**, and ANSWER always follows them.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SCALE | MINOR, DORIAN, PHRYGIAN, MAJOR, MIXOLYDIAN, LYDIAN, HARMONIC MINOR, PENTATONIC MINOR, PENTATONIC MAJOR. |
+| 2 | KEY | The scale's key, C to B. |
+| 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, 8 on ORGAN. |
+| 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
+
+### EDIT: VOICE
+
+The four knobs belong to the engine. Each engine keeps its own settings, and its own DRIVE.
+
+| Engine | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- | --- |
+| VA | WAVE (saw, square, triangle) | DETUNE | SUB | PW (pulse width) |
+| FM | RATIO | INDEX | I DECAY (the tine's attack) | FM FB |
+| ORGAN | 8' | 4' | 2 2/3' | PERC |
+
+### EDIT: FILTER
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CUTOFF | The chord's filter. |
+| 2 | RESO | Its resonance. |
+| 3 | ENV AMT | How far the filter envelope opens it, in octaves. |
+| 4 | TYPE | LP 24, LP 12, BP or HP. |
+
+### ENV: SHAPE
+
+ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
+
+### LFO: MOVE
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LFO RATE | 0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar. |
+| 2 | LFO DEPTH | How much. |
+| 3 | LFO DEST | CUTOFF, PITCH, PAN, AMP, PW or INDEX. |
+| 4 | DRIVE | Saturation before the filter, for weight. |
+
+### ARP: ANSWER
+
+Soft Wax answers what you play. Your stabs (up to 16) are a phrase. A bar with no stab ends it. Then Soft Wax plays
+it back in your rhythm, changed a little more and a little softer each time.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | ANSWER | OFF, PLAYED (your order), REVERSE or SHUFFLE. |
+| 2 | SPACE | How many 16ths it waits before answering. |
+| 3 | VARY | How much it changes: a root a scale step or two away, an octave, a note left out. |
+| 4 | FADE | How many answers before it stops. At the top, NEVER. |
+
+### SEQ: GROOVE
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | TEMPO | 40-240 BPM (not while a MIDI clock is followed). |
+| 2 | PATTERN | **SKANK** (the offbeat), **1 DROP** (beats 2 and 4), **DOUBLE** (a "chk-chk"), **BUBBLE** (the organ shuffle), **HALF** (beat 3), **SPARSE** (the and of 4), **LOOP** (your loop). |
+| 3 | SWING | 50 % to 74 %. |
+| 4 | GATE | How long each stab lasts: 1/16 to 1/4. |
+
+SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
+
+### GLO: PERFORM and FADERS
+
+PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
+
+## Presets
+
+<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners of the record"></p>
+
+> **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SLOT | 1 to 7, `USED` or `EMPTY`. |
+| 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
+| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. |
+| 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
+
+- **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times, the
+  macros and the loop. Loading a preset replaces the loop you have now.
+- **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
+  a preset to keep them.
+- **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
+- **Safety:** two copies are kept, so switching off in the middle of a save doesn't lose your other presets.
+- While a MIDI clock is followed, the clock's tempo wins over the preset's.
+
+## Performance macros
+
+> **In short:** hold black key 5-11 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
+
+Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
+about 0.2 seconds. Hold two macro keys and their moves add.
+
+| Key | Macro | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- | --- | --- |
+| 5 | SPIRAL | FEEDBACK up | ECHO TONE down | SEND up | FB RESO up |
+| 6 | FILTER | CUTOFF | RESO | ENV AMT | LFO DEPTH |
+| 7 | SPACE | REVERB | REV DECAY | CHORUS | SEND |
+| 8 | DIRT | DRIVE | GRIT | FB DRIVE | FB RESO |
+| 9 | DARK | CUTOFF down | ECHO TONE down | RELEASE up | REVERB up |
+| 10 | WOBBLE | LFO RATE | LFO DEPTH | CHORUS | VOICE KNOB 2 (DETUNE on VA, INDEX on FM) |
+| 11 | SWELL | ATTACK | RELEASE | SUSTAIN | SEND |
+
+**Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
+
+**Change a macro:** open **PERFORM** (GLO). KNOB 1 picks the key, KNOB 2 which of its four knobs, KNOB 3 the setting
+it moves, KNOB 4 its depth (-100 % to +100 %).
+
+> **Try this:** hold SPIRAL and turn KNOB 1 all the way while the groove plays, then let go. The echoes run away
+> and come back.
+
+## Loops
+
+<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording a loop: hits cut into the record's rim with the root letters C, F and G beside them, REC inverted in the corner"></p>
+
+> **In short:** press REC, play roots in time, press REC again. PATTERN LOOP plays it back.
+
+1. Press **REC** (its LED lights). PATTERN goes to LOOP, PLAY starts and the LOOP page shows.
+2. Play white keys in time. Each root is heard and cut into the loop on the nearest QUANTISE place, as long as you
+   hold it. The hits show as notches on the record's rim, with the root's letter where it changes.
+3. Press **REC** again to stop recording. The loop plays on.
+
+A key played over a playing loop moves the whole loop to that root.
+
+**SEQ: LOOP**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BARS | 1, 2 or 4 bars. |
+| 2 | QUANTISE | 1/16, 1/8 or 1/4. |
+| 3 | TRANSPOSE | Moves the loop -12 to +12 semitones. |
+| 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. |
+
+<p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
+
+**SEQ: STEPS** edits the loop a place at a time. The record stops, with the place under the needle.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | STEP | Turns the record a 16th a click, like scratching it. |
+| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. |
+| 3 | LENGTH | How long the stab lasts. |
+| 4 | VELOCITY | How hard. |
+
+## MIDI
+
+> **In short:** Soft Wax follows a MIDI clock, plays MIDI notes as chords, and takes CCs, over USB or the TRS MIDI
+> input.
+
+The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a 16n, a keyboard, a sequencer) goes
+into the **TRS MIDI input**.
+
+- **Clock:** Soft Wax follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops,
+  and Song Position is followed. The corner shows `USB CLOCK` or `TRS CLOCK`.
+- **Notes**, any channel: a chord you play is a stab, and its lowest note is the root.
+- **Fixed CCs**, any channel:
+
+| CC | Setting | CC | Setting |
+| --- | --- | --- | --- |
+| 12 | FEEDBACK | 71 | RESO |
+| 13 | SEND | 72 | RELEASE |
+| 14 | ECHO TONE | 73 | ATTACK |
+| 15 | ROUTE | 74 | CUTOFF |
+| 16 | CHORD | 75 | DECAY |
+| 17 | ENGINE | 76 | LFO RATE |
+| 18 | SPREAD | 77 | LFO DEPTH |
+| 19 | INVERSION | 91 | REVERB |
+| 20 | THROW (64 and up) | 93 | CHORUS |
+| 21 | HOLD (on at 64 and up) | 94 | DRIVE |
+| 22 | REVERSE (on at 64 and up) | 95 | GRIT |
+| 23 | PURGE (64 and up) | 123 | all notes off |
+
+**FADERS** (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's
+faders) are on FEEDBACK, SEND, ECHO TONE, FB RESO, FB DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE,
+LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
+received. A FADERS link wins over a fixed CC.
+
+**MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
+
+## Tips
+
+- **Watch the load.** The top-left number is the audio's load. The FM engine with many notes is the heaviest. If it
+  passes 100 %, use fewer NOTES or another engine.
+- **Dub mixing:** mute lines on LINES and bring them back. The loops keep running underneath.
+- **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
+  tape delay being pushed.
+- **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
+- **Start from a clean slate:** hold SAVE and press PURGE (INIT). Your saved presets aren't touched.
+
+## Back to Tessera
+
+Open Tessera's [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) and install Tessera as
+usual. Soft Wax and Tessera share the FM-1's platform, so either can replace the other over USB. Soft Wax keeps its
+presets in a part of the memory that Tessera and Tessera MIDI don't use.
+
+---
+
+Soft Wax is GPL-3.0. Its four routable delay lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to
+Hard Wax in Berlin, with no connection to it. Built on [Tessera](https://github.com/Rastapopolix/tessera).

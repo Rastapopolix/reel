@@ -1,9 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the presets, through the firmware's own main loop and flash driver on a simulated chip (app_host.py). Each
  * power-on is a fresh process; the chip is shared memory. An argument: the PRESETS page's picture goes there (PPM) */
-#ifndef RGB
-#define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
-#endif
 #include <stdio.h>
 #include <sys/mman.h>
 #include <sys/wait.h>

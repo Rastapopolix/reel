@@ -27,6 +27,13 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	python3 tests/app_host.py tests/presets_test.c build/presets_test
 	./build/presets_test
 
+# the guide's screens, from the firmware as it plays (needs clang, Pillow)
+screens: tests/app_host.py tests/screens.c app/*.c
+	python3 tests/app_host.py tests/screens.c build/screens
+	@mkdir -p build/shots
+	./build/screens build/shots
+	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('P', palette=Image.ADAPTIVE, colors=2).save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/*.ppm')]"
+
 clean:
 	rm -rf build out
-.PHONY: boot-picture demos test clean
+.PHONY: boot-picture demos test screens clean
