@@ -11,6 +11,9 @@ Soft Wax is a single-purpose firmware: one chord voice, made for the offbeat sta
 The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four independent delays that can be routed into
 one another. Around them sit a reverb, a chorus and a tape stage.
 
+**Project page:** [rastapopolix.github.io/soft-wax](https://rastapopolix.github.io/soft-wax/), with the
+[install page](https://rastapopolix.github.io/soft-wax/install/) for the newest build.
+
 **Status:** a test build (v0.1-dev) that runs on the FM-1. It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
 platform, as a separate firmware with its own identity. How to play it: the [user guide](docs/GUIDE.md).
 
@@ -51,6 +54,38 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 
 The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the FM-1. The pool is 300 KiB: about
 7 seconds shared by the four lines, each given what its longest time needs.
+
+## Roadmap
+
+Soft Wax stays one thing done well: the chord stab and the delay. Anything added has to serve the stab or give it
+contrast.
+
+**Now: fixes from playing it on the FM-1**
+- ANSWER: no volume burst when FADE is turned mid-answer (#55)
+- TAPE: WOBBLE, FLUTTER and AGE reach further at the top (#56)
+- Echo RESO: more resonance never makes the echoes fall away (#57)
+- SELECT: the pages in the buttons' order (#58)
+
+**Next**
+- One naming pass, so every name says where it acts (the ECHO settings, the chord's filter) and means one thing only
+- SHIMMER: one attempt at a cleaner pitch shift, or remove it
+- USB audio from a computer into the delay (INPUT: SYNTH, USB or both)
+
+**Then: support for the stab**
+- Drums: kick, snare, hats and a percussion sound on ATLAS patterns (DUB, REGGAE, TECHNO), a glorified metronome.
+  Off at power-on, kept out of the echoes
+- Sub-bass: a Markov line on the chord's roots, its phrase locked until you ask for a new one
+- A NOTES keys mode: the white keys play the scale's notes, so you can hold your own voicings; the black keys keep the
+  dub moves and macros
+- Power-on animation: an ensō drawn in one stroke
+
+**Ideas, not yet decided**
+- MIDI clock and notes out, so Soft Wax can lead other gear
+- Presets that glide when loaded, and a compare with the saved sound
+- Undo for INIT and the loop's CLEAR
+- Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
+- Screen reader words
+- A browser version, to try it without an FM-1
 
 ## Building the demos
 
