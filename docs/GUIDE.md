@@ -106,7 +106,7 @@ included (their LEDs show it; it is KEYS' OCTAVE).
 | Key | Name | What it does |
 | --- | --- | --- |
 | 1 (F#) | **THROW** | The next stab goes into the delay at full send. |
-| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. |
+| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, WOBBLE, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
