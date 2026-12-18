@@ -161,7 +161,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 
 | Control | What it does |
 | --- | --- |
-| **SELECT** | Steps through all the pages in order. With a page button held: among that button's pages. |
+| **SELECT** | Steps through the pages of the button you're on (FX's seven, EDIT's three ..), stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |

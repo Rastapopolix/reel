@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: SELECT's page order (app_host.py; make test): every page once, in the buttons' order, stopping at the ends. */
+ * Soft Wax: SELECT within the page's own button (app_host.py; make test), stopping at the ends; the names and tabs. */
 #include <stdio.h>
 uint32_t sim_room=0x40000u;
 int sim_erase(uint32_t o){return 0;} int sim_prog(uint32_t o,const uint8_t*p,uint32_t n){return 0;}
@@ -8,14 +8,18 @@ void sim_blit(uint32_t x,uint32_t y,uint32_t w,uint32_t h,const uint16_t*p){}
 static int fails, checks;
 static void ok(int c, const char *what){checks++; if(!c){fails++; printf("FAIL %s\n", what);}}
 int main(void){
- uint32_t i, b, j, n = 0, seen[sizeof sel_order] = {0};
- sel_index(0);
- ok(sel_n == sizeof sel_order, "every page in SELECT's order");
- for (i = 0; i < sel_n; i++) seen[sel_order[i]]++;
- for (i = 0; i < sizeof sel_order; i++) ok(seen[i] == 1u, "each page once");
- for (b = 0; b < PB_COUNT; b++)                        /* each button's pages in its order, the earlier buttons first */
-  for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) if (sel_index(PB_LIST[b][j]) >= n) { ok(sel_index(PB_LIST[b][j]) == n, "in the buttons' order"); n++; }
- ok(sel_order[0] == PB_LIST[0][0], "SELECT starts at FX's first page");
+ uint32_t i, b, j;
+ for (b = 0; b < PB_COUNT; b++) {                       /* on each button's page, SELECT keeps among that button's pages */
+  uint32_t n = 0;
+  while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+  for (j = 0; j < n; j++) {
+   uint32_t pg = PB_LIST[b][j];
+   ok(sel_move(pg, 1) == PB_LIST[b][j + 1u < n ? j + 1u : n - 1u], "SELECT right: the button's next page, or stays at its last");
+   ok(sel_move(pg, -1) == PB_LIST[b][j ? j - 1u : 0u], "SELECT left: its page before, or stays at its first");
+   ok(sel_move(pg, 20) == PB_LIST[b][n - 1u] && sel_move(pg, -20) == PB_LIST[b][0], "never into another button's pages");
+  }
+ }
+ ok(sel_move(PG_PRESETS, 1) == PG_PRESETS && sel_move(PG_PRESETS, -1) == PG_PRESETS, "PRESETS (no button's): stays");
  {   /* the names: each setting a PERFORM or FADERS target can name, its name and its four letters its own */
   const char *const *t[2] = {K_NAME, K_SHORT};
   uint32_t w, a, c, same;
@@ -34,7 +38,7 @@ int main(void){
      if (w > 236) printf("  button %u: %d px\n", b, w);
      ok(w <= 236, "a button's tabs fit the foot");
  }
- for (i = 0; i < sel_n; i++) printf("%s%s", i ? " " : "", PAGE_NAME[sel_order[i]]);
- printf("\npages_test: %d checks, %d failed\n", checks, fails);
+ (void)i;
+ printf("pages_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }
