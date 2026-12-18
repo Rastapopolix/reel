@@ -7,9 +7,6 @@
 #define EASE_AT 0.02f               /* the safety net: a line this loud for long (rms, over about a second) has its feedback
                                      * eased, so a tail that has begun to howl rings on near the groove's level. Played
                                      * echoes stay under it: they come and go */
-#define SHIM_W  1536.0f             /* SHIMMER: the heads' window, samples; the search either way; the match, samples */
-#define SHIM_S  200
-#define SHIM_C  160
 #define XFADE   (0.03f * DR)        /* DIGITAL's crossfade, samples */
 #define HOLD_K  (1.0f / (0.01f * DR))   /* HOLD's fade in and out, a sample */
 #define HOLD_LO 24                  /* the held reader's nearest to the writer: room for the wow */
@@ -25,7 +22,7 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     for (int i = 0; i < LINES; i++) { d->ease[i] = 1.0f; d->ln[i].dg = d->ln[i].dgt = 1.0f; }
     DelayParams *p = &d->p;
     p->mode = DM_MULTI; p->character = DC_TAPE;
-    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f; p->flutter = 0.5f; p->shimmer = 1.0f;
+    p->hp = 120.0f; p->cutoff = 3200.0f; p->reso = 0.0f; p->fmode = DF_LP; p->drive = 0.3f; p->glide = 0.35f; p->tape = 0.5f; p->flutter = 0.5f;
     for (int i = 0; i < LINES; i++)
         p->l[i] = (LineParams){ .time = 0.25f * (float)(i + 1), .fb = 0.4f, .level = 0.5f, .pan = 0.0f, .speed = 1.0f };
     float q = (float)(samples / LINES - 8) / DR, eq[LINES] = {q, q, q, q};
@@ -45,7 +42,6 @@ int delay_alloc(Delay *d, const float max_sec[LINES])
         off += need[i];
         float t = clampf(d->p.l[i].time * DR, 2.0f, (float)(l->len - 4));
         l->d = l->dold = t; l->xf = 1.0f; l->g = -1.0f;
-        l->sh = (float)i * (0.125f * SHIM_W); l->sj[0] = l->sj[1] = 0.0f;   /* SHIMMER: the lines' heads start again at different times */
     }
     return 1;
 }
@@ -99,56 +95,6 @@ SW_INLINE float fb_path(const Delay *d, float x, Path *s)
     }
     if (d->k_age < 1.0f) { s->ag += (y - s->ag) * d->k_age; y = s->ag * d->k_agel; }
     return y;
-}
-
-/* SHIMMER: two heads sliding through a window W at (ratio - 1) a sample, crossfaded: each repeat comes back that much
- * higher or lower. A head starting again (at weight 0) first looks, within +-SHIM_S, for the place where the line
- * matches what the other head is playing (correlation over SHIM_C samples, coarse then fine), so the two add up in
- * phase: without it the crossfade cancels much of the shifted pitch and leaves a warble. The window sits half before
- * and half after the line's delay, so the echo keeps its time (short echoes: as near as there's room) */
-SW_INLINE int16_t shim_at(const Line *l, int p) { return l->buf[p < 0 ? p + l->len : p >= l->len ? p - l->len : p]; }
-SW_INLINE float match(const Line *l, int pn, int pr, int step)
-{
-    float c = 0.0f;
-    for (int i = 0; i < SHIM_C; i += step) c += (float)shim_at(l, pn + i) * (float)shim_at(l, pr + i);
-    return c;
-}
-SW_INLINE float shim_find(const Line *l, float on, float oref)
-{
-    int pn = l->w - (int)on, pr = l->w - (int)oref;
-    if (pn < 0) pn += l->len;
-    if (pr < 0) pr += l->len;
-    const int top = (int)on - SHIM_C - 2;                /* (no nearer than the match's length: it reads ahead) */
-    int best = 0;                                        /* every 16th place, then every 2nd near the best, then 1 */
-    for (int k = 0; k < 3; k++) {
-        const int span = k == 0 ? SHIM_S : k == 1 ? 14 : 1, step = k == 0 ? 16 : k == 1 ? 2 : 1, every = 8 >> k;
-        int j0 = k ? best : 0; float bc = -3.4e38f;
-        for (int j = j0 - span; j <= j0 + span && j <= top; j += step) { float c = match(l, pn - j, pr, every); if (c > bc) { bc = c; best = j; } }
-    }
-    return (float)best;
-}
-SW_INLINE float shim(Line *l, float off, float r)
-{
-    float w = fm_minf(SHIM_W, (float)(l->len - 8 - SHIM_S) - off);
-    if (w < 64.0f) return rd(l, off);
-    float lo = fm_minf(off, (float)(4 + SHIM_S)), base = fm_maxf(off - 0.5f * w, lo);
-    float hi = (float)(l->len - 4);
-    float was = l->sh;
-    l->sh -= r - 1.0f;
-    if (l->sh < 0.0f) l->sh += w; else if (l->sh >= w) l->sh -= w;
-    float a = l->sh / w, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
-    float h = 0.5f * w;
-    /* a head starts again when it crosses its window's edge: A at 0/w, B at w/2 */
-    int up = r > 1.0f;
-    int na = up ? l->sh > was : l->sh < was;
-    int nb = up ? (was >= h && l->sh < h) : (was < h && l->sh >= h);
-    int deep = off > (float)(2 * SHIM_C);                /* the match reads ahead of the heads: not for the shortest echoes */
-    if (na) l->sj[0] = deep ? shim_find(l, fm_minf(base + w * a, hi - SHIM_S), base + w * b + l->sj[1]) : 0.0f;
-    if (nb) l->sj[1] = deep ? shim_find(l, fm_minf(base + w * b, hi - SHIM_S), base + w * a + l->sj[0]) : 0.0f;
-    float t = 1.0f - fm_fabsf(2.0f * a - 1.0f);           /* A's weight, smoothed (near a Hann window); B's is the rest */
-    float ga = t * t * (3.0f - 2.0f * t);
-    float oa = clampf(base + w * a + l->sj[0], 2.0f, hi), ob = clampf(base + w * b + l->sj[1], 2.0f, hi);
-    return ga * rd(l, oa) + (1.0f - ga) * rd(l, ob);
 }
 
 /* HALO: two allpasses in series, mixed in by halo: the repeats smear into a wash. 16-bit, as the lines */
@@ -237,7 +183,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             x = wa * rd(l, 2.0f + 2.0f * l->d * a) + (1.0f - wa) * rd(l, 2.0f + 2.0f * l->d * b);
             if (loose) x = lerpf(x, rd(l, off), l->hk);
         } else {
-            x = p->shimmer != 1.0f && !loose ? shim(l, off, p->shimmer) : rd(l, off);
+            x = rd(l, off);
             if (l->xf < 1.0f) {
                 x = lerpf(rd(l, fm_maxf(l->dold + (off - off0), 2.0f)), x, l->xf);
                 l->xf += 1.0f / XFADE;

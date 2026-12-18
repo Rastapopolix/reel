@@ -58,7 +58,7 @@ static const Sound SOUNDS[] = {
     {"WASH", ENG_VA, {W_SAW, 16, 6, 9}, 6, {
         {K_CHORD, CH_SUS2}, {K_CUTOFF, 26}, {K_RESO, 4}, {K_ENV_AMT, 6},
         {K_ATTACK, 18}, {K_DECAY, 32}, {K_SUSTAIN, 14}, {K_RELEASE, 34}, {K_CHORUS, 12},
-        {K_FEEDBACK, 36}, {K_ECHO_TONE, 30}, {K_SEND, 30}, {K_SHIMMER, 1}, {K_HALO, 10},
+        {K_FEEDBACK, 36}, {K_ECHO_TONE, 30}, {K_SEND, 30}, {K_HALO, 10},
         {K_PATTERN, PAT_SPARSE}, {K_TEMPO, 100 - 40}, {K_REVERB, 18}, {K_REV_DECAY, 40}, {SND_END, 0}}},
     {"ADRIFT", ENG_PHASE, {PD_SAW, 8, 24, 14}, 10, {
         {K_CHORD, CH_M11}, {K_CUTOFF, 29}, {K_RESO, 10}, {K_ENV_AMT, 16},
