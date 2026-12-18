@@ -157,13 +157,20 @@ int main(void)
     }
     at = outs; run(6.0f);
     ok(offs(at, 3) >= 3u && balanced(0), "two bars after the last stab: the pad lets go, every note off");
-    key(5); run(0.05f); at = outs; knob[K_PD_LEVEL] = 0; run(0.1f);
-    ok(offs(at, 3) >= 3u && balanced(0), "LEVEL to OFF: its notes off");
+    key(5); run(0.05f); at = outs; knob[K_PD_LEVEL] = 0; run(1.0f);
+    ok(offs(at, 3) == 0 && pad_count(&E.pad) == 0, "+PAD, LEVEL to OFF: the pad silent, its notes still held out");
+    at = outs; key(7); run(0.05f);
+    ok(ons(at, 3) >= 1u && pad_count(&E.pad) == 0, "LEVEL OFF: a new chord still goes out, nothing sounds inside");
+    at = outs; run(6.0f);
+    ok(offs(at, 3) >= 3u && balanced(0), "LEVEL OFF: two bars after the last stab, let go");
+    at = outs; knob[K_MO_NOTES] = MO_DRUMS; run(0.1f); key(5); run(0.05f);
+    ok(ons(at, 3) == 0, "LEVEL OFF below +PAD: the pad as ever, off: nothing");
+    knob[K_MO_NOTES] = MO_PAD; run(0.1f);
     knob[K_PD_LEVEL] = 12; key(5); run(0.05f); at = outs; knob[K_MO_NOTES] = MO_DRUMS; run(0.1f);
     ok(offs(at, 3) >= 3u && balanced(0), "NOTES below +PAD: its notes off at once");
     knob[K_MO_NOTES] = MO_PAD; key(5); run(0.05f); at = outs; knob[K_MO_CH] = 6; run(0.1f);
     ok(offs(at, 3) >= 3u && ons(at, 7) >= 3u, "CHORD CH turned: off on the old channel, on on the new");
-    at = outs; sw_init(); run(0.1f);
+    at = outs; un_init(); run(0.1f);
     ok(offs(at, 7) >= 3u && balanced(0), "INIT: the pad off, its notes off");
     { char v[16]; knob[K_MO_NOTES] = MO_PAD; sw_page = PG_MIDIOUT; frame(); sw_val_text(K_MO_NOTES, v); ok(!strcmp(v, "+PAD"), "NOTES shows +PAD"); }
     knob[K_MO_NOTES] = MO_OFF; run(0.2f);
