@@ -1841,7 +1841,7 @@ static SW_HOT void sw_render(void)
 /* THROW (the first black key, CC 20): the next stab at full send, and/or the next snare hit (SENDS: THROW) */
 static void sw_throw(void)
 {
-    uint32_t t = sw_kv[K_DR_THROW];
+    uint32_t t = (sw_kv[K_DR_BANK] & 3u) && !(mu_on & MU_DRUMS) ? sw_kv[K_DR_THROW] : TH_STAB;   /* (no drums playing: the stab) */
     if (t != TH_SNARE) engine_throw(&E);
     if (t != TH_STAB) drums_throw(&E.drums);
 }

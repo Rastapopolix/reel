@@ -107,6 +107,15 @@ int main(void)
     knob[K_DR_THROW] = TH_SNARE; run(0.05f); mf_cc(20, 127); run(0.02f);
     ok(!E.throw_armed && E.drums.throw_armed, "THROW SNARE, by CC 20: the snare alone");
     ok(lit(MV_THROW) == 1, "a snare throw waiting: lit");
+    {   /* no drums playing (BANK OFF, or muted): THROW takes the stab, whatever its target */
+        uint8_t bank = knob[K_DR_BANK]; E.drums.throw_armed = 0;
+        knob[K_DR_BANK] = 0; run(0.05f); tap(MV_THROW); run(0.02f);
+        ok(E.throw_armed && !E.drums.throw_armed, "THROW SNARE, the drums off: the stab instead");
+        E.throw_armed = 0; knob[K_DR_BANK] = bank; mu_on = MU_DRUMS; run(0.05f); tap(MV_THROW); run(0.02f);
+        ok(E.throw_armed && !E.drums.throw_armed, "the drums muted: the stab too");
+        E.throw_armed = 0; mu_on = 0; run(0.05f); mf_cc(20, 127); run(0.02f);
+        ok(!E.throw_armed && E.drums.throw_armed, "the drums back: the snare");
+    }
 
     /* the thrown snare: that hit alone at full send, the next back to SNARE SEND (0); its echoes heard */
     quiet(); sw_groove = 1; sw_restart = 1; snares = 0;
