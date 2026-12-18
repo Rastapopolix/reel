@@ -163,7 +163,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>ARP</b></td><td>ANSWER, BASS, BASS 2, BASS 3</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE</td></tr>
 <tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
-<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, ABOUT</td></tr>
+<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI OUT, ABOUT</td></tr>
 <tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS</td></tr>
 <tr><td><b>PLAY</b></td><td>The groove on and off. Lit while it runs.</td></tr>
 <tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>).</td></tr>
@@ -366,8 +366,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>HATS SEND</td><td>How much of the hats.</td></tr>
 <tr><td>4</td><td>PERC SEND</td><td>How much of the percussion.</td></tr></table></div>
 <p>The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.</p>
-<h3 id="glo-perform-faders-and-usb-in">GLO: PERFORM, FADERS and USB IN</h3>
-<p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>).</p>
+<h3 id="glo-perform-faders-usb-in-and-midi-out">GLO: PERFORM, FADERS, USB IN and MIDI OUT</h3>
+<p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>). MIDI OUT (GLO a fourth time) sends Soft Wax's clock and notes to the computer: see <a href="#midi-out">MIDI out</a>.</p>
 <p><b>USB IN</b> (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound device: play into <b>Soft Wax In</b> (a drum loop, a vocal, a whole track) and it goes through the four lines and the reverb as the stab does. The computer can also record Soft Wax from <b>Soft Wax Out</b>.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -421,7 +421,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>LENGTH</td><td>How long the stab lasts.</td></tr>
 <tr><td>4</td><td>VELOCITY</td><td>How hard.</td></tr></table></div>
 <h2 id="midi">MIDI</h2>
-<blockquote><p><b>In short:</b> Soft Wax follows a MIDI clock, plays MIDI notes as chords, and takes CCs, over USB or the TRS MIDI input.</p></blockquote>
+<blockquote><p><b>In short:</b> Soft Wax follows a MIDI clock, plays MIDI notes as chords, and takes CCs, over USB or the TRS MIDI input. It can also lead: MIDI OUT sends its clock and notes to the computer over USB.</p></blockquote>
 <p>The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a 16n, a keyboard, a sequencer) goes into the <b>TRS MIDI input</b>.</p>
 <ul><li><b>Clock:</b> Soft Wax follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops, and Song Position is followed. The corner shows <code>USB CLOCK</code> or <code>TRS CLOCK</code>.</li><li><b>Notes</b>, any channel: a chord you play is a stab, and its lowest note is the root.</li><li><b>Fixed CCs</b>, any channel:</li></ul>
 <div class="tbl"><table>
@@ -442,6 +442,15 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td></td><td>| 29</td><td>MUTE BASS (on at 64 and up, at once)</td></tr></table></div>
 <p><b>FADERS</b> (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE, LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC received. A FADERS link wins over a fixed CC.</p>
 <p><b>MIDI LEARN:</b> turn the knob you want, then hold <b>SAVE</b> and move the controller. Its CC now moves that setting.</p>
+<h3 id="midi-out">MIDI out</h3>
+<p><b>MIDI OUT</b> (GLO, pressed four times) lets Soft Wax lead: a DAW, or gear the computer passes MIDI on to, follows its tempo and can record or double what it plays. It goes out over USB only: the FM-1's TRS jack is an input. Everything is off at power-on.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>CLOCK</td><td><b>ON</b>: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own.</td></tr>
+<tr><td>2</td><td>NOTES</td><td><b>OFF</b>, <b>CHORDS</b> (each stab's notes, from the keys, the groove, the loop, ANSWER and MIDI in), <b>+BASS</b> (the bass line as well), <b>+DRUMS</b> (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing.</td></tr>
+<tr><td>3</td><td>CHORD CH</td><td>The stabs' channel, 1-16.</td></tr>
+<tr><td>4</td><td>BASS CH</td><td>The bass line's channel, 1-16 (2 at power-on).</td></tr></table></div>
+<p>MIDI OUT belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been left alone for a moment. With NOTES on, a DAW that echoes its MIDI input back to Soft Wax plays every stab twice: turn off the track's MIDI thru (or input monitoring) for Soft Wax.</p>
 <h2 id="tips">Tips</h2>
 <ul><li><b>Watch the load.</b> ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it gets too high, the oldest fading notes are cut short to make room. Held notes never are, so past 100 % with nothing left to cut, use fewer NOTES or another engine.</li><li><b>Dub mixing:</b> mute lines on LINES and bring them back. The loops keep running underneath.</li><li><b>TAPE and time changes:</b> with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a tape delay being pushed.</li><li><b>Long tails:</b> FEEDBACK high, HOLD on, then play over the frozen loop.</li><li><b>A climbing tail:</b> SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO CUTOFF fairly bright. Each stab rises into a wash.</li><li><b>A loop that wears out:</b> CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with BURN and leave it: a minute later it is a smear of what it was.</li><li><b>One loop, four pitches:</b> CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh sound into it while the others keep playing.</li><li><b>Start from a clean slate:</b> hold SAVE and press PURGE (INIT). Your saved presets aren't touched.</li></ul>
 <h2 id="back-to-tessera">Back to Tessera</h2>

@@ -1,0 +1,143 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: MIDI OUT (GLO), to the computer over USB (app_host.py; make test). Off at power-on: nothing goes out.
+ * CLOCK: 24 a quarter note, 96 a bar, while ON whether PLAY runs or not; Start just before the bar's first pulse when PLAY
+ * starts, Stop when it stops; none while a clock is followed. NOTES: each stab's notes on CHORD CH, the last stab's off
+ * first; +BASS on BASS CH; +DRUMS on channel 10; every note on gets its note off. INIT and presets leave MIDI OUT. */
+#include <stdio.h>
+#include <math.h>
+#include <sys/mman.h>
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+static int fails, checks;
+static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
+
+/* what went out, in order: the status byte, the data, and the 16th it went in */
+#define OUTS 200000
+static struct { uint8_t st, d1, d2, step; } out[OUTS];
+static uint32_t outs;
+static void take(void)
+{
+    while (mo_r != mo_w) {
+        uint32_t p = midi_out_q[mo_r % (sizeof midi_out_q / sizeof midi_out_q[0])];
+        if (outs < OUTS) { out[outs].st = (uint8_t)(p >> 8); out[outs].d1 = (uint8_t)(p >> 16); out[outs].d2 = (uint8_t)(p >> 24); out[outs].step = (uint8_t)sw_step; outs++; }
+        if ((p & 15u) != (p >> 12 & 15u) && (p & 15u) != 0xFu) { printf("  CIN %x for %02x\n", p & 15u, (p >> 8) & 255u); ok(0, "a packet's CIN is its status's"); }
+        mo_r++;
+    }
+}
+static void block(void) { static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); take(); }
+static uint32_t blocks;
+static void frame(void) { fm1_ms += 17; app_frame(fm1_ms); }
+static void run(float sec) { int b = (int)(sec * 44100 / BLOCK); for (int i = 0; i < b; i++) { if (blocks++ % 23u == 0u) frame(); block(); } }
+static void to_step(uint32_t st) { int guard = 400000; while (sw_step != st && guard--) { if (blocks++ % 23u == 0u) frame(); block(); } }
+static uint32_t count(uint32_t from, uint32_t st, uint32_t mask) { uint32_t n = 0; for (uint32_t i = from; i < outs; i++) n += (out[i].st & mask) == st && (st != 0x90u || out[i].d2); return n; }
+static uint32_t ons(uint32_t from, uint32_t ch) { uint32_t n = 0; for (uint32_t i = from; i < outs; i++) n += out[i].st == (0x90u | ch) && out[i].d2; return n; }
+static uint32_t offs(uint32_t from, uint32_t ch) { uint32_t n = 0; for (uint32_t i = from; i < outs; i++) n += out[i].st == (0x80u | ch) || (out[i].st == (0x90u | ch) && !out[i].d2); return n; }
+static int balanced(uint32_t from)                      /* every note on, on any channel, later off */
+{
+    static int8_t on[16][128];
+    memset(on, 0, sizeof on);
+    for (uint32_t i = from; i < outs; i++) {
+        uint32_t c = out[i].st & 15u, t = out[i].st & 0xF0u;
+        if (t == 0x90u && out[i].d2) { if (on[c][out[i].d1]) return 0; on[c][out[i].d1] = 1; }   /* (on twice: one never off) */
+        else if (t == 0x80u || t == 0x90u) on[c][out[i].d1] = 0;
+    }
+    for (int c = 0; c < 16; c++) for (int n = 0; n < 128; n++) if (on[c][n]) return 0;
+    return 1;
+}
+static void key(uint32_t white)                         /* a white key pressed and let go */
+{
+    uint32_t k, w = 0;
+    for (k = 0; k < 27u; k++) if (!sw_key_black(k) && w++ == white) break;
+    fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; frame(); run(0.05f);
+    fm1_in.notes &= ~(1u << k); frame(); run(0.05f);
+}
+
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+    usb.config = 1;                                     /* (a computer there: MIDI out has somewhere to go) */
+
+    ok(!knob[K_MO_CLOCK] && knob[K_MO_NOTES] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_BCH] == 1, "power-on: off, channels 1 and 2");
+    ok(pb_at(7, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
+    knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
+    sw_groove = 1; sw_restart = 1; run(4); key(3);
+    ok(outs == 0, "off: nothing goes out, drums, bass and stabs playing");
+
+    /* CLOCK: 96 a bar while PLAY runs; Start on the bar's top, then its first pulse */
+    knob[K_MO_CLOCK] = 1; run(0.1f);
+    ok(count(0, 0xFAu, 0xFFu) == 0, "turned ON while playing: no Start in the middle of a bar");
+    to_step(0); uint32_t at = outs;
+    ok(count(0, 0xFAu, 0xFFu) == 1 && out[at - 2].st == 0xFAu && out[at - 1].st == 0xF8u && out[at - 1].step == 0, "Start at the next bar's top, then the bar's first pulse");
+    to_step(15); to_step(0); run(0.001f);
+    ok(count(at, 0xF8u, 0xFFu) == 96u, "96 pulses a bar (after its first, up to the next bar's first)");
+    {   /* even: from 110 BPM, the pulses ~22.7 ms apart (a block's jitter) */
+        uint32_t f = sw_f16, b0 = outs; run(2.0f);
+        uint32_t n = count(b0, 0xF8u, 0xFFu); float want = 2.0f * 44100.0f * 256.0f * 6.0f / (float)f;
+        ok(fabsf((float)n - want) <= 2.0f, "24 a quarter note at the tempo");
+    }
+    sw_groove = 0; at = outs; run(0.05f);
+    ok(count(at, 0xFCu, 0xFFu) == 1, "PLAY stopped: Stop");
+    at = outs; run(1.0f);
+    ok(count(at, 0xF8u, 0xFFu) > 40u && count(at, 0xFAu, 0xFFu) == 0, "stopped: the clock runs on, no Start");
+    sw_groove = 1; sw_restart = 1; at = outs; run(0.02f);
+    ok(count(at, 0xFAu, 0xFFu) == 1 && out[at].st != 0xF8u, "PLAY again: Start first, no stray pulses before it");
+    {
+        uint32_t i = at; while (i < outs && out[i].st != 0xFAu) i++;
+        ok(i + 1 < outs && out[i + 1].st == 0xF8u && out[i + 1].step == 0, "and the bar's first pulse after it");
+    }
+    sw_sync = 1; at = outs; run(0.5f);
+    ok(count(at, 0xF8u, 0xFFu) == 0 && count(at, 0xFCu, 0xFFu) == 1, "a clock followed: Stop, and no clock of our own");
+    sw_sync = 0; sw_groove = 0; knob[K_MO_CLOCK] = 0; run(0.2f);
+
+    /* NOTES: CHORDS on CHORD CH */
+    knob[K_MO_NOTES] = MO_CHORDS; knob[K_MO_CH] = 2; run(0.05f);
+    at = outs; key(5);
+    uint32_t n1 = ons(at, 2);
+    ok(n1 >= 3u && n1 == offs(at, 2) && count(at, 0x80u, 0x80u) == 2u * n1, "a stab: its notes on and off, channel 3 alone");
+    {
+        float f[16]; int n = chord_notes(&E.chord.p, (int)sw_root, f), same = n == (int)n1;
+        for (uint32_t i = at, j = 0; i < outs && same; i++) if (out[i].st == 0x92u && out[i].d2) same = out[i].d1 == (int)(f[j++] + 0.5f);
+        ok(same, "the notes the chord plays");
+    }
+    sw_groove = 1; sw_restart = 1; at = outs; run(4);
+    ok(ons(at, 2) > 10u && ons(at, 1) == 0 && count(at, 0x99u, 0xFFu) == 0, "the groove's stabs out; no bass, no drums");
+    sw_groove = 0; run(0.3f);
+    ok(balanced(0), "every stab's note off");
+
+    /* +BASS, +DRUMS: the bass on BASS CH, the drums on 10 */
+    knob[K_MO_NOTES] = MO_DRUMS; knob[K_MO_BCH] = 4; run(0.05f);
+    sw_groove = 1; sw_restart = 1; at = outs; run(6);
+    ok(ons(at, 4) > 4u, "+BASS: the bass on channel 5");
+    ok(ons(at, 9) > 10u, "+DRUMS: the drums on channel 10");
+    {
+        int gm = 1;
+        for (uint32_t i = at; i < outs; i++) if (out[i].st == 0x99u && out[i].d2) gm &= out[i].d1 == 36 || out[i].d1 == 42 || out[i].d1 == 40 || out[i].d1 == 77;
+        ok(gm, "General MIDI's notes: kick 36, rim 40, hats 42, wood 77");
+    }
+    mu_on = MU_DRUMS | MU_BASS; at = outs; run(2);
+    ok(ons(at, 9) == 0 && ons(at, 4) == 0, "muted: no drum or bass notes");
+    mu_on = 0;
+    knob[K_MO_NOTES] = MO_CHORDS; run(0.2f); at = outs; run(2);
+    ok(ons(at, 9) == 0 && ons(at, 4) == 0 && ons(at, 2) > 0, "back to CHORDS: the stabs alone");
+    knob[K_MO_NOTES] = MO_OFF; run(0.5f); sw_groove = 0; run(0.5f);
+    ok(balanced(0), "everything sent: each note on, then off");
+
+    /* INIT and a preset leave MIDI OUT */
+    knob[K_MO_CLOCK] = 1; knob[K_MO_NOTES] = MO_BASS; knob[K_MO_CH] = 7; knob[K_MO_BCH] = 9;
+    sw_init();
+    ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_NOTES] == MO_BASS && knob[K_MO_CH] == 7 && knob[K_MO_BCH] == 9, "INIT leaves MIDI OUT");
+    {
+        static uint8_t s[PR_SLOT_LEN]; uint16_t key_[K_FD_SLOT]; pr_keys(key_);
+        knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; pr_unpack(s, key_);
+        ok(knob[K_MO_CH] == 11 && knob[K_MO_CLOCK] == 1, "a preset loaded leaves MIDI OUT");
+        ok(!K_ID[K_MO_CLOCK] && !K_ID[K_MO_CH] && sw_no_macro(K_MO_NOTES), "MIDI OUT: in no preset, no macro");
+    }
+
+    printf("midiout_test: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
