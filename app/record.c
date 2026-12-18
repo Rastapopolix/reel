@@ -54,6 +54,7 @@ typedef struct {
      * 4 bottom right): its label (inverted: the one turned), a dial (k_f: 0 .. 255, a brush stroke that far round) and, for a
      * list value, the value boxed; at the foot the button's pages as tabs, this one inverted */
     uint8_t knobs_on, k_mark;           /* k_mark: the knob turned + 1 */
+    uint8_t tabs_on;                    /* no knobs, the tabs alone at the foot (a page button held on ABOUT) */
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     uint8_t k_f[4];
@@ -277,6 +278,21 @@ static int rec_dust(uint32_t a1024, uint32_t r)
     return 0;
 }
 
+static void rec_strip_tabs(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)   /* the foot: the tabs */
+{
+    int w = 0, x, s;
+    for (s = 0; s < r->k_tab_n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
+    x = 120 - w / 2;
+    rec_strip_box(px, y0, h, 0, 228, 240, 12, bg);
+    for (s = 0; s < r->k_tab_n; s++) {
+        int tw = rec_text_w(r->k_tabs[s], 1);
+        if (s == r->k_tab_on) {
+            rec_strip_box(px, y0, h, x - 1, 229, tw + 2, 9, ink);
+            rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], bg);
+        } else rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], ink);
+        x += tw + 6;
+    }
+}
 /* one pixel of the disc, as rec_strip draws it: x, y on the screen, o its place in the octant table, th its angle
  * (clockwise from the top, 2048 a turn). 0: left as the ground, 1: the ink (the label, a grown label), 2: the vinyl's
  * ink. dust: also the dust there (the main pass leaves it out; rec_strip's dust pass draws those few pixels again with
@@ -620,22 +636,10 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 }
             }
         }
-        {   /* the tabs */
-            int w = 0, x;
-            for (s = 0; s < r->k_tab_n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
-            x = 120 - w / 2;
-            rec_strip_box(px, y0, h, 0, 228, 240, 12, bg);
-            for (s = 0; s < r->k_tab_n; s++) {
-                int tw = rec_text_w(r->k_tabs[s], 1);
-                if (s == r->k_tab_on) {
-                    rec_strip_box(px, y0, h, x - 1, 229, tw + 2, 9, ink);
-                    rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], bg);
-                } else rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], ink);
-                x += tw + 6;
-            }
-        }
+        rec_strip_tabs(r, px, y0, h, ink, bg);
         return;
     }
+    if (r->tabs_on) { rec_strip_tabs(r, px, y0, h, ink, bg); return; }   /* (a page with no knobs, its button held: the tabs, not the bottom corners) */
     rec_strip_text2(px, y0, h, 3, 224, r->corner[2], ink);
     if (r->corner_inv && r->corner[3][0]) {                          /* REC: inverted, a clear pixel round it */
         int w = 12 * (int)rec_slen(r->corner[3]) - 2;

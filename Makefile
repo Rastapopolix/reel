@@ -38,6 +38,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/tabs_test.c build/tabs_test
+	./build/tabs_test
 	python3 tests/app_host.py tests/mute_test.c build/mute_test
 	./build/mute_test
 	python3 tests/app_host.py tests/throw_test.c build/throw_test
