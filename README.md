@@ -113,8 +113,9 @@ contrast.
   and the controls are mapped to Andamento's. The screen is the design work: the full Andamento is likely to have
   two norns-style OLEDs (128 x 64 each, 16 greys, the SSD1322 its driver is already for), not one square screen. So
   the record needs a new form for two wide strips: for example a small record turning on one, with the groove
-  unrolled as a strip of echo marks on the other, or one long groove across both. The greys suit the worn, dithered
-  look.
+  unrolled as a strip of echo marks on the other, or one long groove across both. The OLEDs are yellow, so the look
+  there is yellow on black, as Tessera's is: NIGHT in amber, with no DAY or coloured vinyl. The greys suit the worn,
+  dithered look.
 
 **Ideas, not yet decided**
 - Presets that glide when loaded, and a compare with the saved sound
