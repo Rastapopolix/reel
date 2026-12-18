@@ -27,6 +27,7 @@
 #define REC_HELP 108                    /* grown over the whole record: help */
 #define HELP_LINES 7
 #include "about_qr.h"
+#include "mark.h"                       /* the maker's mark: ABOUT's card (and the power-on label, boot.c) */
 #define REC_BIG 74                      /* the label grown, for a setup page's list */
 #define REC_LT (2 * REC_LABEL + 2)      /* the label's texture: REC_LT x REC_LT */
 static const uint8_t REC_GROOVE_R[4] = {96, 85, 74, 63};    /* A .. D, each 7 px wide */
@@ -42,6 +43,7 @@ typedef struct {
     uint8_t cur_len;                    /* STEPS: the place's length in 16ths (0: empty) */
     uint8_t corner_inv;                 /* the bottom right word inverted (REC) */                      /* LINES: bit s, line s muted (its letter faded) */
     char label[8], tempo[12];           /* printed on the label */
+    uint8_t mark;                       /* the label: the maker's mark instead (mark.h; SAVE + OCT+, app.c) */
     char corner[4][24];                 /* the corners' words: top left, top right, bottom left, bottom right */
     char corner2[24];                   /* small words under the top left */
     char corner_tr2[16], corner_br2[16];  /* small words under the top right, over the bottom right */
@@ -60,7 +62,7 @@ typedef struct {
     char b_title[8], b_line[4][12], b_foot[16];
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
-    char h_foot[20];                    /* small, under them */
+    char h_foot[26];                    /* small, under them */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
     char h_title[14], h_line[HELP_LINES][18];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
@@ -189,6 +191,15 @@ static void rec_make_label(const Record *r)
 {
     int i;
     for (i = 0; i < REC_LT * REC_LT; i++) rec_tex[i] = 0;
+    if (r->mark) {                                      /* the herdboy: printed as he is (DAY's dark label: the other way) */
+        _Static_assert(REC_LT == MARK_LABEL_N, "the mark is the label's size");
+        for (i = 0; i < REC_LT * REC_LT; i++) {
+            int x = i % REC_LT, y = i / REC_LT, dx = 2 * x - REC_LT + 1, dy = 2 * y - REC_LT + 1, d2 = dx * dx + dy * dy;
+            uint8_t b = (uint8_t)((MARK_LABEL[y * ((REC_LT + 7) / 8) + (x >> 3)] >> (x & 7)) & 1u);
+            rec_tex[i] = r->h_day && d2 <= 4 * 40 * 40 && d2 > 4 * 5 * 5 ? (uint8_t)!b : b;
+        }
+        return;
+    }
     rec_tex_text(r->label, REC_LT / 2, REC_LT / 2 - 20, 2);
     rec_tex_text(r->tempo, REC_LT / 2, REC_LT / 2 + 7, 2);     /* the tempo as large as the chord, BPM under it */
     rec_tex_text("BPM", REC_LT / 2, REC_LT / 2 + 24, 1);
@@ -273,6 +284,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     char want[24];
     {   /* the label's print: made again when its words change */
         int n = 0, i;
+        if (r->mark) { want[n++] = '\x01'; want[n++] = r->h_day ? 'D' : 'N'; }   /* (the mark: made again for the look) */
         for (i = 0; r->label[i] && n < 11; i++) want[n++] = r->label[i];
         want[n++] = '|';
         for (i = 0; r->tempo[i] && n < 23; i++) want[n++] = r->tempo[i];
@@ -420,6 +432,23 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     if (r->help) {                                                  /* help: the title over a rule, the lines */
         rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - (r->help == 2u ? 92 : 82), r->h_title, bg);
+        if (r->help == 3u) {                                        /* the mark: the herdboy, dark on light in every look */
+            int y, x, o = REC_C - MARK_ABOUT_N / 2, st = (MARK_ABOUT_N + 7) / 8, rr = MARK_ABOUT_N / 2 + 3;
+            uint16_t dark = r->h_day ? ink : bg;
+            for (y = y0 > REC_C - rr ? y0 : REC_C - rr; y < y0 + h && y < REC_C + rr; y++) {   /* (straight into the strip's rows) */
+                uint16_t *row = px + (y - y0) * 240;
+                if (r->h_day) {                                         /* DAY: the dark card, a paper disc under the mark */
+                    int dy = 2 * (y - REC_C) + 1, sp = (int)fm_sqrtf((float)(4 * rr * rr - dy * dy)) / 2;
+                    for (x = REC_C - sp; x < REC_C + sp; x++) row[x] = bg;
+                }
+                if (y >= o && y < o + MARK_ABOUT_N) {
+                    const uint8_t *m = MARK_ABOUT + (y - o) * st;
+                    for (x = 0; x < MARK_ABOUT_N; x++) if ((m[x >> 3] >> (x & 7)) & 1u) row[o + x] = dark;
+                }
+            }
+            rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 96, r->h_foot, bg);
+            return;
+        }
         if (r->help == 2u) {                                        /* the code: 4 px a module, dark on light in every look */
             int qx, qy, o = REC_C - 2 * ABOUT_QR_N;
             uint16_t dark = r->h_day ? ink : bg;
