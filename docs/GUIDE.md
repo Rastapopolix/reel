@@ -172,7 +172,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **SEL** | DRUMS, KIT, MIX, SENDS |
 | **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
-| **LFO** | MOVE, MOVE 2 |
+| **LFO** | MOVE, MOVE 2, SURFACE |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
@@ -297,7 +297,7 @@ The delay's tape. Each setting changes every echo and, with BURN, every pass of 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | WOBBLE | Wow: the slow drift of the read heads, so the echoes sway in pitch. Every CHARACTER. |
-| 2 | FLUTTER | The quick one, a shimmer in the pitch. Every CHARACTER. |
+| 2 | FLUTTER | The quick one, a shake in the pitch. Every CHARACTER. |
 | 3 | AGE | Each pass through the feedback path loses a little top and a little level, so later echoes are older and duller. Every CHARACTER. |
 | 4 | DROPOUT | Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER. |
 
@@ -305,15 +305,15 @@ WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT st
 
 ### FX: COLOUR
 
-Four colours for the feedback path, after Qu-Bit's Nautilus. Each one goes into the delay, so it builds up repeat
-after repeat. All start off.
+Three colours for the feedback path, and the whole mix's tape. CRUSH, FOLD and HALO go into the delay, so they build
+up repeat after repeat; they start off.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | SHIMMER | **+12 ST** or **+7 ST**: each repeat comes back an octave or a fifth higher, so the tail climbs as it fades. **-12 ST** or **-7 ST** (de-shimmer): each one lower, sinking. Held lines aren't shifted (their SPEED does that), nor reversed ones. |
-| 2 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
-| 3 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
-| 4 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
+| 1 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
+| 2 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
+| 3 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
+| 4 | SATURATE | The whole mix through tape at the very end, before the limiter: 50 % at power-on, as Soft Wax has always sounded; more is warmer and thicker, less is cleaner. |
 
 ### FX: SPACE
 
@@ -429,6 +429,19 @@ A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the s
 | 2 | LFO2 DEPTH | How much (0 at power-on). |
 | 3 | LFO2 DEST | The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up. |
 | 4 | LFO2 SHAPE | SINE, TRI or S+H (sample and hold). |
+
+### LFO a third time: SURFACE
+
+The record player under everything: vinyl crackle, tape hiss and the deck's own pitch movement, over the whole mix
+after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is
+kept at power-off once it has been left alone for a moment.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CRACKLE | Vinyl crackle: dust and the odd pop. Off at power-on. |
+| 2 | HISS | Tape hiss, softly under everything. Off at power-on. |
+| 3 | WARP | A slow pitch sway, as a warped record (40 % at power-on, as Soft Wax has always sounded). |
+| 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
 ### ARP: ANSWER
 
@@ -573,7 +586,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 - **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING
   route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths),
-  G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, SHIMMER and HALO),
+  G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, HALO),
   J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at
   power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.
 - **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and
@@ -733,8 +746,8 @@ device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot rea
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
-- **A climbing tail:** SHIMMER +12, HALO about half, FEEDBACK about 70 %, ECHO CUTOFF fairly bright. Each stab rises
-  into a wash.
+- **A worn record:** SURFACE's CRACKLE about a third, HISS a little, WARP up a touch. Everything, the echoes too, sounds
+  as if it comes off an old pressing.
 - **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
   BURN and leave it: a minute later it is a smear of what it was.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line

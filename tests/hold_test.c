@@ -171,15 +171,6 @@ int main(void)
         CHECK(fabsf(on[0] - 0.25f) < 0.02f, "MULTI: D's first echo at its own time (%.3f s)", on[0]);
         CHECK(fabsf(on[1] - 0.7f) < 0.03f, "ADRIFT: D's first echo after A, B and C (%.3f s)", on[1]);
     }
-    /* COLOUR. SHIMMER: an echo comes back an octave or a fifth up or down */
-    {
-        static const float R[4] = {2.0f, 1.4983071f, 0.5f, 0.6674199f};
-        for (int k = 0; k < 4; k++) {
-            hz = 300; fresh(DC_DIGITAL, 0.3f); D.p.shimmer = R[k];
-            int n = play(2, 1); (void)n; float f = freq(play(2, 1));
-            CHECK(fabsf(1200 * log2f(f / (300 * R[k]))) < 15, "SHIMMER x%.3f: %.1f Hz, not %.1f", R[k], f, 300 * R[k]);
-        }
-    }
     {   /* CRUSH: few levels; FOLD: more zero crossings; HALO: an echo smeared over more samples */
         int lv[2], zc[2], wide[2];
         for (int k = 0; k < 2; k++) {
@@ -224,9 +215,13 @@ int main(void)
     knob[K_WOBBLE] = 20; knob[K_FLUTTER] = 0; knob[K_AGE] = 10; knob[K_DROPOUT] = 5; frames(2);
     CHECK(E.delay.p.tape == 1.0f && E.delay.p.flutter == 0.0f && E.delay.p.age == 0.5f && E.delay.p.dropout == 0.25f, "TAPE's knobs reach the delay");
     knob[K_WOBBLE] = 12; knob[K_FLUTTER] = 12; knob[K_AGE] = 0; knob[K_DROPOUT] = 0; frames(2);
-    knob[K_SHIMMER] = 3; knob[K_CRUSH] = 20; knob[K_FOLD] = 10; knob[K_HALO] = 4; frames(2);
-    CHECK(E.delay.p.shimmer == 0.5f && !strcmp(val(K_SHIMMER), "-12 ST") && E.delay.p.crush == 1.0f && E.delay.p.fold == 0.5f && E.delay.p.halo == 0.2f, "COLOUR's knobs reach the delay");
-    knob[K_SHIMMER] = 0; knob[K_CRUSH] = knob[K_FOLD] = knob[K_HALO] = 0; frames(2);
+    knob[K_CRUSH] = 20; knob[K_FOLD] = 10; knob[K_HALO] = 4; knob[K_SATURATE] = 16; frames(2);
+    CHECK(E.delay.p.crush == 1.0f && E.delay.p.fold == 0.5f && E.delay.p.halo == 0.2f && E.tape.p.drive == 0.8f, "COLOUR's knobs reach the delay, SATURATE the mix's tape");
+    knob[K_CRUSH] = knob[K_FOLD] = knob[K_HALO] = 0; knob[K_SATURATE] = 10; frames(2);
+    CHECK(E.tape.p.drive == 0.5f && E.tape.p.wow == 0.4f && E.tape.p.flutter == 0.3f && !E.tape.p.hiss && !E.tape.p.crackle, "power-on: the tape stage as it always was");
+    knob[K_SF_CRACKLE] = 10; knob[K_SF_HISS] = 20; knob[K_SF_WARP] = 0; knob[K_SF_JITTER] = 20; frames(2);
+    CHECK(E.tape.p.crackle == 0.5f && E.tape.p.hiss == 1.0f && E.tape.p.wow == 0.0f && E.tape.p.flutter == 1.0f, "SURFACE's knobs reach the tape stage");
+    knob[K_SF_CRACKLE] = 0; knob[K_SF_HISS] = 0; knob[K_SF_WARP] = 8; knob[K_SF_JITTER] = 6; frames(2);
     knob[K_ROUTE] = RT_ADRIFT; frames(2);
     CHECK(E.delay.p.mode == DM_ADRIFT && !strcmp(val(K_ROUTE), "ADRIFT"), "ROUTE ADRIFT reaches the delay (%s)", val(K_ROUTE));
     knob[K_ROUTE] = RT_PINGPONG; frames(2); CHECK(E.delay.p.mode == DM_DUAL && !strcmp(val(K_ROUTE), "PING"), "PING kept its number");
@@ -271,6 +266,8 @@ int main(void)
     hold_down(); turn(2, 1); hold_up(); CHECK(hq_pend && hq_want == 2u && !ln_held(), "HOLD + KNOB 2 waits too: B (%u)", hq_want);
     sw_groove = 0; frames(1); CHECK(ln_held() == 2u && !hq_pend, "stopped while waiting: now");
     ln_hold_all(0); frames(1);
+    knob[K_SF_CRACKLE] = 10; knob[K_SF_HISS] = 20; knob[K_SF_JITTER] = 20; knob[K_SATURATE] = 3; sw_init(); frames(2);
+    CHECK(knob[K_SF_CRACKLE] == 10 && knob[K_SF_HISS] == 20 && knob[K_SF_JITTER] == 20 && knob[K_SATURATE] == 10, "INIT leaves SURFACE (the device's), sets SATURATE back");
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }
