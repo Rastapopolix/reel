@@ -1358,12 +1358,8 @@ static void sw_list_label(void)                         /* a page button held: i
     str_cpy(REC.b_foot, "ANY KNOB: PAGE", 16);
 }
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code,
-                                                         * then 2 .. 11 the ten ox-herding pictures, as far as the saves reach */
-static uint32_t pr_saves;                               /* the presets' sector written so often (its header's count: presets.c) */
-/* the ten pictures, one by one, as the saves go on: the first always, the last after a hundred (an easter egg: past the
- * manual's code, KNOB 1 still right; the guide doesn't say) */
-static const uint8_t OX_SAVES[OX_N] = {0, 1, 3, 6, 10, 15, 25, 40, 60, 100};
-static uint32_t ox_reached(void) { uint32_t n = 0; while (n < OX_N && pr_saves >= OX_SAVES[n]) n++; return n; }
+                                                         * then 2 .. 11 the ten ox-herding pictures (an easter egg: past the manual's code, KNOB 1
+                                                         * still right; all ten, always: Theo 2026-12-19; the guide doesn't say) */
 static uint8_t ox_buf[MARK_ABOUT_N * ((MARK_ABOUT_N + 7) / 8)] REC_POOL;   /* a picture unpacked (pool, not .bss: that is full) */
 static int32_t ox_have = -1;
 static uint32_t ox_unpack(uint32_t i)                   /* picture i (0 ..) into ox_buf; its packed bytes used */
@@ -2134,7 +2130,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            if (i < 4u && sw_page == PG_ABOUT) { if (!i) { int32_t top = 1 + (int32_t)ox_reached(); ab_view = st > 0 ? (ab_view < top ? ab_view + 1 : top) : (ab_view > -1 ? ab_view - 1 : -1); } sw_turned = 0; continue; }
+            if (i < 4u && sw_page == PG_ABOUT) { if (!i) { int32_t top = 1 + OX_N; ab_view = st > 0 ? (ab_view < top ? ab_view + 1 : top) : (ab_view > -1 ? ab_view - 1 : -1); } sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }
