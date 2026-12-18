@@ -100,6 +100,20 @@ contrast.
   the backup's SysEx, so no new firmware protocol. Not a full web editor: that would be a second map of every
   setting to keep in step. Sooner if testers ask to share sounds.
 
+- Tighten the sound engines. Every engine has to earn its place, and where two overlap they are merged or one goes,
+  so the CHORD and EDIT pages stay short. The same test for every page and setting: does it deepen the stab and its
+  echoes, or add a second thing to do?
+
+**Beyond the FM-1**
+- Soft Wax as an alternative firmware for Andamento, Tessera's own hardware on a Daisy Seed3, beside Tessera, with
+  Cosmati as the place to develop and test it. Feasible: the sound (`dsp/`) is plain C with one sample rate
+  (`SR`), so it moves to the Seed3's 48 kHz with little change, and its 480 MHz chip and 64 MB of SDRAM would end the
+  CPU limits and allow longer echoes and real recordings for SURFACE. The work is in the app: about 25 FM-1 calls
+  (screen, keys, knobs, flash, the second core) go behind a small platform layer, as Tessera's core already does,
+  and the controls are mapped to Andamento's. The open question is the screen: the record wants a square or round
+  screen, so a 128 x 64 strip would need a new main view. Worth settling while Andamento's panel is still being
+  chosen.
+
 **Ideas, not yet decided**
 - Presets that glide when loaded, and a compare with the saved sound
 - Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
