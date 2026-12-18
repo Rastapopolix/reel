@@ -41,7 +41,10 @@ ok(ex.web_lit_buttons() & (1 << 10), "PLAY lit");
 ex.web_enc(3, 5); level(ex, 0.3);                    // KNOB 1 turned: the screen still draws
 tap(ex, ex.web_buttons, 1 << 7); level(ex, 0.3);     // SAVE tapped: PRESETS
 const w0 = ex.web_flash_writes_count();
-ex.web_enc(5, 1); level(ex, 0.3); ex.web_enc(5, 1); level(ex, 0.5);   // KNOB 3 right twice: SAVED (slot 1)
+ex.web_enc(5, 1); level(ex, 0.3); ex.web_enc(5, 1); level(ex, 0.5);   // KNOB 3 right twice: kept (slot 1)
+ok(ex.web_flash_writes_count() === w0, "SAVE while PLAY runs: nothing written yet (no glitch)");
+tap(ex, ex.web_buttons, 1 << 10); level(ex, 2);     // PLAY stopped: written 1.5 s later
+ok(ex.web_playing() === 0, "PLAY stopped");
 const store = storeSectors(new Uint8Array(ex.memory.buffer, ex.web_nor(), ex.web_nor_size()));
 ok(ex.web_flash_writes_count() > w0 && Object.keys(store).includes(String(0xFB000)), "SAVE on PRESETS: the presets' sector kept");
 ex = await boot(store);
