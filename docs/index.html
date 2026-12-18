@@ -276,6 +276,8 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
   };
   named();
+  /* fetch the other side once the page is in, so turning the record over is instant */
+  addEventListener("load", () => { for (const src of ["img/logo.svg", "img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });
   sw.addEventListener("click", () => {
     root.className = root.className === "night" ? "" : "night";
     try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
