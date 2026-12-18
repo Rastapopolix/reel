@@ -679,7 +679,7 @@ static void sw_apply(void)
     c->transpose = sw_transpose();                      /* KEYS: TRANSPOSE and OCTAVE (OCT- / OCT+) on every note */
     c->glide = 0.01f * fm_exp2f(0.25f * sw_kf[K_GLIDE]) * 0.5f;   /* 5 ms .. 320 ms (power-on 4: 10 ms, as before) */
     c->choke = kv[K_CHOKE];
-    E.bass.level = 0.002f * sw_kf[K_BS_LEVEL];          /* BASS: LEVEL (0: off) */
+    E.bass.level = 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
     E.bass.tone = 0.05f * sw_kf[K_BS_TONE];             /* BASS 2: TONE */
     E.bass.kg = 1.0f - fm_expf(-1.0f / (0.012f * fm_exp2f(0.235f * sw_kf[K_BS_SLIDE]) * SR));   /* BASS 3: SLIDE, 12 ms .. ~300 ms */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */

@@ -50,6 +50,7 @@ void drums_hit(Drums *d, int k, float vel)
     float hz = DR_HZ[k] * fm_exp2f(p->tune * (1.0f / 12.0f)), dec = fm_maxf(p->decay, 0.005f);
     v->on = 1;
     v->vel = vel * p->level;
+    if (k == DR_KICK && v->vel > 0.0f) d->kick_hit = 1;
     v->sg = -1.0f;
     if (k == DR_SNARE && d->throw_armed) { v->sg = 1.0f; d->throw_armed = 0; }   /* a throw: this hit alone */
     v->amp = 1.0f;
