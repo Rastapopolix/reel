@@ -59,7 +59,7 @@ def convert(md):
     i = 1
     while i < len(lines):
         l = lines[i]
-        if not l.strip():
+        if not l.strip() or l.strip() == "---":     # (a rule: the page draws its own line above each section)
             i += 1
             continue
         m = re.match(r"(#{2,4}) (.*)", l)
