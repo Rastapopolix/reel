@@ -178,7 +178,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>HOME</b></td><td>DUB, the riding page (at power-on)</td></tr>
 <tr><td><b>FX</b></td><td>DELAY, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, F.ENV</td></tr>
-<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER: the notes</td></tr>
+<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD: the notes</td></tr>
 <tr><td><b>ARP</b></td><td>DRUMS, KIT, MIX, SENDS, BASS, BASS 2, BASS 3: the rhythm section</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE</td></tr>
 <tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
@@ -193,7 +193,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <h2 id="the-pages">The pages</h2>
 <p>Each page has four knobs, KNOB 1 to KNOB 4 from left to right.</p>
 <p><b>The names:</b> a setting that starts with <b>ECHO</b> acts in the delay, on the echoes only (ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE). The same word without it acts on the chord itself (CUTOFF, RESO, DRIVE, FILTER TYPE on EDIT and LFO). <b>ECHO SEND</b> is how much of the chord goes into the delay; <b>FEEDBACK</b> is how much of each echo goes round again, so how long they last.</p>
-<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), MOVE 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS.</p>
+<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), MOVE 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS, and PAD's start with <b>P</b> (PLVL, POCT, PTCH, PTON).</p>
 <h3 id="home-dub-the-riding-page">HOME: DUB (the riding page)</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -339,6 +339,16 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>4</td><td>FADE</td><td>How much softer each repeat is. At 0 they don't fade; at the top, only a repeat or two is heard.</td></tr></table></div>
 <p>A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.</p>
 <blockquote><p><b>Try this:</b> PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.</p></blockquote>
+<h3 id="sel-pad">SEL: PAD</h3>
+<p>A held chord under the stabs. The pad takes the chord you play (its four lowest notes at most) and holds it, each note two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a held key) it swells out. It is dry with a little reverb, and stays out of the echoes, so they stay the stab's. It is off at power-on: turn LEVEL to start it.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>PAD LEVEL</td><td>OFF, then up. FINE (hold OCT- and turn) for small steps.</td></tr>
+<tr><td>2</td><td>PAD OCTAVE</td><td><b>-2</b> to <b>+2</b> octaves from the chord. <b>-1</b> at power-on: an octave under the stabs.</td></tr>
+<tr><td>3</td><td>PAD PITCH</td><td>Semitones from <b>-7</b> to <b>+7</b>: a fifth down to a fifth up at most, so it never strays far from the chord. <b>+5</b> (a fourth up) and <b>+7</b> (a fifth up) suit most chords; the steps between can clash, on purpose.</td></tr>
+<tr><td>4</td><td>PAD TONE</td><td>Dark (the low-pass at 250 Hz) to open (4 kHz).</td></tr></table></div>
+<p>OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's notes are the first to go, before the stab's, and come back once there is time again.</p>
+<blockquote><p><b>Try this:</b> PATTERN SKANK, PAD LEVEL about half, OCTAVE -1, TONE dark: the offbeat stabs sit on a low, still bed, and the echoes stay clear above it.</p></blockquote>
 <h3 id="arp-bass">ARP: BASS</h3>
 <p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.</p>
 <p>Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the same phrase to it.</p>
