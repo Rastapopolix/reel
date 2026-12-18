@@ -63,7 +63,7 @@ static const char *const HELP[K_COUNT] = {
     /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.",
     "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.",
     "How long each stab lasts.",
-    /* LOOP */ "How many bars the loop has.", "The nearest place a recorded key lands on.",
+    /* LOOP */ "How many bars the loop has.", "The loop's grid: where a key you record lands, and the loop played on it. 1/16 puts it back as played.",
     "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
     /* STEPS */ "Turns the record to a place in the loop.", "The note at this place. Far left: none.",
     "How long this place's stab lasts.", "How hard this place's stab plays.",

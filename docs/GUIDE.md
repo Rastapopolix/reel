@@ -695,13 +695,13 @@ gives that place the hand's voicing too.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BARS | 1, 2 or 4 bars. |
-| 2 | QUANTISE | 1/16, 1/8 or 1/4. |
+| 2 | QUANTISE | 1/16, 1/8 or 1/4: where a recorded key lands, and the grid the loop plays on. Turned after recording, it moves the loop: each place on the grid plays the note nearest it (two together: the nearer, then the earlier). The notes are kept where you played them, so back at 1/16 the loop is as you played it. |
 | 3 | LOOP SHIFT | Moves the loop -12 to +12 semitones (KEYS' TRANSPOSE moves every note, the loop too). |
 | 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. UNDO (hold SAVE, press OCT-) brings it back. |
 
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 
-**SEQ: STEPS** edits the loop a place at a time. The record stops, with the place under the needle.
+**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). The record stops, with the place under the needle.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
