@@ -36,7 +36,7 @@ cr = [level(load(p, CRACKLE_S), -14.0, 0.9) for p in sys.argv[1:4]]   # full sca
 hs = level(load(sys.argv[4], HISS_S), -14.0, 0.9)
 out = os.path.join(os.path.dirname(__file__), "..", "dsp", "surface_samples.h")
 with open(out, "w") as f:
-    f.write("/* SPDX-License-Identifier: GPL-3.0-only\n * Soft Wax: SURFACE's crackle (three recordings) and hiss, by "
+    f.write("/* SPDX-License-Identifier: GPL-3.0-only\n * Soft Wax: SURFACE's crackle (three recordings) and hiss, Theo Dainis's own (GPL-3.0 as the rest), by "
             "tools/surface_samples.py (don't edit): 22.05 kHz, mono, 8-bit mu-law, each at -14 dBFS RMS */\n")
     f.write("#define SF_SR 22050\n#define SF_CRACKLES 3\n")
     lut = [int(round(32767 * np.sign(c) * ((1 + MU) ** abs(c) - 1) / MU)) for c in (np.arange(256) / 127.5 - 1)]

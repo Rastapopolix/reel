@@ -141,3 +141,6 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 GPL-3.0-only (`LICENSE`). Samarkanda is Xaoc Devices' module: Soft Wax borrows its idea of four routable delay lines,
 not its design or code.
+
+SURFACE's crackle and hiss are Theo Dainis's own recordings (three of vinyl crackle, one of tape hiss), kept in
+`dsp/surface_samples.h` under the same GPL-3.0 as the rest.
