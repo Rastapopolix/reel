@@ -53,7 +53,7 @@ Your presets stay when you install a newer Soft Wax.
    itself, press **SEQ** and turn KNOB 2 (PATTERN) to **SKANK**: Soft Wax stabs the last chord you played on the
    offbeat, and another white key moves it.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
-   up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
+   up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **HOME** brings you back.
 4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
 5. **Clear it.** Press the fourth black key (**PURGE**): the echoes fade away and the delay empties.
 6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
@@ -116,7 +116,7 @@ many notes as the engine's NOTES allows.
 
 | Key | Name | What it does |
 | --- | --- | --- |
-| 1 (F#) | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. SENDS (SEL) can make it the next snare instead, or both. |
+| 1 (F#) | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. SENDS (ARP) can make it the next snare instead, or both. |
 | 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
@@ -135,7 +135,7 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label turns dark and lists five of its pages, DUB to TAPE, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label turns dark and lists five of its pages, DELAY to COLOUR, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 
 Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
@@ -166,15 +166,15 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
-| **FX** | DUB, DELAY, TIME, LINES, TAPE, COLOUR, SPACE |
+| **HOME** | DUB, the riding page (at power-on) |
+| **FX** | DELAY, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
-| **HOME** | CHORD, SCALE, KEYS |
-| **SEL** | DRUMS, KIT, MIX, SENDS, VARY |
-| **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER: the notes |
+| **ARP** | DRUMS, KIT, MIX, SENDS, BASS, BASS 2, BASS 3: the rhythm section |
 | **ENV** | SHAPE |
-| **LFO** | MOVE, MOVE 2, SURFACE |
+| **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
-| **SEQ** | GROOVE, LOOP, STEPS |
+| **SEQ** | GROOVE, LOOP, STEPS, VARY (the drums' feel) |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
@@ -215,7 +215,7 @@ echo goes round again, so how long they last.
 On the screen each setting shows four letters, and no two settings share them: the delay's start with **E** (ECUT,
 ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS.
 
-### FX: DUB (the riding page)
+### HOME: DUB (the riding page)
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -324,7 +324,7 @@ up repeat after repeat; they start off.
 | 3 | CHORUS | Stereo chorus. |
 | 4 | GRIT | An old sampler's lower rate and fewer bits. |
 
-### HOME: CHORD
+### SEL: CHORD
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -336,7 +336,7 @@ up repeat after repeat; they start off.
 Turning any chord setting while a chord sounds slides its notes to the new ones in about 30 ms. The echoes keep the
 old notes.
 
-### HOME again: SCALE
+### SEL again: SCALE
 
 These build the chord from a scale. Turning any of them sets CHORD to **SCALE**, so you hear it at once; ALGORITHM takes you
 back to the other chords. ANSWER always follows them.
@@ -348,7 +348,7 @@ back to the other chords. ANSWER always follows them.
 | 3 | NOTES | How many notes in the chord: up to 7 on VA, 6 on FM, PHASE, RESON and WAVE, 8 on ORGAN. |
 | 4 | STACK | Stacked in 3RDS, 4THS or 5THS along the scale. |
 
-### HOME again: KEYS
+### SEL again: KEYS
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -430,7 +430,7 @@ A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the s
 | 3 | LFO2 DEST | The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up. |
 | 4 | LFO2 SHAPE | SINE, TRI or S+H (sample and hold). |
 
-### LFO a third time: SURFACE
+### FX: SURFACE
 
 The record player under everything: vinyl crackle, tape hiss and the deck's own pitch movement, over the whole mix
 after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is
@@ -443,19 +443,27 @@ kept at power-off once it has been left alone for a moment.
 | 3 | WARP | A slow pitch sway, as a warped record (40 % at power-on, as Soft Wax has always sounded). |
 | 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
-### ARP: ANSWER
+### SEL: ANSWER
 
-Soft Wax answers what you play. Your stabs (up to 16) are a phrase. A bar with no stab ends it. Then Soft Wax plays
-it back in your rhythm, changed a little more and a little softer each time.
+A delay for the notes. Each stab, from the keys, MIDI, the groove or the loop, comes back a few times, in time with
+the tempo, as a stab of its own: the synth plays it again before the echoes take it, so the repeats can climb the
+scale, jump an octave or drift while the audio echoes trail behind. Repeats are never repeated themselves, so it can't
+run away. Off at power-on.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | ANSWER | OFF, PLAYED (your order), REVERSE or SHUFFLE. |
-| 2 | WAIT | How many 16ths it waits before answering. |
-| 3 | VARY | How much it changes: a root a scale step or two away, an octave, a note left out. |
-| 4 | FADE | How many answers before it stops. At the top, NEVER. |
+| 1 | ANSWER | How far apart the repeats are: **OFF**, 1/16, 1/8, **3/16** (the dotted eighth, dub techno's), 1/4, 3/8, 1/2, 3/4 or 1 BAR. |
+| 2 | REPEATS | How many times each stab comes back: 1 X to 8 X (3 X at power-on). |
+| 3 | CHANGE | What each repeat does: **SAME**, **UP** or **DOWN** (a step along SCALE's scale each time), **OCTAVE** (up an octave, back, up) or **DRIFT** (wandering a step at a time). |
+| 4 | FADE | How much softer each repeat is. At 0 they don't fade; at the top, only a repeat or two is heard. |
 
-### ARP again: BASS
+A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets
+from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
+
+> **Try this:** PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one
+> chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.
+
+### ARP: BASS
 
 A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's
 groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.
@@ -477,7 +485,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 | 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
 | 4 | LEVEL | OFF, then up. FINE (hold OCT- and turn) for small steps. |
 
-### ARP a third time: BASS 2
+### ARP: BASS 2
 
 How the line's notes are played. The arcs show here too.
 
@@ -488,7 +496,7 @@ How the line's notes are played. The arcs show here too.
 | 3 | OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
 
-### ARP a fourth time: BASS 3
+### ARP: BASS 3
 
 Where the line is at home, and how it moves between notes. The arcs show here too.
 
@@ -510,7 +518,7 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 
 SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
 
-### SEL: DRUMS, KIT, MIX, SENDS and VARY
+### ARP: DRUMS, KIT, MIX and SENDS
 
 A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove
 (TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps. At power-on it stays out of the echoes and the reverb, so
@@ -555,7 +563,7 @@ its part's level on MIX. The kick has none: it stays dry and keeps the low end c
 The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes
 ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.
 
-**VARY** loosens the loop. All off at power-on, so the map plays as it is.
+**VARY** (on SEQ, after STEPS: ARP's seven pages are full) loosens the loop. All off at power-on, so the map plays as it is.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -725,7 +733,7 @@ off at power-on. To lead gear straight from the FM-1, with no computer, see [USB
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | CLOCK | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
-| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
+| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER's repeats and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
 | 3 | CHORD CH | The stabs' channel, 1-16. |
 | 4 | BASS CH | The bass line's channel, 1-16 (2 at power-on). |
 

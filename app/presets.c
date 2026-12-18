@@ -136,7 +136,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_ENGINE] = 17, [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20,
     [K_SCALE] = 21, [K_KEY] = 22, [K_NOTES] = 23, [K_STACK] = 24,
     [K_TRANSPOSE] = 25, [K_KMODE] = 106, [K_GLIDE] = 27, [K_CHOKE] = 28,
-    [K_AN_MODE] = 29, [K_AN_SPACE] = 30, [K_AN_VARY] = 31, [K_AN_FADE] = 32,
+    [K_AN_MODE] = 119, [K_AN_SPACE] = 120, [K_AN_VARY] = 121, [K_AN_FADE] = 122,   /* (29-32: the old ANSWER's, retired) */
     [K_V1] = 33, [K_V2] = 34, [K_V3] = 35, [K_V4] = 36,
     [K_CUTOFF] = 37, [K_RESO] = 38, [K_ENV_AMT] = 39, [K_FTYPE] = 40,
     [K_FATTACK] = 41, [K_FDECAY] = 42, [K_FSUSTAIN] = 43, [K_FRELEASE] = 44,
