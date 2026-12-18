@@ -35,6 +35,7 @@ int main(void){
  for (uint32_t b = 0; b < PB_COUNT; b++) {             /* each button's tabs fit along the foot, whole names */
      int w = 0; uint32_t n;
      for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) { w += rec_text_w(PAGE_NAME[PB_LIST[b][n]], 1) + (n ? 6 : 0); ok(str_len(PAGE_NAME[PB_LIST[b][n]]) <= 8u, "a page's name: eight letters at most"); }
+     if (w > 236 && n > 1u) w -= 2 * (int)(n - 1u);   /* (as the record draws a long row: 4 px apart, not 6) */
      if (w > 236) printf("  button %u: %d px\n", b, w);
      ok(w <= 236, "a button's tabs fit the foot");
  }

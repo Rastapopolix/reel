@@ -283,7 +283,9 @@ static int rec_dust(uint32_t a1024, uint32_t r)
 static void rec_strip_tabs(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)   /* the foot: the tabs */
 {
     int w = 0, x, s;
+    int gap = 6;
     for (s = 0; s < r->k_tab_n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
+    if (w > 236 && r->k_tab_n > 1) { w -= 2 * (r->k_tab_n - 1); gap = 4; }   /* (seven, FX's: closer together) */
     x = 120 - w / 2;
     rec_strip_box(px, y0, h, 0, 228, 240, 12, bg);
     for (s = 0; s < r->k_tab_n; s++) {
@@ -292,7 +294,7 @@ static void rec_strip_tabs(const Record *r, uint16_t *px, int y0, int h, uint16_
             rec_strip_box(px, y0, h, x - 1, 229, tw + 2, 9, ink);
             rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], bg);
         } else rec_strip_text(px, y0, h, x, 230, r->k_tabs[s], ink);
-        x += tw + 6;
+        x += tw + gap;
     }
 }
 /* one pixel of the disc, as rec_strip draws it: x, y on the screen, o its place in the octant table, th its angle

@@ -36,7 +36,7 @@ int main(void)
       hp_card = 99; help_wrap(LONG); CHECK(REC.h_foot[0] == (char)('0' + n), "past the last: the last"); hp_card = 0; REC.h_foot[0] = 0; }
     frames(2);
     sw_page = PG_DUB; frames(1);
-    down(2); CHECK(sw_page == PG_DUB, "FX down on DUB: not yet"); up(2); CHECK(sw_page == PG_DELAY, "let go: the next page");
+    sw_page = PG_DELAY; frames(1); down(2); CHECK(sw_page == PG_DELAY, "FX down on DELAY: not yet"); up(2); CHECK(sw_page == PG_TIME, "let go: the next page");
     down(6); CHECK(sw_page == PG_VOICE, "another button: its page at once"); up(6); CHECK(sw_page == PG_VOICE, "and it stays");
     sw_page = PG_DUB; frames(1); was = knob[K_FB_DRIVE];
     { int ov = sw_octv; down(1); turn(4, 3);
@@ -44,12 +44,12 @@ int main(void)
       turn(4, 1); turn(4, -1); CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && !REC.h_foot[0] && knob[K_FB_DRIVE] == was, "turned on, a one-card text: the same card, no foot");
       up(1); CHECK(!REC.help && sw_page == PG_DUB && sw_octv == ov, "let go: gone, the same page, no octave");
       down(1); up(1); CHECK(sw_octv == ov + 1, "OCT+ tapped: an octave up, as it comes up"); down(0); up(0); }
-    down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_TIME && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
-    turn(4, -1); CHECK(sw_page == PG_DELAY, "any knob, either way"); up(2); CHECK(sw_page == PG_DELAY, "let go: there");
+    sw_page = PG_DELAY; frames(1); down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_LINES && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
+    turn(4, -1); CHECK(sw_page == PG_TIME, "any knob, either way"); up(2); CHECK(sw_page == PG_TIME, "let go: there");
     sw_page = PG_DUB; frames(1);
-    down(2); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[4], "TAPE") && !strcmp(REC.b_line[0], "DUB"), "FX held: five of its pages, no title");
-    select_by(3); CHECK(sw_page == PG_LINES && !strcmp(REC.b_line[REC.b_sel], "LINES"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SPACE && !strcmp(REC.b_line[REC.b_sel], "SPACE"), "and no further");
-    select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
+    sw_page = PG_DELAY; frames(1); down(2); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[0], "DELAY") && !strcmp(REC.b_line[4], "COLOUR"), "FX held: five of its pages, no title");
+    select_by(3); CHECK(sw_page == PG_TAPE && !strcmp(REC.b_line[REC.b_sel], "TAPE"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SURFACE && !strcmp(REC.b_line[REC.b_sel], "SURFACE"), "and no further");
+    select_by(-1); up(2); CHECK(sw_page == PG_SPACE, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
     down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
     CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && !strcmp(REC.h_line[5], "HOLD: INSTANT") && !strcmp(REC.h_line[6], "SEQ: USB HOST") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[5], REC.h_foot);
