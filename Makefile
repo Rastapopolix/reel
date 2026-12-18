@@ -78,6 +78,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/lfo_test
 	python3 tests/app_host.py tests/usbhost_test.c build/usbhost_test
 	./build/usbhost_test
+	python3 tests/app_host.py tests/mixer_test.c build/mixer_test
+	./build/mixer_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
