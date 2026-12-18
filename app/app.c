@@ -763,21 +763,18 @@ static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in b
     for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
 }
-/* SELECT: the pages in the buttons' order (FX's, EDIT's, HOME's, .. SEQ's), each once, then any no button opens
- * (PRESETS); it stops at either end. Built from PB_LIST, so a page added to a button falls into place */
-static uint8_t sel_order[PAGES + 2], sel_n;
-static uint32_t sel_index(uint32_t pg)
+/* SELECT: among the pages of the button the page is under (FX's seven, EDIT's three ..), stopping at either end; it
+ * never leaves for another button's pages (Theo: turned on, it jumped into the next menu). A page under no button
+ * (PRESETS) stays */
+static uint32_t sel_move(uint32_t pg, int32_t st)
 {
-    uint32_t i, b, j;
-    if (!sel_n) {
-        uint8_t seen[PAGES + 2] = {0};
-        for (b = 0; b < PB_COUNT; b++)
-            for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++)
-                if (!seen[PB_LIST[b][j]]) { seen[PB_LIST[b][j]] = 1; sel_order[sel_n++] = PB_LIST[b][j]; }
-        for (i = 0; i < PAGES + 2u; i++) if (!seen[i]) sel_order[sel_n++] = (uint8_t)i;
-    }
-    for (i = 0; i < sel_n; i++) if (sel_order[i] == pg) return i;
-    return 0;
+    uint32_t b, at = 0, n = 0;
+    int32_t to;
+    for (b = 0; b < PB_COUNT && !(at = pb_at(b, pg)); b++) {}
+    if (!at) return pg;
+    while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+    to = (int32_t)at - 1 + st;
+    return PB_LIST[b][to < 0 ? 0 : to >= (int32_t)n ? (int32_t)n - 1 : to];
 }
 #define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, UNDO, DAY, MIDI LEARN, HOLD now */
@@ -1739,8 +1736,7 @@ static void app_frame(uint32_t m)
                 sw_page = PB_LIST[pb_down - 1u][pg < 0 ? 0 : pg >= n ? n - 1 : pg];
                 pb_list = 1; pb_help = pb_tap = 0;
             } else {
-                pg += (int32_t)sel_index(sw_page);
-                sw_page = sel_order[pg < 0 ? 0 : pg >= (int32_t)sel_n ? (int32_t)sel_n - 1 : pg];
+                sw_page = sel_move(sw_page, pg);        /* (within this button's pages) */
             }
             sw_turned = 0; sw_turned_ms = fm1_ms;
         }
