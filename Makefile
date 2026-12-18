@@ -52,6 +52,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/grooves_test
 	python3 tests/app_host.py tests/mark_test.c build/mark_test
 	./build/mark_test
+	python3 tests/app_host.py tests/record_test.c build/record_test
+	./build/record_test
 	python3 tests/app_host.py tests/usbin_test.c build/usbin_test
 	./build/usbin_test
 	python3 tests/app_host.py tests/keys_test.c build/keys_test
@@ -70,6 +72,7 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/lfo_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_mark.py --check
+	python3 tools/gen_dust.py --check
 	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)
