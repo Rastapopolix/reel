@@ -172,6 +172,18 @@ jobs:
         with:
           name: sim
           path: site/sim
+      # The PDFs are made here, from the pages as merged, and not committed: two PRs that both change the guide used
+      # to conflict on them, since each made its own
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The manual's and the cheat sheet's PDFs
+        if: steps.newest.outputs.go == '1'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tools/gen_pdf.py
       - name: Lay out the site
         if: steps.newest.outputs.go == '1'
         env:
