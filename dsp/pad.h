@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: the pad. A held bed under the stabs: the stab's chord (its lowest PAD_NOTES notes), each note two slightly
+ * detuned saws, one 12 dB low-pass on the sum, a slow swell in and out. It follows each played chord (not ANSWER's
+ * repeats): notes that stay go on sounding, notes that leave fade, new ones swell in. A while after the last stab
+ * (keep, the app's: two bars) it lets go. OCTAVE and PITCH move it as a whole (shift, semitones), gliding.
+ * Dry, with its own send into the reverb; not into the echoes (they stay the stab's). Made at half the rate (the
+ * delay's), then interpolated: it is dark, and that halves its cost. Idle (nothing sounding): nothing. */
+#ifndef SOFTWAX_PAD_H
+#define SOFTWAX_PAD_H
+#include "dsp.h"
+
+#define PAD_NOTES 4                                       /* the chord's notes it plays, the lowest */
+#define PAD_V (2 * PAD_NOTES)                             /* each, and one fading out as a chord moves on */
+
+typedef struct {
+    float note;                                           /* the chord's note (MIDI), before shift */
+    float ph[2], inc[2];                                  /* the two saws' phases, and their steps this block */
+    float env, gate;
+} PadVoice;
+
+typedef struct {
+    float level;                                          /* 0..1 (0: off; a chord then starts nothing) */
+    float tone;                                           /* 0 dark (250 Hz) .. 1 open (4 kHz) */
+    float shift;                                          /* OCTAVE and PITCH, semitones: where it glides to */
+    float swell;                                          /* the swell in, seconds (out: half as long again) */
+    float send;                                           /* into the reverb, 0..1 */
+    int room;                                             /* the notes it may sound (an overload takes them first) */
+    int keep, keep_len;                                   /* samples left until it lets go; how long each stab gives */
+    PadVoice v[PAD_V];
+    float sh, lvl;                                        /* shift and level now (glided a block at a time) */
+    float lp[2][2];                                       /* the low-pass, each side */
+    float drift;                                          /* the detune's slow wobble, its phase (0..1) */
+    float y[2];                                           /* the last half-rate sample, each side (interpolated from) */
+    Rng rng;
+} Pad;
+
+void pad_init(Pad *p);
+void pad_chord(Pad *p, const float *notes, int n);        /* a chord played: the pad moves to it (and keeps on) */
+void pad_retune(Pad *p, const float *notes, int n);       /* the chord's notes changed while it sounds: the same, no keep */
+void pad_hold(Pad *p);                                    /* a chord still held: it keeps on */
+void pad_off(Pad *p);                                     /* let go: it swells out */
+int  pad_count(const Pad *p);                             /* the notes sounding (not fading) */
+void pad_shed(Pad *p, int max);                           /* down to max notes now (an overload), the highest go */
+void pad_block(Pad *p, float *L, float *R, float *rv, int n);   /* adds into L, R and its send into rv (mono) */
+#endif

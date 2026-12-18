@@ -125,6 +125,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/space.c"
 #include "../dsp/drums.c"
 #include "../dsp/bass.c"
+#include "../dsp/pad.c"
 #include "../dsp/engine.c"
 #define REC_POOL __attribute__((section(".pool")))
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
@@ -235,6 +236,7 @@ enum {
     K_SCALE, K_KEY, K_NOTES, K_STACK,                    /* SCALE: CHORD's SCALE (Ensemble Oscillator-style) */
     K_TRANSPOSE, K_KMODE, K_GLIDE, K_CHOKE,              /* KEYS: every note, the sounding chord too (HOME again); MODE: CHORDS / NOTES */
     K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
+    K_PD_LEVEL, K_PD_OCT, K_PD_PITCH, K_PD_TONE,         /* PAD (SEL again): the chord held under the stabs */
     K_BS_MOVE, K_BS_DENS, K_BS_PHRASE, K_BS_LEVEL,       /* BASS (ARP again): the sub's line, on the chord's roots */
     K_BS_GRID, K_BS_LEN, K_BS_OCT, K_BS_TONE,            /* BASS 2 (ARP a third time): its notes' grid, length, octave, tone */
     K_BS_FOLLOW, K_BS_PEDAL, K_BS_SLIDE, K_BS_ACCENT,    /* BASS 3 (ARP a fourth time): the line's home (each chord's root or a pedal), its glide, the one's accent */
@@ -264,11 +266,11 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "KEYS", "ANSWER", "BASS", "BASS 2", "BASS 3", "VOICE", "FILTER", "F.ENV", "SHAPE", "MOVE", "MOVE 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI OUT", "SURFACE", "PRESETS", "PERFORM", "ABOUT"};
+static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "TIME", "LINES", "DELAY", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "BASS", "BASS 2", "BASS 3", "VOICE", "FILTER", "F.ENV", "SHAPE", "MOVE", "MOVE 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI OUT", "SURFACE", "PRESETS", "PERFORM", "ABOUT"};
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "SEND", "ROUTE", "FB FILTER", "CHARACTER",
-    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "KEYS MODE", "GLIDE", "CHOKE", "ANSWER TIME", "ANSWER REPEATS", "ANSWER CHANGE", "ANSWER FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "BASS FOLLOW", "PEDAL NOTE", "BASS SLIDE", "BASS ACCENT", "", "", "", "",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "KEYS MODE", "GLIDE", "CHOKE", "ANSWER TIME", "ANSWER REPEATS", "ANSWER CHANGE", "ANSWER FADE", "PAD LEVEL", "PAD OCTAVE", "PAD PITCH", "PAD TONE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "BASS FOLLOW", "PEDAL NOTE", "BASS SLIDE", "BASS ACCENT", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "CRUSH", "FOLD", "HALO", "SATURATE",
@@ -283,7 +285,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE", "LINE", "TIME", "SYNC", "REVERSE", "LINE A", "LINE B", "LINE C", "LINE D", "ECHO SEND", "ROUTE", "ECHO TYPE", "CHARACTER",
-    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "MODE", "GLIDE", "CHOKE", "ANSWER", "REPEATS", "CHANGE", "FADE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "BASS FOLLOW", "PEDAL NOTE", "BASS SLIDE", "BASS ACCENT", "", "", "", "",
+    "ENGINE", "CHORD", "SPREAD", "INVERSION", "SCALE", "KEY", "NOTES", "STACK", "TRANSPOSE", "MODE", "GLIDE", "CHOKE", "ANSWER", "REPEATS", "CHANGE", "FADE", "PAD LEVEL", "PAD OCTAVE", "PAD PITCH", "PAD TONE", "MOVEMENT", "BASS DENSITY", "PHRASE", "BASS LEVEL", "BASS GRID", "BASS LENGTH", "BASS OCTAVE", "BASS TONE", "BASS FOLLOW", "PEDAL NOTE", "BASS SLIDE", "BASS ACCENT", "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "FILTER TYPE", "F ATTACK", "F DECAY", "F SUSTAIN", "F RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE",
     "LFO RATE", "LFO DEPTH", "LFO DEST", "DRIVE", "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE", "REVERB", "REV DECAY", "CHORUS", "GRIT",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT", "CRUSH", "FOLD", "HALO", "SATURATE",
@@ -298,7 +300,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
-    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 20, 2, 20, 2, 20, 2, 20, 1, 12, 20, 20, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 4, 14, 20, 20, 20, 2, 20, 2, 20, 2, 20, 1, 12, 20, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
@@ -306,7 +308,7 @@ static uint8_t K_MAX[K_COUNT] = {
     PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10, 0, 0, 1, 0, 1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
-    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 2, 0, 6, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
+    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 2, 0, 6, 0, 1, 7, 8, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 26, 0, 25, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 12, 0, LD_PAN, 0, 10, 28, 7, 7, 12, 12, 0, 0, 0, 0, 0, 10,
     BPM - 40u, PAT_HAND, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16,
@@ -340,7 +342,7 @@ static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */
     "FDBK", "ECUT", "ERES", "EDRV", "LINE", "TIME", "SYNC", "REV", "A", "B", "C", "D", "ESND", "ROUT", "ETYP", "CHAR",
-    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "KEYS", "GLID", "CHOK", "ANS", "RPTS", "CHNG", "FADE", "MOVE", "BDNS", "PHRS", "LVL", "GRID", "BLEN", "BOCT", "TONE", "FOLW", "PEDL", "SLID", "ACNT",
+    "ENG", "CHRD", "SPRD", "INV", "SCAL", "KEY", "NOTE", "STCK", "TRNS", "KEYS", "GLID", "CHOK", "ANS", "RPTS", "CHNG", "FADE", "PLVL", "POCT", "PTCH", "PTON", "MOVE", "BDNS", "PHRS", "LVL", "GRID", "BLEN", "BOCT", "TONE", "FOLW", "PEDL", "SLID", "ACNT",
     "", "", "", "", "CUT", "RESO", "ENV", "TYPE", "FATK", "FDEC", "FSUS", "FREL", "ATK", "DEC", "SUS", "REL",
     "RATE", "DPTH", "DEST", "DRIV", "RAT2", "DPT2", "DST2", "SHP2", "REVB", "DCAY", "CHRS", "GRIT", "WOW", "FLUT", "AGE", "DROP", "CRSH", "FOLD", "HALO", "SAT", "TMPO", "PATT", "SWNG", "GATE",
     "BARS", "QUAN", "SHFT", "CLR", "STEP", "ROOT", "LEN", "VEL",
@@ -356,7 +358,7 @@ static int sw_is_list(uint32_t k)
     case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_LON_A: case K_LON_B: case K_LON_C:
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE: case K_AN_SPACE: case K_AN_VARY:
-    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_BS_FOLLOW: case K_BS_PEDAL: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_L2_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
+    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_BS_FOLLOW: case K_BS_PEDAL: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_L2_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_MO_CLOCK: case K_MO_NOTES: case K_MO_CH: case K_MO_BCH:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
@@ -367,7 +369,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 33, "the page buttons' table (PB_LIST) counts thirty-four pages");
+_Static_assert(PAGE_PERFORM == 34, "the page buttons' table (PB_LIST) counts thirty-five pages");
 
 /* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -410,7 +412,7 @@ static int sw_is_fine(uint32_t k)
     case K_FEEDBACK: case K_SEND: case K_ECHO_TONE: case K_FB_RESO: case K_FB_DRIVE: case K_V2: case K_V3: case K_V4:
     case K_CUTOFF: case K_RESO: case K_ENV_AMT: case K_FATTACK: case K_FDECAY: case K_FSUSTAIN: case K_FRELEASE: case K_ATTACK: case K_DECAY: case K_SUSTAIN: case K_RELEASE:
     case K_LFO_DEPTH: case K_L2_DEPTH: case K_DRIVE: case K_REVERB: case K_REV_DECAY: case K_CHORUS: case K_GRIT:
-    case K_WOBBLE: case K_FLUTTER: case K_AGE: case K_DROPOUT: case K_CRUSH: case K_FOLD: case K_HALO: case K_SATURATE: case K_SF_CRACKLE: case K_SF_HISS: case K_SF_WARP: case K_SF_JITTER: case K_BS_LEVEL: case K_BS_LEN: case K_BS_TONE: case K_BS_SLIDE: case K_BS_ACCENT:
+    case K_WOBBLE: case K_FLUTTER: case K_AGE: case K_DROPOUT: case K_CRUSH: case K_FOLD: case K_HALO: case K_SATURATE: case K_SF_CRACKLE: case K_SF_HISS: case K_SF_WARP: case K_SF_JITTER: case K_BS_LEVEL: case K_BS_LEN: case K_BS_TONE: case K_BS_SLIDE: case K_BS_ACCENT: case K_PD_LEVEL: case K_PD_TONE:
     case K_IN_SEND: case K_IN_REV: case K_IN_DRY:
         return 1;
     case K_V1: return knob[K_ENGINE] == ENG_ORGAN || knob[K_ENGINE] == ENG_RESON;      /* (VA's wave and FM's ratio are lists) */
@@ -500,7 +502,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_no_macro(uint32_t k)
 {
-    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
+    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_PD_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
            (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k >= K_FD_SLOT;
 }
 
@@ -665,6 +667,10 @@ static void sw_apply(void)
     E.bass.level = 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
     E.bass.tone = 0.05f * sw_kf[K_BS_TONE];             /* BASS 2: TONE */
     E.bass.kg = 1.0f - fm_expf(-1.0f / (0.012f * fm_exp2f(0.235f * sw_kf[K_BS_SLIDE]) * SR));   /* BASS 3: SLIDE, 12 ms .. ~300 ms */
+    E.pad.level = 0.05f * sw_kf[K_PD_LEVEL];            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
+    E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + ((float)(kv[K_PD_PITCH] > 14u ? 14u : kv[K_PD_PITCH]) - 7.0f);
+    E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
+    E.pad.keep_len = (int)(32.0f * sw_step_s * SR);     /* (it lets go two bars after the last stab) */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */
     E.in_rev = 0.05f * sw_kf[K_IN_REV];
     E.in_hp = kv[K_IN_CUT] ? onepole(sw_in_cut_hz(kv[K_IN_CUT]), SR) : 0.0f;
@@ -767,13 +773,13 @@ static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i+
 /* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
-enum { PG_DUB, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_BASS, PG_BASS2, PG_BASS3, PG_VOICE, PG_FILTER, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
+enum { PG_DUB, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_BASS, PG_BASS2, PG_BASS3, PG_VOICE, PG_FILTER, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
        PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][7] = {          /* its pages, 0xFF ends (seven: none). HOME: DUB, the riding page;
                                                          * SEL the notes; ARP the rhythm section (Theo's layout) */
     {PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE, PG_SURFACE}, {PG_VOICE, PG_FILTER, PG_FENV, 0xFF}, {PG_DUB, 0xFF},
-    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, 0xFF}, {PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_BASS, PG_BASS2, PG_BASS3}, {PG_SHAPE, 0xFF},
+    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, 0xFF}, {PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_BASS, PG_BASS2, PG_BASS3}, {PG_SHAPE, 0xFF},
     {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_ABOUT, 0xFF}, {PG_GROOVE, PG_LOOP, PG_STEPS, PG_DVARY, 0xFF}};
 static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_DRUMS, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
@@ -989,7 +995,9 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_BS_OCT: n = k == 0u ? "-1" : k == 2u ? "+1" : "0"; break;
     case K_BS_FOLLOW: n = k ? "PEDAL" : "ROOT"; break;
     case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
-    case K_BS_LEVEL: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
+    case K_BS_LEVEL: case K_PD_LEVEL: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
+    case K_PD_OCT: { static const char *const PO[5] = {"-2", "-1", "0", "+1", "+2"}; n = PO[k > 4u ? 4u : k]; } break;
+    case K_PD_PITCH: if (k > 7u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 7); else fmt_int(v, (int32_t)k - 7); return;   /* (a fifth either way) */
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
     case K_KICK: n = KK_NAME[k < KK_TYPES ? k : KK_DUB]; break;
@@ -2050,9 +2058,10 @@ static void mo_chord_off(void)
     for (i = 0; i < mo_cn_n; i++) mo_send(0x80u | mo_cn_ch, mo_cn[i], 0);
     mo_cn_n = 0;
 }
-static void sw_stab(int root, float vel)                /* a stab: the engine's, and its notes out */
+static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
 {
     engine_stab(&E, root, vel);
+    if (pad && E.pad.level > 0.0f) { float f[CHORD_MAX]; pad_chord(&E.pad, f, chord_notes(&E.chord.p, root, f)); }
     mo_chord_off();
     if (mo_notes() >= MO_CHORDS) {
         float f[CHORD_MAX];
@@ -2069,6 +2078,13 @@ static void sw_stab(int root, float vel)                /* a stab: the engine's,
             mo_send(0x90u | mo_cn_ch, (uint32_t)nt, v < 1u ? 1u : v > 127u ? 127u : v);
         }
     }
+}
+static void sw_stab(int root, float vel) { sw_stab_x(root, vel, 1); }
+static void sw_retune(void)                             /* the chord's notes changed: the sounding chord and the pad glide to them */
+{
+    float f[CHORD_MAX];
+    chord_retune(&E.chord);
+    pad_retune(&E.pad, f, chord_notes(&E.chord.p, E.chord.root, f));
 }
 static void sw_release(void) { engine_release(&E); mo_chord_off(); }
 static void mo_bass_off(void) { if (mo_bn) { mo_send(0x80u | mo_bn_ch, mo_bn - 1u, 0); mo_bn = 0; } }
@@ -2501,7 +2517,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         case EV_STAB: sw_stab((int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_vpos16()); an_hear(e & 0xFFu, 108u, 0); break;
         case EV_RELEASE: sw_release(); an_release(); break;
         case EV_THROW: sw_throw(); break;
-        case EV_RETUNE: chord_retune(&E.chord); break;
+        case EV_RETUNE: sw_retune(); break;
         default: delay_purge(&E.delay); break;
         }
     }
@@ -2575,16 +2591,17 @@ static uint32_t sw_shed_n;                              /* notes let go so (the 
 static void sw_overload(uint32_t q8)
 {
     static uint32_t over, wait, calm, eng = 99u;
-    if (E.chord.p.engine != (int)eng) { eng = (uint32_t)E.chord.p.engine; E.chord.room = VOICES; calm = 0; }
+    if (E.chord.p.engine != (int)eng) { eng = (uint32_t)E.chord.p.engine; E.chord.room = VOICES; E.pad.room = PAD_NOTES; calm = 0; }
     over = q8 >= 236u ? over + 1u : 0u;
     if (wait) wait--;
     else if (over >= 2u || q8 >= 248u) {
-        int n = chord_count(&E.chord);
-        if (chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
+        int n = chord_count(&E.chord), p = pad_count(&E.pad);
+        if (p) { pad_shed(&E.pad, p - 1); E.pad.room = p - 1; sw_shed_n++; }   /* (the pad's notes go first: the stab is the point) */
+        else if (chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
         wait = 44100u * 8u / 1000u / HALF_FRAMES + 1u;
     }
     calm = q8 < 205u ? calm + 1u : 0u;
-    if (calm >= 4u * 44100u / HALF_FRAMES) { calm = 0; if (E.chord.room < VOICES) E.chord.room++; }
+    if (calm >= 4u * 44100u / HALF_FRAMES) { calm = 0; if (E.chord.room < VOICES) E.chord.room++; else if (E.pad.room < PAD_NOTES) E.pad.room++; }
 }
 static uint32_t app_audio_done(uint32_t all)
 {

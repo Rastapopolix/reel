@@ -90,7 +90,7 @@ static void an_tick(void)
     if (an.rel && !--an.rel) sw_release();
     for (i = j = 0; i < an.n; i++) {
         if ((int32_t)(an.t - an.q[i].due) >= 0) {
-            sw_stab(an.q[i].root, 0.3f + 0.7f * (float)an.q[i].vel / 127.0f);
+            sw_stab_x(an.q[i].root, 0.3f + 0.7f * (float)an.q[i].vel / 127.0f, 0);   /* (the pad stays on the chord played) */
             rec_stab(&REC, sw_vpos16());
             an.rel = an.q[i].hold;
         } else an.q[j++] = an.q[i];

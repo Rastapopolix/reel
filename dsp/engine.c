@@ -12,6 +12,7 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     tape_init(&e->tape);
     drums_init(&e->drums);
     bass_init(&e->bass);
+    pad_init(&e->pad);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
 }
 
@@ -28,11 +29,14 @@ void engine_throw(Engine *e) { e->throw_armed = 1; }
 SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
-    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
-    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; }
+    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], pv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
+    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; pv[i] = 0.0f; }
     drums_block(&e->drums, ql, qr, xl, xr, BLOCK);     /* (xl, xr: the drums' sends, into the echoes below) */
     if (e->drums.kick_hit) { e->drums.kick_hit = 0; bass_duck(&e->bass); }   /* the bass dips under each kick */
     bass_block(&e->bass, ql, qr, BLOCK);
+    for (int k = 0; k < VOICES; k++)                    /* a chord still held (HAND: a key down): the pad keeps on */
+        if (e->chord.v[k].on && !e->chord.v[k].choke && e->chord.v[k].amp.stage > 0 && e->chord.v[k].amp.stage < 3) { pad_hold(&e->pad); break; }
+    pad_block(&e->pad, ql, qr, pv, BLOCK);             /* (pv: its send into the reverb, below) */
     chorus_block(&e->chorus, cl, cr, BLOCK);
     const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
     float target = fm_maxf(clampf(e->m.send + 0.5f * lb->send_lfo, 0.0f, 1.0f), e->throw_g);
@@ -62,7 +66,7 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
         dp->cutoff = cut; dp->reso = reso;
     } else delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
-        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]);
+        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]) + pv[i];
         dl[i] *= e->m.wet; dr[i] *= e->m.wet;
         L[i] = e->m.dry * cl[i] + dl[i];
         R[i] = e->m.dry * cr[i] + dr[i];
