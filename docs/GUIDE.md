@@ -135,14 +135,14 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label turns dark and lists its pages, DELAY, TIME highlighted, LINES and TAPE"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label turns dark and lists five of its pages, DUB to TAPE, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 
 Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
 - **What does this knob do?** Hold **OCT+** and turn the knob. The whole record becomes a card that explains it. The
   setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move
   the octave: a plain tap moves it up as the button comes up.
-- **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages. Turn
+- **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages, up to five at once (FX's seven scroll). Turn
   **SELECT** or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a
   paper label: dark is always the page menu.)
 - **What does SAVE do?** Hold it for half a second to see everything it does with the other controls. Turn **SELECT**

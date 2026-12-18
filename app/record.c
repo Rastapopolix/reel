@@ -64,7 +64,7 @@ typedef struct {
     uint8_t big, b_sel;
     uint8_t b_inv;                      /* the page menu (a page button held): the label dark, a rim, the words light, so it never
                                          * looks like PERFORM's or FADERS' own lists */
-    char b_title[8], b_line[4][12], b_foot[16];
+    char b_title[8], b_line[5][12], b_foot[16];   /* (the page menu: five lines, no title) */
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
     char h_foot[26];                    /* small, under them */
@@ -562,9 +562,12 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     if (r->big >= REC_BIG) {                                        /* the grown label's words */
         const uint16_t wd = r->b_inv ? ink : bg, pa = r->b_inv ? bg : ink;   /* the words, the paper under them */
-        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, wd);
-        for (s = 0; s < 4; s++) {
-            int w = 12 * (int)rec_slen(r->b_line[s]) - 2, x = REC_C - w / 2, y = REC_C - 37 + 19 * s;
+        if (!r->b_inv) rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, wd);
+        int nl = 0, dy;
+        while (nl < 5 && r->b_line[nl][0]) nl++;
+        dy = (5 - nl) * 9;                                          /* (fewer pages: the lines centred) */
+        for (s = 0; s < (r->b_inv ? 5 : 4); s++) {          /* (the page menu: five lines where the title was) */
+            int w = 12 * (int)rec_slen(r->b_line[s]) - 2, x = REC_C - w / 2, y = r->b_inv ? REC_C - 47 + dy + 18 * s : REC_C - 37 + 19 * s;
             if (!r->b_line[s][0]) continue;
             if (s == r->b_sel) rec_strip_box(px, y0, h, x - 3, y - 2, w + 6, 18, wd);
             rec_strip_text2(px, y0, h, x, y, r->b_line[s], s == r->b_sel ? pa : wd);

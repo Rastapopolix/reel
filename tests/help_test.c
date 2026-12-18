@@ -47,7 +47,7 @@ int main(void)
     down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_TIME && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
     turn(4, -1); CHECK(sw_page == PG_DELAY, "any knob, either way"); up(2); CHECK(sw_page == PG_DELAY, "let go: there");
     sw_page = PG_DUB; frames(1);
-    down(2); frames(30); CHECK(REC.big && !REC.help && !strcmp(REC.b_title, "SELECT") && !strcmp(REC.b_line[0], "DUB"), "FX held: its pages");
+    down(2); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[4], "TAPE") && !strcmp(REC.b_line[0], "DUB"), "FX held: five of its pages, no title");
     select_by(3); CHECK(sw_page == PG_LINES && !strcmp(REC.b_line[REC.b_sel], "LINES"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SPACE && !strcmp(REC.b_line[REC.b_sel], "SPACE"), "and no further");
     select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
