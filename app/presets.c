@@ -128,7 +128,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 133 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 134 (129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
@@ -160,7 +160,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
-    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 129, [K_PD_TONE] = 130,
+    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 133, [K_PD_TONE] = 130,   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
@@ -170,7 +170,7 @@ static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this
 {
     uint32_t i;
     for (i = 0; id && i < K_COUNT; i++) if (K_ID[i] == id) return i;
-    return id == 66u ? K_PATTERN : K_COUNT;             /* (PATTERN's old ID: a macro's target stays PATTERN) */
+    return id == 66u ? K_PATTERN : id == 129u ? K_PD_PITCH : K_COUNT;   /* (old IDs: their settings still) */             /* (PATTERN's old ID: a macro's target stays PATTERN) */
 }
 
 static uint32_t ps_v(uint32_t e) { return e < 4u ? PS_V + 4u * e : PS_MORE + 5u * (e - 4u); }       /* engine e's VOICE */
@@ -260,6 +260,11 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
             uint32_t id = s[PS2_KNOB + 2u * i], v = s[PS2_KNOB + 2u * i + 1u], f = !v4 || pr_fine_id(id);   /* (v4: the FINE ones' eighths only) */
             if (f) for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
             if (id == 66u) v = PAT_OLD[v < 11u ? v : 0u];   /* (the eleven patterns before: the nearest kept) */
+            if (id == 129u) {                           /* PAD PITCH's semitones before (7: none): the nearest interval */
+                int st = (int)v - 7, best = PD_INT0, j;
+                for (j = 0; j < (int)PD_INTS; j++) { int a = PD_INT[j] - st, b = PD_INT[best] - st; if ((a < 0 ? -a : a) < (b < 0 ? -b : b)) best = j; }
+                v = (uint32_t)best;
+            }
             pr_knob_in(pr_knob_id(id), v, f ? acc & 7u : 0u);
             if (f) { acc >>= 3; bits -= 3u; }
         }
@@ -419,32 +424,67 @@ static void pr_boot(void)
         (void)pr_write(im);
     }
 }
+static uint8_t pr_pend_s[PR_SLOT_LEN];                 /* a save made while playing (pr_save, below) */
+static int32_t pr_pend = -1;                            /* the slot waiting, or -1 */
 static int pr_load(uint32_t slot)
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG && s[0] != PS4_TAG)) return 0;
+    if (slot < PR_SLOTS && pr_pend == (int32_t)slot) s = pr_pend_s;   /* (saved while playing, not yet written) */
+    else if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG && s[0] != PS4_TAG)) return 0;
     pr_keys(key);
     pr_unpack(s, key);
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
     return 1;
 }
-static int pr_save(uint32_t slot)
+/* SAVE while the music plays: the erase stops the sound for 0.05 - 0.3 s (the flash can't be read meanwhile), so the
+ * slot is packed now, as it sounds now, and written once PLAY has been stopped 1.5 s (Theo: a glitch on each save).
+ * One waits at a time: a second slot saved meanwhile writes the first at once. A load of it reads the waiting copy */
+static uint32_t pr_quiet_ms;                            /* PLAY stopped at (0: playing) */
+static uint32_t pr_playing(void) { return sw_groove || sw_sync; }
+static int pr_put_slot(uint32_t slot, const uint8_t *packed)   /* the sector with this slot, written now */
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
-    if (slot >= PR_SLOTS || !flash_ok) return 0;
     if (pr_at) { if (!pr_read(pr_at, im)) return 0; }   /* (never over slots that can't be read now) */
     else memset(im, 0, PR_LEN);
     pr_keys(key);
     pr_links(im, key);
-    pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN);
-    pr_last = (uint8_t)slot;
+    if (packed) memcpy(im + PR_SLOT0 + slot * PR_SLOT_LEN, packed, PR_SLOT_LEN);
+    else pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN);
     pr_seal(im);
-    if (!pr_write(im)) return 0;
+    return pr_write(im);
+}
+static int pr_save(uint32_t slot)
+{
+    if (slot >= PR_SLOTS || !flash_ok) return 0;
+    if (pr_pend >= 0 && (uint32_t)pr_pend != slot) {    /* another waits: it goes first (the sound stops for it) */
+        uint32_t was = (uint32_t)pr_pend;
+        pr_pend = -1;
+        if (!pr_put_slot(was, pr_pend_s)) return 0;
+    }
+    pr_last = (uint8_t)slot;
+    if (pr_playing()) {                                 /* kept as it sounds now, written on stop */
+        pr_pack(pr_pend_s);
+        pr_pend = (int32_t)slot;
+        pr_used |= 1u << slot;
+        return 2;
+    }
+    pr_pend = -1;
+    if (!pr_put_slot(slot, 0)) return 0;
     pr_used |= 1u << slot;
     return 1;
+}
+static void pr_pend_frame(void)                         /* each frame: a save waiting goes in 1.5 s after a stop */
+{
+    if (pr_playing()) { pr_quiet_ms = 0; return; }
+    if (!pr_quiet_ms) pr_quiet_ms = fm1_ms ? fm1_ms : 1u;
+    if (pr_pend >= 0 && fm1_ms - pr_quiet_ms >= 1500u) {
+        uint32_t slot = (uint32_t)pr_pend;
+        pr_pend = -1;
+        if (!pr_put_slot(slot, pr_pend_s)) { pr_msg = PM_FAILED; pr_msg_ms = fm1_ms; }
+    }
 }
 
 /* ---- the backup (the install page; any SysEx tool): F0 7D 'S' 'W' cmd .. F7, 7 bits a byte ----
@@ -527,6 +567,7 @@ static void pr_frame(void)
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
     if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
+    pr_pend_frame();
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
     if (knob[K_PR_LOAD]) {
@@ -543,7 +584,7 @@ static void pr_frame(void)
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
         if (!again && own) {
-            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) pr_msg = pr_save(slot) ? PM_SAVED : PM_FAILED;
+            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
             else pr_msg = PM_SURE;
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;

@@ -25,6 +25,7 @@ typedef struct {
     float swell;                                          /* the swell in, seconds (out: half as long again) */
     float send;                                           /* into the reverb, 0..1 */
     int room;                                             /* the notes it may sound (an overload takes them first) */
+    float want[PAD_NOTES]; int nwant;                     /* the chord's notes it was given: room back, they come back */
     int keep, keep_len;                                   /* samples left until it lets go; how long each stab gives */
     PadVoice v[PAD_V];
     float sh, lvl;                                        /* shift and level now (glided a block at a time) */
@@ -41,5 +42,6 @@ void pad_hold(Pad *p);                                    /* a chord still held:
 void pad_off(Pad *p);                                     /* let go: it swells out */
 int  pad_count(const Pad *p);                             /* the notes sounding (not fading) */
 void pad_shed(Pad *p, int max);                           /* down to max notes now (an overload), the highest go */
+void pad_room(Pad *p, int room);                          /* room back after an overload: the chord's notes back in */
 void pad_block(Pad *p, float *L, float *R, float *rv, int n);   /* adds into L, R and its send into rv (mono) */
 #endif

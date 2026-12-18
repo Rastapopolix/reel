@@ -24,6 +24,18 @@ static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the ch
 {
     float s[PAD_NOTES];
     int m = 0, room = p->room < PAD_NOTES ? p->room : PAD_NOTES;
+    if (notes != p->want) {                               /* (kept: the lowest PAD_NOTES of them, for pad_room) */
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            float x = notes[i];
+            int j, dup = 0;
+            for (j = 0; j < w; j++) dup |= fm_fabsf(p->want[j] - x) < 0.01f;
+            if (dup) continue;
+            if (w < PAD_NOTES) p->want[w++] = x;
+            else { int hi = 0; for (j = 1; j < w; j++) if (p->want[j] > p->want[hi]) hi = j; if (x < p->want[hi]) p->want[hi] = x; }
+        }
+        p->nwant = w;
+    }
     for (int i = 0; i < n; i++) {                         /* the lowest, each once, low to high */
         float x = notes[i];
         int j, dup = 0;
@@ -68,6 +80,12 @@ void pad_chord(Pad *p, const float *notes, int n)
 void pad_retune(Pad *p, const float *notes, int n) { if (pad_n(p)) pad_move(p, notes, n); }
 SW_HOT void pad_hold(Pad *p) { if (p->keep > 0) p->keep = p->keep_len; }   /* (engine_post's: RAM code) */
 void pad_off(Pad *p) { pad_go(p); }
+
+void pad_room(Pad *p, int room)                         /* (Theo: the pad stayed gone, or one quiet note, after an overload) */
+{
+    p->room = room < 0 ? 0 : room > PAD_NOTES ? PAD_NOTES : room;
+    if (p->keep > 0 && p->level > 0.0f && p->nwant) pad_move(p, p->want, p->nwant);
+}
 
 void pad_shed(Pad *p, int max)
 {
