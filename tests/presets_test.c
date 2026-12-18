@@ -280,6 +280,20 @@ int main(int argc, char **argv)
          let(SW_BTN_SAVE); frames(3);
          ok(fd_cc[0] == 99u && fd_tgt[0] == K_GRIT, "INIT leaves the FADERS' first link"); ok(lp_root[0] == 50u && lp_len[0] == 3u, "INIT leaves the LOOP's first place");
          ok(knob[K_FEEDBACK] == 30u && sw_page != PG_PRESETS, "INIT: the settings at power-on's"));
+    {   /* SAVE while PLAY runs: nothing erased (the sound would stop), written 1.5 s after a stop (Theo: a glitch each save) */
+        BOOT(knob[K_FEEDBACK] = 41u; frames(2); sw_groove = 1; int e0 = C->erases; ui_save(3);
+             char v[16]; sw_val_text(K_PR_SAVE, v);
+             ok(C->erases == e0 && pr_pend == 3 && !strcmp(v, "ON STOP"), "saved while playing: nothing erased, ON STOP");
+             knob[K_FEEDBACK] = 12u; frames(2); ui_load(3); ok(knob[K_FEEDBACK] == 41u && pr_msg == PM_LOADED, "its load: the waiting copy");
+             knob[K_FEEDBACK] = 20u; frames(2); sw_groove = 0; frames(60); ok(C->erases == e0, "stopped 1 s: not yet");
+             frames(40); ok(C->erases == e0 + 1 && pr_pend < 0, "stopped 1.5 s: written"));
+        BOOT(ui_load(3); ok(knob[K_FEEDBACK] == 41u, "after a power cycle: the sound as it was at SAVE"));
+        BOOT(sw_groove = 1; knob[K_FEEDBACK] = 7u; frames(2); int e0 = C->erases; ui_save(4); ok(C->erases == e0, "slot 5 waits");
+             knob[K_FEEDBACK] = 9u; frames(2); ui_save(5); ok(C->erases == e0 + 1 && pr_pend == 5, "slot 6 saved meanwhile: 5 written, 6 waits");
+             sw_groove = 0; frames(100); ok(C->erases == e0 + 2, "6 written on the stop"));
+        BOOT(ui_load(4); ok(knob[K_FEEDBACK] == 7u, "5 kept"); ui_load(5); ok(knob[K_FEEDBACK] == 9u, "6 kept"));
+        BOOT(int e0 = C->erases; sw_groove = 0; knob[K_FEEDBACK] = 33u; frames(2); ui_save(6); ok(C->erases == e0 + 1 && pr_pend < 0 && pr_msg == PM_SAVED, "stopped: written at once, as ever"));
+    }
     for (i = 0; i < 0x15000u; i++) if (C->nor[i] != 0xA5u) { ok(0, "the app's body untouched"); break; }
     printf("presets: %d checks, %d failed\n", checks, fails);
     return fails != 0;

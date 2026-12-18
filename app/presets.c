@@ -418,32 +418,67 @@ static void pr_boot(void)
         (void)pr_write(im);
     }
 }
+static uint8_t pr_pend_s[PR_SLOT_LEN];                 /* a save made while playing (pr_save, below) */
+static int32_t pr_pend = -1;                            /* the slot waiting, or -1 */
 static int pr_load(uint32_t slot)
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG && s[0] != PS4_TAG)) return 0;
+    if (slot < PR_SLOTS && pr_pend == (int32_t)slot) s = pr_pend_s;   /* (saved while playing, not yet written) */
+    else if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG && s[0] != PS4_TAG)) return 0;
     pr_keys(key);
     pr_unpack(s, key);
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
     return 1;
 }
-static int pr_save(uint32_t slot)
+/* SAVE while the music plays: the erase stops the sound for 0.05 - 0.3 s (the flash can't be read meanwhile), so the
+ * slot is packed now, as it sounds now, and written once PLAY has been stopped 1.5 s (Theo: a glitch on each save).
+ * One waits at a time: a second slot saved meanwhile writes the first at once. A load of it reads the waiting copy */
+static uint32_t pr_quiet_ms;                            /* PLAY stopped at (0: playing) */
+static uint32_t pr_playing(void) { return sw_groove || sw_sync; }
+static int pr_put_slot(uint32_t slot, const uint8_t *packed)   /* the sector with this slot, written now */
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
-    if (slot >= PR_SLOTS || !flash_ok) return 0;
     if (pr_at) { if (!pr_read(pr_at, im)) return 0; }   /* (never over slots that can't be read now) */
     else memset(im, 0, PR_LEN);
     pr_keys(key);
     pr_links(im, key);
-    pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN);
-    pr_last = (uint8_t)slot;
+    if (packed) memcpy(im + PR_SLOT0 + slot * PR_SLOT_LEN, packed, PR_SLOT_LEN);
+    else pr_pack(im + PR_SLOT0 + slot * PR_SLOT_LEN);
     pr_seal(im);
-    if (!pr_write(im)) return 0;
+    return pr_write(im);
+}
+static int pr_save(uint32_t slot)
+{
+    if (slot >= PR_SLOTS || !flash_ok) return 0;
+    if (pr_pend >= 0 && (uint32_t)pr_pend != slot) {    /* another waits: it goes first (the sound stops for it) */
+        uint32_t was = (uint32_t)pr_pend;
+        pr_pend = -1;
+        if (!pr_put_slot(was, pr_pend_s)) return 0;
+    }
+    pr_last = (uint8_t)slot;
+    if (pr_playing()) {                                 /* kept as it sounds now, written on stop */
+        pr_pack(pr_pend_s);
+        pr_pend = (int32_t)slot;
+        pr_used |= 1u << slot;
+        return 2;
+    }
+    pr_pend = -1;
+    if (!pr_put_slot(slot, 0)) return 0;
     pr_used |= 1u << slot;
     return 1;
+}
+static void pr_pend_frame(void)                         /* each frame: a save waiting goes in 1.5 s after a stop */
+{
+    if (pr_playing()) { pr_quiet_ms = 0; return; }
+    if (!pr_quiet_ms) pr_quiet_ms = fm1_ms ? fm1_ms : 1u;
+    if (pr_pend >= 0 && fm1_ms - pr_quiet_ms >= 1500u) {
+        uint32_t slot = (uint32_t)pr_pend;
+        pr_pend = -1;
+        if (!pr_put_slot(slot, pr_pend_s)) { pr_msg = PM_FAILED; pr_msg_ms = fm1_ms; }
+    }
 }
 
 /* ---- the backup (the install page; any SysEx tool): F0 7D 'S' 'W' cmd .. F7, 7 bits a byte ----
@@ -526,6 +561,7 @@ static void pr_frame(void)
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
     if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
+    pr_pend_frame();
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
     if (knob[K_PR_LOAD]) {
@@ -542,7 +578,7 @@ static void pr_frame(void)
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
         if (!again && own) {
-            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) pr_msg = pr_save(slot) ? PM_SAVED : PM_FAILED;
+            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
             else pr_msg = PM_SURE;
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;
