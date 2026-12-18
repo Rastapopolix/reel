@@ -75,6 +75,7 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
 	./build/lfo_test
 	python3 tools/gen_manual.py --check
+	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
 	python3 tools/gen_dust.py --check
 	python3 tests/site_test.py
@@ -88,4 +89,9 @@ screens: tests/app_host.py tests/screens.c app/*.c
 
 clean:
 	rm -rf build out
-.PHONY: boot-picture demos test screens clean
+.PHONY: boot-picture demos test screens clean pdf
+
+pdf:                                                    # the manual's and the cheat sheet's PDFs (Playwright, Chromium)
+	python3 tools/gen_manual.py
+	python3 tools/gen_cheatsheet.py
+	python3 tools/gen_pdf.py

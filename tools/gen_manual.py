@@ -181,6 +181,25 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   img.pix { width: 240px; }
 }
 @media (max-width: 480px) { img.pix { width: 100%; } }
+.get { font: 14px/1.4 var(--px); margin: -16px 0 32px; }
+.get a { text-decoration: none; padding: 2px 3px; border: 1px solid var(--ink); }
+/* printed (and tools/gen_pdf.py's PDF): paper, no menus, the pages flowing */
+@page { size: A4; margin: 16mm 16mm 18mm; }
+@media print {
+  :root, :root.night { --bg: #fff; --ink: #080808; color-scheme: light; }
+  body { font-size: 10.5pt; line-height: 1.5; }
+  header.top nav, nav.toc, .get { display: none; }
+  header.top { padding: 0 0 12px; }
+  .wrap { max-width: none; padding: 0; }
+  .cols { display: block; }
+  main { max-width: none; padding: 0; }
+  h1 { margin-top: 8px; }
+  h2 { break-before: page; border-top: 0; padding-top: 0; margin-top: 0; }
+  h2, h3, h4 { break-after: avoid; }
+  tr, img, blockquote { break-inside: avoid; }
+  img.pix { width: 200px; }
+  a { text-decoration: none; }
+}
 @media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { flex-wrap: wrap; gap: 4px 12px; } }
 </style>
 </head>
@@ -193,6 +212,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </ol></nav>
 <main>
 <h1>MANUAL</h1>
+<p class="get"><a href="softwax-manual.pdf">PDF</a> <a href="../cheatsheet/">CHEAT SHEET</a> <a href="../cheatsheet/softwax-cheatsheet.pdf">CHEAT SHEET PDF</a></p>
 @BODY@
 </main>
 </div>
