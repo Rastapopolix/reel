@@ -180,6 +180,8 @@ static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE"
  * LOOP, HAND, DOTTED, PUSH (off the beat: SKANK), ONE */
 static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
                                     PAT_SKANK, PAT_SKANK, PAT_ONE};
+/* BASS 3's FOLLOW, kept by number (a preset's): ROOT each stab's, PEDAL a held note, BAR the bar's first stab's */
+enum { BS_ROOT, BS_PEDAL, BS_BAR, BS_FOLLOWS };
 /* ANSWER (answer.c), a note delay: its times (16ths) and what each repeat does */
 #define AN_TIMES 9u
 static const uint8_t AN_T16[AN_TIMES] = {0, 1, 2, 3, 4, 6, 8, 12, 16};     /* 16ths: OFF, 1/16, 1/8, 3/16 (dotted 1/8) .. 1 BAR */
@@ -298,7 +300,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
-    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 20, 2, 20, 2, 20, 2, 20, 1, 12, 20, 20, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 20, 2, 20, 2, 20, 2, 20, BS_FOLLOWS - 1, 12, 20, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
@@ -987,7 +989,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_BS_GRID: n = k == 0u ? "1/16" : k == 1u ? "1/8" : "1/4"; break;
     case K_BS_LEN: if (k >= 20u) n = "LEGATO"; break;
     case K_BS_OCT: n = k == 0u ? "-1" : k == 2u ? "+1" : "0"; break;
-    case K_BS_FOLLOW: n = k ? "PEDAL" : "ROOT"; break;
+    case K_BS_FOLLOW: n = k == BS_PEDAL ? "PEDAL" : k == BS_BAR ? "BAR" : "ROOT"; break;
     case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
     case K_BS_LEVEL: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
@@ -2271,9 +2273,22 @@ static void bs_make(void)
     }
     (void)at;
 }
+/* FOLLOW BAR: the root of the bar's first stab, kept till the next bar's (Theo: ROOT is dragged about by stabs of
+ * different pitches in one bar). A stab in the 16th before the one counts for the new bar (played a hair early); a
+ * bar with no stab keeps the last. Heard in bs_step, after the 16th's own stab */
+static uint32_t bs_broot = 48u, bs_bbar = 0xFFFFFFFFu;
+static int bs_cid;
+static void bs_hear_bar(void)
+{
+    if (E.chord.chord_id == bs_cid) return;
+    bs_cid = E.chord.chord_id;
+    if (bs_bbar != sw_bars) { bs_bbar = sw_bars; bs_broot = sw_root; }
+}
 static int bs_note_of(uint32_t deg)                    /* the line's note: the chord's root, low, moved along the scale */
 {
-    int pc = sw_kv[K_BS_FOLLOW] ? (sw_kv[K_BS_PEDAL] ? (int)sw_kv[K_BS_PEDAL] - 1 : (int)sw_kv[K_KEY] % 12) : (int)(sw_root % 12u);   /* FOLLOW PEDAL: a held home */
+    uint32_t f = sw_kv[K_BS_FOLLOW];
+    int pc = f == BS_PEDAL ? (sw_kv[K_BS_PEDAL] ? (int)sw_kv[K_BS_PEDAL] - 1 : (int)sw_kv[K_KEY] % 12) :
+             (int)((f == BS_BAR ? bs_broot : sw_root) % 12u);   /* PEDAL: a held home; BAR: the bar's first */
     int root = (pc + 12 - 4) % 12 + 28;                 /* E1 .. D#2 */
     int n = an_degrees(root, (int)deg);
     return n > 52 ? n - 12 : n;
@@ -2281,6 +2296,7 @@ static int bs_note_of(uint32_t deg)                    /* the line's note: the c
 static void bs_step(void)
 {
     uint32_t n, i, want;
+    bs_hear_bar();
     if (!sw_kv[K_BS_LEVEL]) { if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     want = sw_kv[K_BS_MOVE] | sw_kv[K_BS_DENS] << 8 | sw_kv[K_BS_PHRASE] << 16 | sw_kv[K_BS_GRID] << 24;
     if (want != bs_made) { bs_made = want; bs_make(); }
@@ -2314,9 +2330,10 @@ static void bs_show(void)                              /* BASS: this bar's notes
         REC.bdeg[st] = bs_deg[b + st];
     }
 }
+static void sw_stab_step(uint32_t pat);
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
-    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc;
+    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u;
     sw_step = (sw_step + 1u) & 15u;
     if (!sw_step) sw_bars++;
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
@@ -2324,8 +2341,13 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     dr_step();
-    bs_step();
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
+    sw_stab_step(pat);
+    bs_step();                                          /* (after this 16th's stab: the bass hears its root) */
+}
+static void sw_stab_step(uint32_t pat)                  /* this 16th's groove or loop stab */
+{
+    uint32_t acc;
     if (pat == PAT_LOOP) {                              /* LOOP: its place now */
         uint32_t at = sw_step_now(), rt = lp_root[at];
         if (at == lp_skip) { lp_skip = 0xFFu; return; }

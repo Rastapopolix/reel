@@ -46,6 +46,17 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     knob[K_BS_FOLLOW] = 1; run(0.05f); ok(bs_note_of(0) % 12 == 0, "PEDAL KEY: C minor's tonic, the chord a D#");
     sw_root = 55; run(0.05f); ok(bs_note_of(0) % 12 == 0, "PEDAL: it stays when the chord moves");
     knob[K_BS_PEDAL] = 8; run(0.05f); ok(bs_note_of(0) % 12 == 7, "PEDAL G");
+    knob[K_BS_PEDAL] = 0;
+    {   /* FOLLOW BAR: the bar's first stab's root, kept through the bar's other stabs and a bar with none */
+        char v[16]; knob[K_BS_FOLLOW] = BS_BAR; run(0.05f); sw_val_text(K_BS_FOLLOW, v); ok(!strcmp(v, "BAR"), "FOLLOW reads BAR");
+        uint32_t b0 = sw_bars + 10u;
+        sw_bars = b0; sw_root = 55; E.chord.chord_id++; bs_hear_bar(); ok(bs_note_of(0) % 12 == 7, "BAR: the bar's first stab, a G");
+        sw_root = 51; E.chord.chord_id++; bs_hear_bar(); ok(bs_note_of(0) % 12 == 7, "BAR: a D# later in the bar doesn't move it");
+        sw_bars = b0 + 1u; bs_hear_bar(); ok(bs_note_of(0) % 12 == 7, "BAR: no stab yet in the new bar, still the G");
+        sw_root = 50; E.chord.chord_id++; bs_hear_bar(); ok(bs_note_of(0) % 12 == 2, "BAR: the new bar's first, a D");
+        sw_bars = b0 + 2u; sw_root = 58; bs_hear_bar(); ok(bs_note_of(0) % 12 == 2, "BAR: a bar with no stab keeps the D");
+        knob[K_BS_FOLLOW] = BS_ROOT; run(0.05f); ok(bs_note_of(0) % 12 == 10, "ROOT: the chord's root now, an A#");
+    }
     knob[K_BS_FOLLOW] = 0; knob[K_BS_PEDAL] = 0; run(0.05f);
     int lo = bs_note_of(0); for (uint32_t r = 36; r < 60; r++) { sw_root = r; run(0.05f); int n = bs_note_of(0); if (n < lo) lo = n; }
     ok(lo >= 26, "the root stays low but not under D1");
