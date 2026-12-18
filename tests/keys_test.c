@@ -58,7 +58,7 @@ int main(void)
     for (uint32_t k = 0; k < 27u; k++) up(k);
 
     /* over the groove: the keys set the voicing, the groove stabs it */
-    knob[K_ENGINE] = 0; knob[K_PATTERN] = 0; frames(2);   /* (SKANK: the groove stabs) */
+    knob[K_ENGINE] = 0; knob[K_PATTERN] = PAT_SKANK; frames(2);   /* (SKANK: the groove stabs) */
     sw_groove = 1; sw_restart = 1; play(0.5f);
     down(7); down(11); up(7); up(11);
     ok(E.chord.p.own == ((1u << 4) | (1u << 6)), "NOTES over the groove: the voicing changes");
@@ -89,7 +89,7 @@ int main(void)
     }
     ok(lp_vox_of(0x5u) == lp_vox_of(0x5u), "a voicing already kept: the same number");
     lp_vox_of(0x100u); ok(lp_vox_of(0x200u) != 0, "past three, the least used is replaced");
-    sw_groove = 0; knob[K_PATTERN] = 0; play(0.5f);
+    sw_groove = 0; knob[K_PATTERN] = PAT_SKANK; play(0.5f);
 
     /* back to CHORDS: no own voicing */
     knob[K_KMODE] = 0; frames(2); play(0.05f);

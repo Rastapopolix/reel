@@ -253,7 +253,7 @@ int main(void)
     for (uint32_t l = 0; l < 4; l++) CHECK(strlen(REC.b_line[l]) <= 10 && (!l || !strcmp(REC.b_line[l], "B HR A 8:1\0C HR A 8:1\0D HR A 8:1" + 11 * (l - 1))), "line %u, the widest (%s)", l, REC.b_line[l]);
     /* HOLD on the beat: while PLAY runs, caught and let go on the next beat; SAVE held: now */
     knob[K_CHARACTER] = DC_TAPE; sw_rev = 0; ln_hold_all(0); hold_key = HK_UP; frames(2);
-    knob[K_PATTERN] = 0; sw_groove = 1; sw_restart = 1; frames(3);
+    knob[K_PATTERN] = PAT_SKANK; sw_groove = 1; sw_restart = 1; frames(3);
     { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
     hold_down(); CHECK(!ln_held() && hq_pend && !E.delay.p.l[0].hold, "PLAY running: HOLD waits for the beat (step %u)", sw_step);
     hold_up(); CHECK(hq_pend, "still waiting after the key is up");

@@ -491,7 +491,7 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | TEMPO | 40-240 BPM (not while a MIDI clock is followed). |
-| 2 | PATTERN | Reggae and dub: **SKANK** (the offbeat), **1 DROP** (beats 2 and 4), **DOUBLE** (a "chk-chk"), **BUBBLE** (the organ shuffle), **HALF** (beat 3), **SPARSE** (the and of 4). Your own: **LOOP** (your loop), **HAND** (no stabs of its own: each key or MIDI chord you play is one, held as you hold it; at power-on). Dub techno: **DOTTED** (every three 16ths, rolling across the beat; with a 3/16 echo it chains), **PUSH** (the 16th before each beat), **ONE** (the bar's one, held long). |
+| 2 | PATTERN | Your own rhythm first: **HAND** (no stabs of its own: each key or MIDI chord you play is one, held as you hold it; at power-on) and **LOOP** (the loop you record with REC or write on STEPS). Then three to start from: **SKANK** (the offbeat), **SPARSE** (the and of 4) and **ONE** (the bar's one, held long). Presets from older builds with patterns since retired load the nearest of these: 1 DROP, DOUBLE, BUBBLE, DOTTED and PUSH as SKANK, HALF as SPARSE. |
 | 3 | SWING | 50 % to 74 %. |
 | 4 | GATE | How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them. |
 

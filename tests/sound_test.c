@@ -31,7 +31,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
   int st;
   fflush(stdout);
   if (!fork()) {
-   fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = 0;   /* SKANK: the groove's stabs (power-on: HAND) */
+   fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
    knob[K_FEEDBACK] = T[t].fb; knob[K_ECHO_TONE] = T[t].tone; knob[K_FB_RESO] = T[t].reso; knob[K_FB_DRIVE] = T[t].drv;
    knob[K_ROUTE] = T[t].route; knob[K_FB_FILTER] = T[t].filt; knob[K_CHARACTER] = T[t].ch; knob[K_ENGINE] = T[t].eng; knob[K_SEND] = T[t].send;
    ming = 1; run(2); float idle = run(1);

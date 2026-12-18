@@ -110,7 +110,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 117 (89-92: left unused; retired: 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 118 (89-92: left unused; retired: 66 PATTERN's eleven, now 117's five (PAT_OLD), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -129,7 +129,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
     [K_SHIMMER] = 73, [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76,
-    [K_TEMPO] = 65, [K_PATTERN] = 66, [K_SWING] = 67, [K_GATE] = 68,
+    [K_TEMPO] = 65, [K_PATTERN] = 117, [K_SWING] = 67, [K_GATE] = 68,
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
     [K_DR_BANK] = 77, [K_DR_X] = 78, [K_DR_Y] = 79, [K_DR_DENS] = 80,
@@ -149,7 +149,7 @@ static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this
 {
     uint32_t i;
     for (i = 0; id && i < K_COUNT; i++) if (K_ID[i] == id) return i;
-    return K_COUNT;
+    return id == 66u ? K_PATTERN : K_COUNT;             /* (PATTERN's old ID: a macro's target stays PATTERN) */
 }
 
 static uint32_t ps_v(uint32_t e) { return e < 4u ? PS_V + 4u * e : PS_MORE + 5u * (e - 4u); }       /* engine e's VOICE */
@@ -210,9 +210,10 @@ __attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)   
         }
     }
     for (i = j = 0; i < K_FD_SLOT && j < (PS_MORE - PS_KNOB) / 3u; i++) {
-        if (!K_ID[i] || K_ID[i] > 72u) continue;           /* (a v1 slot had IDs 1 .. 72's settings) */
+        static const uint8_t TO_OLD[PATTERNS] = {7, 6, 0, 5, 10};   /* (PATTERN as a v1 slot kept it: the eleven) */
+        if (!K_ID[i] || (K_ID[i] > 72u && i != K_PATTERN)) continue;   /* (a v1 slot had IDs 1 .. 72's settings) */
         pr_w16(s + PS_KNOB + 3u * j, key[i] | (uint32_t)(knob_f[i] & 7u) << 13);
-        s[PS_KNOB + 3u * j + 2u] = knob[i];
+        s[PS_KNOB + 3u * j + 2u] = i == K_PATTERN ? TO_OLD[knob[i] % PATTERNS] : knob[i];
         j++;
     }
     s[1] = (uint8_t)j;
@@ -234,14 +235,17 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         n = s[1] > PS2_N ? PS2_N : s[1];
         for (i = 0, q = s + PS2_KNOB + 2u * PS2_N; i < n; i++) {
             for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
-            pr_knob_in(pr_knob_id(s[PS2_KNOB + 2u * i]), s[PS2_KNOB + 2u * i + 1u], acc);
+            uint32_t id = s[PS2_KNOB + 2u * i], v = s[PS2_KNOB + 2u * i + 1u];
+            if (id == 66u) v = PAT_OLD[v < 11u ? v : 0u];   /* (the eleven patterns before: the nearest kept) */
+            pr_knob_in(pr_knob_id(id), v, acc);
             acc >>= 3; bits -= 3u;
         }
     } else {
         n = s[1] > (PS_MORE - PS_KNOB) / 3u ? (PS_MORE - PS_KNOB) / 3u : s[1];
         for (i = 0; i < n; i++) {
-            uint32_t w = pr_r16(s + PS_KNOB + 3u * i);
-            pr_knob_in(pr_knob_of(key, w & 0x1FFFu), s[PS_KNOB + 3u * i + 2u], w >> 13);
+            uint32_t w = pr_r16(s + PS_KNOB + 3u * i), k = pr_knob_of(key, w & 0x1FFFu), v = s[PS_KNOB + 3u * i + 2u];
+            if (k == K_PATTERN) v = PAT_OLD[v < 11u ? v : 0u];   /* (a v1 slot: the eleven patterns) */
+            pr_knob_in(k, v, w >> 13);
         }
     }
     for (i = 0; i < ENG_TYPES && i < (s[2] ? s[2] : 3u); i++) {     /* (an engine newer than the preset: as at power-on) */

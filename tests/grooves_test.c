@@ -50,7 +50,7 @@ int main(void)
 
     /* HAND: the power-on pattern, and INIT's */
     ok(knob[K_PATTERN] == PAT_HAND, "power-on: HAND");
-    knob[K_PATTERN] = 0; sw_init(); ok(knob[K_PATTERN] == PAT_HAND, "INIT: HAND");
+    knob[K_PATTERN] = PAT_SKANK; sw_init(); ok(knob[K_PATTERN] == PAT_HAND, "INIT: HAND");
     knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; run(0.1f);
     sw_groove = 1; sw_restart = 1; run(0.5f); stabs = 0; dr_n = 0; run(4);
     ok(stabs == 0, "HAND: PLAY makes no stabs of its own");
@@ -76,22 +76,31 @@ int main(void)
     midi(0x80, 60, 0); midi(0x80, 63, 0); midi(0x80, 67, 0); run(0.1f);
     ok(!sounding(), "and lets go with its notes");
     /* SKANK as ever: its keys set the root, the groove stabs */
-    knob[K_PATTERN] = 0; run(0.1f); to_step(1); stabs = 0; down(8); up(8); run(0.002f);
+    knob[K_PATTERN] = PAT_SKANK; run(0.1f); to_step(1); stabs = 0; down(8); up(8); run(0.002f);
     ok(stabs == 0 && sw_root == 41u + 14u, "SKANK: a key sets the root, no stab of its own");
 
-    /* the dub techno patterns */
-    ok(bar(8) == ((1u << 0) | (1u << 3) | (1u << 6) | (1u << 9) | (1u << 12)) && stabs == 10, "DOTTED: 1, 4, 7, 10, 13");
-    ok(bar(9) == ((1u << 3) | (1u << 7) | (1u << 11) | (1u << 15)) && stabs == 8, "PUSH: 4, 8, 12, 16");
-    ok(bar(10) == 1u && stabs == 2, "ONE: the bar's one");
-    ok(bar(0) == ((1u << 2) | (1u << 6) | (1u << 10) | (1u << 14)), "SKANK as before");
-    ok(bar(PAT_LOOP) == 0u || lp_count(), "LOOP still number 6");
+    /* the five: your own two, then three to start from */
+    ok(PATTERNS == 5u && !strcmp(PAT_NAME[0], "HAND") && !strcmp(PAT_NAME[1], "LOOP") && !strcmp(PAT_NAME[2], "SKANK") &&
+       !strcmp(PAT_NAME[3], "SPARSE") && !strcmp(PAT_NAME[4], "ONE"), "HAND LOOP SKANK SPARSE ONE");
+    ok(bar(PAT_SKANK) == ((1u << 2) | (1u << 6) | (1u << 10) | (1u << 14)), "SKANK: the offbeat eighths");
+    ok(bar(PAT_SPARSE) == (1u << 14) && stabs == 2, "SPARSE: the and of 4");
+    ok(bar(PAT_ONE) == 1u && stabs == 2, "ONE: the bar's one");
+    ok(bar(PAT_HAND) == 0u && stabs == 0, "HAND: none of its own");
+    /* a preset from before: the eleven, each as the nearest kept */
+    {
+        static const uint8_t want[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND, PAT_SKANK, PAT_SKANK, PAT_ONE};
+        int same = 1;
+        for (int i = 0; i < 11; i++) same &= PAT_OLD[i] == want[i];
+        ok(same, "the eleven before: SKANK's kin to SKANK, HALF to SPARSE, LOOP HAND ONE as they were");
+        ok(pr_knob_id(66u) == K_PATTERN && pr_knob_id(117u) == K_PATTERN, "PATTERN's old ID and new: both PATTERN");
+    }
     /* ONE: GATE x 4, the chord held up to a bar */
     knob[K_PATTERN] = PAT_ONE; knob[K_GATE] = 3; run(0.1f);
     { char v[16]; sw_val_text(K_GATE, v); ok(!strcmp(v, "1 BAR"), "ONE: GATE reads 1 BAR"); }
     to_step(1); run(0.001f); ok(sounding(), "ONE, GATE 1 BAR: held on");
     to_step(13); ok(sounding(), "still at the bar's last beat");
     knob[K_GATE] = 0; run(0.1f); to_step(1); to_step(6); ok(!sounding(), "GATE 1/4: let go after a beat");
-    { char v[16]; knob[K_PATTERN] = 0; frame(); sw_val_text(K_GATE, v); ok(!strcmp(v, "1/16"), "other patterns: GATE as before"); }
+    { char v[16]; knob[K_PATTERN] = PAT_SKANK; frame(); sw_val_text(K_GATE, v); ok(!strcmp(v, "1/16"), "other patterns: GATE as before"); }
     ok(K_MAX[K_PATTERN] == PATTERNS - 1u && !strcmp(PAT_NAME[PAT_LOOP], "LOOP") && !strcmp(PAT_NAME[PAT_HAND], "HAND"), "names and numbers");
 
     printf("grooves_test: %d checks, %d failed\n", checks, fails);
