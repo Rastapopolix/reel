@@ -50,6 +50,8 @@ void drums_hit(Drums *d, int k, float vel)
     float hz = DR_HZ[k] * fm_exp2f(p->tune * (1.0f / 12.0f)), dec = fm_maxf(p->decay, 0.005f);
     v->on = 1;
     v->vel = vel * p->level;
+    v->sg = -1.0f;
+    if (k == DR_SNARE && d->throw_armed) { v->sg = 1.0f; d->throw_armed = 0; }   /* a throw: this hit alone */
     v->amp = 1.0f;
     v->ka = fm_expf(-6.9f / (dec * SR));                   /* -60 dB in DECAY */
     v->dp = hz / SR;
@@ -104,12 +106,15 @@ SW_INLINE float dr_sin(float ph)
     return x * (1.5f - 0.5f * x * x);                             /* shaped towards a sine */
 }
 
-SW_HOT void drums_block(Drums *d, float *L, float *R, int n)
+void drums_throw(Drums *d) { d->throw_armed = 1; }
+
+SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int n)
 {
     for (int k = 0; k < DR_N; k++) {
         DrumVoice *v = &d->v[k];
         if (!v->on) continue;
         float g = v->vel * d->level, pl = 0.5f * (1.0f - DR_PAN[k]), pr = 0.5f * (1.0f + DR_PAN[k]);
+        float s = XL ? (v->sg >= 0.0f ? v->sg : d->send[k]) : 0.0f, sl = s * pl, sr = s * pr;   /* (into the echoes) */
         for (int i = 0; i < n; i++) {
             float y;
             switch (k) {
@@ -160,6 +165,7 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, int n)
             v->amp *= v->ka;
             y *= g;
             L[i] += y * pl; R[i] += y * pr;
+            if (s > 0.0f) { XL[i] += y * sl; XR[i] += y * sr; }
         }
         if (v->amp < 0.0005f && (k != DR_SNARE || v->ne < 0.0005f)) v->on = 0;   /* -66 dB: done */
     }

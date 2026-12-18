@@ -28,16 +28,16 @@ void engine_throw(Engine *e) { e->throw_armed = 1; }
 SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
-    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK];
-    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; }
-    drums_block(&e->drums, ql, qr, BLOCK);
+    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
+    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; }
+    drums_block(&e->drums, ql, qr, xl, xr, BLOCK);     /* (xl, xr: the drums' sends, into the echoes below) */
     bass_block(&e->bass, ql, qr, BLOCK);
     chorus_block(&e->chorus, cl, cr, BLOCK);
     const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
     float target = fm_maxf(clampf(e->m.send + 0.5f * lb->send_lfo, 0.0f, 1.0f), e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
         e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
-        sl[i] = cl[i] * e->send_now; sr[i] = cr[i] * e->send_now;
+        sl[i] = cl[i] * e->send_now + xl[i]; sr[i] = cr[i] * e->send_now + xr[i];
     }
     if (e->in_send > 0.0f || e->in_rev > 0.0f) {         /* USB IN: the outside input, its lows cut (one pole), sent */
         for (int i = 0; i < BLOCK; i++) {
