@@ -82,6 +82,9 @@ int main(int argc, char **argv)
     SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
     SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); press(3); run(9000); to(4); shot("screen-drums"));
+    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; knob[K_FEEDBACK] = 40; press(SW_BTN_PLAY); press(3); press(3); press(3); press(3); run(4000);
+          turn(1, 1); turn(2, 14); turn(4, 6); run(5000); turn(2, 1); run(300); to(4); shot("screen-sends"));
+    SCENE(press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 2); run(300); to(4); shot("screen-midiout"));
     SCENE(knob[K_BS_LEVEL] = 12; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 13; press(SW_BTN_PLAY); run(9000); sw_page = PG_BASS; turn(2, 1); run(300); to(4); shot("screen-bass"));
     SCENE(sw_vinyl = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl"));
     SCENE(sw_vinyl = 2; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl-bottle"));

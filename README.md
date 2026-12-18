@@ -27,7 +27,7 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | | |
 | --- | --- |
 | **Chord** | m7, m9, m11, sus2, sus4, quartal, maj7, add9; close, drop-2 or open voicing; inversions |
-| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click. PHASE: phase distortion, six waves from saw to resonant, a bend that decays. RESON: struck strings, bars and bells (eight partials a note), which ring by themselves |
+| **Engine** | VA: two detuned oscillators, saw, square (pulse width, PWM from the LFO) or triangle, with a sub octave and noise. FM: two operator pairs, the modulator's ratio, index, its own decaying envelope (the tine attack) and feedback. ORGAN: three drawbars (8', 4', 2 2/3'), percussion and key click. PHASE: phase distortion, six waves from saw to resonant, a bend that decays. RESON: struck strings, bars and bells (eight partials a note), which ring by themselves. WAVE: a wavetable, eight generated tables (vocal, glass, reed, hollow, metal, worn, chord, SID), each stab moving through its table |
 | **Grit** | DRIVE: asymmetric saturation before the filter, for weight. GRIT: an old sampler's lower rate and fewer bits |
 | **Amp, filter** | ADSR; a 12 or 24 dB low-pass with resonance, keytracking and its own ADSR |
 | **LFO** | two: MOVE's (sine) and MOVE 2's (sine, triangle or sample-and-hold), each to the cutoff, pitch, pan, level, pulse width, FM index or resonance, or to the echoes (send, feedback, cutoff, resonance) and the reverb's level; on one destination they add |
@@ -68,8 +68,14 @@ Soft Wax stays one thing done well: the chord stab and the delay. Anything added
 contrast.
 
 **Now**
-- A simulator in the browser: the whole firmware on the project page (done, #63)
-- One naming pass: every setting in the delay starts with ECHO, each name means one thing (in review)
+- Playing the newest on the FM-1: the DRUMS and BASS mute keys (#97), SENDS (drum throws into the echoes), MIDI OUT
+  (clock and notes to the computer) and UNDO (INIT and the loop's CLEAR taken back)
+
+**Done**
+- A simulator in the browser: the whole firmware on the project page (#63)
+- One naming pass: every setting in the delay starts with ECHO, each name means one thing
+- USB audio from a computer into the delay (USB IN)
+- Power-on animation: an ensō drawn in one stroke
 
 **Done: fixes from playing it on the FM-1**
 - ANSWER: no volume burst when FADE is turned mid-answer (#55)
@@ -79,15 +85,13 @@ contrast.
 
 **Next**
 - SHIMMER: one attempt at a cleaner pitch shift, or remove it
-- USB audio from a computer into the delay (INPUT: SYNTH, USB or both)
 
 **Then: support for the stab**
 - Drums (done): kick, snare, hats and a percussion sound on ATLAS patterns (TECHNO, DUB, REGGAE), a glorified
-  metronome. Off at power-on, kept out of the echoes
+  metronome. Off at power-on, dry unless SENDS lets the snare, hats or percussion into the echoes
 - Sub-bass (done): a Markov line on the chord's roots, its phrase locked until you ask for a new one
 - NOTES keys mode (done): the white keys play the scale's notes, so you can hold your own voicings; the black keys keep
   the dub moves and macros. The LOOP records the voicings (three a loop)
-- Power-on animation: an ensō drawn in one stroke
 
 **After 1.0**
 - The simulator opens and saves the install page's preset file (`.syx`): shape a sound in the browser with a mouse
@@ -125,9 +129,10 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 | | |
 | --- | --- |
-| `dsp/chord.c` | the chord voice: notes, the three engines, drive, filter, envelopes, LFO, grit |
+| `dsp/chord.c` | the chord voice: notes, the six engines, drive, filter, envelopes, LFO, grit |
 | `dsp/delay.c` | the four-line delay |
 | `dsp/space.c` | reverb, chorus, tape stage, limiter |
+| `dsp/drums.c`, `dsp/bass.c` | the drums (and their sends into the echoes), the sub-bass |
 | `dsp/engine.c` | the signal path, a block of 32 samples at a time |
 | `host/render.c` | the demo scenes, rendered to WAV |
 | `web/sim/` | the simulator: the firmware to WebAssembly (`web/sim/build.sh`, needs Emscripten), its page and worklet |

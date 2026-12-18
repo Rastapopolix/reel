@@ -430,7 +430,7 @@ A sub-bass under the stab: a low, round line that walks from the chord's root an
 groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.
 
 Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the
-groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, SONG moves) moves the
+groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the
 same phrase to it.
 
 While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with
@@ -508,6 +508,8 @@ techno). PERC picks its sound: **TICK**, **WOOD** (at power-on), **LOW**, **TOM*
 snappy snare).
 
 **MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
+
+![SENDS: THROW on +SNARE, the snare and percussion into the echoes, while the drums play](img/screen-sends.png)
 
 **SENDS** puts the drums into the echoes, as a dub engineer sends the rim shot into the tape delay. Each knob sits under
 its part's level on MIX. The kick has none: it stays dry and keeps the low end clear. All off at power-on.
@@ -669,6 +671,8 @@ received. A FADERS link wins over a fixed CC.
 **MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
 
 ### MIDI out
+
+<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI OUT: CLOCK ON, NOTES +BASS, CHORD CH 1, BASS CH 2"></p>
 
 **MIDI OUT** (GLO, pressed four times) lets Soft Wax lead: a DAW, or gear the computer passes MIDI on to, follows its
 tempo and can record or double what it plays. It goes out over USB only: the FM-1's TRS jack is an input. Everything is
