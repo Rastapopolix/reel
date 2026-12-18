@@ -37,7 +37,7 @@ static const char *const HELP[K_COUNT] = {
     "The bass, off to loud.",
     /* BASS 2 */ "Where bass notes may fall. Coarser is steadier.", "How long each bass note lasts.",
     "The whole bass line down or up an octave.", "The bass from dark to bright.",
-    /* BASS 3 */ "ROOT: the bass follows each chord. PEDAL: it stays on one note.",
+    /* BASS 3 */ "ROOT: each chord's. PEDAL: one note. BAR: the bar's first chord, kept.",
     "The note PEDAL stays on. KEY uses the scale's.", "How slowly one bass note slides to the next.",
     "How much louder the first note of the bar is.",
     /* VOICE */ "", "", "", "",

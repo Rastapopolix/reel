@@ -528,7 +528,7 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, as before. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. MOVEMENT still moves the line around it. |
+| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, moving with every stab. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. MOVEMENT still moves the line around its home. |
 | 2 | PEDAL NOTE | **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
 | 3 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 4 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
