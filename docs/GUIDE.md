@@ -178,7 +178,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -695,7 +695,7 @@ received. A FADERS link wins over a fixed CC.
 
 **MIDI OUT** (GLO, pressed four times) lets Soft Wax lead: a DAW, or gear the computer passes MIDI on to, follows its
 tempo and can record or double what it plays. It goes out over USB only: the FM-1's TRS jack is an input. Everything is
-off at power-on.
+off at power-on. To lead gear straight from the FM-1, with no computer, see [USB HOST](#usb-host) below.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -707,6 +707,22 @@ off at power-on.
 MIDI OUT belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been
 left alone for a moment. With NOTES on, a DAW that echoes its MIDI input back to Soft Wax plays every stab twice: turn
 off the track's MIDI thru (or input monitoring) for Soft Wax.
+
+### USB HOST
+
+Hold **SAVE** and press **SEQ**: the USB-C port becomes the host of a USB MIDI device (a synth, a drum machine, a
+USB-to-MIDI cable into DIN or TRS gear), as Tessera's USB HOST does. MIDI OUT's clock and notes then go to that
+device instead of a computer, so Soft Wax is the clock master; the device's own MIDI (notes, a clock) comes in as from a
+computer. The corner says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
+device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot reads `USB HOST` while one is connected
+(`HOST: NONE` before). **SAVE + SEQ** again: `NO HOST`, back to the computer.
+
+- **Power:** the FM-1 doesn't power the device. Give it its own supply or batteries, or use a powered USB hub: the FM-1
+  into the hub's upstream port, the device into another, the hub's supply charging the FM-1 too. One device, behind up
+  to two hubs.
+- **Never kept:** every start is a device again, so the computer, the install page and updates always find the FM-1.
+- **No computer meanwhile:** USB IN, Soft Wax Out and USB CLOCK need the computer and are off while the port is a host.
+  A computer is a host too: with USB HOST on, don't plug the FM-1 into one.
 
 ## Tips
 

@@ -74,6 +74,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sounds_test
 	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
 	./build/lfo_test
+	python3 tests/app_host.py tests/usbhost_test.c build/usbhost_test
+	./build/usbhost_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_mark.py --check
 	python3 tools/gen_dust.py --check
