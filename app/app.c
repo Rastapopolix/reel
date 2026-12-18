@@ -2196,7 +2196,7 @@ static void bs_show(void)                              /* BASS: this bar's notes
     if (!REC.bass_on) return;
     if (bs_made == 0xFFFFFFFFu) { REC.bass_on = 0; return; }   /* (the phrase is made on the beat, by the groove) */
     n = bs_steps();
-    b = (sw_bars * 16u) % n;
+    b = sw_groove ? (sw_bars * 16u) % n : 0u;          /* (stopped: the bar PLAY starts on, still; the record's bars turn on) */
     for (st = 0; st < 16u; st++) {
         REC.blen[st] = bs_hit[b + st] ? bs_len[b + st] : 0u;
         REC.bdeg[st] = bs_deg[b + st];

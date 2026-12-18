@@ -66,6 +66,19 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  }
  sw_page = PG_BASS; run(0.1f); ok(REC.bass_on, "the BASS page: the bar's notes for the arcs");
  sw_page = PG_CHORD; run(0.1f); ok(!REC.bass_on, "the other pages: no arcs");
+ {  /* the arcs while stopped (Theo: they kept changing with PLAY off): the phrase's first bar, still */
+    knob[K_BS_PHRASE] = 2; knob[K_BS_MOVE] = 20; knob[K_BS_DENS] = 14; sw_page = PG_BASS; run(0.3f);
+    uint8_t bar[4][32]; int differ = 0;
+    for (int k = 0; k < 4; k++) { run(16.0f * (float)sw_f16 / (256.0f * 44100.0f)); cp(bar[k], REC.blen, 16); cp(bar[k] + 16, REC.bdeg, 16); if (k && !same(bar[k], bar[0], 32)) differ = 1; }
+    ok(differ, "playing a four-bar phrase: the arcs move bar to bar");
+    sw_groove = 0; run(0.1f); uint8_t first[32]; cp(first, REC.blen, 16); cp(first + 16, REC.bdeg, 16);
+    int still = 1; for (int k = 0; k < 6; k++) { run(16.0f * (float)sw_f16 / (256.0f * 44100.0f)); uint8_t now[32]; cp(now, REC.blen, 16); cp(now + 16, REC.bdeg, 16); still &= same(now, first, 32); }
+    ok(still, "stopped: the arcs stay still, bar after bar");
+    int top = 1; for (int st = 0; st < 16; st++) top &= first[st] == (bs_hit[st] ? bs_len[st] : 0) && first[16 + st] == bs_deg[st];
+    ok(top, "stopped: the phrase's first bar, the one PLAY starts on");
+    sw_groove = 1; sw_restart = 1; run(0.05f); uint8_t go[32]; cp(go, REC.blen, 16); cp(go + 16, REC.bdeg, 16);
+    ok(same(go, first, 32), "PLAY: it starts on the bar shown");
+ }
  printf("bass_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }
