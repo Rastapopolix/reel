@@ -1098,14 +1098,14 @@ static uint32_t oc_used;                                /* OCT+ held and a knob 
 static uint32_t sv_card;                                /* SAVE held, nothing else yet: what it does with the other controls */
 #include "help.c"
 static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS || pg == PG_TIME; }
-static void sw_list_label(void)                         /* a page button held: its pages, SELECT picks */
+static void sw_list_label(void)                         /* a page button held: its pages, SELECT picks (five lines, no title) */
 {
     uint32_t j, n = 0, at = pb_at(pb_down - 1u, sw_page), top;
     while (n < 7u && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
     at = at ? at - 1u : 0u;
-    top = n <= 4u || at < 1u ? 0u : at + 3u > n ? n - 4u : at - 1u;
-    str_cpy(REC.b_title, "SELECT", 8);
-    for (j = 0; j < 4u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
+    top = n <= 5u || at < 2u ? 0u : at + 3u > n ? n - 5u : at - 2u;   /* (seven, FX's: the lit one in the middle) */
+    REC.b_title[0] = 0;
+    for (j = 0; j < 5u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
     REC.b_sel = (uint8_t)(at - top);
     str_cpy(REC.b_foot, "ANY KNOB: PAGE", 16);
 }
