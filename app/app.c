@@ -1202,7 +1202,7 @@ static void sw_perform_dials(void)                      /* PERFORM's corners: KE
 }
 static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
 {
-    uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 99u, j;
+    uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 0xFFFFFFFFu, j;   /* (none: no knob's; 99 was KIT's PERC) */
     if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
     for (j = 0; j < 4u; j++) {
         uint32_t k = k0 + j;
@@ -1216,7 +1216,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
-    if (REC.k_mark) {                                   /* a knob turned: its whole name at the foot */
+    if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     }
@@ -1336,6 +1336,8 @@ static void sw_draw(void)
     } else if (REC.panel_on && (sw_page != PG_ABOUT || sw_turned)) {
         sw_corner_dials();
     }
+    REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
+    if (REC.tabs_on) sw_tabs(sw_page);
     REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_FADERS);
     if (REC.map_on) {                                   /* the knob map (Theo picked B): what the four knobs do, always */
         uint32_t j;
