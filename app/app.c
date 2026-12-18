@@ -766,7 +766,7 @@ static uint32_t sel_index(uint32_t pg)
     return 0;
 }
 #define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
-#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, DAY, MIDI LEARN, HOLD now */
+#define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, UNDO, DAY, MIDI LEARN, HOLD now */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
@@ -853,6 +853,8 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
+static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
+static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
@@ -1321,7 +1323,8 @@ static void sw_draw(void)
             str_cpy(REC.k_map[j] + n, v, 8);
         }
     }
-    str_cpy(REC.corner[3], sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
+    str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
+            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
@@ -1392,6 +1395,57 @@ static void sw_init(void)
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"
+/* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
+ * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
+ * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
+enum { UN_NONE, UN_INIT, UN_CLEAR };
+static uint8_t un_kind;                                 /* what the buffer undoes */
+static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
+#define UN_LOOP (4u * LP_MAX + 6u)
+_Static_assert(UN_LOOP <= PR_SLOT_LEN, "the loop fits the undo's buffer");
+static void un_loop_out(uint8_t *b)                     /* the loop into b (UN_LOOP bytes) */
+{
+    uint32_t i;
+    for (i = 0; i < LP_MAX; i++) { b[i] = lp_root[i]; b[LP_MAX + i] = lp_len[i]; b[2u * LP_MAX + i] = lp_vel[i]; b[3u * LP_MAX + i] = lp_vox[i]; }
+    for (i = 0; i < 3u; i++) pr_w16(b + 4u * LP_MAX + 2u * i, lp_vmask[i]);
+}
+static void un_loop_in(const uint8_t *b)
+{
+    uint32_t i;
+    for (i = 0; i < LP_MAX; i++) { lp_root[i] = b[i]; lp_len[i] = b[LP_MAX + i]; lp_vel[i] = b[2u * LP_MAX + i]; lp_vox[i] = b[3u * LP_MAX + i]; }
+    for (i = 0; i < 3u; i++) lp_vmask[i] = pr_r16(b + 4u * LP_MAX + 2u * i);
+    lp_live = 0; lp_skip = 0xFFu;
+}
+static void un_init(void)                               /* INIT, undoable */
+{
+    pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0;
+    sw_init();
+}
+static void un_clear(void)                              /* the loop's CLEAR, undoable */
+{
+    uint32_t i;
+    un_loop_out(un_buf); un_kind = UN_CLEAR; un_redo = 0;
+    for (i = 0; i < LP_MAX; i++) { lp_root[i] = 0; lp_vox[i] = 0; }
+    lp_vmask[0] = lp_vmask[1] = lp_vmask[2] = 0;
+    lp_live = 0;
+}
+static void un_swap(void)                               /* UNDO, or REDO after one */
+{
+    uint8_t *now = cv_work();                           /* (the canvas: free between two drawings, as for a save) */
+    un_ms = fm1_ms;
+    if (un_kind == UN_INIT) {
+        uint16_t key[K_FD_SLOT];
+        pr_keys(key);
+        pr_pack(now); un_loop_out(now + PR_SLOT_LEN);   /* (the loop now: kept) */
+        pr_unpack(un_buf, key);
+        un_loop_in(now + PR_SLOT_LEN);
+        memcpy(un_buf, now, PR_SLOT_LEN);
+    } else if (un_kind == UN_CLEAR) {
+        un_loop_out(now); un_loop_in(un_buf); memcpy(un_buf, now, UN_LOOP);
+    } else { un_ms = 0; return; }                       /* (nothing to undo) */
+    un_redo ^= 1u;
+    sw_init_ms = 0;
+}
 static void app_frame(uint32_t m)
 {
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
@@ -1443,13 +1497,9 @@ static void app_frame(uint32_t m)
         }
     }
     if (knob[K_LP_CLEAR]) {                             /* CLEAR turned right: "SURE?"; again within 1.5 s: cleared */
-        uint32_t i2;
         knob[K_LP_CLEAR] = 0;
-        if (fm1_ms - lp_ask_ms < 1500u) {
-            for (i2 = 0; i2 < LP_MAX; i2++) { lp_root[i2] = 0; lp_vox[i2] = 0; }
-            lp_vmask[0] = lp_vmask[1] = lp_vmask[2] = 0;
-            lp_live = 0; lp_ask_ms = 0;
-        } else lp_ask_ms = fm1_ms;
+        if (fm1_ms - lp_ask_ms < 1500u) { un_clear(); lp_ask_ms = 0; }   /* (UNDO brings it back) */
+        else lp_ask_ms = fm1_ms;
     }
     {   /* STEPS: the place STEP points at; ROOT, LEN, VEL show it, and turned (or a key on STEPS), write it */
         static uint8_t kr, kl, kvl;                     /* the knobs as last shown or written */
@@ -1505,6 +1555,7 @@ static void app_frame(uint32_t m)
         if (on) pb_last[i] = (uint8_t)sw_page;
         fm1_led_key(PB_ID[i], (int)on);
     }
+    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { press &= ~(1u << SW_BTN_OCTDN); un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
     if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_octv--;
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
@@ -1552,7 +1603,7 @@ static void app_frame(uint32_t m)
             if (!(down & bit) || mv >= MV_COUNT) continue;
             if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
             if (mv == MV_THROW) ev_put(EV_THROW, 0);
-            else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_init();
+            else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) {
                 if (ln_want()) hold_key = HK_LET;
