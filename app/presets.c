@@ -63,7 +63,7 @@ _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 
 _Static_assert(PS2_KNOB + 2u * PS4_N + (3u * PS4_FINE + 7u) / 8u <= PS_MORE, "a v4 slot's knobs");
 static const uint8_t PR_FINE_ID[] = {                   /* FIXED, as K_ID: the IDs whose eighths a v4 slot keeps */
     1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
-    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100};
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130};   /* (127, 130: PAD's LEVEL and TONE) */
 _Static_assert(sizeof PR_FINE_ID <= PS4_FINE, "the FINE settings fit a v4 slot");
 static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_FINE_ID; i++) if (PR_FINE_ID[i] == id) return 1; return 0; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
@@ -127,7 +127,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 127 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 131 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -158,6 +158,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
+    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 129, [K_PD_TONE] = 130,
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
