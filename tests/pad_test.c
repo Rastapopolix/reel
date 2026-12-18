@@ -119,12 +119,15 @@ int main(void)
     /* presets: PAD's four in a slot's knob list (LEVEL's and TONE's FINE eighths too); a slot from before it loads it off */
     {
         static uint8_t s[512];
-        uint32_t k, n = 0;
-        for (k = 0; k < K_COUNT; k++) n += K_ID[k] && !pr_extra(k);
-        ok(n <= 114u, "every kept setting fits a v4 slot's knob list (PS4_N)");
-        ok(pr_fine_id(K_ID[K_PD_LEVEL]) && pr_fine_id(K_ID[K_PD_TONE]), "LEVEL's and TONE's eighths kept");
+        uint32_t k;
+        ok(pr5_fine_at(K_ID[K_PD_LEVEL]) < PS5_FINE && pr5_fine_at(K_ID[K_PD_TONE]) < PS5_FINE, "LEVEL's and TONE's eighths kept (v5)");
         knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 3; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
         pr_pack(s);
+        knob[K_PD_LEVEL] = 0; knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; knob[K_PD_TONE] = 8; knob_f[K_PD_LEVEL] = knob_f[K_PD_TONE] = 0;
+        pr_unpack(s, 0);
+        ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15 && knob_f[K_PD_LEVEL] == 5 && knob_f[K_PD_TONE] == 3, "a v5 slot keeps PAD, LEVEL's and TONE's FINE");
+        knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 3; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
+        pr_pack4(s);                                    /* (a v4 slot: the IDs 129's semitones were kept under) */
         knob[K_PD_LEVEL] = 0; knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; knob[K_PD_TONE] = 8; knob_f[K_PD_LEVEL] = knob_f[K_PD_TONE] = 0;
         pr_unpack(s, 0);
         ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
