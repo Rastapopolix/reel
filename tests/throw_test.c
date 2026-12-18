@@ -55,7 +55,7 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = 0;   /* SKANK: the groove's stabs (power-on: HAND) */
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
     ok(knob[K_DR_THROW] == TH_STAB && !knob[K_SN_SEND] && !knob[K_HAT_SEND] && !knob[K_PC_SEND], "power-on: THROW the stab, no sends");
     ok(pb_at(3, PG_DSEND) == 4u, "SENDS: SEL's fourth page");

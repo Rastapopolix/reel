@@ -161,19 +161,24 @@ static const float DIV16[DIVS] = {0.5f, 2.0f / 3.0f, 1, 4.0f / 3.0f, 1.5f, 2, 8.
 static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
                                            "5/16", "1/2T", "1/4D", "7/16", "1/2", "1/2D", "1 BAR"};
 
-/* GROOVE's patterns: the 16ths PLAY stabs on (bit n: the bar's 16th n), and the one it leans on. All dub parts as
- * played: SKANK the offbeat eighths; 1 DROP beats 2 and 4; DOUBLE a "chk-chk" on 2 and 4; BUBBLE the organ's
- * shuffle; HALF beat 3 alone; SPARSE the and of 4 */
-/* GROOVE's PATTERN, kept by number (a preset's): new ones at the end. The reggae and dub ones, then your own (LOOP: the
- * loop REC records and STEPS writes; HAND: no stabs of its own, your keys play them, the power-on one), then dub
- * techno's: DOTTED (every three 16ths, across the beat), PUSH (the 16th before each beat), ONE (the bar's one, GATE x 4) */
-#define PATTERNS 11
-#define PAT_LOOP 6u
-#define PAT_HAND 7u
-#define PAT_ONE 10u
-static const uint16_t PAT_MASK[PATTERNS] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000, 0, 0, 0x1249, 0x8888, 0x0001};
-static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14, 10, 16, 0, 15, 0};   /* the 16th accented (16: none) */
-static const char *const PAT_NAME[PATTERNS] = {"SKANK", "1 DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE", "LOOP", "HAND", "DOTTED", "PUSH", "ONE"};
+/* GROOVE's PATTERN: the 16ths PLAY stabs on (bit n: the bar's 16th n) and the one it leans on. Your own first, to
+ * play your own rhythms in: HAND (no stabs of its own, your keys play them; the power-on one) and LOOP (the loop REC
+ * records and STEPS writes); then three to start from: SKANK the offbeat eighths, SPARSE the and of 4, ONE the bar's
+ * one (GATE x 4). Kept in a preset under its own ID (presets.c: 117); a preset from before (ID 66, eleven patterns)
+ * comes in through PAT_OLD, each retired pattern as the nearest kept one */
+#define PATTERNS 5
+#define PAT_HAND 0u
+#define PAT_LOOP 1u
+#define PAT_SKANK 2u
+#define PAT_SPARSE 3u
+#define PAT_ONE 4u
+static const uint16_t PAT_MASK[PATTERNS] = {0, 0, 0x4444, 0x4000, 0x0001};
+static const uint8_t PAT_ACCENT[PATTERNS] = {16, 10, 10, 14, 0};   /* the 16th accented (16: none) */
+static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE", "ONE"};
+/* the eleven before: SKANK, 1 DROP, DOUBLE, BUBBLE (the offbeat's kin: SKANK), HALF, SPARSE (one late hit: SPARSE),
+ * LOOP, HAND, DOTTED, PUSH (off the beat: SKANK), ONE */
+static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
+                                    PAT_SKANK, PAT_SKANK, PAT_ONE};
 /* LOOP: 1, 2 or 4 bars, a 16th a place: the root it stabs (0: none), how long (16ths) and how hard. REC (armed)
  * records what the keys play, each stab on the nearest QUANTISE place; STEPS writes it a place at a time. PLAY with
  * PATTERN LOOP plays it, TRANSPOSE (and a key played over it) moving it */
