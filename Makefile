@@ -34,12 +34,16 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/answer_test
 	python3 tests/app_host.py tests/loopq_test.c build/loopq_test
 	./build/loopq_test
+	python3 tests/app_host.py tests/grown_test.c build/grown_test
+	./build/grown_test
 	python3 tests/app_host.py tests/pages_test.c build/pages_test
 	./build/pages_test
 	python3 tests/app_host.py tests/drums_test.c build/drums_test
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/bsteps_test.c build/bsteps_test
+	./build/bsteps_test
 	python3 tests/app_host.py tests/pad_test.c build/pad_test
 	./build/pad_test
 	python3 tests/app_host.py tests/tabs_test.c build/tabs_test

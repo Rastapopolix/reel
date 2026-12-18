@@ -58,18 +58,19 @@ static void ui_save(int s) { to_slot(s); frames(30); turn(3, 1); frames(30); tur
 static void ui_load(int s) { to_slot(s); frames(30); turn(2, 1); frames(3); }
 
 /* everything a preset holds, as the sound takes it */
-typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[256]; uint16_t vm[3]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
+typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[256], bt[192]; uint16_t vm[3]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
 static Snap snap(void)
 {
     Snap s; uint32_t i;
     memset(&s, 0, sizeof s);
     frames(30);
-    for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL) memcpy(s.kf + 4u * i, &sw_kf[i], 4);
+    for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL && !(i >= K_BT_STEP && i <= K_BT_FEEL)) memcpy(s.kf + 4u * i, &sw_kf[i], 4);   /* (B.STEPS' show the steps: bt[] below) */
     memcpy(s.vk, vknob, sizeof vknob); memcpy(s.ed, edrive, sizeof edrive);
     memcpy(s.ln, ln_div, 4); memcpy(s.ln + 4, ln_ms, 4); memcpy(s.ln + 8, ln_sync, 4); memcpy(s.ln + 12, ln_rev, 4);
     memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
     for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; s.lp[192 + i] = lp_vox[i]; }
     memcpy(s.vm, lp_vmask, sizeof s.vm);
+    for (i = 0; i < BS_MAX; i++) if (bt_note[i]) { s.bt[i] = bt_note[i]; s.bt[64 + i] = bt_len[i]; s.bt[128 + i] = bt_feel[i]; }   /* BASS STEPS */
     s.c = E.chord.p; s.c.lfo_lock = 0;
     if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
     if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.fmfb = 0;
@@ -97,7 +98,7 @@ static void scramble(uint32_t seed)                     /* every knob turned som
     uint32_t i, k, l;
     sr = seed * 2654435761u | 1u;
     for (k = 0; k < K_FD_SLOT; k++) {
-        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL)) continue;
+        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL) || (k >= K_BT_STEP && k <= K_BT_FEEL)) continue;
         knob[k] = (uint8_t)(rnd() % (K_MAX[k] + 1u)); knob_f[k] = sw_is_fine(k) ? rnd() & 7u : 0;
         if (k == K_ENGINE || k == K_ROUTE || k == K_LINE) frames(1);
     }
@@ -149,9 +150,9 @@ int main(int argc, char **argv)
         for (i = 0; i < K_COUNT; i++) {
             if (K_ID[i] && !pr_extra(i)) n++;              /* (PR_EXTRA's: past the list, PS3_EXTRA) */
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
-            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL)  && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_BT_STEP && i <= K_BT_FEEL) && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
         }
-        printf("presets: %u settings kept, room for %u (v5)\n", n + PS3_EXTRA_N, PS5_N);
+        printf("presets: %u settings kept, room for %u (v6)\n", n + PS3_EXTRA_N, PS6_N);
         {   /* v5: every setting kept has its place in PR5_ORDER, once; every FINE one its eighths (PR5_FINE) */
             uint32_t k, bad = 0, a, b;
             for (k = 0; k < K_COUNT; k++) if (K_ID[k]) {
@@ -170,11 +171,13 @@ int main(int argc, char **argv)
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 300u);
              for (uint32_t k = 0; k < K_COUNT; k++) if (K_ID[k] > 72u) knob[k] = knob0[k], knob_f[k] = 0;   /* (newer than v1) */
              memset((void *)lp_vox, 0, sizeof lp_vox); memset(lp_vmask, 0, sizeof lp_vmask);
+             memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap();
              pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
     for (i = 0; i < 6u; i++)                            /* a v4 slot (2026-12-18 .. v5) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 500u);
              for (uint32_t k = 0, n = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && ++n > PS4_N) knob[k] = knob0[k], knob_f[k] = 0;   /* (past its list) */
+             memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap(); pr_pack4(old); ok(old[0] == PS4_TAG, "a v4 slot made");
              scramble(i + 600u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v4 slot loads"));
     for (i = 0; i < 6u; i++)                            /* a v3 slot: PS2_N settings, every one's eighths, by ID */
@@ -182,6 +185,7 @@ int main(int argc, char **argv)
              uint32_t n = 0, acc = 0, bits = 0, k; uint8_t *q;
              for (k = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && ++n > PS2_N) knob[k] = knob0[k], knob_f[k] = 0;
              for (k = 0; k < PS3_EXTRA_N; k++) knob[PR_EXTRA[k]] = knob0[PR_EXTRA[k]];   /* (a v3 slot's extras: below) */
+             memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap(); pr_pack4(old); memset(old + PS2_KNOB, 0, PS_MORE - PS2_KNOB); old[0] = PS3_TAG;
              for (k = n = 0; k < K_COUNT && n < PS2_N; k++) if (K_ID[k] && !pr_extra(k)) { old[PS2_KNOB + 2u * n] = K_ID[k]; old[PS2_KNOB + 2u * n + 1u] = knob[k]; n++; }
              old[1] = (uint8_t)n;
@@ -191,7 +195,7 @@ int main(int argc, char **argv)
              if (bits) *q = (uint8_t)acc;
              scramble(i + 800u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v3 slot loads"));
     BOOT(uint8_t s5[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(901u);   /* a v5 slot from a build with fewer settings */
-         uint32_t last = pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 1u]); pr_pack(s5); ok(s5[0] == PS5_TAG, "a save writes v5");
+         uint32_t last = pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 1u]); pr_pack5(s5); ok(s5[0] == PS5_TAG, "a v5 slot made");
          s5[1] = (uint8_t)(sizeof PR5_ORDER - 1u); knob[last] = (uint8_t)(knob0[last] ? 0u : 1u); pr_unpack(s5, kk);
          ok(knob[last] == knob0[last], "a v5 slot without the newest setting: it loads as at power-on"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
@@ -255,7 +259,7 @@ int main(int argc, char **argv)
     for (i = 0; i < 12u; i++) {                         /* a save and a load, whatever the settings */
         uint32_t s = i % 7u;
         BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; S[1] = snap(); ui_save((int)s);
-             ok(pr_msg == PM_SAVED && pr_at == 0xFB000u && C->nor[0xFB000u + 128u + 512u * s] == 0x5Eu, "saved, as v5"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
+             ok(pr_msg == PM_SAVED && pr_at == 0xFB000u && C->nor[0xFB000u + 128u + 512u * s] == 0x5Fu, "saved, as v6"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
              scramble(i + 100u); ui_load((int)s); ok(pr_msg == PM_LOADED, "loaded"); a = snap(); ok(same(&S[1], &a), "the preset comes back"));
         BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"));
     }

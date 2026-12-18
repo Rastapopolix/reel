@@ -183,9 +183,9 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV: the two envelopes</td></tr>
 <tr><td><b>LFO</b></td><td>LFO, LFO 2</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI OUT, ABOUT</td></tr>
-<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3: what plays in time</td></tr>
+<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3, BSTEP: what plays in time</td></tr>
 <tr><td><b>PLAY</b></td><td>The groove on and off. Lit while it runs.</td></tr>
-<tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>).</td></tr>
+<tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>). On a BASS page, it records the bass instead (<a href="#seq-again-bstep">SEQ again: BSTEP</a>).</td></tr>
 <tr><td><b>SAVE</b> (tapped)</td><td>The PRESETS page; tapped again, back to the page before (<a href="#presets">Presets</a>). Lit while it shows.</td></tr>
 <tr><td><b>SAVE</b> (held)</td><td>Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: <a href="#usb-host">USB HOST</a> on or off.</td></tr></table></div>
 <p>A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.</p>
@@ -386,12 +386,25 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
 <tr><td>4</td><td>TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
 <h3 id="seq-again-bass-3">SEQ again: BASS 3</h3>
-<p>PEDAL's note, and how the line moves between notes. The arcs show here too. (KNOB 4 is free.)</p>
+<p>PEDAL's note, how the line moves between notes, and whose line it is. The arcs show here too.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>BASS PEDAL</td><td>The note BASS FOLLOW's PEDAL stays on. <b>KEY</b> (power-on): the KEY's tonic. Or any note, C to B.</td></tr>
 <tr><td>2</td><td>BASS SLIDE</td><td>How long each note glides into the next: 12 ms (a quick slur) to about 300 ms.</td></tr>
-<tr><td>3</td><td>BASS ACCENT</td><td>How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right.</td></tr></table></div>
+<tr><td>3</td><td>BASS ACCENT</td><td>How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right.</td></tr>
+<tr><td>4</td><td>BASS MODE</td><td><b>GEN</b> (power-on): the line made from BASS WANDER, DENSITY and PHRASE. <b>STEPS</b>: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line is copied in to start from. Back to GEN, your steps are kept for later.</td></tr></table></div>
+<h3 id="seq-again-bstep">SEQ again: BSTEP</h3>
+<p>Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS 3) is on STEPS, and placing a note here turns it to STEPS. The record stops with the place under the needle, and shows that bar's notes as arcs.</p>
+<p>Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all, and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.</p>
+<ul><li><b>A white key</b> puts its note at STEP, above the root: the key's own note (CHORDS), or the scale's (NOTES). The chord's root doesn't change, and when stopped you hear the note.</li><li><b>The same key again</b> takes the note off.</li><li><b>BASS NOTE</b> moves it chromatically, an octave below the root to two above; fully left, none.</li></ul>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BASS STEP</td><td>The place, a 16th a click: bar and 16th (1:1 to 4:16).</td></tr>
+<tr><td>2</td><td>BASS NOTE</td><td>The place's note, as it plays now. Fully left: none.</td></tr>
+<tr><td>3</td><td>NOTE LENGTH</td><td>How long it lasts, 1 to 16 16ths.</td></tr>
+<tr><td>4</td><td>FEEL</td><td><b>PLAIN</b>; <b>ACCENT</b>: as loud as the bar's one; <b>SLIDE</b>: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; <b>BOTH</b>.</td></tr></table></div>
+<p><b>Recording the bass:</b> on any BASS page, press <b>REC</b>. PLAY starts, and BASS MODE goes to STEPS. The keys now play bass notes, cut in at the nearest QUANTISE place (LOOP page), as long as you hold them, and you hear each one as you play it. The chord's root and the loop stay as they are. Press REC again to stop. Elsewhere REC records the loop.</p>
+<p>A preset keeps up to 32 placed notes. BSTEP takes no more once 32 are placed. INIT leaves your steps, as it leaves the loop; BASS MODE goes back to GEN.</p>
 <h3 id="seq-groove">SEQ: GROOVE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -399,7 +412,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>PATTERN</td><td>Your own rhythm first: <b>HAND</b> (no stabs of its own: each key or MIDI chord you play is one, held as you hold it; at power-on) and <b>LOOP</b> (the loop you record with REC or write on STEPS). Then three to start from: <b>SKANK</b> (the offbeat), <b>SPARSE</b> (the and of 4) and <b>ONE</b> (the bar's one, held long). Presets from older builds with patterns since retired load the nearest of these: 1 DROP, DOUBLE, BUBBLE, DOTTED and PUSH as SKANK, HALF as SPARSE.</td></tr>
 <tr><td>3</td><td>SWING</td><td>50 % to 74 %.</td></tr>
 <tr><td>4</td><td>GATE</td><td>How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them.</td></tr></table></div>
-<p>SEQ's other pages: LOOP and STEPS are under <a href="#loops">Loops</a>, BASS, BASS 2 and BASS 3 under <a href="#seq-bass">SEQ: BASS</a>.</p>
+<p>SEQ's other pages: LOOP and STEPS are under <a href="#loops">Loops</a>, BASS, BASS 2, BASS 3 and BSTEP under <a href="#seq-bass">SEQ: BASS</a>.</p>
 <h3 id="arp-drums-kit-mix-sends-and-vary">ARP: DRUMS, KIT, MIX, SENDS and VARY</h3>
 <p>A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove (TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps. At power-on it stays out of the echoes and the reverb, so the delay belongs to the chords; SENDS lets the snare, hats and percussion in. It is off at power-on: turn DRUM BANK to start it.</p>
 <p>While a drum page shows, the record clears a band inside its grooves and draws the bar's hits as spokes turning with it: KICK the long ones, SNARE further out, HATS short ticks at the edge, PERC near the label. A solid spoke is an accent, a dotted one a plain hit. The main record never shows them.</p>

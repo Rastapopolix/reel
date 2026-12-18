@@ -174,9 +174,9 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **ENV** | SHAPE, F.ENV: the two envelopes |
 | **LFO** | LFO, LFO 2 |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
-| **SEQ** | GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3: what plays in time |
+| **SEQ** | GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3, BSTEP: what plays in time |
 | **PLAY** | The groove on and off. Lit while it runs. |
-| **REC** | Arms loop recording ([Loops](#loops)). |
+| **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([SEQ again: BSTEP](#seq-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
 | **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. |
 
@@ -555,13 +555,42 @@ How the line's notes are played. The arcs show here too.
 
 ### SEQ again: BASS 3
 
-PEDAL's note, and how the line moves between notes. The arcs show here too. (KNOB 4 is free.)
+PEDAL's note, how the line moves between notes, and whose line it is. The arcs show here too.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BASS PEDAL | The note BASS FOLLOW's PEDAL stays on. **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
 | 2 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 3 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
+| 4 | BASS MODE | **GEN** (power-on): the line made from BASS WANDER, DENSITY and PHRASE. **STEPS**: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line is copied in to start from. Back to GEN, your steps are kept for later. |
+
+### SEQ again: BSTEP
+
+Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS 3) is on STEPS, and placing a note
+here turns it to STEPS. The record stops with the place under the needle, and shows that bar's notes as arcs.
+
+Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS
+FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
+and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.
+
+- **A white key** puts its note at STEP, above the root: the key's own note (CHORDS), or the scale's (NOTES). The
+  chord's root doesn't change, and when stopped you hear the note.
+- **The same key again** takes the note off.
+- **BASS NOTE** moves it chromatically, an octave below the root to two above; fully left, none.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). |
+| 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
+| 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
+| 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
+
+**Recording the bass:** on any BASS page, press **REC**. PLAY starts, and BASS MODE goes to STEPS. The keys now play
+bass notes, cut in at the nearest QUANTISE place (LOOP page), as long as you hold them, and you hear each one as you
+play it. The chord's root and the loop stay as they are. Press REC again to stop. Elsewhere REC records the loop.
+
+A preset keeps up to 32 placed notes. BSTEP takes no more once 32 are placed. INIT leaves your steps, as it leaves the
+loop; BASS MODE goes back to GEN.
 
 ### SEQ: GROOVE
 
@@ -572,7 +601,7 @@ PEDAL's note, and how the line moves between notes. The arcs show here too. (KNO
 | 3 | SWING | 50 % to 74 %. |
 | 4 | GATE | How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them. |
 
-SEQ's other pages: LOOP and STEPS are under [Loops](#loops), BASS, BASS 2 and BASS 3 under [SEQ: BASS](#seq-bass).
+SEQ's other pages: LOOP and STEPS are under [Loops](#loops), BASS, BASS 2, BASS 3 and BSTEP under [SEQ: BASS](#seq-bass).
 
 ### ARP: DRUMS, KIT, MIX, SENDS and VARY
 

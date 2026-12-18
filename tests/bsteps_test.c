@@ -1,0 +1,151 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax: BASS STEPS (app_host.py; make test). On BSTEP a white key puts a bass note at STEP, an interval above the
+ * bass's root; the same key again takes it off; NOTE moves it, LENGTH and FEEL set it; it plays so with BASS MODE on
+ * STEPS, following the chord's root; FEEL's SLIDE glides in, without it the note starts on its pitch; ACCENT is louder;
+ * REC on a BASS page records the bass; MODE turned to STEPS with nothing placed starts from the made line; 32 notes at
+ * most; a preset keeps them (v6), an older one loads with none. */
+#include <stdio.h>
+#include <math.h>
+#include <sys/mman.h>
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+static int fails, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+static void frames(int n) { while (n--) { fm1_ms += 16; app_frame(fm1_ms); } }
+static void key_down(uint32_t k) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; frames(1); }
+static void key_up(uint32_t k) { fm1_in.notes &= ~(1u << k); frames(1); }
+static void key(uint32_t k) { key_down(k); key_up(k); frames(2); }
+static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; frames(1); fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; frames(3); }
+static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(2); }   /* KNOB kn (1-4) */
+static uint32_t key_of(int note) { return (uint32_t)(note - 41); }   /* (key 0 is F1, MIDI 41) */
+static float note_of(float hz) { return 69.0f + 12.0f * log2f(hz / 440.0f); }
+/* a bar or two played: each 16th's bass note as it starts (0: none), and the note's start pitch and gate */
+static int heard[64]; static float start_hz[64], start_to[64], start_gate[64];
+static void play(uint32_t sixteenths)
+{
+    static int32_t o[2 * BLOCK];
+    uint32_t got = 0, last = 0xFFFFu; float was = 0.0f;
+    for (int i = 0; i < 64; i++) heard[i] = 0;
+    sw_groove = 1; sw_restart = 1;
+    for (int b = 0; b < 44100 * 12 / BLOCK && got < sixteenths; b++) {
+        app_audio_block(o, BLOCK, 0);
+        if (b % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+        uint32_t at = (sw_bars * 16u + sw_step) % 64u;
+        if (at != last) { last = at; got++; }
+        if (E.bass.gate > was + 0.01f || (E.bass.gate > 0.0f && heard[at] == 0 && fabsf(note_of(E.bass.hz_to) - (float)heard[(at + 63u) % 64u]) > 0.5f && heard[(at + 63u) % 64u])) {
+            heard[at] = (int)lroundf(note_of(E.bass.hz_to)); start_hz[at] = E.bass.hz; start_to[at] = E.bass.hz_to; start_gate[at] = E.bass.gate;
+        }
+        was = E.bass.gate;
+    }
+    sw_groove = 0; frames(4);
+}
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(2); sw_master = 1024;
+    knob[K_PATTERN] = PAT_SKANK; knob[K_BS_LEVEL] = 12; knob[K_BS_PHRASE] = 0; knob[K_SWING] = 0; frames(2);   /* one bar */
+    CHECK(knob[K_BS_MODE] == BM_GEN && !bt_count(), "power-on: the made line, nothing placed");
+    for (int i = 0; i < 8 && sw_page != PG_BSTEPS; i++) press(SW_BTN_SEQ);
+    CHECK(sw_page == PG_BSTEPS, "SEQ: BSTEP, its last page");
+    int home = bs_note_of(0);
+    {   /* placing: C (the root) at 1, G at 5, G again at 5: off */
+        knob[K_BT_STEP] = 0; frames(2); key(key_of(48));
+        CHECK(bt_note[0] == BT_ROOT && knob[K_BS_MODE] == BM_STEPS && bt_count() == 1u, "a key: its note at STEP, as the root; MODE to STEPS, nothing copied (%u)", bt_count());
+        knob[K_BT_STEP] = 4; frames(2); key(key_of(55));
+        CHECK(bt_note[4] == BT_ROOT + 7, "G: a fifth above the root (%u)", bt_note[4]);
+        CHECK(knob[K_BT_NOTE] == BT_ROOT + 7, "NOTE shows the place");
+        key(key_of(55));
+        CHECK(!bt_note[4] && bt_count() == 1u, "the same key again: off");
+        key(key_of(43));                                /* (G1: the same note, an octave down: still G) */
+        CHECK(bt_note[4] == BT_ROOT + 7, "an octave doesn't matter: G is a fifth up");
+        knob[K_BT_STEP] = 0; frames(3);
+        CHECK(knob[K_BT_NOTE] == BT_ROOT, "STEP back: NOTE shows that place");
+        turn(2, 12); frames(2);                         /* NOTE: an octave up */
+        CHECK(bt_note[0] == BT_ROOT + 12, "NOTE moves it, chromatically (%u)", bt_note[0]);
+        turn(3, 3); frames(2);                          /* LENGTH: 4 16ths */
+        CHECK(bt_len[0] == knob[K_BT_LEN] + 1u, "LENGTH writes the place (%u)", bt_len[0]);
+        turn(1, 8); frames(2); turn(2, 5); frames(2);   /* STEP: place 9, NOTE up from none */
+        CHECK(bt_note[8] == 5u && knob[K_BT_STEP] == 8u, "NOTE turned at an empty place: a note there (%u)", bt_note[8]);
+        turn(2, -30); frames(2);
+        CHECK(!bt_note[knob[K_BT_STEP]], "NOTE fully left: none");
+    }
+    {   /* playing: the places' notes, from the bass's root, and following it */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT;
+        bt_note[6] = BT_ROOT + 3; bt_len[6] = 1; bt_feel[6] = 0;
+        bt_note[10] = BT_ROOT + 7; bt_len[10] = 1; bt_feel[10] = BF_SLIDE;
+        bt_note[9] = BT_ROOT + 5; bt_len[9] = 1; bt_feel[9] = 0;
+        knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; sw_page = PG_GROOVE; frames(3);
+        home = bs_note_of(0);
+        play(32);
+        CHECK(heard[16] == home && heard[22] == home + 3 && heard[26] == home + 7, "PLAY: the notes, at their places (%d %d %d, home %d)", heard[16], heard[22], heard[26], home);
+        CHECK(!heard[17] && !heard[19] && !heard[30], "nothing between");
+        CHECK(start_gate[16] > start_gate[22] + 0.05f, "ACCENT: louder (%.2f, %.2f)", start_gate[16], start_gate[22]);
+        CHECK(fabsf(start_hz[22] - start_to[22]) < 0.01f, "no SLIDE: on its pitch at once");
+        CHECK(fabsf(start_hz[26] - start_to[26]) > 0.5f, "SLIDE: glides in from the note before (%.1f -> %.1f Hz)", start_hz[26], start_to[26]);
+        sw_root = 50u; frames(2);                       /* a D chord */
+        int home2 = bs_note_of(0);
+        play(32);
+        CHECK(home2 != home && heard[16] == home2 && heard[22] == home2 + 3, "a new root: the line moves with it (%d, %d)", heard[16], home2);
+        sw_root = 48u; frames(2);
+    }
+    {   /* REC on a BASS page: the bass, at the nearest place */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_LP_QUANT] = 0; sw_page = PG_BASS; frames(2);
+        press(SW_BTN_TAP);
+        CHECK(bt_arm && sw_groove && !lp_arm, "REC on a BASS page: the bass armed, PLAY on");
+        CHECK(knob[K_PATTERN] == PAT_SKANK && sw_page == PG_BASS, "the pattern and the page stay");
+        static int32_t o[2 * BLOCK]; int done = 0;
+        for (int b = 0; b < 44100 * 6 / BLOCK && !done; b++) {
+            app_audio_block(o, BLOCK, 0);
+            if (b % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+            if (sw_bars == 1u && sw_step == 8u && sw_q8 < sw_f16 / 4u) {   /* (on bar 2's 9th 16th) */
+                key_down(key_of(53));
+                for (int c = 0; c < 2 * 44100 / 8 / BLOCK; c++) { app_audio_block(o, BLOCK, 0); if (c % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); } }
+                key_up(key_of(53)); done = 1;
+            }
+        }
+        CHECK(bt_note[8] == BT_ROOT + 5, "the key: F, cut in at its 16th (%u)", bt_note[8]);
+        CHECK(bt_len[8] >= 1u && bt_len[8] <= 3u, "as long as it was held (%u)", bt_len[8]);
+        press(SW_BTN_TAP);
+        CHECK(!bt_arm, "REC again: off");
+        sw_groove = 0; frames(4);
+    }
+    {   /* MODE turned to STEPS with nothing placed: the made line, to start from */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_MODE] = BM_GEN; frames(2); bs_made = 0xFFFFFFFFu;
+        knob[K_BS_MODE] = BM_STEPS; frames(2);
+        uint32_t n = bt_count(), same = 1;
+        for (uint32_t i = 0; i < bs_steps(); i++) if (!!bs_hit[i] != !!bt_note[i]) same = 0;
+        CHECK(n > 0u && same && bt_note[0] == BT_ROOT, "STEPS: the made line copied in (%u notes)", n);
+    }
+    {   /* 32 at most */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_PHRASE] = 2; frames(2);               /* four bars */
+        sw_page = PG_BSTEPS; frames(2);
+        for (int i = 0; i < 40; i++) { knob[K_BT_STEP] = (uint8_t)i; frames(2); key(key_of(48)); }
+        CHECK(bt_count() == BT_NOTES, "32 notes at most (%u)", bt_count());
+    }
+    {   /* a preset keeps them (v6); a v5 slot loads with none */
+        static uint8_t s6[PR_SLOT_LEN], s5[PR_SLOT_LEN], keep[3][BS_MAX];
+        uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < 64; i += 2) { bt_note[i] = (uint8_t)(1 + (i * 7) % 37); bt_len[i] = (uint8_t)(1 + i % 16); bt_feel[i] = (uint8_t)(i % 4); }
+        for (int i = 0; i < BS_MAX; i++) { keep[0][i] = bt_note[i]; keep[1][i] = bt_note[i] ? bt_len[i] : 0; keep[2][i] = bt_note[i] ? bt_feel[i] : 0; }
+        pr_pack(s6);
+        CHECK(s6[0] == PS6_TAG, "a save writes v6");
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        pr_unpack(s6, kk); frames(2);
+        int same = 1;
+        for (int i = 0; i < BS_MAX; i++) if (bt_note[i] != keep[0][i] || (bt_note[i] && (bt_len[i] != keep[1][i] || bt_feel[i] != keep[2][i]))) same = 0;
+        CHECK(same && bt_count() == 32u, "loaded: the steps come back (%u)", bt_count());
+        pr_pack5(s5); pr_unpack(s5, kk); frames(2);
+        CHECK(!bt_count(), "a v5 slot: no steps");
+    }
+    printf("bsteps_test: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
