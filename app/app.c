@@ -1194,7 +1194,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
     if (REC.k_mark) {                                   /* a knob turned: its whole name at the foot */
-        str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 8); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
+        str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     }
     REC.knobs_on = 1; REC.k_outline = 1;
@@ -1245,7 +1245,7 @@ static void sw_draw(void)
         static uint32_t high;
         high = cpu >= (high ? 80u : 88u);
         if (high) { fmt_int(REC.corner[0], (int32_t)cpu); str_cpy(REC.corner[0] + str_len(REC.corner[0]), "%", 2); }
-        else str_cpy(REC.corner[0], PAGE_NAME[sw_page], 8);
+        else str_cpy(REC.corner[0], PAGE_NAME[sw_page], 9);
         str_cpy(REC.corner2, high ? "LOAD" : "", 10);
     }
     (void)sw_draw_ms;
