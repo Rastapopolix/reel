@@ -1297,7 +1297,7 @@ static void sw_draw(void)
         uint32_t ab = sw_page == PG_ABOUT && !pb_list && !(REC.panel_on && sw_turned) && !mc_held;   /* (CHORD, ENGINE turned: their dials) */
         REC.help = (uint8_t)(pb_help != 0 || sv_card || ab);
         {   static uint32_t hp_was;                     /* another card (or none): from its first */
-            uint32_t id = pb_help ? pb_help : sv_card ? 0x10000u : ab ? 0x20000u : 0u;
+            uint32_t id = pb_help ? pb_help : sv_card ? 1000u : ab ? 1001u : 0u;   /* (a knob: 1 .. K_COUNT + 1) */
             if (id != hp_was) { hp_was = id; hp_card = 0; }
         }
         REC.h_foot[0] = 0; REC.h_day = sw_day;
