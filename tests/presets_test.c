@@ -167,19 +167,19 @@ int main(int argc, char **argv)
     {   /* DAY: on a chip with nothing saved, then beside presets (below) */
         static uint8_t blank[0x100000]; memcpy(blank, C->nor, sizeof blank);
         BOOT(S[0] = snap(); sw_page = PG_MOVE; frames(150); uint16_t night = fb[0];
-             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); frames(4);
-             ok(sw_day && sw_page == PG_MOVE && ux.bg == SW_PAPER, "SAVE + HOME: DAY, the page stays"); uint32_t k = 0;
+             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); frames(4);
+             ok(sw_day && sw_page == PG_MOVE && ux.bg == SW_PAPER, "SAVE + GLO: DAY, the page stays"); uint32_t k = 0;
              for (i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 42000u, "DAY: mostly paper"); if (argc > 3) { turn(1, 1); frames(4); scr(argv[3]); });
         BOOT(ok(sw_day && ux.bg == SW_PAPER && !pr_used && fd_cc[3] == 35u && fd_tgt[3] == K_FB_RESO, "DAY kept on a chip without presets, the FADERS' links too");
              uint32_t k; frames(150); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 42000u, "DAY: the main screen on paper after the animation");
              Snap a = snap(); ok(same(&S[0], &a), "the power-on sound as ever");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save in DAY"));
-        BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
+        BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
         BOOT(ok(!sw_day && sw_vinyl == 1u && REC.vin == swap16(VINYL_INK[1]) && pr_used == 2u, "NIGHT kept, pressed OXBLOOD");
              frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(VINYL_INK[1]); ok(k > 500u, "OXBLOOD: the record in its colour");
              for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 500u, "OXBLOOD: label and words still paper");
-             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE);
-             press(SW_BTN_SAVE); tap(SW_BTN_HOME); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
+             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
+             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
         BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
