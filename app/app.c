@@ -862,6 +862,7 @@ static volatile uint32_t sw_cores = 1;                  /* the cores the last au
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
+static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
@@ -1093,12 +1094,17 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_sel = (uint8_t)(at - top);
     str_cpy(REC.b_foot, "ANY KNOB: PAGE", 16);
 }
-static uint32_t ab_qr;                                  /* ABOUT: KNOB 1 turned right: the manual's code */
+static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
     char t[96];
-    if (ab_qr) {
+    if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
+        str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
+        return;
+    }
+    if (ab_view < 0) {                                  /* the maker's mark: the herdboy riding the ox home */
+        REC.h_title[0] = 0;
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
         return;
     }
@@ -1108,7 +1114,7 @@ static void sw_about(void)                              /* the name, the build, 
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
     help_wrap(t);
-    str_cpy(REC.h_foot, "KNOB 1: MANUAL", sizeof REC.h_foot);
+    str_cpy(REC.h_foot, "KNOB 1: < MARK  MANUAL >", sizeof REC.h_foot);
 }
 #include "sounds.c"
 static void sw_big_label(void)
@@ -1229,6 +1235,7 @@ static void sw_draw(void)
     }
     rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
+    REC.mark = sw_mark;
     str_cpy(REC.label, NOTE_NAME[(uint32_t)((int32_t)sw_root + 120 + E.chord.p.transpose) % 12u], 4);
     if (knob[K_CHORD] == CH_SCALE) {                    /* the chord's lowest note and the scale */
         float nt[CHORD_MAX];
@@ -1291,7 +1298,7 @@ static void sw_draw(void)
         REC.h_foot[0] = 0; REC.h_day = sw_day;
         if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
-        else if (ab) { sw_about(); if (ab_qr) REC.help = 2u; }
+        else if (ab) { sw_about(); if (ab_view) REC.help = ab_view > 0 ? 2u : 3u; }
         if (REC.help) want = REC_HELP;
         REC.big = (uint8_t)want;
     }
@@ -1565,6 +1572,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { press &= ~(1u << SW_BTN_OCTDN); un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
     if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_octv--;
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
@@ -1728,7 +1736,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            if (i < 4u && sw_page == PG_ABOUT) { if (!i) ab_qr = st > 0; sw_turned = 0; continue; }
+            if (i < 4u && sw_page == PG_ABOUT) { if (!i) ab_view = st > 0 ? (ab_view < 1 ? ab_view + 1 : 1) : (ab_view > -1 ? ab_view - 1 : -1); sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }

@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the power-on animation. Black on paper: a brush goes round once and leaves a worn record
- * (boot_picture.h), the label comes up, then the ink runs out over the paper and the main screen's own dark record
+ * (boot_picture.h), the label comes up, SOFT WAX, and turns into the maker's mark (mark.h: the herdboy riding the ox
+ * home, playing his flute), then the ink runs out over the paper and the main screen's own dark record
  * stands there (the DAY theme has no flood: the screen stays paper). It plays in the main loop, with the sound and the keys already live; touching anything ends it. */
 #include "boot_picture.h"
 #define BOOT_DRAW 1150u                                 /* the stroke's time round (ms) */
 #define BOOT_LABEL 1220u
-#define BOOT_FLOOD 1900u
-#define BOOT_END 2160u
+#define BOOT_MARK 1480u                                 /* the label turns into the mark, a grain at a time (200 ms) */
+#define BOOT_FLOOD 2000u
+#define BOOT_END 2260u
+_Static_assert(MARK_LABEL_N == 82, "the mark fits the label (r2 81: a radius of 40.5)");
 #define BOOT_LAND 1137                                  /* where the brush lands, 2048 a turn, clockwise from the top */
 
 static void boot_strip(uint16_t *px, int y0, int h, uint16_t ink, uint16_t paper, uint32_t ms)
@@ -14,6 +17,7 @@ static void boot_strip(uint16_t *px, int y0, int h, uint16_t ink, uint16_t paper
     float u = ms < BOOT_DRAW ? (float)ms / (float)BOOT_DRAW : 1.0f;
     int head = (int)(2048.0f * (0.30f * u + 0.70f * (1.0f - fm_powf(1.0f - u + 0.0001f, 1.7f)))) + (ms >= BOOT_DRAW ? 64 : 0);
     uint32_t lab = ms <= BOOT_LABEL ? 0u : ms >= BOOT_LABEL + 130u ? 256u : (ms - BOOT_LABEL) * 256u / 130u;
+    uint32_t mk = ms <= BOOT_MARK ? 0u : ms >= BOOT_MARK + 200u ? 256u : (ms - BOOT_MARK) * 256u / 200u;
     float fl = ms <= BOOT_FLOOD ? 0.0f : (float)(ms - BOOT_FLOOD) / (float)(BOOT_END - BOOT_FLOOD);
     uint32_t soak = (uint32_t)(fl * 205.0f);
     int x, y, j;
@@ -30,8 +34,13 @@ static void boot_strip(uint16_t *px, int y0, int h, uint16_t ink, uint16_t paper
             if (ay <= ax) { o = REC_OCT(ax, ay); beta = rec_a[o]; }
             else { o = REC_OCT(ay, ax); beta = 512 - rec_a[o]; }
             r2 = rec_r2[o];
-            if (r2 <= 81u) {                            /* the label: its print, a grain at a time */
-                if (on && lab < 256u) on = (rec_hash((uint32_t)x, (uint32_t)y) >> 24) < lab;
+            if (r2 <= 81u) {                            /* the label: its print, a grain at a time; then the mark's */
+                uint32_t gr = rec_hash((uint32_t)x, (uint32_t)y) >> 24;
+                if (on && lab < 256u) on = gr < lab;
+                if (gr < mk) {
+                    int tx = x - REC_C + 41, ty = y - REC_C + 41;   /* (the mark's centre: between its pixels 40 and 41) */
+                    on = (MARK_LABEL[ty * 11 + (tx >> 3)] >> (tx & 7)) & 1u;
+                }
                 row[x] = on ? ink : paper;
                 continue;
             }
