@@ -13,7 +13,7 @@ This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it change
 power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example `BUILD 51`. The install page shows the
 newest one's. Give the number when you report something.
 
-> **In short:** press a white key for a chord, press PLAY for a groove, then ride FEEDBACK and ECHO CUTOFF on the FX
+> **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
 > page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
@@ -48,8 +48,10 @@ Your presets stay when you install a newer Soft Wax.
 
 1. **Play a chord.** Press any white key. You hear a dark minor 7th (VA engine) and its echoes. The chord's name is
    printed on the record's label.
-2. **Start the groove.** Press **PLAY**. Soft Wax stabs the last chord you played on the offbeat (SKANK) at 110 BPM.
-   Press another white key and the groove moves to that chord.
+2. **Start the groove.** Press **PLAY**. The record turns at 110 BPM, but nothing plays by itself: at power-on the
+   groove's PATTERN is **HAND**, so each white key you press is a stab, in time with the bar. For a groove that plays
+   itself, press **SEQ** and turn KNOB 2 (PATTERN) to **SKANK**: Soft Wax stabs the last chord you played on the
+   offbeat, and another white key moves it.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
    up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **FX** brings you back.
 4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
@@ -100,13 +102,14 @@ The FM-1 remembers it.
 
 The FM-1's 27 keys run from F to G.
 
-**White keys** play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the
-key sets the groove's chord. **OCT-** and **OCT+** move every note an octave down or up (OCT+ as it comes up), the chord already sounding
+**White keys** play a chord on that root, sounding while you hold the key: with PLAY off, and with PLAY on while
+PATTERN is HAND (as at power-on). With PLAY on and any other pattern, the key sets the groove's chord and the groove
+stabs it. **OCT-** and **OCT+** move every note an octave down or up (OCT+ as it comes up), the chord already sounding
 included (their LEDs show it).
 
 **NOTES mode** (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
-several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on, the groove
-keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as
+several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but
+HAND), the groove keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as
 many notes as the engine's NOTES allows.
 
 **Black keys**, left to right:
@@ -473,9 +476,9 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | TEMPO | 40-240 BPM (not while a MIDI clock is followed). |
-| 2 | PATTERN | **SKANK** (the offbeat), **1 DROP** (beats 2 and 4), **DOUBLE** (a "chk-chk"), **BUBBLE** (the organ shuffle), **HALF** (beat 3), **SPARSE** (the and of 4), **LOOP** (your loop). |
+| 2 | PATTERN | Reggae and dub: **SKANK** (the offbeat), **1 DROP** (beats 2 and 4), **DOUBLE** (a "chk-chk"), **BUBBLE** (the organ shuffle), **HALF** (beat 3), **SPARSE** (the and of 4). Your own: **LOOP** (your loop), **HAND** (no stabs of its own: each key or MIDI chord you play is one, held as you hold it; at power-on). Dub techno: **DOTTED** (every three 16ths, rolling across the beat; with a 3/16 echo it chains), **PUSH** (the 16th before each beat), **ONE** (the bar's one, held long). |
 | 3 | SWING | 50 % to 74 %. |
-| 4 | GATE | How long each stab lasts: 1/16 to 1/4. |
+| 4 | GATE | How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them. |
 
 SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
 
@@ -643,7 +646,8 @@ into the **TRS MIDI input**.
 
 - **Clock:** Soft Wax follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops,
   and Song Position is followed. The corner shows `USB CLOCK` or `TRS CLOCK`.
-- **Notes**, any channel: a chord you play is a stab, and its lowest note is the root.
+- **Notes**, any channel: a chord you play is a stab, and its lowest note is the root. With PLAY on and a pattern other
+  than HAND, the notes set the groove's root instead, as the keys do.
 - **Fixed CCs**, any channel:
 
 | CC | Setting | CC | Setting |

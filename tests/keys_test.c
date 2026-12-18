@@ -58,7 +58,7 @@ int main(void)
     for (uint32_t k = 0; k < 27u; k++) up(k);
 
     /* over the groove: the keys set the voicing, the groove stabs it */
-    knob[K_ENGINE] = 0; frames(2);
+    knob[K_ENGINE] = 0; knob[K_PATTERN] = 0; frames(2);   /* (SKANK: the groove stabs) */
     sw_groove = 1; sw_restart = 1; play(0.5f);
     down(7); down(11); up(7); up(11);
     ok(E.chord.p.own == ((1u << 4) | (1u << 6)), "NOTES over the groove: the voicing changes");

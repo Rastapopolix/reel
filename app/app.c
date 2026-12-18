@@ -159,11 +159,16 @@ static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/1
 /* GROOVE's patterns: the 16ths PLAY stabs on (bit n: the bar's 16th n), and the one it leans on. All dub parts as
  * played: SKANK the offbeat eighths; 1 DROP beats 2 and 4; DOUBLE a "chk-chk" on 2 and 4; BUBBLE the organ's
  * shuffle; HALF beat 3 alone; SPARSE the and of 4 */
-#define PATTERNS 7
-#define PAT_LOOP 6u                                     /* LOOP: the loop REC records and STEPS writes */
-static const uint16_t PAT_MASK[PATTERNS - 1] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000};
-static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14, 10};
-static const char *const PAT_NAME[PATTERNS] = {"SKANK", "1 DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE", "LOOP"};
+/* GROOVE's PATTERN, kept by number (a preset's): new ones at the end. The reggae and dub ones, then your own (LOOP: the
+ * loop REC records and STEPS writes; HAND: no stabs of its own, your keys play them, the power-on one), then dub
+ * techno's: DOTTED (every three 16ths, across the beat), PUSH (the 16th before each beat), ONE (the bar's one, GATE x 4) */
+#define PATTERNS 11
+#define PAT_LOOP 6u
+#define PAT_HAND 7u
+#define PAT_ONE 10u
+static const uint16_t PAT_MASK[PATTERNS] = {0x4444, 0x1010, 0x3030, 0x4C4C, 0x0100, 0x4000, 0, 0, 0x1249, 0x8888, 0x0001};
+static const uint8_t PAT_ACCENT[PATTERNS] = {10, 12, 12, 10, 8, 14, 10, 16, 0, 15, 0};   /* the 16th accented (16: none) */
+static const char *const PAT_NAME[PATTERNS] = {"SKANK", "1 DROP", "DOUBLE", "BUBBLE", "HALF", "SPARSE", "LOOP", "HAND", "DOTTED", "PUSH", "ONE"};
 /* LOOP: 1, 2 or 4 bars, a 16th a place: the root it stabs (0: none), how long (16ths) and how hard. REC (armed)
  * records what the keys play, each stab on the nearest QUANTISE place; STEPS writes it a place at a time. PLAY with
  * PATTERN LOOP plays it, TRANSPOSE (and a key played over it) moving it */
@@ -191,8 +196,9 @@ static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number;
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
-static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PAT_LOOP ? p : 0u]; }
+static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PATTERNS ? p : 0u]; }
 static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
+static const char *const GATE_ONE_NAME[4] = {"1/4", "1/2", "3/4", "1 BAR"};   /* (ONE: GATE x 4, the chord let swell) */
 
 /* COLOUR's SHIMMER: each repeat up or down an octave or a fifth (de-shimmer: down) */
 #define SHIMS 5u
@@ -283,7 +289,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 4, 4, 3, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 26, 0, 25, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 12, 0, LD_PAN, 0, 10, 28, 7, 7, 12, 12, 0, 0, 0, 0, 0, 0,
-    BPM - 40u, 0, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16,
+    BPM - 40u, PAT_HAND, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16,
     0, 10, 10, 12, KK_DUB, SN_RIM, 10, PC_WOOD, 18, 12, 7, 9, TH_STAB, 0, 0, 0, 10, 4, 20, 4, 0, 32, K_FEEDBACK, 0, 0, MO_OFF, 0, 1, 0, 0, 0, 1};
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
@@ -488,7 +494,8 @@ static void ev_put(uint32_t type, uint32_t arg)
 }
 
 static volatile uint32_t sw_restart;                   /* PLAY pressed: the audio starts the bar at its top */
-static volatile uint32_t sw_groove, sw_root = 48u;     /* PLAY: offbeat stabs at 110 BPM on the last root played */
+static volatile uint32_t sw_groove, sw_root = 48u;     /* PLAY: the groove (PATTERN) at 110 BPM on the last root played */
+static int sw_live(void) { return !sw_groove || knob[K_PATTERN] == PAT_HAND; }   /* keys and MIDI notes stab (stopped, or HAND) */
 static uint32_t sw_rev;
 static volatile uint8_t sw_cc_knob[K_COUNT];            /* the audio's CCs for the main loop: value + 1 */
 /* FADERS: each slot links a CC (any channel; 0xFF none) to a setting. Power-on: the 16n's CCs 32-47 on sixteen
@@ -951,7 +958,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_TEMPO: fmt_int(v, (int32_t)k + 40); str_cpy(v + str_len(v), " BPM", 5); return;
     case K_PATTERN: n = PAT_NAME[k < PATTERNS ? k : 0u]; break;
     case K_SWING: fmt_int(v, 50 + 2 * (int32_t)k); str_cpy(v + str_len(v), "%", 2); return;
-    case K_GATE: n = GATE_NAME[k & 3u]; break;
+    case K_GATE: n = (knob[K_PATTERN] == PAT_ONE ? GATE_ONE_NAME : GATE_NAME)[k & 3u]; break;
     case K_LINE: v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
     case K_LSYNC: n = k == LS_A ? "LINE A" : k ? "SYNCED" : "FREE"; break;
     case K_LREV: n = k == 5u ? "BURN+R" : k == 4u ? "BURN" : k == 3u ? "HOLD+R" : k == 2u ? "HOLD" : k ? "REVERSE" : "NORMAL"; break;
@@ -1623,7 +1630,7 @@ static void app_frame(uint32_t m)
                 chord_notes(&E.chord.p, 0, nt);
                 sw_root = (uint32_t)((int)nt[0] - E.chord.p.transpose);   /* the lowest: the bass's, ANSWER's, the loop's root */
                 loop = 0;                               /* (over a LOOP: the voicing changes, not its roots) */
-                if (sw_groove && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
+                if (!sw_live() && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
             }
             sw_key_down = i + 1u;
             if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
@@ -1644,10 +1651,10 @@ static void app_frame(uint32_t m)
             } else if (loop) {                          /* over the LOOP: it moves (its first root to this key) */
                 uint32_t r0 = lp_first();
                 if (r0) lp_live = (int32_t)sw_root - (int32_t)r0;
-            } else if (!sw_groove) ev_put(EV_STAB, sw_root);
+            } else if (sw_live()) ev_put(EV_STAB, sw_root);   /* (stopped, or HAND: the key plays) */
         } else if (knob[K_KMODE] && !(notes & bit) && sw_key_down && !(notes & sw_white_mask()) && rec_key_at >= LP_MAX) {
             sw_key_down = 0;                            /* NOTES: the hand let go, all of it */
-            if (!sw_groove) ev_put(EV_RELEASE, 0);
+            if (sw_live()) ev_put(EV_RELEASE, 0);
         } else if (!knob[K_KMODE] && sw_key_down == i + 1u && !(notes & bit)) {
             sw_key_down = 0;
             if (rec_key_at < LP_MAX) {                  /* REC: the key's length, in 16ths (1 .. 16) */
@@ -1658,7 +1665,7 @@ static void app_frame(uint32_t m)
                 lp_len[rec_key_at] = (uint8_t)(d < 1.5f ? 1u : d > 15.5f ? 16u : (uint32_t)(d + 0.5f));
                 rec_key_at = LP_MAX;
                 ev_put(EV_RELEASE, 0);
-            } else if (!sw_groove) ev_put(EV_RELEASE, 0);
+            } else if (sw_live()) ev_put(EV_RELEASE, 0);
         }
     }
     {   /* the moves of macro keys let go glide back: a whole move in 0.2 s */
@@ -1894,7 +1901,7 @@ static SW_HOT void sw_render(void)
  *   Start: PLAY from the top; Continue: PLAY from where it is; Stop: PLAY off. Song Position: where the next pulse
  *     lands.
  *   Notes: a chord stabs (its lowest note is the root; the notes of a chord gathered for 3 ms); all released: the
- *     stab released. With PLAY on, notes set the groove's root, as the keys do.
+ *     stab released. With PLAY on (a pattern but HAND), notes set the groove's root, as the keys do.
  *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 18 SPREAD, 19 INVERSION, 74 CUTOFF,
  *     71 RESO, 73 ATTACK, 75 DECAY, 72 RELEASE, 76 LFO RATE, 77 LFO DEPTH, 91 REVERB, 93 CHORUS, 94 DRIVE, 95 GRIT;
  *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE, 24-27 HOLD line A-D, 28 MUTE DRUMS, 29 MUTE BASS (64 and up: on / do it).
@@ -2021,7 +2028,7 @@ static void sw_groove_stab(uint32_t accent)
 {
     sw_stab((int)sw_root, sw_loop_vel ? 0.3f + 0.7f * (float)sw_loop_vel / 127.0f : accent ? 0.9f : 0.75f);
     rec_stab(&REC, sw_vpos16());
-    sw_gate_left = sw_loop_gate ? sw_loop_gate : 1u + (sw_kv[K_GATE] & 3u);
+    sw_gate_left = sw_loop_gate ? sw_loop_gate : (1u + (sw_kv[K_GATE] & 3u)) * (knob[K_PATTERN] == PAT_ONE ? 4u : 1u);   /* (ONE: x 4) */
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
 /* DRUMS: Tessera's ATLAS maps (gen_atlas_banks.h: 25 kick / snare / hat patterns a genre, Grids' layout; read from
@@ -2210,7 +2217,7 @@ static void mf_notes_off(void)
 {
     mf.held[0] = mf.held[1] = mf.held[2] = mf.held[3] = 0;
     mf.gather = 0;
-    if (mf.stabbed && !sw_groove) sw_release();
+    if (mf.stabbed && sw_live()) sw_release();
     mf.stabbed = 0;
 }
 static void mf_pulse(uint32_t t, uint32_t src)
@@ -2283,7 +2290,7 @@ static void sw_midi(void)                               /* the events due by thi
         } else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) {
             mf.held[d1 >> 5] &= ~(1u << (d1 & 31u));
             if (mf_lowest() == 128u && !mf.gather) {
-                if (mf.stabbed && !sw_groove) { sw_release(); an_release(); }
+                if (mf.stabbed && sw_live()) { sw_release(); an_release(); }
                 mf.stabbed = 0;
             }
         } else if ((st & 0xF0u) == 0xB0u)
@@ -2296,7 +2303,7 @@ static void sw_midi(void)                               /* the events due by thi
         while (r < 36u) r += 12u;
         while (r > 71u) r -= 12u;
         sw_root = r;
-        if (!sw_groove) {
+        if (sw_live()) {                                /* (stopped, or HAND: the notes play) */
             sw_stab((int)r, 0.5f + 0.5f * (float)mf.low_vel / 127.0f);
             rec_stab(&REC, sw_vpos16());
             mf.stabbed = 1;
