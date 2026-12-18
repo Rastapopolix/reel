@@ -3,7 +3,7 @@
 # -ffp-contract=off: the FM-1 has no fused multiply-add, so the PC computes the same samples.
 CFLAGS ?= -O2 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -std=c11 -ffp-contract=off
 CFLAGS += -Itessera/firmware/src/x0x
-SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/drums.c dsp/bass.c dsp/engine.c
+SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/drums.c dsp/bass.c dsp/pad.c dsp/engine.c
 
 build/render: host/render.c $(SRC) dsp/*.h
 	@mkdir -p build
@@ -40,6 +40,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/pad_test.c build/pad_test
+	./build/pad_test
 	python3 tests/app_host.py tests/tabs_test.c build/tabs_test
 	./build/tabs_test
 	python3 tests/app_host.py tests/menus_test.c build/menus_test

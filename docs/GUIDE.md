@@ -169,7 +169,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **HOME** | DUB, the riding page (at power-on) |
 | **FX** | DELAY, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
-| **SEL** | CHORD, SCALE, KEYS, ANSWER: the notes |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD: the notes |
 | **ARP** | DRUMS, KIT, MIX, SENDS, BASS, BASS 2, BASS 3: the rhythm section |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
@@ -213,7 +213,7 @@ TYPE on EDIT and LFO). **ECHO SEND** is how much of the chord goes into the dela
 echo goes round again, so how long they last.
 
 On the screen each setting shows four letters, and no two settings share them: the delay's start with **E** (ECUT,
-ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS.
+ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS, and PAD's start with **P** (PLVL, POCT, PTCH, PTON).
 
 ### HOME: DUB (the riding page)
 
@@ -462,6 +462,28 @@ from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
 
 > **Try this:** PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one
 > chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.
+
+### SEL: PAD
+
+A held chord under the stabs. The pad takes the chord you play (its four lowest notes at most) and holds it, each note
+two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the
+notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the
+keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a
+held key) it swells out. It is dry with a little reverb, and stays out of the echoes, so they stay the stab's. It is
+off at power-on: turn LEVEL to start it.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PAD LEVEL | OFF, then up. FINE (hold OCT- and turn) for small steps. |
+| 2 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **-1** at power-on: an octave under the stabs. |
+| 3 | PAD PITCH | Semitones from **-7** to **+7**: a fifth down to a fifth up at most, so it never strays far from the chord. **+5** (a fourth up) and **+7** (a fifth up) suit most chords; the steps between can clash, on purpose. |
+| 4 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
+
+OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's
+notes are the first to go, before the stab's, and come back once there is time again.
+
+> **Try this:** PATTERN SKANK, PAD LEVEL about half, OCTAVE -1, TONE dark: the offbeat stabs sit on a low, still bed,
+> and the echoes stay clear above it.
 
 ### ARP: BASS
 
