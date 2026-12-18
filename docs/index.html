@@ -197,10 +197,10 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     <tr><th>LFO</th><td>MOVE and MOVE 2: two LFOs, free or locked to the bar, on the synth (cutoff, pitch, pan, level, resonance ...) or on the echoes' send, feedback, cutoff and resonance and the reverb, for slow throws by themselves.</td></tr>
     <tr><th>SEL</th><td>The notes. CHORD: engine, chord, spread, inversion. SCALE: build a chord from a scale, 2 to 8 notes. KEYS: transpose, glide, choke, and MODE: in NOTES the white keys play the scale and the keys you hold are your own voicing, which a recorded loop keeps. ANSWER: a delay for the notes, each stab played again in time, a few times, up or down the scale or an octave, softer each time. PAD: the chord you play held under the stabs, swelling in, with its own octave (two down to two up), pitch (a fifth either way) and tone.</td></tr>
     <tr><th>GLO</th><td>PERFORM: set the macros. FADERS: link a 16n or any MIDI controller. USB IN: a computer's audio into the echoes and the reverb. MIDI OUT: Soft Wax's clock and notes to the computer, so it can lead.</td></tr>
-    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: fine knob steps, TAP tempo with REC, the look with GLO (night, day, coloured vinyl), MIDI LEARN, INIT with PURGE, and UNDO with OCT- to take back the last INIT or loop clear.</td></tr>
-    <tr><th>HELP</th><td>Hold OCT+ and turn any knob: what it does, in large type, its value left alone. Hold a page button: its pages, any knob picks one.</td></tr>
+    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: TAP tempo with REC, the look with GLO (night, day, coloured vinyl), MIDI LEARN, INIT with PURGE, and UNDO with OCT- to take back the last INIT or loop clear.</td></tr>
+    <tr><th>HELP</th><td>Hold OCT+ and turn any knob: what it does, in large type, its value left alone. Hold OCT- and turn: fine steps. Hold a page button: its pages, any knob picks one.</td></tr>
   </table>
-  <p style="margin-top:32px">Every page and setting is in the <a href="manual/">manual</a>.</p>
+  <p style="margin-top:32px">Every page and setting is in the <a href="manual/">manual</a>. For beside the FM-1, every button and knob on two printed pages: the <a href="cheatsheet/">cheat sheet</a> (<a href="cheatsheet/softwax-cheatsheet.pdf">PDF</a>, A4).</p>
 </section>
 
 <section aria-labelledby="midi">
@@ -221,7 +221,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 
 <footer>
   <div class="credit"><img class="rider" src="img/about-oxherder.png" width="172" height="172" alt="Theo Dainis: a herder playing a flute on the back of an ox, drawn in dither">
-    <div><span class="etch">SW-382 A · CUT ON TESSERA</span>
+    <div><span class="etch"><span id="side2">SW-382 A</span> · CUT ON TESSERA</span>
     Made by Theo Dainis and Claude.<br>Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0.
     <p style="max-width:44ch;margin:16px 0 0">The four routable lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it. The soft is for software.</p></div></div>
 </footer>
@@ -273,7 +273,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     const src = root.className === "night" ? "img/oxherder-night.png" : "img/logo.svg";
     if (!logo.src.endsWith(src)) logo.src = src;
     /* day shows side A, night turns the record over to side B */
-    document.getElementById("side").textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";
+    for (const id of ["side", "side2"]) document.getElementById(id).textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";
     logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
   };
   named();

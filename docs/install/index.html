@@ -66,12 +66,12 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <body>
 <canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
   <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Soft Wax logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
   <div>
-    <span class="etch">SW-382 A · CUT TO ORDER</span>
+    <span class="etch"><span id="side">SW-382 A</span> · CUT TO ORDER</span>
     <h1>INSTALL</h1>
     <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
     Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
@@ -173,6 +173,7 @@ const named = () => {
   sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
   const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
   if (!logo.src.endsWith(src.slice(2))) logo.src = src;
+  $("side").textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";   /* day side A, night side B, as the project page */
 };
 named();
 sw.addEventListener("click", () => {
