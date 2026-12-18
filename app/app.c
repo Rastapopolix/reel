@@ -525,6 +525,7 @@ static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static int16_t wt_cyc[WT_LEN] REC_POOL;                 /* WAVE: the table's cycles (wt_build) */
 static float wt_tmp[256] REC_POOL;
+static int8_t sw_trim;                                  /* the synth's level, half dB steps: DICE sets it to match a roll; presets keep it, INIT clears it */
 static uint32_t wt_made = 99u;
 static void sw_apply(void)
 {
@@ -688,6 +689,7 @@ static void sw_apply(void)
     c->poles = kv[K_FTYPE] == 0u ? 4 : 2;
     c->fa = sw_time(sw_kf[K_FATTACK]); c->fd = sw_time(sw_kf[K_FDECAY]); c->fs = sw_k20(K_FSUSTAIN); c->fr = sw_time(sw_kf[K_FRELEASE]);
     c->a = sw_time(sw_kf[K_ATTACK]); c->d = sw_time(sw_kf[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(sw_kf[K_RELEASE]);
+    c->level = sw_trim ? 0.85f * fm_exp2f((float)sw_trim * (0.5f / 6.0206f)) : 0.85f;   /* (sw_preset's 0.85, DICE's trim on it) */
     c->lfo_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_LFO_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
     c->lfo_dest = kv[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
     c->lfo2_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_L2_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo2_depth = sw_k20(K_L2_DEPTH);
@@ -1410,7 +1412,7 @@ static void sw_init(void)
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
-    mu_pend = 0; mu_on = 0;
+    mu_pend = 0; mu_on = 0; sw_trim = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"

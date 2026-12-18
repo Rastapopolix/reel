@@ -5,7 +5,11 @@
  *   REVERSE: the synth: an engine, its four VOICE knobs and its DRIVE, FILTER, F.ENV and SHAPE.
  * Each roll stays where the sound still plays: no filter shut, no howling resonance, no note too slow to hear in a
  * stab. Chord, scale, key, the delay's own settings, the loop and presets are left alone. UNDO (SAVE + OCT-) takes a
- * roll back, as it does INIT (the same buffer: the sound as a slot). Included by app.c, after UNDO. */
+ * roll back, as it does INIT (the same buffer: the sound as a slot). Included by app.c, after UNDO.
+ * Level: a rolled synth comes out about as loud as the power-on sound. A model of a stab's loudness from the rolled
+ * settings (dice_level.h, fitted by tools/fit_dice_level.py to stabs played by the firmware on a PC) sets sw_trim,
+ * the synth's level, which presets keep. */
+#include "dice_level.h"
 
 static uint32_t dc_rng = 0x5EED5A3Bu;
 static uint32_t dc_rnd(uint32_t n) { dc_rng ^= dc_rng << 13; dc_rng ^= dc_rng >> 17; dc_rng ^= dc_rng << 5; return n ? dc_rng % n : 0u; }
@@ -50,15 +54,58 @@ static void dc_sound(void)
     edrive[e] = dc_in(0, 10);
     sw_engine_shown = 99u;                              /* (VOICE's four and DRIVE: the engine's, as rolled) */
     knob[K_CUTOFF] = dc_in(14, 40); knob[K_RESO] = dc_in(0, 12); knob[K_ENV_AMT] = dc_in(4, 28);
-    knob[K_FTYPE] = dc_rnd(6u) ? (uint8_t)dc_rnd(2u) : 2u;   /* LP 24 or LP 12; now and then BP (HP: never, it leaves a stab thin) */
+    knob[K_FTYPE] = (uint8_t)dc_rnd(2u);               /* LP 24 or LP 12 (BP's level depends on where the notes fall, so the level
+                                                         * can't be matched; HP leaves a stab thin) */
     knob[K_FATTACK] = dc_in(0, 10); knob[K_FDECAY] = dc_in(12, 40); knob[K_FSUSTAIN] = dc_in(0, 14); knob[K_FRELEASE] = dc_in(12, 36);
     knob[K_ATTACK] = dc_in(0, 12); knob[K_DECAY] = dc_in(18, 44); knob[K_SUSTAIN] = dc_in(0, 16); knob[K_RELEASE] = dc_in(16, 40);
+}
+
+/* the loudness model's inputs, from the settings as they stand (the same for the fit: tests/dice_level_data.c) */
+static float dc_energy(float a, float d, float s, float r)     /* an envelope's energy over a 0.34 s stab, its release after */
+{
+    const float sr = 2000.0f, gate = 0.34f;
+    float ta = sw_time(a), td = sw_time(d), tr = sw_time(r), sus = 0.05f * s, v = 0.0f, e = 0.0f;
+    float kd = fm_expf(-6.91f / (td * sr)), kr = fm_expf(-6.91f / (tr * sr));
+    uint32_t i, n = (uint32_t)((gate + 1.5f * tr + 0.05f) * sr), ng = (uint32_t)(gate * sr), na = (uint32_t)(ta * sr);
+    for (i = 0; i < n; i++) {
+        if (i < ng) v = i < na ? (float)i / (ta * sr) : sus + (v - sus) * kd;
+        else v *= kr;
+        e += v * v;
+    }
+    return e / sr;
+}
+static void dc_features(float *f)
+{
+    uint32_t e = knob[K_ENGINE] % ENG_TYPES, k, j, n = 0;
+    float drv = edrive[e], cut = knob[K_CUTOFF], res = knob[K_RESO], env = knob[K_ENV_AMT];
+    float fa = knob[K_FATTACK], fd = knob[K_FDECAY], fs = knob[K_FSUSTAIN], fr = knob[K_FRELEASE];
+    float aa = knob[K_ATTACK], ad = knob[K_DECAY], as = knob[K_SUSTAIN], ar = knob[K_RELEASE];
+    float ea = 10.0f * fm_log2f(dc_energy(aa, ad, as, ar) + 1e-6f) * 0.30103f;
+    float ef = 10.0f * fm_log2f(dc_energy(fa, fd, fs, fr) + 1e-6f) * 0.30103f;
+    for (k = 0; k < ENG_TYPES; k++) f[n++] = k == e ? 1.0f : 0.0f;
+    for (k = 0; k < ENG_TYPES; k++) for (j = 0; j < 4u; j++) f[n++] = k == e ? 0.1f * (float)vknob[e][j] : 0.0f;   /* (the engine's own: VOICE's knobs follow at the next sw_apply) */
+    f[n++] = 0.1f * drv; f[n++] = 0.1f * cut; f[n++] = 0.1f * res; f[n++] = 0.1f * env;
+    f[n++] = 0.1f * fa; f[n++] = 0.1f * fd; f[n++] = 0.1f * fs; f[n++] = 0.1f * fr;
+    f[n++] = 0.1f * aa; f[n++] = 0.1f * ad; f[n++] = 0.1f * as; f[n++] = 0.1f * ar;
+    f[n++] = knob[K_FTYPE] == 1u ? 1.0f : 0.0f;
+    f[n++] = 0.01f * as * ad; f[n++] = 0.01f * cut * cut; f[n++] = 0.01f * as * as; f[n++] = 0.01f * ad * ad;
+    f[n++] = ea; f[n++] = ef * env * (1.0f / 40.0f); f[n++] = 0.01f * ea * ea;
+}
+_Static_assert(DC_NF == 6 + 6 * 4 + 12 + 1 + 4 + 3, "the model's inputs");
+static int8_t dc_trim(void)                             /* the level that brings the settings to the power-on sound's */
+{
+    float f[DC_NF], y = 0.0f, t;
+    uint32_t i;
+    dc_features(f);
+    for (i = 0; i < DC_NF; i++) y += DC_W[i] * f[i];
+    t = 2.0f * (DC_TARGET - y);                         /* (half dB steps) */
+    return (int8_t)(t < -24.0f ? -24 : t > 24.0f ? 24 : (int)(t + (t < 0.0f ? -0.5f : 0.5f)));
 }
 
 static void dc_roll(uint32_t what)                      /* 0: the times, 1: the synth. Undoable */
 {
     pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0;
     dc_seed();
-    if (what) dc_sound(); else dc_times();
+    if (what) { dc_sound(); sw_trim = dc_trim(); } else dc_times();
     dc_ms = fm1_ms; sw_init_ms = 0; un_shown = 0; sw_turned = 0;
 }

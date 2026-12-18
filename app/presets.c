@@ -160,6 +160,7 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
     uint8_t *q = s + PS2_LP;
     memset(s, 0, PR_SLOT_LEN);
     s[0] = PS3_TAG; s[2] = ENG_TYPES;
+    s[3] = sw_trim ? (uint8_t)(128 + sw_trim) : 0u;     /* the synth's level (DICE's): 0 none, else 128 + half dB (a v3 slot's spare byte) */
     for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
@@ -228,6 +229,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     uint32_t i, j, n, acc = 0, bits = 0, v3 = s[0] == PS3_TAG, v2 = s[0] == PS2_TAG || v3;
     const uint8_t *q;
     sw_init();
+    if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
     if (v2) {
         n = s[1] > PS2_N ? PS2_N : s[1];
         for (i = 0, q = s + PS2_KNOB + 2u * PS2_N; i < n; i++) {
