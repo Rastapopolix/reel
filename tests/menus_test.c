@@ -28,6 +28,7 @@ int main(void)
         ok(!pb_list, "GLO held 0.15 s: no list yet (a tap still a tap)");
         step(55);
         ok(pb_list && REC.big, "GLO held 0.2 s: its pages on the label");
+        ok(REC.b_inv, "the page menu: the label dark (unlike PERFORM's own list)");
         {   /* SELECT one detent: drawn on the next UI frame */
             uint32_t f;
             step(17); step(17);                     /* (a frame just drawn) */
@@ -42,7 +43,12 @@ int main(void)
             ok(sw_page == PG_USBIN && sw_frames == f + 1u, "KNOB 1 with GLO held: USB IN, drawn at once");
         }
         fm1_in.buttons &= ~(1u << id); fm1_in.released |= 1u << id; frames(3);
-        ok(sw_page == PG_USBIN && !pb_list, "let go: USB IN stays");
+        ok(sw_page == PG_USBIN && !pb_list && !REC.b_inv, "let go: USB IN stays, the label as ever");
+        fm1_in.buttons |= 1u << id; fm1_in.pressed |= 1u << id; step(1); step(250);
+        fm1_in.enc_steps[0] -= 8; step(17);
+        fm1_in.buttons &= ~(1u << id); fm1_in.released |= 1u << id; frames(3);
+        ok(sw_page == PG_PERFORM && REC.big && !REC.b_inv, "let go on PERFORM: its own list, paper as ever");
+        sw_page = PG_USBIN; frames(3);
         fm1_in.buttons |= 1u << id; fm1_in.pressed |= 1u << id; step(1); step(100);
         fm1_in.buttons &= ~(1u << id); fm1_in.released |= 1u << id; frames(2);
         ok(sw_page == PG_MIDIOUT, "a tap (0.1 s): the next page, MIDI OUT");

@@ -62,6 +62,8 @@ typedef struct {
     /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
      * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
     uint8_t big, b_sel;
+    uint8_t b_inv;                      /* the page menu (a page button held): the label dark, a rim, the words light, so it never
+                                         * looks like PERFORM's or FADERS' own lists */
     char b_title[8], b_line[4][12], b_foot[16];
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
@@ -392,7 +394,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     c.grain = 0x1234567u + frame * 0x9E3779B9u;
     for (i = 0; i < 256; i++) {                             /* what each radius is, as the pixels test it in this order */
         uint32_t ring = rec_ring[i];
-        c.cls[i] = (uint8_t)((uint32_t)i > 2u * REC_DISC ? 0u : c.big2 && (uint32_t)i <= c.big2 ? 1u : ring & 0x08 ? 0u
+        c.cls[i] = (uint8_t)((uint32_t)i > 2u * REC_DISC ? 0u : c.big2 && (uint32_t)i <= c.big2 ? (r->b_inv && i + 6 <= c.big2 ? 0u : 1u) : ring & 0x08 ? 0u
                    : c.band && i >= 2 * 44 && i <= 2 * 84 ? 0u : ring & 0x10 ? 2u : 3u);
     }
     for (y = y0; y < y0 + h; y++) {
@@ -559,14 +561,15 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         return;
     }
     if (r->big >= REC_BIG) {                                        /* the grown label's words */
-        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, bg);
+        const uint16_t wd = r->b_inv ? ink : bg, pa = r->b_inv ? bg : ink;   /* the words, the paper under them */
+        rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->b_title), REC_C - 60, r->b_title, wd);
         for (s = 0; s < 4; s++) {
             int w = 12 * (int)rec_slen(r->b_line[s]) - 2, x = REC_C - w / 2, y = REC_C - 37 + 19 * s;
             if (!r->b_line[s][0]) continue;
-            if (s == r->b_sel) rec_strip_box(px, y0, h, x - 3, y - 2, w + 6, 18, bg);
-            rec_strip_text2(px, y0, h, x, y, r->b_line[s], s == r->b_sel ? ink : bg);
+            if (s == r->b_sel) rec_strip_box(px, y0, h, x - 3, y - 2, w + 6, 18, wd);
+            rec_strip_text2(px, y0, h, x, y, r->b_line[s], s == r->b_sel ? pa : wd);
         }
-        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->b_foot, 1) / 2, REC_C + 45, r->b_foot, bg);
+        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->b_foot, 1) / 2, REC_C + 45, r->b_foot, wd);
     }
     /* the corners: a word of six letters at most at scale 2, off the disc (rows 1-14 and 225-238 leave 80 px each
      * side), and small words beside the disc's edge */

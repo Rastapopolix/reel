@@ -1323,6 +1323,7 @@ static void sw_draw(void)
         else if (ab) { sw_about(); if (ab_view) REC.help = ab_view > 0 ? 2u : 3u; }
         if (REC.help) want = REC_HELP;
         REC.big = (uint8_t)want;
+        REC.b_inv = (uint8_t)(pb_list && !REC.help);   /* (the page menu: the label dark) */
     }
     REC.knobs_on = 0;
     if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves, as dials */
