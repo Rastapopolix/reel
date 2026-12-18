@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: DICE (app_host.py; make test). Hold SAVE: THROW rolls the four lines' times, REVERSE the synth. Over many
  * rolls: every value in its range, times always in time with the tempo, the lines told apart, every engine turning up,
- * nothing else touched, each rolled synth still sounding on a stab; UNDO takes a roll back; THROW and REVERSE alone
+ * nothing else touched, each rolled synth still sounding on a stab, and about as loud as the power-on sound (the
+ * trim: dice_level.h); presets keep the trim, INIT clears it, UNDO brings back the one before; THROW and REVERSE alone
  * do what they did. */
 #include <stdio.h>
 #include <math.h>
@@ -102,7 +103,7 @@ int main(void)
     { int other = 0; for (uint32_t k = 0; k < K_COUNT; k++) if (!is_synth(k) && a.k[k] != b.k[k]) { other++; printf("  changed: %s\n", K_NAME[k]); }
       ok(!other && !memcmp(a.div, b.div, 4) && !memcmp(a.sy, b.sy, 4) && a.rev == b.rev, "REVERSE: nothing but the synth (and not REVERSE)"); }
     ok(!strcmp(REC.corner[3], "DICE"), "REVERSE: DICE in the corner");
-    int eng[ENG_TYPES] = {0}, range = 0, quiet = 0, loud = 0, sounded = 0; double lo = 0, hi = -200;
+    int eng[ENG_TYPES] = {0}, range = 0, quiet = 0, loud = 0, sounded = 0, near = 0, bp = 0; double lo = 0, hi = -200, dbs[64], sum = 0;
     for (int r = 0; r < 240; r++) {
         dice(MV_REVERSE);
         uint32_t e = knob[K_ENGINE];
@@ -110,9 +111,11 @@ int main(void)
         for (int j = 0; j < 4; j++) range += knob[K_V1 + j] != vknob[e][j] || knob[K_V1 + j] > V_MAX[e][j];
         range += knob[K_CUTOFF] < 14 || knob[K_RESO] > 12 || knob[K_FTYPE] > 2 || knob[K_ATTACK] > 12 || knob[K_DECAY] < 18 || knob[K_DRIVE] > 10;
         range += knob[K_NOTES] > NOTES_MAX[e] - 1u;
+        bp += knob[K_FTYPE] > 1u;
         if (r % 4 == 0) {                               /* a stab on the rolled synth */
             double db = stab_db();
             if (db < lo) lo = db; if (db > hi) hi = db;
+            dbs[sounded] = db; sum += db; near += fabs(db - DC_TARGET) < 4.0;
             sounded++; quiet += db < base - 15; loud += peak >= 32767;
             if (db < base - 15) printf("  quiet: %s %.1f dB\n", ENGINE_NAME[e], db);
         }
@@ -121,7 +124,23 @@ int main(void)
     ok(!range, "REVERSE: every value in its range, VOICE's knobs the engine's, NOTES within the engine's most");
     ok(!quiet, "REVERSE: every rolled synth sounds on a stab");
     ok(!loud, "REVERSE: none clips");
-    printf("  (%d stabs heard, %.1f to %.1f dB)\n", sounded, lo, hi);
+    ok(!bp, "REVERSE: LP 24 or LP 12 only (BP's level can't be matched)");
+    { double m = sum / sounded, v = 0; for (int i = 0; i < sounded; i++) v += (dbs[i] - m) * (dbs[i] - m); v = sqrt(v / sounded);
+      printf("  (%d stabs heard, %.1f to %.1f dB, mean %.1f, spread %.1f; the power-on sound %.1f)\n", sounded, lo, hi, m, v, base);
+      ok(fabs(m - base) < 1.5 && v < 2.5, "level matched: the rolls about as loud as the power-on sound");
+      printf("  (%d of %d within 4 dB)\n", near, sounded); ok(near >= sounded * 9 / 10, "nine in ten within 4 dB of it"); }
+
+    /* the trim: kept by a preset, cleared by INIT, back with UNDO, left by THROW */
+    { static uint8_t slot[PR_SLOT_LEN]; uint16_t key[K_FD_SLOT]; int8_t t;
+      while (!sw_trim) dice(MV_REVERSE);
+      t = sw_trim; pr_keys(key); pr_pack(slot);
+      ok(slot[3] == (uint8_t)(128 + t), "a preset keeps the trim (its spare header byte)");
+      sw_init(); frames(2); ok(sw_trim == 0, "INIT: no trim");
+      pr_unpack(slot, key); frames(2); ok(sw_trim == t, "loaded: the trim back");
+      slot[3] = 0; pr_unpack(slot, key); frames(2); ok(sw_trim == 0, "a slot from before (0 there): no trim");
+      slot[0] = PS2_TAG; slot[3] = 200; pr_unpack(slot, key); frames(2); ok(sw_trim == 0, "only a v3 slot's byte is read");
+      dice(MV_REVERSE); t = sw_trim; dice(MV_THROW); ok(sw_trim == t, "THROW leaves the trim");
+      dice(MV_REVERSE); undo(); ok(sw_trim == t, "UNDO: the trim before the roll"); }
 
     /* UNDO: the synth back */
     before = st(); dice(MV_REVERSE); undo();

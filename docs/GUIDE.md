@@ -189,9 +189,10 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
     from 1/8 to 1/2 (straight, dotted or triplet), lines B, C and D any division from 1/16 to 1 BAR, or now and then
     a ratio of line A (1:2, 2:3, 3:2, 2:1 or 3:1). The lines come out different from each other. Everything else stays.
   - **REVERSE: the synth.** A new ENGINE with its own VOICE settings and DRIVE, and new FILTER, F.ENV and SHAPE
-    settings. Each stays where a stab still sounds: the filter never shuts, RESO stays below ringing, notes start
-    quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Some rolls ring on longer
-    than others, so they can come out louder.
+    settings. Each stays where a stab still sounds: the filter never shuts (LP 24 or LP 12), RESO stays below
+    ringing, notes start quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Each
+    roll comes out about as loud as the power-on sound: Soft Wax sets the synth's level to match, and a preset you
+    save keeps it. INIT goes back to the usual level.
 - **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE or CLEAR of the loop, whichever came last,
   even after more playing. After INIT or DICE, the sound comes back as a preset load would bring it (held lines are let go)
   and the loop stays as it is now; after CLEAR, the loop comes back and the sound stays as it is. Press it again to
