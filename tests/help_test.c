@@ -64,7 +64,8 @@ int main(void)
     { int ov = sw_octv; uint32_t w0 = knob[K_FEEDBACK]; was = knob_f[K_FEEDBACK]; frames(3);
       down(0); turn(1, 1); CHECK(knob_f[K_FEEDBACK] == (was + 1u) % 8u && knob[K_FEEDBACK] == w0 + (was == 7u), "OCT- held, KNOB 1: FINE, an eighth");
       up(0); CHECK(sw_octv == ov, "let go: no octave down");
-      down(0); up(0); CHECK(sw_octv == ov - 1, "OCT- tapped: an octave down, as it comes up"); down(1); up(1); frames(3); }
+      down(0); up(0); CHECK(sw_octv == ov - 1, "OCT- tapped: an octave down, as it comes up");
+      down(0); frames(40); up(0); CHECK(sw_octv == ov - 1, "OCT- held 0.7 s, nothing turned: no octave (only a tap moves it)"); down(1); up(1); frames(3); }
     down(9); frames(3); turn(1, -1); up(9);   /* (FEEDBACK back a step, SAVE held: the tests after as before) */
     CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
     CHECK(sw_page == PG_DUB, "not a tap");
