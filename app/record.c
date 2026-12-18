@@ -465,7 +465,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             for (q = 0; q < 4; q++) {
                 if (!((r->dhit[s] >> q) & 1u)) continue;
                 for (k = R0[q]; k <= R1[q]; k++)            /* an accent solid, a hit faded (every other pixel) */
-                    if ((r->dhit[s] >> (4 + q)) & 1u || !((k - R0[q]) & 1))
+                    if (k > r->big && ((r->dhit[s] >> (4 + q)) & 1u || !((k - R0[q]) & 1)))   /* (none under a grown label) */
                         rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa), REC_C - (int)((float)k * ca), 1, 1, vin);
             }
         }
@@ -476,6 +476,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             int k;
             if (!r->blen[s]) continue;
             rr = 48.0f + 4.0f * (float)r->bdeg[s];
+            if (rr <= (float)r->big + 2.0f) continue;                /* (under a grown label: none) */
             a0 = ang - (float)s * (6.2831853f / 16.0f);
             da = 0.8f / rr;
             for (a = a0; a > a0 - ((float)r->blen[s] - 0.15f) * (6.2831853f / 16.0f); a -= da) {
@@ -494,10 +495,10 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     for (s = 0; s < 16; s++) {
         float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
         int k;
-        if (!r->hit[s]) continue;
+        if (!r->hit[s] || r->big + 2 > 99) continue;              /* (a label grown over them: none, nor their letters) */
         for (k = 99; k <= 106; k++)
             rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 3, 3, vin);
-        if (r->hroot[s][0] && !(r->view >= 0 && s == (int)((r->view >> 12) & 15))) {
+        if (r->hroot[s][0] && r->big + 6 <= 90 && !(r->view >= 0 && s == (int)((r->view >> 12) & 15))) {
             int lx = REC_C + (int)(90.0f * sa), ly = REC_C - (int)(90.0f * ca), lw = 6 * (int)rec_slen(r->hroot[s]) - 1;
             rec_strip_box(px, y0, h, lx - lw / 2 - 2, ly - 5, lw + 4, 11, bg);
             rec_strip_text(px, y0, h, lx - lw / 2, ly - 3, r->hroot[s], ink);
