@@ -68,6 +68,7 @@ typedef struct {
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
     char h_foot[26];                    /* small, under them */
+    const uint8_t *h_pic;               /* help 3: the picture (176 x 176, one bit a pixel; 0: the mark, MARK_ABOUT) */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
     char h_title[14], h_line[HELP_LINES][18];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
@@ -539,7 +540,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                     for (x = REC_C - sp; x < REC_C + sp; x++) row[x] = bg;
                 }
                 if (y >= o && y < o + MARK_ABOUT_N) {
-                    const uint8_t *m = MARK_ABOUT + (y - o) * st;
+                    const uint8_t *m = (r->h_pic ? r->h_pic : MARK_ABOUT) + (y - o) * st;
                     for (x = 0; x < MARK_ABOUT_N; x++) if ((m[x >> 3] >> (x & 7)) & 1u) row[o + x] = dark;
                 }
             }
