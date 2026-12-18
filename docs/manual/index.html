@@ -89,7 +89,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </ol></nav>
 <main>
 <h1>MANUAL</h1>
-<p class="shot"><img class="pix" src="../img/logo.svg" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
+<p class="shot"><img class="pix" id="logo" src="../img/logo.svg" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
 <p>Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, made for the offbeat stab, into a four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut marks into its grooves.</p>
 <p>This guide is for <b>v0.1-dev</b>, the test build. Soft Wax is young, and it changes often. Save a sound you like as a <a href="#presets">preset</a>: settings you haven't saved are gone when you switch off.</p>
 <p><b>Which build you have:</b> test builds are numbered, one up at every change. The number is in the corner of the power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example <code>BUILD 51</code>. The install page shows the newest one's. Give the number when you report something.</p>
@@ -466,8 +466,18 @@ repository, as a page. M-VAVE and FM-1 are trademarks of their respective owners
 <script>
 /* day and night, as on the project page (the same choice) */
 const root = document.documentElement, sw = document.getElementById("theme");
-const named = () => { sw.textContent = root.className === "night" ? "DAY" : "NIGHT"; };
+const logo = document.getElementById("logo");
+const named = () => {
+  sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+  if (!logo) return;
+  /* day shows side A, night turns the record over to side B (the oxherder), as on the project page */
+  const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
+  if (!logo.src.endsWith(src.slice(2))) logo.src = src;
+  logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke, black on paper";
+};
 named();
+/* fetch the other side once the page is in, so turning the record over is instant */
+addEventListener("load", () => { for (const src of ["../img/logo.svg", "../img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });
 sw.addEventListener("click", () => {
   root.className = root.className === "night" ? "" : "night";
   try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
