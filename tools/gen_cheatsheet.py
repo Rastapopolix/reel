@@ -18,19 +18,20 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
          ("3", "REVERSE", "the lines backwards"), ("4", "PURGE", "the delay fades and empties"),
          ("5-9", "MACROS", "SPIRAL FILTER SPACE DIRT DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
          ("11", "BASS", "mute, on the next bar")]
-SAVE = [("KNOB 1-4", "FINE: eighths of a step"), ("REC", "TAP tempo"), ("HOME", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
+SAVE = [("REC", "TAP tempo"), ("HOME", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
         ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
         ("HOLD DRUMS BASS", "at once, not on the beat or bar")]
 ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DECAY · FM FB"), ("ORGAN", "8' · 4' · 2 2/3' · PERC"),
            ("PHASE", "WAVE · BEND · B DECAY · DETUNE"), ("RESON", "MATERIAL · BRIGHT · RING · STRIKE"),
            ("WAVE", "TABLE · POSITION · MOTION · DETUNE")]
-HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT+ + a knob", "what the knob does (nothing changes)"),
+HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob", "FINE: eighths of a step"),
+        ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
         ("Macro key + HOLD", "keep the moves")]
-OTHER = [("SELECT", "every page in turn"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "ENGINE, from any page"),
+OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "ENGINE, from any page"),
          ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
-         ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "an octave down / up")]
+         ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "tapped: an octave down / up")]
 
 
 def dump():
