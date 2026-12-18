@@ -98,7 +98,8 @@ static uint32_t pr5_fine_at(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR
 static int pr_tag_ok(uint32_t t) { return t == PS_TAG || t == PS2_TAG || t == PS3_TAG || t == PS4_TAG || t == PS5_TAG; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 /* MIDI OUT (the device's, as the look): its four in the header after the links, each the value + 1 (0: an image from
- * before them, power-on); a change rested 1.5 s goes into the log: 0x40 | CLOCK, 0x44 | NOTES, 0x50 | CH, 0x60 | BASS CH */
+ * before them, power-on); a change rested 1.5 s goes into the log: 0x40 | CLOCK, 0x44 | NOTES (0x48: +PAD, past its
+ * two bits), 0x50 | CH, 0x60 | BASS CH */
 #define PR_MO 112u
 _Static_assert(PR_MO >= 16u + 3u * FD_SLOTS && PR_MO + 4u <= PR_SLOT0, "MIDI OUT's settings fit the header");
 /* SURFACE (the device's too): its four after MIDI OUT's, each the value + 1; a change rested 1.5 s goes into the log:
@@ -461,6 +462,7 @@ static void pr_boot(void)
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
         else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
+        else if (v == 0x48u) im[PR_MO + 1u] = (uint8_t)(MO_PAD + 1u);
         else if ((v & 0xF0u) == 0x50u) im[PR_MO + 2u] = (uint8_t)((v & 15u) + 1u);
         else if ((v & 0xF0u) == 0x60u) im[PR_MO + 3u] = (uint8_t)((v & 15u) + 1u);
         else if (v >= 0x80u) im[PR_SF + ((v - 0x80u) >> 5)] = (uint8_t)((v & 31u) + 1u);   /* SURFACE */
@@ -661,7 +663,7 @@ static void pr_frame(void)
         uint32_t i;
         if (memcmp(seen, knob + K_MO_CLOCK, 4)) { memcpy(seen, knob + K_MO_CLOCK, 4); pr_mo_ms = fm1_ms; }
         else if (memcmp(pr_mo, seen, 4) && fm1_ms - pr_mo_ms >= 1500u)
-            for (i = 0; i < 4u; i++) if (pr_mo[i] != seen[i]) { pr_mo[i] = seen[i]; pr_note(TAG[i] | seen[i]); }
+            for (i = 0; i < 4u; i++) if (pr_mo[i] != seen[i]) { pr_mo[i] = seen[i]; pr_note(i == 1u && seen[i] == MO_PAD ? 0x48u : TAG[i] | seen[i]); }
     }
     {   /* SURFACE: the same, 0x80 + 32 a knob | its value */
         static uint8_t seen[4] = {0xFF, 0xFF, 0xFF, 0xFF};

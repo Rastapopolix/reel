@@ -20,11 +20,9 @@ SW_INLINE int pad_n(const Pad *p)                       /* (inlined into the aud
 SW_INLINE void pad_go(Pad *p) { p->keep = 0; for (int k = 0; k < PAD_V; k++) p->v[k].gate = 0.0f; }
 int pad_count(const Pad *p) { return pad_n(p); }
 
-static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the chord's lowest notes */
+static void pad_want(Pad *p, const float *notes, int n)  /* the chord's notes, kept: the lowest PAD_NOTES */
 {
-    float s[PAD_NOTES];
-    int m = 0, room = p->room < PAD_NOTES ? p->room : PAD_NOTES;
-    if (notes != p->want) {                               /* (kept: the lowest PAD_NOTES of them, for pad_room) */
+    {                               /* (kept: the lowest PAD_NOTES of them, for pad_room) */
         int w = 0;
         for (int i = 0; i < n; i++) {
             float x = notes[i];
@@ -36,6 +34,12 @@ static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the ch
         }
         p->nwant = w;
     }
+}
+static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the chord's lowest notes */
+{
+    float s[PAD_NOTES];
+    int m = 0, room = p->room < PAD_NOTES ? p->room : PAD_NOTES;
+    if (notes != p->want) pad_want(p, notes, n);
     for (int i = 0; i < n; i++) {                         /* the lowest, each once, low to high */
         float x = notes[i];
         int j, dup = 0;
@@ -72,12 +76,13 @@ static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the ch
 
 void pad_chord(Pad *p, const float *notes, int n)
 {
-    if (p->level <= 0.0f) return;
+    if (p->level <= 0.0f && !p->track) return;
     p->keep = p->keep_len;
-    pad_move(p, notes, n);
+    if (p->level > 0.0f) pad_move(p, notes, n);
+    else pad_want(p, notes, n);                         /* (LEVEL OFF, +PAD: the chord followed, nothing sounding) */
 }
 
-void pad_retune(Pad *p, const float *notes, int n) { if (pad_n(p)) pad_move(p, notes, n); }
+void pad_retune(Pad *p, const float *notes, int n) { if (pad_n(p)) pad_move(p, notes, n); else if (p->keep > 0 && p->track) pad_want(p, notes, n); }
 SW_HOT void pad_hold(Pad *p) { if (p->keep > 0) p->keep = p->keep_len; }   /* (engine_post's: RAM code) */
 void pad_off(Pad *p) { pad_go(p); }
 
@@ -114,7 +119,10 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         on = 1;
     }
     p->lvl += (p->level - p->lvl) * 0.05f;                /* (no zipper on LEVEL) */
-    if (p->level <= 0.0f && p->lvl < 1e-3f && pad_n(p)) pad_go(p);   /* LEVEL down to OFF: let go (it costs nothing then) */
+    if (p->level <= 0.0f && p->lvl < 1e-3f && pad_n(p)) {   /* LEVEL down to OFF: let go (it costs nothing then) */
+        if (p->track) for (k = 0; k < PAD_V; k++) p->v[k].gate = 0.0f;   /* (+PAD: silent, but the chord still held) */
+        else pad_go(p);
+    }
     if (!on) { p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = 0.0f; return; }
     p->sh += (p->shift - p->sh) * 0.015f;                 /* OCTAVE, PITCH: a glide of ~50 ms */
     if (fm_fabsf(p->shift - p->sh) < 0.001f) p->sh = p->shift;
