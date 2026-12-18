@@ -70,6 +70,8 @@ SW_HOT void reverb_block(Reverb *r, const float *in, float *outL, float *outR, i
         outL[s] += 0.6f * (y[0] + y[2]);
         outR[s] += 0.6f * (y[1] + y[3]);
     }
+    for (int i = 0; i < RV_LINES; i++)                    /* (the damping's states, quiet lines: never left to denormals) */
+        if (r->lp[i] < 1e-12f && r->lp[i] > -1e-12f) r->lp[i] = 0.0f;
 }
 
 /* ---- chorus ---- */

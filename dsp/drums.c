@@ -167,6 +167,11 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int 
             L[i] += y * pl; R[i] += y * pr;
             if (s > 0.0f) { XL[i] += y * sl; XR[i] += y * sr; }
         }
+        /* the falls that never end by themselves (the click, the pitch's drop) go to 0 under -120 dB: left to fall they
+         * reach denormals, each sample of which costs the FPU many times a normal one (the kick: 20 x, for most of its
+         * tail; Theo's overload on the bar's top, with the loop's 16ths 1 and 9 kicked) */
+        if (v->ne < 1e-6f) v->ne = 0.0f;
+        if (v->pe < 1e-6f && v->pe > -1e-6f) v->pe = 0.0f;
         if (v->amp < 0.0005f && (k != DR_SNARE || v->ne < 0.0005f)) v->on = 0;   /* -66 dB: done */
     }
 }
