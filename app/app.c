@@ -1296,6 +1296,10 @@ static void sw_draw(void)
         if (pb_list) sw_list_label(); else if (want) sw_big_label();
         uint32_t ab = sw_page == PG_ABOUT && !pb_list && !(REC.panel_on && sw_turned) && !mc_held;   /* (CHORD, ENGINE turned: their dials) */
         REC.help = (uint8_t)(pb_help != 0 || sv_card || ab);
+        {   static uint32_t hp_was;                     /* another card (or none): from its first */
+            uint32_t id = pb_help ? pb_help : sv_card ? 1000u : ab ? 1001u : 0u;   /* (a knob: 1 .. K_COUNT + 1) */
+            if (id != hp_was) { hp_was = id; hp_card = 0; }
+        }
         REC.h_foot[0] = 0; REC.h_day = sw_day;
         if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
@@ -1691,6 +1695,11 @@ static void app_frame(uint32_t m)
     {   /* SELECT: the page; KNOB 1-4 (encoders 2..5): its four, or with a macro key held, its four moves;
          * ALGORITHM: CHORD, PRESETS: ENGINE (encoders as Tessera's panel maps them by default). One step a detent */
         int32_t pg = fm1_enc_take(0);
+        if (pg && sv_card) {                            /* SAVE's card up: SELECT moves through its cards (the card stays) */
+            int32_t c = (int32_t)hp_card + pg;
+            hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
+            pg = 0;
+        }
         if (pg) {
             sv_tap = 0;
             if (pb_down) {                              /* a page button held: among its pages */
@@ -1721,8 +1730,14 @@ static void app_frame(uint32_t m)
             }
             if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
                 oc_used = 1;
-                if (!(i < 4u && sw_page == PG_ABOUT))   /* (no settings to explain) */
-                    pb_help = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
+                if (!(i < 4u && sw_page == PG_ABOUT)) { /* (no settings to explain) */
+                    uint32_t h = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
+                    if (h == pb_help) {                 /* the same knob turned on: its next card, or back */
+                        int32_t c = (int32_t)hp_card + st;
+                        hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
+                    }
+                    pb_help = h;
+                }
                 continue;
             }
             sw_turned_ms = fm1_ms;
