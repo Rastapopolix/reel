@@ -416,7 +416,7 @@ ATTACK, DECAY, SUSTAIN and RELEASE of the chord.
 | --- | --- | --- |
 | 1 | LFO RATE | 0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar. |
 | 2 | LFO DEPTH | How much. |
-| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
+| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
 | 4 | DRIVE | Saturation before the filter, for weight. |
 
 ### LFO again: MOVE 2

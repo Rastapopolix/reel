@@ -49,6 +49,26 @@ int main(void)
         }
         { char v[16]; sw_val_text(K_LFO_DEST, v); snprintf(w, sizeof w, "%s: its name", N[d - LD_SEND]); ok(!strcmp(v, N[d - LD_SEND]), w); }
     }
+    /* ATTACK and RELEASE: the amp envelope's times swing x 1/4 .. x 4 with the LFO, the others untouched */
+    for (int d = LD_ATTACK; d <= LD_RELEASE; d++) {
+        static const char *const M[2] = {"ATTACK", "RELEASE"};
+        char w[80], v[16];
+        float lo = 1e9f, hi = 0, base_ai, base_rc;
+        knob[K_ATTACK] = 8; knob[K_RELEASE] = 8;   /* (mid times: none at a floor) */
+        knob[K_LFO_DEPTH] = 0; knob[K_LFO_DEST] = (uint8_t)d; run(0.3f);
+        base_ai = E.chord.blk.ai; base_rc = E.chord.blk.rc;
+        knob[K_LFO_DEPTH] = 20; run(0.3f);
+        for (int k = 0; k < 3000; k++) {
+            static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); if (k % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+            float x = d == LD_ATTACK ? base_ai / E.chord.blk.ai : base_rc / E.chord.blk.rc;   /* the time's ratio (tc: about 1 / the time) */
+            lo = fminf(lo, x); hi = fmaxf(hi, x);
+            if (d == LD_ATTACK) ok(E.chord.blk.rc == base_rc || base_rc == 0.0f, "ATTACK: RELEASE untouched");
+        }
+        printf("%-7s time x %.2f .. x %.2f\n", M[d - LD_ATTACK], lo, hi);
+        snprintf(w, sizeof w, "%s: its time from about x 1/4 to x 4", M[d - LD_ATTACK]); ok(lo < 0.3f && lo > 0.2f && hi > 3.5f && hi < 4.1f, w);
+        run(2); snprintf(w, sizeof w, "%s: finite, no blast", M[d - LD_ATTACK]); ok(!bad && all < 1.0, w);
+        sw_val_text(K_LFO_DEST, v); snprintf(w, sizeof w, "%s: its name", M[d - LD_ATTACK]); ok(!strcmp(v, M[d - LD_ATTACK]), w);
+    }
     printf("lfo_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
