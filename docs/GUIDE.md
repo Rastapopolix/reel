@@ -432,7 +432,7 @@ A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the s
 
 ### FX: SURFACE
 
-The record player under everything: vinyl crackle, tape hiss and the deck's own pitch movement, over the whole mix
+The record player under everything: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's own pitch movement, over the whole mix
 after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is
 kept at power-off once it has been left alone for a moment.
 
