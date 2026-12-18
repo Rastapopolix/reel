@@ -40,6 +40,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/bsteps_test.c build/bsteps_test
+	./build/bsteps_test
 	python3 tests/app_host.py tests/pad_test.c build/pad_test
 	./build/pad_test
 	python3 tests/app_host.py tests/tabs_test.c build/tabs_test
