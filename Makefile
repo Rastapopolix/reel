@@ -95,7 +95,7 @@ clean:
 	rm -rf build out
 .PHONY: boot-picture demos test screens clean pdf
 
-pdf:                                                    # the manual's and the cheat sheet's PDFs (Playwright, Chromium)
+pdf:                                                    # the manual's and the cheat sheet's PDFs (Playwright, Chromium): CI makes them for the site; not committed
 	python3 tools/gen_manual.py
 	python3 tools/gen_cheatsheet.py
 	python3 tools/gen_pdf.py
