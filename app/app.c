@@ -1086,6 +1086,7 @@ static void sw_pct(char *v, int32_t p)                  /* +60% */
 }
 /* the setup pages' list, on the label grown over the inner grooves (record.c): PERFORM the macro's four moves, FADERS and
  * PRESETS the four slots round the chosen one */
+#define PB_LIST_MS 200u                         /* a page button held this long: its pages on the label (was 350) */
 static uint32_t pb_down, pb_list, pb_help;             /* a page button held (+ 1); its pages on the label; the knob helped with + 1 */
 static uint32_t oc_used;                                /* OCT+ held and a knob turned: help, not an octave up */
 static uint32_t sv_card;                                /* SAVE held, nothing else yet: what it does with the other controls */
@@ -1226,7 +1227,10 @@ static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
     static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
-    if (now - sw_frame_ms < 33u) return;                /* about 30 frames a second */
+    static uint32_t seen_page = 0xFFu, seen_list, seen_help;
+    uint32_t moved = sw_page != seen_page || pb_list != seen_list || pb_help != seen_help;   /* a page, the list, a card */
+    if (now - sw_frame_ms < (moved ? 8u : 33u)) return; /* about 30 frames a second; a move drawn at once (the next UI frame) */
+    seen_page = sw_page; seen_list = pb_list; seen_help = pb_help;
     if (!boot_done) {
         if (!boot_ms) boot_ms = now;
         if (now - boot_ms >= (sw_day ? BOOT_FLOOD : BOOT_END) || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;
@@ -1570,7 +1574,7 @@ static void app_frame(uint32_t m)
     if (pb_down) {                                      /* held: its pages on the label after a moment; let go: a tap, its next page */
         i = pb_down - 1u;
         if ((fm1_in.buttons >> PB_ID[i]) & 1u) {
-            if (fm1_ms - pb_ms >= 350u && !pb_help) { pb_list = 1; pb_tap = 0; }
+            if (fm1_ms - pb_ms >= PB_LIST_MS && !pb_help) { pb_list = 1; pb_tap = 0; }
             if (pb_list) sw_turned_ms = fm1_ms;
         } else {
             uint32_t at = pb_at(i, sw_page);
