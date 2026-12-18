@@ -779,7 +779,8 @@ static uint32_t sel_index(uint32_t pg)
     for (i = 0; i < sel_n; i++) if (sel_order[i] == pg) return i;
     return 0;
 }
-#define SW_BTN_HOME 8u                                   /* SAVE held: DAY or NIGHT */
+#define SW_BTN_HOME 8u
+#define SW_BTN_LOOK 7u                                   /* GLO, SAVE held: the next look (HOME before: too close to SAVE) */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, UNDO, DAY, MIDI LEARN, HOLD now */
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
@@ -873,7 +874,7 @@ static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / 
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
-static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
+static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 /* drawn ahead: a frame takes 80-170 ms on the FM-1 (longer while a stab rings: its voices take the CPU), and reaches the
@@ -1571,9 +1572,9 @@ static void app_frame(uint32_t m)
             if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
     }
-    if (sv_held && (press >> SW_BTN_HOME) & 1u) {       /* SAVE + HOME: the next look, kept: NIGHT, DAY, then NIGHT's
+    if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the next look, kept: NIGHT, DAY, then NIGHT's
                                                          * pressings OXBLOOD, BOTTLE, DUB BLUE, and NIGHT (PAPER) again */
-        press &= ~(1u << SW_BTN_HOME);
+        press &= ~(1u << SW_BTN_LOOK);
         if (sw_day) { sw_day = 0; sw_vinyl = 1; pr_note(0x20u); pr_note(0x31u); }
         else if (!sw_vinyl) { sw_day = 1; pr_note(0x21u); }
         else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(0x30u | sw_vinyl); }
