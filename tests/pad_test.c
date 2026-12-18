@@ -76,14 +76,14 @@ int main(void)
     knob[K_PD_OCT] = 4; run(0.05f); ok(fabsf(E.pad.shift - 24.0f) < 0.01f, "OCTAVE +2: two octaves up");
     sw_val_text(K_PD_OCT, v); ok(streq(v, "+2"), "OCTAVE shows +2");
     knob[K_PD_OCT] = 0; run(0.05f); ok(fabsf(E.pad.shift + 24.0f) < 0.01f, "OCTAVE -2: two octaves down");
-    knob[K_PD_OCT] = 2; knob[K_PD_PITCH] = K_MAX[K_PD_PITCH]; run(0.05f);
-    ok(K_MAX[K_PD_PITCH] == 14u && fabsf(E.pad.shift - 7.0f) < 0.01f, "PITCH's top: a fifth up");
-    sw_val_text(K_PD_PITCH, v); ok(streq(v, "+7"), "PITCH shows +7");
-    knob[K_PD_PITCH] = 0; run(0.05f); ok(fabsf(E.pad.shift + 7.0f) < 0.01f, "PITCH's bottom: a fifth down");
-    sw_val_text(K_PD_PITCH, v); ok(streq(v, "-7"), "PITCH shows -7");
-    knob[K_PD_PITCH] = 12; run(0.05f); ok(fabsf(E.pad.shift - 5.0f) < 0.01f, "PITCH +5: a fourth up");
-    run(0.3f); ok(fabsf(E.pad.sh - E.pad.shift) < 0.01f, "it glides there, and arrives");
-    knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; run(0.3f);
+    /* PITCH: musical intervals only (Theo): a fifth or a fourth down or up, or none */
+    { static const float ST[5] = {-7, -5, 0, 5, 7}; static const char *const NM[5] = {"5TH DN", "4TH DN", "0", "4TH UP", "5TH UP"};
+      ok(K_MAX[K_PD_PITCH] == 4u && knob[K_PD_PITCH] == 2u, "PITCH: five steps, none at power-on");
+      knob[K_PD_OCT] = 2;
+      for (int i = 0; i < 5; i++) { knob[K_PD_PITCH] = (uint8_t)i; run(0.05f); sw_val_text(K_PD_PITCH, v);
+          ok(fabsf(E.pad.shift - ST[i]) < 0.01f && streq(v, NM[i]), "PITCH: each interval, named"); } }
+    knob[K_PD_PITCH] = 3; run(0.05f); run(0.3f); ok(fabsf(E.pad.sh - E.pad.shift) < 0.01f, "it glides there, and arrives");
+    knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 2; run(0.3f);
 
     /* a new chord: it follows; ANSWER's repeats (UP the scale): it stays on the chord played */
     sw_root = 53; run(1.2f);
@@ -109,10 +109,11 @@ int main(void)
         int p0 = pad_count(&E.pad), r0 = E.chord.room;
         sw_overload(250u);
         ok(pad_count(&E.pad) == p0 - 1 && E.pad.room == p0 - 1 && E.chord.room == r0, "an overload: a pad note goes first, the stab keeps its room");
-        for (int i = 0; i < 40; i++) sw_overload(250u);
-        ok(pad_count(&E.pad) == 0 && E.pad.room == 0, "more: the pad goes before the stab");
-        for (int i = 0; i < 2000; i++) sw_overload(100u);
-        ok(E.chord.room == SW_VOICES && E.pad.room > 0, "calm again: the stab's room first, then the pad's");
+        for (int i = 0; i < 3000; i++) sw_overload(250u);
+        ok(pad_count(&E.pad) == 0 && E.pad.room == 0, "more: the pad down to one, then (no stab sounding to give room) its last");
+        for (int i = 0; i < 4000; i++) sw_overload(100u);
+        ok(E.chord.room == SW_VOICES && E.pad.room == p0, "calm again (seconds): the stab's room, then all the pad's");
+        ok(pad_count(&E.pad) == p0, "and the pad's notes sound again (its chord still holds), not just its room (Theo)");
     }
 
     /* presets: PAD's four in a slot's knob list (LEVEL's and TONE's FINE eighths too); a slot from before it loads it off */
@@ -122,15 +123,23 @@ int main(void)
         for (k = 0; k < K_COUNT; k++) n += K_ID[k] && !pr_extra(k);
         ok(n <= 114u, "every kept setting fits a v4 slot's knob list (PS4_N)");
         ok(pr_fine_id(K_ID[K_PD_LEVEL]) && pr_fine_id(K_ID[K_PD_TONE]), "LEVEL's and TONE's eighths kept");
-        knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 10; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
+        knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 3; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
         pr_pack(s);
         knob[K_PD_LEVEL] = 0; knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; knob[K_PD_TONE] = 8; knob_f[K_PD_LEVEL] = knob_f[K_PD_TONE] = 0;
         pr_unpack(s, 0);
-        ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 10 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
+        ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
         ok(knob_f[K_PD_LEVEL] == 5 && knob_f[K_PD_TONE] == 3, "and LEVEL's and TONE's FINE");
-        for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
+        {   /* a slot from the semitone PITCH (ID 129, 7: none): the nearest interval */
+            static const uint8_t ST[6] = {12, 7, 0, 9, 14, 3}, WANT[6] = {3, 2, 0, 2, 4, 1};
+            for (int j = 0; j < 6; j++) {
+                for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == K_ID[K_PD_PITCH]) { s[240 + 2 * k] = 129u; s[241 + 2 * k] = ST[j]; }
+                for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == 129u) s[241 + 2 * k] = ST[j];
+                pr_unpack(s, 0); ok(knob[K_PD_PITCH] == WANT[j], "an old PITCH in semitones: the nearest interval");
+            }
+        }
+        for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
         knob[K_PD_LEVEL] = 9; pr_unpack(s, 0);
-        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 1 && knob[K_PD_PITCH] == 7 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
+        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 1 && knob[K_PD_PITCH] == 2 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
     }
     /* the tables line up: PAD's names, short names, ranges and power-on values where its knobs are, the last where it was */
     ok(streq(K_NAME[K_PD_LEVEL], "PAD LEVEL") && streq(K_NAME[K_PD_TONE], "PAD TONE") && streq(PR_KEY_NAME[K_PD_PITCH], "PAD PITCH"), "PAD's names in place");

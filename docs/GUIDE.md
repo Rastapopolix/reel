@@ -489,11 +489,12 @@ off at power-on: turn LEVEL to start it.
 | --- | --- | --- |
 | 1 | PAD LEVEL | OFF, then up. FINE (hold OCT- and turn) for small steps. |
 | 2 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **-1** at power-on: an octave under the stabs. |
-| 3 | PAD PITCH | Semitones from **-7** to **+7**: a fifth down to a fifth up at most, so it never strays far from the chord. **+5** (a fourth up) and **+7** (a fifth up) suit most chords; the steps between can clash, on purpose. |
+| 3 | PAD PITCH | Musical intervals only: **5TH DN**, **4TH DN**, **0** (at power-on), **4TH UP**, **5TH UP**. A fourth or a fifth sits with almost any chord. Presets from the semitone PITCH load as the nearest of these. |
 | 4 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
 
 OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's
-notes are the first to go, before the stab's, and come back once there is time again.
+notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with
+time to spare, the pad's notes sounding again at once if its chord still holds.
 
 > **Try this:** PATTERN SKANK, PAD LEVEL about half, OCTAVE -1, TONE dark: the offbeat stabs sit on a low, still bed,
 > and the echoes stay clear above it.
