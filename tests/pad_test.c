@@ -116,6 +116,50 @@ int main(void)
         ok(pad_count(&E.pad) == p0, "and the pad's notes sound again (its chord still holds), not just its room (Theo)");
     }
 
+    /* the guard gives back at 80-90 % (under its 92 % line, with a margin), and backs off if a note comes back too soon */
+    {
+        const int S = 44100 / 128 /* (HALF_FRAMES) */;
+        int p0 = pad_count(&E.pad), i;
+        for (i = 0; i < 10 * S; i++) sw_overload(100u);   /* (a long calm: the backoff forgotten) */
+        sw_overload(250u); ok(pad_count(&E.pad) == p0 - 1, "a note shed");
+        for (i = 0; i < S - 2; i++) sw_overload(220u);
+        ok(pad_count(&E.pad) == p0 - 1, "86 %: not back before a second");
+        for (i = 0; i < 3; i++) sw_overload(220u);
+        ok(pad_count(&E.pad) == p0, "86 % for a second: back (it used to want 80 %)");
+        for (i = 0; i < 2 * S; i++) sw_overload(228u);
+        ok(pad_count(&E.pad) == p0, "89 %: kept");
+        for (i = 0; i < 40; i++) sw_overload(250u);    /* (shed again straight after coming back) */
+        int p1 = pad_count(&E.pad);
+        ok(p1 < p0, "shed again");
+        for (i = 0; i < S + 2; i++) sw_overload(200u);
+        ok(pad_count(&E.pad) == p1, "shed again soon after it came back: the next waits longer than a second");
+        for (i = 0; i < 2 * S; i++) sw_overload(200u);
+        ok(pad_count(&E.pad) > p1, "but comes back after the longer wait");
+        for (i = 0; i < 20 * S; i++) sw_overload(100u);
+        ok(pad_count(&E.pad) == p0, "all back after a calm stretch");
+    }
+
+    /* PAD NOTES: 1 the root, 2 the root and its fifth, 4 at power-on (old presets unchanged) */
+    {
+        ok(K_MAX[K_PD_NOTES] == 3 && streq(K_NAME[K_PD_NOTES], "PAD NOTES") && streq(PR_KEY_NAME[K_PD_NOTES], "PAD NOTES") && K_ID[K_PD_NOTES] == 136, "PAD NOTES: its names, range and ID");
+        ok(!sw_spare(K_PD_NOTES), "no longer a spare knob");
+        int p0 = pad_count(&E.pad), i, root = 0, fifth = 0;
+        ok(p0 == 4 && E.pad.max == 4, "power-on: 4 notes");
+        knob[K_PD_NOTES] = 1; run(0.5f);
+        ok(pad_count(&E.pad) == 2, "2: two notes");
+        for (i = 0; i < PAD_V; i++) if (E.pad.v[i].gate > 0.0f) {
+            float d = E.pad.v[i].note - E.pad.want[0];
+            if (d > -0.01f && d < 0.01f) root = 1;
+            else if (((int)(d + 0.5f)) % 12 == 7) fifth = 1;
+        }
+        ok(root && fifth, "2: the root and its fifth (the dub bed)");
+        ok(E.pad.nwant == 4, "the chord itself kept whole (MIDI OUT +PAD)");
+        knob[K_PD_NOTES] = 0; run(0.5f);
+        ok(pad_count(&E.pad) == 1, "1: the root alone");
+        knob[K_PD_NOTES] = 3; for (i = 0; i < 20 * (44100 / 128 /* (HALF_FRAMES) */); i++) sw_overload(100u); run(0.5f);
+        ok(pad_count(&E.pad) == 4, "4 again: all four back");
+    }
+
     /* presets: PAD's four in a slot's knob list (LEVEL's and TONE's FINE eighths too); a slot from before it loads it off */
     {
         static uint8_t s[512];

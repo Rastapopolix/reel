@@ -26,7 +26,7 @@ enum { PD_SAW, PD_SQUARE, PD_PULSE, PD_DOUBLE, PD_RESO, PD_RESO2, PD_TYPES };   
 enum { W_SAW, W_SQUARE, W_TRI, W_TYPES };
 enum { LFO_SINE, LFO_TRI, LFO_SH };
 enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX,
-       LD_SEND, LD_FB, LD_ECUT, LD_ERESO, LD_REVERB, LD_RESO, LD_ATTACK, LD_RELEASE, LD_COUNT };   /* (then the echoes', the reverb's and the filter's RESO: engine_post; the amp envelope's ATTACK and RELEASE) */
+       LD_SEND, LD_FB, LD_ECUT, LD_ERESO, LD_REVERB, LD_RESO, LD_ATTACK, LD_RELEASE, LD_ENVAMT, LD_COUNT };   /* (then the echoes', the reverb's and the filter's RESO: engine_post; the amp envelope's ATTACK and RELEASE) */
 enum { SP_CLOSE, SP_DROP2, SP_OPEN, SP_WIDE };          /* WIDE: across three octaves */
 enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB) */
 
@@ -85,7 +85,7 @@ typedef struct {
 } Voice;
 
 typedef struct {                                          /* a block's control-rate values (chord_prep) */
-    float cut_lfo, pitch_lfo, pan_lfo, amp_lfo;
+    float cut_lfo, pitch_lfo, pan_lfo, amp_lfo, fenv;           /* fenv: ENV AMT this block (an LFO on it: +-2.5 octaves) */
     float send_lfo, fb_lfo, ecut_lfo, ereso_lfo, rev_lfo;     /* -depth .. +depth each: engine_post's */
     float ai, dc, rc, rck, fai, fkd, fkr, detune, pw, index, bend, fbk, kidc, pdc, cdc, k, gain, dg, tb, dn;
     float mr[MODES], mq[MODES];                           /* RESON: each partial's ratio to the note, its decay a sample */

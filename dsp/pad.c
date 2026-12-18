@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the pad (pad.h). */
 #include "pad.h"
+#ifndef CHORD_MAX
+#define CHORD_MAX 8                                     /* (a chord's notes at most: chord.h) */
+#endif
 
 void pad_init(Pad *p)
 {
     *p = (Pad){0};
     p->tone = 0.4f; p->swell = 1.2f; p->send = 0.45f;
-    p->room = PAD_NOTES;
+    p->room = PAD_NOTES; p->max = p->max_was = PAD_NOTES;
     p->keep_len = (int)(4.0f * SR);
     p->rng.s = 0x9AD5u;
 }
@@ -20,43 +23,46 @@ SW_INLINE int pad_n(const Pad *p)                       /* (inlined into the aud
 SW_INLINE void pad_go(Pad *p) { p->keep = 0; for (int k = 0; k < PAD_V; k++) p->v[k].gate = 0.0f; }
 int pad_count(const Pad *p) { return pad_n(p); }
 
-static void pad_want(Pad *p, const float *notes, int n)  /* the chord's notes, kept: the lowest PAD_NOTES */
+/* the chord's notes in the order the pad keeps them: the root (the lowest), its fifth, then the rest from the bottom
+ * up; each once. So PAD NOTES 2 is the dub bed, root and fifth, and an overload thins it from the top of that list */
+static int pad_pick(const float *notes, int n, float *out, int most)
 {
-    {                               /* (kept: the lowest PAD_NOTES of them, for pad_room) */
-        int w = 0;
-        for (int i = 0; i < n; i++) {
-            float x = notes[i];
-            int j, dup = 0;
-            for (j = 0; j < w; j++) dup |= fm_fabsf(p->want[j] - x) < 0.01f;
-            if (dup) continue;
-            if (w < PAD_NOTES) p->want[w++] = x;
-            else { int hi = 0; for (j = 1; j < w; j++) if (p->want[j] > p->want[hi]) hi = j; if (x < p->want[hi]) p->want[hi] = x; }
-        }
-        p->nwant = w;
+    float d[CHORD_MAX];
+    int m = 0, k = 0, used[CHORD_MAX] = {0}, i, j;
+    for (i = 0; i < n && m < CHORD_MAX; i++) {           /* each once, low to high */
+        int dup = 0;
+        for (j = 0; j < m; j++) dup |= fm_fabsf(d[j] - notes[i]) < 0.01f;
+        if (dup) continue;
+        d[m++] = notes[i];
+        for (j = m - 1; j > 0 && d[j] < d[j - 1]; j--) { float t = d[j]; d[j] = d[j - 1]; d[j - 1] = t; }
     }
+    if (!m || most <= 0) return 0;
+    out[k++] = d[0]; used[0] = 1;
+    for (i = 1; i < m && k < most; i++) {                /* its fifth (or a fifth above in any octave) */
+        int st = (int)(d[i] - d[0] + 0.5f) % 12;
+        if (st == 7) { out[k++] = d[i]; used[i] = 1; break; }
+    }
+    for (i = 1; i < m && k < most; i++) if (!used[i]) out[k++] = d[i];
+    return k;
 }
-static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the chord's lowest notes */
+static void pad_want(Pad *p, const float *notes, int n)  /* the chord's notes, kept in pad_pick's order (PAD_NOTES of them) */
+{
+    p->nwant = pad_pick(notes, n, p->want, PAD_NOTES);
+}
+static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the notes picked: PAD NOTES, or fewer if an overload left less room */
 {
     float s[PAD_NOTES];
-    int m = 0, room = p->room < PAD_NOTES ? p->room : PAD_NOTES;
+    int room = p->room < PAD_NOTES ? p->room : PAD_NOTES, m, j;
+    if (p->max < room) room = p->max < 1 ? 1 : p->max;
     if (notes != p->want) pad_want(p, notes, n);
-    for (int i = 0; i < n; i++) {                         /* the lowest, each once, low to high */
-        float x = notes[i];
-        int j, dup = 0;
-        for (j = 0; j < m; j++) dup |= fm_fabsf(s[j] - x) < 0.01f;
-        if (dup) continue;
-        if (m < room) s[m++] = x;
-        else if (m && x < s[m - 1]) s[m - 1] = x;
-        else continue;
-        for (j = m - 1; j > 0 && s[j] < s[j - 1]; j--) { float t = s[j]; s[j] = s[j - 1]; s[j - 1] = t; }
-    }
+    m = pad_pick(p->want, p->nwant, s, room);
     for (int k = 0; k < PAD_V; k++) {                     /* a note the chord no longer has: it fades */
         PadVoice *v = &p->v[k];
         int keep = 0;
-        for (int j = 0; j < m; j++) keep |= fm_fabsf(v->note - s[j]) < 0.01f;
+        for (j = 0; j < m; j++) keep |= fm_fabsf(v->note - s[j]) < 0.01f;
         if (!keep) v->gate = 0.0f;
     }
-    for (int j = 0; j < m; j++) {
+    for (j = 0; j < m; j++) {
         int k, at = -1;
         for (k = 0; k < PAD_V; k++)                       /* still sounding (or fading): it goes on */
             if ((p->v[k].gate > 0.0f || p->v[k].env > 1e-3f) && fm_fabsf(p->v[k].note - s[j]) < 0.01f) { at = k; break; }
@@ -95,8 +101,14 @@ void pad_room(Pad *p, int room)                         /* (Theo: the pad stayed
 void pad_shed(Pad *p, int max)
 {
     while (pad_n(p) > max) {
-        int hi = -1;
-        for (int k = 0; k < PAD_V; k++) if (p->v[k].gate > 0.0f && (hi < 0 || p->v[k].note > p->v[hi].note)) hi = k;
+        int hi = -1, j;
+        for (int k = 0; k < PAD_V; k++) {                 /* the last picked first (the root, then its fifth, stay longest) */
+            if (p->v[k].gate <= 0.0f) continue;
+            if (hi < 0) { hi = k; continue; }
+            int a = PAD_NOTES, b = PAD_NOTES;
+            for (j = 0; j < p->nwant; j++) { if (fm_fabsf(p->want[j] - p->v[k].note) < 0.01f) a = j; if (fm_fabsf(p->want[j] - p->v[hi].note) < 0.01f) b = j; }
+            if (a > b || (a == b && p->v[k].note > p->v[hi].note)) hi = k;
+        }
         p->v[hi].gate = 0.0f;
     }
 }
