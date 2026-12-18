@@ -34,7 +34,7 @@ static const char *const HELP[K_COUNT] = {
     "How much softer each repeat. At 0 they don't fade.",
     /* PAD */ "The pad: the chord held under the stabs, off to loud.",
     "The pad down or up, in octaves.",
-    "The pad down or up, in semitones, a fifth at most either way.",
+    "The pad moved a fourth or a fifth down or up, or not at all.",
     "The pad from dark to open.",
     /* BASS */ "How far the bass wanders from its home note. At 0 it stays there.",
     "How many notes the bass plays.", "How many bars before the bass line repeats.",
