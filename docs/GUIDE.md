@@ -75,7 +75,7 @@ The whole screen is one record, in one ink.
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
-| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE` or `INIT`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
+| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
 
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
@@ -170,7 +170,7 @@ KNOB 1 right for a code that opens this manual on your phone.
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -179,6 +179,11 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 - **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
 - **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
   recorded loop and your saved presets stay.
+- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT or the last CLEAR of the loop, whichever came last,
+  even after more playing. After INIT, the sound comes back as a preset load would bring it (held lines are let go)
+  and the loop stays as it is now; after CLEAR, the loop comes back and the sound stays as it is. Press it again to
+  redo. The corner shows `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only,
+  and it is gone at power-off.
 
 ## The pages
 
@@ -613,7 +618,7 @@ gives that place the hand's voicing too.
 | 1 | BARS | 1, 2 or 4 bars. |
 | 2 | QUANTISE | 1/16, 1/8 or 1/4. |
 | 3 | LOOP SHIFT | Moves the loop -12 to +12 semitones (KEYS' TRANSPOSE moves every note, the loop too). |
-| 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. |
+| 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. UNDO (hold SAVE, press OCT-) brings it back. |
 
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 
@@ -696,7 +701,8 @@ off the track's MIDI thru (or input monitoring) for Soft Wax.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line
   its own SPEED on the TIME page: -12, +7, +12. Let go of one line (HOLD down, turn its knob left) to bring fresh
   sound into it while the others keep playing.
-- **Start from a clean slate:** hold SAVE and press PURGE (INIT). Your saved presets aren't touched.
+- **Start from a clean slate:** hold SAVE and press PURGE (INIT). Your saved presets aren't touched, and UNDO (SAVE + OCT-)
+  brings back what you had.
 
 ## Back to Tessera
 
