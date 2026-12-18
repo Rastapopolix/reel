@@ -468,6 +468,10 @@ from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
 A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's
 groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.
 
+When the drums play a kick, the bass dips under it by itself, as a sidechain compressor keyed by the kick would: down
+about 8 dB at once, back over about a tenth of a second. The two don't fight over the low end, so LEVEL can go higher.
+With no kick (BANK OFF, the drums muted, or KICK LEVEL at 0), nothing dips.
+
 Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the
 groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the
 same phrase to it.
@@ -483,7 +487,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 | 1 | MOVEMENT | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
 | 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
 | 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
-| 4 | LEVEL | OFF, then up. FINE (hold OCT- and turn) for small steps. |
+| 4 | LEVEL | OFF, then up; from 10 it climbs a little faster, to its loudest at 20. FINE (hold OCT- and turn) for small steps. |
 
 ### ARP: BASS 2
 

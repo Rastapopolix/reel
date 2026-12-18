@@ -37,6 +37,7 @@ typedef struct {
     int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
     float send[DR_N];                                     /* into the echoes, 0..1 */
     int throw_armed;                                      /* THROW on the snare: its next hit at full send */
+    int kick_hit;                                         /* a kick since the last block (the bass ducks: engine_post) */
     Rng rng;
 } Drums;
 

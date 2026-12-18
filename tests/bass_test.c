@@ -79,6 +79,23 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     sw_groove = 1; sw_restart = 1; run(0.05f); uint8_t go[32]; cp(go, REC.blen, 16); cp(go + 16, REC.bdeg, 16);
     ok(same(go, first, 32), "PLAY: it starts on the bar shown");
  }
+ {  /* the duck: each kick dips the line to -8 dB, back in ~0.1 s; no kick, no dip */
+    static Bass b; float L[BLOCK], R[BLOCK], before = 0, dip = 1e9f, after = 0;
+    bass_init(&b); b.level = 1.0f; bass_note(&b, 40, 1.0f, 0);
+    for (int k = 0; k < 200; k++) { for (int i = 0; i < BLOCK; i++) L[i] = R[i] = 0; bass_block(&b, L, R, BLOCK); }
+    for (int k = 0; k < 40; k++) { for (int i = 0; i < BLOCK; i++) L[i] = R[i] = 0; bass_block(&b, L, R, BLOCK); for (int i = 0; i < BLOCK; i++) before = fmaxf(before, fabsf(L[i])); }
+    bass_duck(&b);
+    for (int k = 0; k < 40; k++) { for (int i = 0; i < BLOCK; i++) L[i] = R[i] = 0; bass_block(&b, L, R, BLOCK); if (k > 2 && k < 8) dip = fminf(dip, (1.0f - 0.6f * b.duck) * before); }
+    for (int k = 0; k < 400; k++) { for (int i = 0; i < BLOCK; i++) L[i] = R[i] = 0; bass_block(&b, L, R, BLOCK); }
+    for (int k = 0; k < 40; k++) { for (int i = 0; i < BLOCK; i++) L[i] = R[i] = 0; bass_block(&b, L, R, BLOCK); for (int i = 0; i < BLOCK; i++) after = fmaxf(after, fabsf(L[i])); }
+    ok(dip < 0.5f * before && dip > 0.3f * before, "a kick: the bass dips about 8 dB");
+    ok(after > 0.97f * before, "and comes back");
+    static Drums d; drums_init(&d); d.p[DR_KICK].level = 0.0f; drums_hit(&d, DR_KICK, 1.0f); ok(!d.kick_hit, "a silent kick (its level 0): no dip");
+    d.p[DR_KICK].level = 0.9f; drums_hit(&d, DR_KICK, 1.0f); ok(d.kick_hit, "a kick: the dip's key");
+    knob[K_BS_LEVEL] = 10; app_frame(fm1_ms += 17); float g10 = E.bass.level; knob[K_BS_LEVEL] = 20; app_frame(fm1_ms += 17);
+    ok(fabsf(g10 - 0.02f) < 1e-4f && fabsf(E.bass.level / g10 - 3.2f) < 0.01f, "LEVEL: 10 as before, 20 4 dB louder than before");
+    knob[K_BS_LEVEL] = 0; app_frame(fm1_ms += 17);
+ }
  printf("bass_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }
