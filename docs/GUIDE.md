@@ -165,7 +165,7 @@ KNOB 1 right for a code that opens this manual on your phone.
 | **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
-| **GLO** | PERFORM, FADERS, USB IN, ABOUT |
+| **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
 | **SEQ** | GROOVE, LOOP, STEPS |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
@@ -517,9 +517,10 @@ its part's level on MIX. The kick has none: it stays dry and keeps the low end c
 The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes
 ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.
 
-### GLO: PERFORM, FADERS and USB IN
+### GLO: PERFORM, FADERS, USB IN and MIDI OUT
 
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
+MIDI OUT (GLO a fourth time) sends Soft Wax's clock and notes to the computer: see [MIDI out](#midi-out).
 
 **USB IN** (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound
 device: play into **Soft Wax In** (a drum loop, a vocal, a whole track) and it goes through the four lines and the
@@ -628,7 +629,7 @@ gives that place the hand's voicing too.
 ## MIDI
 
 > **In short:** Soft Wax follows a MIDI clock, plays MIDI notes as chords, and takes CCs, over USB or the TRS MIDI
-> input.
+> input. It can also lead: MIDI OUT sends its clock and notes to the computer over USB.
 
 The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a 16n, a keyboard, a sequencer) goes
 into the **TRS MIDI input**.
@@ -661,6 +662,23 @@ LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 
 received. A FADERS link wins over a fixed CC.
 
 **MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
+
+### MIDI out
+
+**MIDI OUT** (GLO, pressed four times) lets Soft Wax lead: a DAW, or gear the computer passes MIDI on to, follows its
+tempo and can record or double what it plays. It goes out over USB only: the FM-1's TRS jack is an input. Everything is
+off at power-on.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CLOCK | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
+| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
+| 3 | CHORD CH | The stabs' channel, 1-16. |
+| 4 | BASS CH | The bass line's channel, 1-16 (2 at power-on). |
+
+MIDI OUT belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been
+left alone for a moment. With NOTES on, a DAW that echoes its MIDI input back to Soft Wax plays every stab twice: turn
+off the track's MIDI thru (or input monitoring) for Soft Wax.
 
 ## Tips
 

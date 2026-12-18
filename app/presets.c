@@ -56,6 +56,12 @@ _Static_assert(PS3_VOX >= PS_MORE + 5u * 2u && PS3_VOX + 6u <= PR_SLOT_LEN && EN
 _Static_assert(PS2_MCD - PS2_MCT == MC_SLOTS * 4u && PS2_LP - PS2_MCD == MC_SLOTS * 4u && PS2_KNOB - PS2_LP == LP_MAX * 18u / 8u, "a v2 slot's arrays");
 _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 slot's knobs");
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
+/* MIDI OUT (the device's, as the look): its four in the header after the links, each the value + 1 (0: an image from
+ * before them, power-on); a change rested 1.5 s goes into the log: 0x40 | CLOCK, 0x44 | NOTES, 0x50 | CH, 0x60 | BASS CH */
+#define PR_MO 112u
+_Static_assert(PR_MO >= 16u + 3u * FD_SLOTS && PR_MO + 4u <= PR_SLOT0, "MIDI OUT's settings fit the header");
+static uint8_t pr_mo[4] = {0, 0, 0, 1};                 /* MIDI OUT as kept (the log's last); power-on: knob's (midiout_test checks it) */
+static uint32_t pr_mo_ms;
 
 static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
 static uint8_t flash_ok;
@@ -309,6 +315,7 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
     im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
+    { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); memcpy(pr_mo, knob + K_MO_CLOCK, 4); }
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
@@ -352,8 +359,15 @@ static void pr_boot(void)
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
+        else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
+        else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
+        else if ((v & 0xF0u) == 0x50u) im[PR_MO + 2u] = (uint8_t)((v & 15u) + 1u);
+        else if ((v & 0xF0u) == 0x60u) im[PR_MO + 3u] = (uint8_t)((v & 15u) + 1u);
     }
     pr_log_n = i;
+    for (i = 0; i < 4u; i++)
+        if (im[PR_MO + i]) knob[K_MO_CLOCK + i] = (uint8_t)(im[PR_MO + i] - 1u > K_MAX[K_MO_CLOCK + i] ? K_MAX[K_MO_CLOCK + i] : im[PR_MO + i] - 1u);
+    memcpy(pr_mo, knob + K_MO_CLOCK, 4);
     sw_theme();
     for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS3_TAG) pr_used |= 1u << i;
     pr_keys(key);
@@ -501,4 +515,12 @@ static void pr_frame(void)
         }
     }
     if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
+    {   /* MIDI OUT: kept once a change has rested 1.5 s (a channel turned through: one note in the log, not sixteen) */
+        static uint8_t seen[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+        static const uint8_t TAG[4] = {0x40u, 0x44u, 0x50u, 0x60u};
+        uint32_t i;
+        if (memcmp(seen, knob + K_MO_CLOCK, 4)) { memcpy(seen, knob + K_MO_CLOCK, 4); pr_mo_ms = fm1_ms; }
+        else if (memcmp(pr_mo, seen, 4) && fm1_ms - pr_mo_ms >= 1500u)
+            for (i = 0; i < 4u; i++) if (pr_mo[i] != seen[i]) { pr_mo[i] = seen[i]; pr_note(TAG[i] | seen[i]); }
+    }
 }

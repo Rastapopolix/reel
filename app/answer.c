@@ -103,11 +103,11 @@ static void an_tick(void)
 {
     uint32_t i, cnt;
     if (sw_kv[K_AN_MODE] == AN_OFF) {
-        if (an.phase == AN_PLAY && an.rel) engine_release(&E);
+        if (an.phase == AN_PLAY && an.rel) sw_release();
         an.phase = AN_IDLE; an.rel = 0;
         return;
     }
-    if (an.rel && !--an.rel) engine_release(&E);
+    if (an.rel && !--an.rel) sw_release();
     switch (an.phase) {
     case AN_HEAR:                                       /* a bar with no stab closes the phrase */
         an.hclk++;
@@ -134,7 +134,7 @@ static void an_tick(void)
                 if (cnt) vel = an.ans < cnt ? vel * (cnt - an.ans) / cnt : 0u;   /* (never past FADE's count: no wrap) */
                 if (vel > 127u) vel = 127u;
                 if (vel < 8u) vel = 8u;
-                engine_stab(&E, r, 0.3f + 0.7f * (float)vel / 127.0f);
+                sw_stab(r, 0.3f + 0.7f * (float)vel / 127.0f);
                 rec_stab(&REC, sw_vpos16());
                 an.rel = an.hold[i];
             }

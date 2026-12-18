@@ -42,6 +42,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/mute_test
 	python3 tests/app_host.py tests/throw_test.c build/throw_test
 	./build/throw_test
+	python3 tests/app_host.py tests/midiout_test.c build/midiout_test
+	./build/midiout_test
 	python3 tests/app_host.py tests/usbin_test.c build/usbin_test
 	./build/usbin_test
 	python3 tests/app_host.py tests/keys_test.c build/keys_test
