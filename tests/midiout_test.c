@@ -127,6 +127,54 @@ int main(void)
     knob[K_MO_NOTES] = MO_OFF; run(0.5f); sw_groove = 0; run(0.5f);
     ok(balanced(0), "everything sent: each note on, then off");
 
+    /* +PAD: the pad's held chord on CHORD CH + 1, its changes only */
+    knob[K_MO_NOTES] = MO_PAD; knob[K_MO_CH] = 2; knob[K_PD_LEVEL] = 12; knob[K_PD_OCT] = 2; run(0.2f);
+    at = outs; key(5); run(0.05f);
+    {
+        uint32_t want = 0, okn = 1, i, j;
+        for (i = 0; i < (uint32_t)E.pad.nwant; i++) {
+            uint32_t nt = (uint32_t)(E.pad.want[i] + E.pad.shift + 0.5f), seen = 0;
+            for (j = at; j < outs; j++) seen += out[j].st == 0x93u && out[j].d2 && out[j].d1 == nt;
+            okn &= seen == 1u; want++;
+        }
+        ok(want >= 3u && ons(at, 3) == want && okn, "+PAD: the pad's notes on channel 4, each once");
+        ok(offs(at, 3) == 0, "held: no note off while it sounds");
+    }
+    {   /* the next chord: the notes it shares stay held, the others off and on */
+        uint8_t before[8]; uint32_t nb = 0, i, j, k, shared = 0, reoff = 0;
+        for (i = 0; i < (uint32_t)E.pad.nwant; i++) before[nb++] = (uint8_t)(E.pad.want[i] + E.pad.shift + 0.5f);
+        at = outs; key(7); run(0.05f);                  /* (a third up: three notes shared) */
+        for (i = 0; i < (uint32_t)E.pad.nwant; i++) {
+            uint8_t nt = (uint8_t)(E.pad.want[i] + E.pad.shift + 0.5f);
+            for (j = 0; j < nb; j++) if (before[j] == nt) {
+                shared++;
+                for (k = at; k < outs; k++) reoff += (out[k].st == 0x83u || out[k].st == 0x93u) && out[k].d1 == nt;
+            }
+        }
+        if (!shared) { printf("  before:"); for (j = 0; j < nb; j++) printf(" %u", before[j]); printf(" after:"); for (i = 0; i < (uint32_t)E.pad.nwant; i++) printf(" %u", (uint8_t)(E.pad.want[i] + E.pad.shift + 0.5f)); printf("\n"); }
+        ok(shared >= 1u && !reoff, "a note both chords have: held through the change, not sent again");
+        ok(ons(at, 3) >= 1u && offs(at, 3) == ons(at, 3), "the others: off, the new ones on");
+    }
+    at = outs; run(6.0f);
+    ok(offs(at, 3) >= 3u && balanced(0), "two bars after the last stab: the pad lets go, every note off");
+    key(5); run(0.05f); at = outs; knob[K_PD_LEVEL] = 0; run(1.0f);
+    ok(offs(at, 3) == 0 && pad_count(&E.pad) == 0, "+PAD, LEVEL to OFF: the pad silent, its notes still held out");
+    at = outs; key(7); run(0.05f);
+    ok(ons(at, 3) >= 1u && pad_count(&E.pad) == 0, "LEVEL OFF: a new chord still goes out, nothing sounds inside");
+    at = outs; run(6.0f);
+    ok(offs(at, 3) >= 3u && balanced(0), "LEVEL OFF: two bars after the last stab, let go");
+    at = outs; knob[K_MO_NOTES] = MO_DRUMS; run(0.1f); key(5); run(0.05f);
+    ok(ons(at, 3) == 0, "LEVEL OFF below +PAD: the pad as ever, off: nothing");
+    knob[K_MO_NOTES] = MO_PAD; run(0.1f);
+    knob[K_PD_LEVEL] = 12; key(5); run(0.05f); at = outs; knob[K_MO_NOTES] = MO_DRUMS; run(0.1f);
+    ok(offs(at, 3) >= 3u && balanced(0), "NOTES below +PAD: its notes off at once");
+    knob[K_MO_NOTES] = MO_PAD; key(5); run(0.05f); at = outs; knob[K_MO_CH] = 6; run(0.1f);
+    ok(offs(at, 3) >= 3u && ons(at, 7) >= 3u, "CHORD CH turned: off on the old channel, on on the new");
+    at = outs; un_init(); run(0.1f);
+    ok(offs(at, 7) >= 3u && balanced(0), "INIT: the pad off, its notes off");
+    { char v[16]; knob[K_MO_NOTES] = MO_PAD; sw_page = PG_MIDIOUT; frame(); sw_val_text(K_MO_NOTES, v); ok(!strcmp(v, "+PAD"), "NOTES shows +PAD"); }
+    knob[K_MO_NOTES] = MO_OFF; run(0.2f);
+
     /* INIT and a preset leave MIDI OUT */
     knob[K_MO_CLOCK] = 1; knob[K_MO_NOTES] = MO_BASS; knob[K_MO_CH] = 7; knob[K_MO_BCH] = 9;
     sw_init();

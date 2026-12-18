@@ -230,7 +230,10 @@ int main(int argc, char **argv)
              knob[K_SF_CRACKLE] = 12; knob[K_SF_HISS] = 20; knob[K_SF_WARP] = 0; frames(120));
         BOOT(ok(knob[K_SF_CRACKLE] == 12 && knob[K_SF_HISS] == 20 && knob[K_SF_WARP] == 0 && knob[K_SF_JITTER] == 6 && knob[K_MO_CH] == 6, "SURFACE kept at power-off, MIDI OUT too");
              ui_save(1); knob[K_SF_JITTER] = 15; frames(120));
-        BOOT(ok(knob[K_SF_JITTER] == 15 && knob[K_SF_CRACKLE] == 12, "kept from the log after a save (the header rewritten)"); ui_load(1); ok(knob[K_SF_JITTER] == 15, "a load leaves SURFACE"));
+        BOOT(ok(knob[K_SF_JITTER] == 15 && knob[K_SF_CRACKLE] == 12, "kept from the log after a save (the header rewritten)"); ui_load(1); ok(knob[K_SF_JITTER] == 15, "a load leaves SURFACE");
+             knob[K_MO_NOTES] = MO_PAD; frames(120));
+        BOOT(ok(knob[K_MO_NOTES] == MO_PAD && knob[K_MO_CH] == 6, "NOTES +PAD kept at power-off (the log's 0x48)"); knob[K_MO_NOTES] = MO_CHORDS; frames(120));
+        BOOT(ok(knob[K_MO_NOTES] == MO_CHORDS, "and back to CHORDS"));
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
     }
     BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");

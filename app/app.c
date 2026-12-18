@@ -229,8 +229,8 @@ static const char *const GATE_ONE_NAME[4] = {"1/4", "1/2", "3/4", "1 BAR"};   /*
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 enum { TH_STAB, TH_BOTH, TH_SNARE, TH_COUNT };
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
-enum { MO_OFF, MO_CHORDS, MO_BASS, MO_DRUMS, MO_NOTES };
-static const char *const MO_NOTES_NAME[MO_NOTES] = {"OFF", "CHORDS", "+BASS", "+DRUMS"};
+enum { MO_OFF, MO_CHORDS, MO_BASS, MO_DRUMS, MO_PAD, MO_NOTES };   /* (kept by number: add at the end) */
+static const char *const MO_NOTES_NAME[MO_NOTES] = {"OFF", "CHORDS", "+BASS", "+DRUMS", "+PAD"};
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
@@ -535,7 +535,7 @@ static int sw_no_macro(uint32_t k)
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
-enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE, EV_RETUNE };
+enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE, EV_RETUNE, EV_PAD_OFF };
 static volatile uint16_t ev_q[16];
 static volatile uint32_t ev_w, ev_r;
 static void ev_put(uint32_t type, uint32_t arg)
@@ -718,6 +718,7 @@ static void sw_apply(void)
     E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + (float)PD_INT[kv[K_PD_PITCH] < PD_INTS ? kv[K_PD_PITCH] : PD_INT0];
     E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
     E.pad.keep_len = (int)(32.0f * sw_step_s * SR);     /* (it lets go two bars after the last stab) */
+    E.pad.track = kv[K_MO_NOTES] >= MO_PAD;            /* (MIDI OUT +PAD: the chord followed at LEVEL OFF too) */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */
     E.in_rev = 0.05f * sw_kf[K_IN_REV];
     E.in_hp = kv[K_IN_CUT] ? onepole(sw_in_cut_hz(kv[K_IN_CUT]), SR) : 0.0f;
@@ -1568,6 +1569,7 @@ static void un_init(void)                               /* INIT, undoable */
 {
     pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0;
     sw_init();
+    ev_put(EV_PAD_OFF, 0);
 }
 static void un_clear(void)                              /* the loop's CLEAR, undoable */
 {
@@ -2112,7 +2114,7 @@ static void mo_chord_off(void)
 static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
 {
     engine_stab(&E, root, vel);
-    if (pad && E.pad.level > 0.0f) { float f[CHORD_MAX]; pad_chord(&E.pad, f, chord_notes(&E.chord.p, root, f)); }
+    if (pad && (E.pad.level > 0.0f || E.pad.track)) { float f[CHORD_MAX]; pad_chord(&E.pad, f, chord_notes(&E.chord.p, root, f)); }
     mo_chord_off();
     if (mo_notes() >= MO_CHORDS) {
         float f[CHORD_MAX];
@@ -2166,8 +2168,40 @@ static void sw_drum(uint32_t k, float vel)
     mo_send(0x99u, mo_dnote[k], (uint32_t)(vel * 127.0f));
     mo_dn |= (uint8_t)(1u << k); mo_dn_left = 2205;     /* (50 ms) */
 }
+/* +PAD: the pad's held chord (its notes as given, OCTAVE and PITCH on, not thinned by an overload) on CHORD CH + 1.
+ * Each block, its changes only: a note it no longer has off, a new one on; one the chords share stays held. It follows
+ * the chords at LEVEL OFF too (pad.track: the pad silent, the polysynth alone), lets go two bars after the last stab or
+ * at INIT, and NOTES below +PAD lets it go at once */
+static uint8_t mo_pn[PAD_NOTES], mo_pn_n, mo_pn_ch;     /* the pad's notes sent, on their channel */
+static void mo_pad(void)
+{
+    uint8_t want[PAD_NOTES];
+    uint32_t n = 0, i, j, ch = (sw_kv[K_MO_CH] + 1u) & 15u;
+    if (!mo_pn_n && mo_notes() < MO_PAD) return;
+    if (mo_notes() >= MO_PAD && E.pad.keep > 0 && (E.pad.level > 0.0f || E.pad.track))
+        for (i = 0; i < (uint32_t)E.pad.nwant && i < PAD_NOTES; i++) {
+            float x = E.pad.want[i] + E.pad.shift + 0.5f;
+            if (x < 0.0f || x >= 128.0f) continue;
+            for (j = 0; j < n && want[j] != (uint8_t)x; j++) {}
+            if (j == n) want[n++] = (uint8_t)x;
+        }
+    if (ch != mo_pn_ch) { for (i = 0; i < mo_pn_n; i++) mo_send(0x80u | mo_pn_ch, mo_pn[i], 0); mo_pn_n = 0; mo_pn_ch = (uint8_t)ch; }
+    for (i = 0; i < mo_pn_n;) {                         /* gone: off */
+        for (j = 0; j < n && want[j] != mo_pn[i]; j++) {}
+        if (j < n) { i++; continue; }
+        mo_send(0x80u | mo_pn_ch, mo_pn[i], 0);
+        mo_pn[i] = mo_pn[--mo_pn_n];
+    }
+    for (j = 0; j < n; j++) {                           /* new: on */
+        for (i = 0; i < mo_pn_n && mo_pn[i] != want[j]; i++) {}
+        if (i < mo_pn_n) continue;
+        mo_send(0x90u | mo_pn_ch, want[j], 90u);
+        mo_pn[mo_pn_n++] = want[j];
+    }
+}
 static void mo_block(void)                              /* each block: the notes' ends; Stop */
 {
+    mo_pad();
     if (mo_bn && mo_bn_left > 0 && (mo_bn_left -= BLOCK) <= 0) mo_bass_off();
     if (mo_dn && (mo_dn_left -= BLOCK) <= 0) mo_drums_off();
     if (mo_play && (!sw_groove || !sw_kv[K_MO_CLOCK] || sw_sync)) { mo_rt(0xFCu); mo_play = 0; }   /* Stop */
@@ -2589,6 +2623,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         case EV_RELEASE: sw_release(); an_release(); break;
         case EV_THROW: sw_throw(); break;
         case EV_RETUNE: sw_retune(); break;
+        case EV_PAD_OFF: pad_off(&E.pad); break;        /* (INIT: the pad lets go, its +PAD notes too) */
         default: delay_purge(&E.delay); break;
         }
     }

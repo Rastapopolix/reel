@@ -89,7 +89,7 @@ static const char *const HELP[K_COUNT] = {
     /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.",
     "The setting this link moves.", "Shows the last MIDI CC that came in.",
     /* MIDI OUT */ "Sends MIDI clock, start and stop over USB, so other gear follows the tempo.",
-    "Sends the stabs as notes over USB; then the bass, then the drums on 10.",
+    "Sends the stabs as notes over USB; then the bass, the drums on 10, the pad on CH+1.",
     "The MIDI channel the stabs' notes go out on.", "The MIDI channel the bass notes go out on.",
     /* SURFACE */ "Vinyl crackle over everything: dust and pops.", "Tape hiss under everything, softly.",
     "A slow pitch sway, as a warped record.", "A fast pitch shake, as a worn deck.",
