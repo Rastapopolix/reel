@@ -36,7 +36,7 @@
 #define PS_KNOB 268u
 _Static_assert(PR_SLOT0 + PR_SLOTS * PR_SLOT_LEN == PR_LOG, "the slots end at the log");
 #define PS_MORE 492u                                    /* engines five to eight: VOICE's four and DRIVE each */
-_Static_assert(ENG_TYPES <= 8 && MACROS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
+_Static_assert(ENG_TYPES <= 8 && MC_SLOTS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX * 18u / 8u == PS_KNOB - PS_LP, "a slot's arrays");
 /* a v2 slot (tag 0x5B): the same header, VOICE, DRIVE and lines, then the macros' targets as IDs (K_ID) and their
  * depths, the LOOP, then the knobs: (ID, value) each, then their FINE eighths, 3 bits each in the same order */
 #define PS2_TAG 0x5Bu
@@ -50,7 +50,7 @@ _Static_assert(PS3_VOX >= PS_MORE + 5u * 2u && PS3_VOX + 6u <= PR_SLOT_LEN && EN
 #define PS2_LP 96u
 #define PS2_KNOB 240u
 #define PS2_N 106u                                      /* the knobs a slot has room for: 2 B and 3 bits each */
-_Static_assert(PS2_MCD - PS2_MCT == MACROS * 4u && PS2_LP - PS2_MCD == MACROS * 4u && PS2_KNOB - PS2_LP == LP_MAX * 18u / 8u, "a v2 slot's arrays");
+_Static_assert(PS2_MCD - PS2_MCT == MC_SLOTS * 4u && PS2_LP - PS2_MCD == MC_SLOTS * 4u && PS2_KNOB - PS2_LP == LP_MAX * 18u / 8u, "a v2 slot's arrays");
 _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 slot's knobs");
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 
@@ -155,7 +155,7 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
         s[PS_LN + i] = ln_div[i]; s[PS_LN + 4u + i] = ln_ms[i];
         s[PS_LN + 8u + i] = ln_sync[i] == LS_A ? (uint8_t)(LS_A | (ln_ratio[i] + 1u) << 4) : ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
     }
-    for (i = 0; i < MACROS * 4u; i++) {
+    for (i = 0; i < MC_SLOTS * 4u; i++) {
         s[PS2_MCT + i] = K_ID[mc_dest[i / 4u][i & 3u]];
         s[PS2_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
     }
@@ -181,7 +181,7 @@ __attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)   
     pr_pack(s);
     memset(s + PS_MCT, 0, PS_MORE - PS_MCT);
     s[0] = PS_TAG;
-    for (i = 0; i < MACROS * 4u; i++) {
+    for (i = 0; i < MC_SLOTS * 4u; i++) {
         pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
         s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
     }
@@ -243,7 +243,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     }
     if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     route_shown = knob[K_ROUTE];                        /* (a ROUTE turned to would set the lines' times to its own) */
-    for (i = 0; i < MACROS * 4u; i++) {
+    for (i = 0; i < MC_SLOTS * 4u; i++) {
         uint32_t k = v2 ? pr_knob_id(s[PS2_MCT + i]) : pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
         int32_t d = (int8_t)s[(v2 ? PS2_MCD : PS_MCD) + i];
         if (k >= K_COUNT || sw_no_macro(k)) continue;

@@ -125,7 +125,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p><b>Day, night and vinyl:</b> hold <b>SAVE</b> and press <b>HOME</b> to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.</p>
 <p><img class="pix" src="../img/screen-vinyl.png" alt="The record pressed in OXBLOOD"> The FM-1 remembers it.</p>
 <h2 id="the-keys">The keys</h2>
-<blockquote><p><b>In short:</b> white keys are chords. The first four black keys are the dub moves. The other seven black keys are performance macros.</p></blockquote>
+<blockquote><p><b>In short:</b> white keys are chords. The first four black keys are the dub moves, the next five are performance macros, and the last two mute the drums and the bass.</p></blockquote>
 <p>The FM-1's 27 keys run from F to G.</p>
 <p><b>White keys</b> play a chord on that root. With PLAY off, the chord sounds while you hold the key. With PLAY on, the key sets the groove's chord. <b>OCT-</b> and <b>OCT+</b> move every note an octave down or up (OCT+ as it comes up), the chord already sounding included (their LEDs show it).</p>
 <p><b>NOTES mode</b> (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on, the groove keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as many notes as the engine's NOTES allows.</p>
@@ -136,7 +136,10 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2 (G#)</td><td><b>HOLD</b></td><td>Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time (<a href="#holding-lines">Holding lines</a>). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once.</td></tr>
 <tr><td>3 (A#)</td><td><b>REVERSE</b></td><td>All four lines play backwards. Press again to stop. Lit while on.</td></tr>
 <tr><td>4 (C#)</td><td><b>PURGE</b></td><td>The delay fades out and empties. With <b>SAVE</b> held: INIT (see below).</td></tr>
-<tr><td>5-11</td><td><b>Macros</b></td><td>SPIRAL, FILTER, SPACE, DIRT, DARK, SWAY, SWELL. Hold one and turn the knobs (<a href="#performance-macros">Performance macros</a>).</td></tr></table></div>
+<tr><td>5-9</td><td><b>Macros</b></td><td>SPIRAL, FILTER, SPACE, DIRT, DARK. Hold one and turn the knobs (<a href="#performance-macros">Performance macros</a>).</td></tr>
+<tr><td>10 (D#)</td><td><b>DRUMS</b></td><td>Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted.</td></tr>
+<tr><td>11 (F#)</td><td><b>BASS</b></td><td>The same for the bass.</td></tr></table></div>
+<p><b>Mutes</b> leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once (<a href="#midi">MIDI</a>).</p>
 <h2 id="buttons-and-knobs">Buttons and knobs</h2>
 <blockquote><p><b>In short:</b> each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to pick one. Hold OCT+ and turn a knob to read what that knob does.</p></blockquote>
 <h3 id="help-on-the-fm-1">Help on the FM-1</h3>
@@ -375,7 +378,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>4</td><td>BOOT</td><td><b>LAST</b>: the preset you last loaded or saved comes up at power-on. <b>INIT</b>: the built-in sound does.</td></tr></table></div>
 <ul><li><b>The built-in sounds:</b> A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths), G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, SHIMMER and HALO), J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.</li><li><b>What a preset holds:</b> every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.</li><li><b>FADERS links</b> are shared by all seven presets. They are stored whenever you save one, so after changing links, save a preset to keep them.</li><li><b>Back them up:</b> the <a href="../install/">install page</a>'s BACK UP PRESETS saves all seven presets and the FADERS links to a <code>.syx</code> file. RESTORE puts a file back. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.</li><li><b>While you play:</b> a load is made to leave the sound running. A save stops it for a moment, so save between songs.</li><li><b>Safety:</b> each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).</li><li>While a MIDI clock is followed, the clock's tempo wins over the preset's.</li><li><b>Older builds:</b> presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.</li></ul>
 <h2 id="performance-macros">Performance macros</h2>
-<blockquote><p><b>In short:</b> hold black key 5-11 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.</p></blockquote>
+<blockquote><p><b>In short:</b> hold black key 5-9 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.</p></blockquote>
 <p>Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in about 0.2 seconds. Hold two macro keys and their moves add.</p>
 <div class="tbl"><table>
 <tr><th>Key</th><th>Macro</th><th>KNOB 1</th><th>KNOB 2</th><th>KNOB 3</th><th>KNOB 4</th></tr>
@@ -383,9 +386,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>6</td><td>FILTER</td><td>CUTOFF</td><td>RESO</td><td>ENV AMT</td><td>LFO DEPTH</td></tr>
 <tr><td>7</td><td>SPACE</td><td>REVERB</td><td>REV DECAY</td><td>CHORUS</td><td>ECHO SEND</td></tr>
 <tr><td>8</td><td>DIRT</td><td>DRIVE</td><td>GRIT</td><td>ECHO DRIVE</td><td>ECHO RESO</td></tr>
-<tr><td>9</td><td>DARK</td><td>CUTOFF down</td><td>ECHO CUTOFF down</td><td>RELEASE up</td><td>REVERB up</td></tr>
-<tr><td>10</td><td>SWAY</td><td>LFO RATE</td><td>LFO DEPTH</td><td>CHORUS</td><td>VOICE KNOB 2 (DETUNE on VA, INDEX on FM)</td></tr>
-<tr><td>11</td><td>SWELL</td><td>ATTACK</td><td>RELEASE</td><td>SUSTAIN</td><td>ECHO SEND</td></tr></table></div>
+<tr><td>9</td><td>DARK</td><td>CUTOFF down</td><td>ECHO CUTOFF down</td><td>RELEASE up</td><td>REVERB up</td></tr></table></div>
 <p><b>Keep a move:</b> while a macro key is held, press <b>HOLD</b>. When you let go, its moves stay as the knobs' new values.</p>
 <p class="shot"><img class="pix" src="../img/screen-perform.png" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
 <p><b>Change a macro:</b> open <b>PERFORM</b> (GLO). The record's label grows and lists the macro's four moves. KNOB 1 picks the key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to +100 %). FADERS and PRESETS list their slots on the label in the same way.</p>
@@ -429,7 +430,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>21</td><td>HOLD, all four lines (on at 64 and up)</td><td>94</td><td>DRIVE</td></tr>
 <tr><td>22</td><td>REVERSE (on at 64 and up)</td><td>95</td><td>GRIT</td></tr>
 <tr><td>23</td><td>PURGE (64 and up)</td><td>123</td><td>all notes off</td></tr>
-<tr><td>24-27</td><td>HOLD line A, B, C or D (on at 64 and up)</td><td>|</td></tr></table></div>
+<tr><td>24-27</td><td>HOLD line A, B, C or D (on at 64 and up)</td><td>28</td><td>MUTE DRUMS (on at 64 and up, at once)</td></tr>
+<tr><td></td><td>| 29</td><td>MUTE BASS (on at 64 and up, at once)</td></tr></table></div>
 <p><b>FADERS</b> (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE, LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC received. A FADERS link wins over a fixed CC.</p>
 <p><b>MIDI LEARN:</b> turn the knob you want, then hold <b>SAVE</b> and move the controller. Its CC now moves that setting.</p>
 <h2 id="tips">Tips</h2>
