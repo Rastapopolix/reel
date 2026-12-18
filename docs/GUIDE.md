@@ -104,8 +104,8 @@ The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root, sounding while you hold the key: with PLAY off, and with PLAY on while
 PATTERN is HAND (as at power-on). With PLAY on and any other pattern, the key sets the groove's chord and the groove
-stabs it. **OCT-** and **OCT+** move every note an octave down or up (OCT+ as it comes up), the chord already sounding
-included (their LEDs show it).
+stabs it. **OCT-** and **OCT+** move every note an octave down or up as the button comes up, the chord already sounding
+included (their LEDs show it). Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help.
 
 **NOTES mode** (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
 several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but
@@ -178,11 +178,11 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
-- **FINE:** hold SAVE and turn KNOB 1-4. Smooth settings (feedback, send, tones, filters, envelope, LFO, drive,
+- **FINE:** hold **OCT-** and turn KNOB 1-4. Smooth settings (feedback, send, tones, filters, envelope, LFO, drive,
   space, organ drawbars) move in eighths of a step. A plain turn moves whole steps again.
 - **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
 - **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
@@ -462,7 +462,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 | 1 | MOVEMENT | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
 | 2 | DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
 | 3 | PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
-| 4 | LEVEL | OFF, then up. FINE (hold SAVE and turn) for small steps. |
+| 4 | LEVEL | OFF, then up. FINE (hold OCT- and turn) for small steps. |
 
 ### ARP a third time: BASS 2
 
