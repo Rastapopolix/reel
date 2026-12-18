@@ -128,7 +128,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 133 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 134 (129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
@@ -160,7 +160,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
-    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 129, [K_PD_TONE] = 130,
+    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 133, [K_PD_TONE] = 130,   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
@@ -170,7 +170,7 @@ static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this
 {
     uint32_t i;
     for (i = 0; id && i < K_COUNT; i++) if (K_ID[i] == id) return i;
-    return id == 66u ? K_PATTERN : K_COUNT;             /* (PATTERN's old ID: a macro's target stays PATTERN) */
+    return id == 66u ? K_PATTERN : id == 129u ? K_PD_PITCH : K_COUNT;   /* (old IDs: their settings still) */             /* (PATTERN's old ID: a macro's target stays PATTERN) */
 }
 
 static uint32_t ps_v(uint32_t e) { return e < 4u ? PS_V + 4u * e : PS_MORE + 5u * (e - 4u); }       /* engine e's VOICE */
@@ -260,6 +260,11 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
             uint32_t id = s[PS2_KNOB + 2u * i], v = s[PS2_KNOB + 2u * i + 1u], f = !v4 || pr_fine_id(id);   /* (v4: the FINE ones' eighths only) */
             if (f) for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
             if (id == 66u) v = PAT_OLD[v < 11u ? v : 0u];   /* (the eleven patterns before: the nearest kept) */
+            if (id == 129u) {                           /* PAD PITCH's semitones before (7: none): the nearest interval */
+                int st = (int)v - 7, best = PD_INT0, j;
+                for (j = 0; j < (int)PD_INTS; j++) { int a = PD_INT[j] - st, b = PD_INT[best] - st; if ((a < 0 ? -a : a) < (b < 0 ? -b : b)) best = j; }
+                v = (uint32_t)best;
+            }
             pr_knob_in(pr_knob_id(id), v, f ? acc & 7u : 0u);
             if (f) { acc >>= 3; bits -= 3u; }
         }
