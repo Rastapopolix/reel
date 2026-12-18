@@ -66,6 +66,11 @@
 #include "melodee_tables.h"
 
 #include "libc.c"
+/* the screen's SPI: lcd.c's lsb / (LCD_BAUD + 1), the platform's 4 = 12 MHz. Soft Wax sends at 30 MHz (1): tried on
+ * Theo's FM-1 2026-12-18, clean, and the frames go out in well under half the time */
+#ifndef LCD_BAUD
+#define LCD_BAUD 1u
+#endif
 #include "lcd.c"
 #include "gfx.c"
 #include "core.h"            /* (Tessera's header: HALF_FRAMES, the audio profiler; types only, for now) */
@@ -1360,6 +1365,7 @@ static void sw_draw(void)
         str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
     }
     t = fm1_ms;
+    REC.pos_drawn = REC.pos;                            /* (the audio moves pos while the top strip is drawn: one turn for both) */
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
         rec_strip(&REC, cv_px, (int)y, 120, swap16(T_THEME), swap16(T_BG), sw_frames);

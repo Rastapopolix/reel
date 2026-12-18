@@ -28,6 +28,7 @@
 #define HELP_LINES 7
 #include "about_qr.h"
 #include "mark.h"                       /* the maker's mark: ABOUT's card (and the power-on label, boot.c) */
+#include "rec_dust.h"                   /* where the dust is (tools/gen_dust.py): drawn from it, a pass of its own */
 #define REC_BIG 74                      /* the label grown, for a setup page's list */
 #define REC_LT (2 * REC_LABEL + 2)      /* the label's texture: REC_LT x REC_LT */
 static const uint8_t REC_GROOVE_R[4] = {96, 85, 74, 63};    /* A .. D, each 7 px wide */
@@ -36,6 +37,7 @@ typedef struct {
     volatile uint8_t groove[4][256];    /* the cuts round each groove (audio: rec_cut; screen: rec_wear) */
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
+    uint16_t pos_drawn;                 /* pos as the frame began (sw_draw): both strips drawn from the one turn */
     uint8_t hold, rev, purge, burn;                          /* (hold, rev: a bit a line, A the lowest) */
     uint8_t muted;
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
@@ -81,7 +83,8 @@ typedef struct {
 static uint8_t rec_r2[120 * 121 / 2] REC_POOL, rec_a[120 * 121 / 2] REC_POOL;
 static uint8_t rec_ring[256];           /* by radius x 2: 0x80 a groove (low bits A..D), 0x40 its centre line,
                                          * 0x20 the dust's ground, 0x10 the label, 0x08 the hole */
-static uint8_t rec_tex[REC_LT * REC_LT] REC_POOL;   /* the label: 0 paper, 1 print */
+static uint8_t rec_tex[REC_LT * REC_LT] REC_POOL;   /* the label: 0 paper, 1 print as made; then (rec_strip) 0 print, else
+                                         * the paper's own grain there, worked out once instead of every frame */
 static char rec_tex_for[24];
 static const uint8_t REC_BAYER[16] = {8, 136, 40, 168, 200, 72, 232, 104, 56, 184, 24, 152, 248, 120, 216, 88};
 static uint8_t rec_dial_r[27 * 27] REC_POOL, rec_dial_s[27 * 27] REC_POOL;   /* a dial: radius x 16, place round it (0 ..
@@ -89,6 +92,7 @@ static uint8_t rec_dial_r[27 * 27] REC_POOL, rec_dial_s[27 * 27] REC_POOL;   /* 
 static uint8_t rec_press[256];          /* by radius x 2: 1 a groove's line (and one outside A, one inside D); a finer line:
                                          * 2 + the groove whose echoes hide it, 6 none */
 static uint8_t rec_gamma[256];          /* a cut's brightness: v^0.8 */
+static uint16_t rec_tri[120];           /* n (n + 1) / 2: REC_OCT without the multiply */
 
 #define REC_OCT(ax, ay) ((ax) * ((ax) + 1) / 2 + (ay))
 
@@ -134,6 +138,7 @@ static void rec_init(void)
             rec_dial_r[ay * 27 + ax] = (uint8_t)(r * 16.0f > 255.0f ? 255 : (int)(r * 16.0f));
             rec_dial_s[ay * 27 + ax] = (uint8_t)(th > 1536 ? 255 : th * 250 / 1536);
         }
+    for (i = 0; i < 120; i++) rec_tri[i] = (uint16_t)REC_OCT(i, 0);
     rec_tex_for[0] = 1;                 /* (no label made yet) */
 }
 
@@ -272,15 +277,84 @@ static int rec_dust(uint32_t a1024, uint32_t r)
     return 0;
 }
 
-/* rows y0 .. y0 + h - 1 of the record into px (240 x h panel pixels: ink and bg as the panel takes them) */
+/* one pixel of the disc, as rec_strip draws it: x, y on the screen, o its place in the octant table, th its angle
+ * (clockwise from the top, 2048 a turn). 0: left as the ground, 1: the ink (the label, a grown label), 2: the vinyl's
+ * ink. dust: also the dust there (the main pass leaves it out; rec_strip's dust pass draws those few pixels again with
+ * it). Inlined into both: the same sums for both */
+typedef struct {
+    const Record *r;
+    uint32_t pos, rot, rot4, big2, band;
+    int cs, sn;
+    uint32_t grain;
+    uint8_t cls[256];                   /* by r2, made each strip: 0 nothing (off the disc, the hole, the drums' band), 1 a grown
+                                         * label's paper, 2 the label, 3 the record's own pixel */
+} RecPx;
+static inline __attribute__((always_inline)) uint32_t rec_px(RecPx *c, int x, int y, int o, int th, int dust)
+{
+    const Record *r = c->r;
+    const uint8_t *bay = REC_BAYER + ((y & 3) << 2);
+    uint32_t r2 = rec_r2[o], ring, v = 0, k = c->cls[r2];
+    if (k != 3u) {
+        if (!k) return 0;
+        if (k == 1u) {                                      /* grown: plain paper (its words below) */
+            v = r2 < c->big2 - 14u ? 255u : 252u - (rec_hash((uint32_t)x, (uint32_t)y) >> 27);   /* (its rim worn) */
+            return v > bay[x & 3] ? 1u : 0u;
+        }
+        {   /* 2: the label, turned with the record */
+            int fx = 2 * (x - REC_C) + 1, fy = 2 * (y - REC_C) + 1;   /* (half pixels) */
+            int tx = ((fx * c->cs + fy * c->sn) >> 9) + REC_LT / 2, ty = ((-fx * c->sn + fy * c->cs) >> 9) + REC_LT / 2;
+            if (tx < 0 || ty < 0 || tx >= REC_LT || ty >= REC_LT || !rec_tex[ty * REC_LT + tx]) return 0;
+            v = rec_tex[ty * REC_LT + tx];                  /* paper, its own grain (made with the label) */
+            return v > bay[x & 3] ? 1u : 0u;
+        }
+    }
+    ring = rec_ring[r2];
+    if (ring & 0x80) {
+        uint32_t g = r->groove[ring & 3u][(c->rot - ((uint32_t)th >> 3)) & 255u];
+        v = rec_gamma[g];
+    }
+    if (dust && (ring & 0x20)) {                            /* the dust (the dust pass only) */
+        uint32_t d = (uint32_t)rec_dust((c->rot4 - ((uint32_t)th >> 1)) & 1023u, r2 >> 1);
+        if (d > v) v = d;
+    }
+    if (rec_press[r2]) {                                    /* the pressing: a dotted line down each groove, finer */
+        /* ones between them where no echo is cut, closer dotted in the light's two wedges. The dots stand still
+         * (turning, they would strobe); the worn gaps in the lines turn with the record */
+        uint32_t pr = rec_press[r2], k = ((uint32_t)th * r2 * 201u) >> 17, on;      /* px along the line */
+        if (pr == 1u) on = k % 3u != 0u;
+        else {
+            uint32_t w = (uint32_t)(th + 1792) & 1023u;
+            on = w < 130u || w > 894u ? !(k & 1u) : k % 5u == 0u;
+            if (on && pr < 6u && rec_gamma[r->groove[pr - 2u][(c->rot - ((uint32_t)th >> 3)) & 255u]] >= 40u) on = 0;
+        }
+        if (on && rec_hash((c->pos - ((uint32_t)th << 5)) >> 10 & 63u, pr == 1u ? r2 / 22u + 50u : r2 + 9u) >> 24 >= 40u) v = 255u + 8u;
+    }
+    if (v > 5u) {                                           /* grain: new every frame */
+        c->grain = c->grain * 1664525u + 1013904223u;
+        v += (c->grain >> 28) - 8u;
+        if ((int32_t)v < 0) v = 0;
+    }
+    return v > bay[x & 3] ? 2u : 0u;
+}
+/* a pixel's place in the octant table and its angle, the long way (the dust pass's few pixels) */
+static void rec_geo(int x, int y, int *o, int *th)
+{
+    int ix = x - REC_C, iy = y - REC_C, ax = ix >= 0 ? ix : -ix - 1, ay = iy >= 0 ? iy : -iy - 1, beta;
+    if (ay <= ax) { *o = REC_OCT(ax, ay); beta = rec_a[*o]; }
+    else { *o = REC_OCT(ay, ax); beta = 512 - rec_a[*o]; }
+    *th = ix >= 0 ? (iy < 0 ? 512 - beta : 512 + beta) : (iy >= 0 ? 1536 - beta : 1536 + beta);
+}
+
+/* rows y0 .. y0 + h - 1 of the record into px (240 x h panel pixels: ink and bg as the panel takes them). px comes
+ * filled with bg (cv_begin(240, h, T_BG): sw_draw), so only the ink is written */
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
     const uint16_t vin = r->vin ? r->vin : ink;
-    uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos, rot = pos >> 8, rot4 = pos >> 6;
+    uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn, rot = pos >> 8, rot4 = pos >> 6;
     float ang = (float)pos * (6.2831853f / 65536.0f);
     int cs = (int)(fm_cosf(ang) * 256.0f), sn = (int)(fm_sinf(ang) * 256.0f);
-    int y, x, s;
-    uint32_t grain = 0x1234567u + frame * 0x9E3779B9u;
+    int y, x, s, i;
+    RecPx c;
     char want[24];
     {   /* the label's print: made again when its words change */
         int n = 0, i;
@@ -290,67 +364,70 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         for (i = 0; r->tempo[i] && n < 23; i++) want[n++] = r->tempo[i];
         want[n] = 0;
         for (i = 0; want[i] == rec_tex_for[i] && want[i]; i++) {}
-        if (want[i] != rec_tex_for[i]) { rec_make_label(r); for (i = 0; i <= n; i++) rec_tex_for[i] = want[i]; }
+        if (want[i] != rec_tex_for[i]) {
+            rec_make_label(r);
+            for (i = 0; i < REC_LT * REC_LT; i++)       /* print: 0; paper: its grain, as the frame would hash it */
+                rec_tex[i] = rec_tex[i] ? 0u : (uint8_t)(252u - (rec_hash((uint32_t)(i % REC_LT), (uint32_t)(i / REC_LT)) >> 27));
+            for (i = 0; i <= n; i++) rec_tex_for[i] = want[i];
+        }
+    }
+    c.r = r; c.pos = pos; c.rot = rot; c.rot4 = rot4; c.cs = cs; c.sn = sn;
+    c.big2 = 2u * r->big; c.band = r->drums_on || r->bass_on;   /* (read once: the pixels' stores could alias them) */
+    c.grain = 0x1234567u + frame * 0x9E3779B9u;
+    for (i = 0; i < 256; i++) {                             /* what each radius is, as the pixels test it in this order */
+        uint32_t ring = rec_ring[i];
+        c.cls[i] = (uint8_t)((uint32_t)i > 2u * REC_DISC ? 0u : c.big2 && (uint32_t)i <= c.big2 ? 1u : ring & 0x08 ? 0u
+                   : c.band && i >= 2 * 44 && i <= 2 * 84 ? 0u : ring & 0x10 ? 2u : 3u);
     }
     for (y = y0; y < y0 + h; y++) {
         int iy = y - REC_C, ay = iy >= 0 ? iy : -iy - 1;
         uint16_t *row = px + (y - y0) * 240;
-        const uint8_t *bay = REC_BAYER + ((y & 3) << 2);
         int span = ay < REC_DISC ? (int)fm_sqrtf((float)(REC_DISC * REC_DISC - (ay + 1) * ay)) + 1 : 0;
-        for (x = 0; x < 240; x++) row[x] = bg;
-        for (x = REC_C - span; x < REC_C + span; x++) {
-            int ix = x - REC_C, ax = ix >= 0 ? ix : -ix - 1, o, beta, th;
-            uint32_t r2, ring, v = 0;
-            if (x < 0 || x >= 240) continue;
-            if (ay <= ax) { o = REC_OCT(ax, ay); beta = rec_a[o]; }
-            else { o = REC_OCT(ay, ax); beta = 512 - rec_a[o]; }
-            r2 = rec_r2[o];
-            if (r2 > 2 * REC_DISC) continue;
-            ring = rec_ring[r2];
-            if (r->big && r2 <= 2u * r->big) {                      /* grown: plain paper (its words below) */
-                v = r2 < 2u * r->big - 14u ? 255u : 252u - (rec_hash((uint32_t)x, (uint32_t)y) >> 27);   /* (its rim worn) */
-                if (v > bay[x & 3]) row[x] = ink;
-                continue;
-            }
-            if (ring & 0x08) continue;                              /* the hole */
-            if ((r->drums_on || r->bass_on) && r2 >= 2u * 44u && r2 <= 2u * 84u) continue;   /* the drums' band, cleared for the spokes */
-            if (ring & 0x10) {                                      /* the label: turned with the record */
-                int fx = 2 * ix + 1, fy = 2 * iy + 1;               /* (half pixels) */
-                int tx = ((fx * cs + fy * sn) >> 9) + REC_LT / 2, ty = ((-fx * sn + fy * cs) >> 9) + REC_LT / 2;
-                if (tx < 0 || ty < 0 || tx >= REC_LT || ty >= REC_LT || rec_tex[ty * REC_LT + tx]) continue;
-                v = 252u - (rec_hash((uint32_t)tx, (uint32_t)ty) >> 27);   /* paper, its own grain */
-                if (v > bay[x & 3]) row[x] = ink;
-                continue;
-            }
-            /* the angle, clockwise from the top: 2048 a turn */
-            th = ix >= 0 ? (iy < 0 ? 512 - beta : 512 + beta) : (iy >= 0 ? 1536 - beta : 1536 + beta);
-            if (ring & 0x80) {
-                uint32_t c = r->groove[ring & 3u][(rot - ((uint32_t)th >> 3)) & 255u];
-                v = rec_gamma[c];
-            }
-            if (ring & 0x20) {
-                uint32_t d = (uint32_t)rec_dust((rot4 - ((uint32_t)th >> 1)) & 1023u, r2 >> 1);
-                if (d > v) v = d;
-            }
-            if (rec_press[r2]) {                                    /* the pressing: a dotted line down each groove, finer */
-                /* ones between them where no echo is cut, closer dotted in the light's two wedges. The dots stand still
-                 * (turning, they would strobe); the worn gaps in the lines turn with the record */
-                uint32_t pr = rec_press[r2], k = ((uint32_t)th * r2 * 201u) >> 17, on;      /* px along the line */
-                if (pr == 1u) on = k % 3u != 0u;
-                else {
-                    uint32_t w = (uint32_t)(th + 1792) & 1023u;
-                    on = w < 130u || w > 894u ? !(k & 1u) : k % 5u == 0u;
-                    if (on && pr < 6u && rec_gamma[r->groove[pr - 2u][(rot - ((uint32_t)th >> 3)) & 255u]] >= 40u) on = 0;
+        int xa = REC_C - span < 0 ? 0 : REC_C - span, xb = REC_C + span > 240 ? 240 : REC_C + span, seg;
+        /* the row in four runs: left of the centre then right, each where the octant table is read one way or the other
+         * (ay <= ax: (ax, ay); else (ay, ax)). In a run the angle is th0 + dir x the table's: the choices made once a run,
+         * not once a pixel */
+        for (seg = 0; seg < 4; seg++) {
+            int s0, s1, th0, dir, flip = seg == 1 || seg == 2;   /* (runs 1, 2: ay > ax, the table read (ay, ax)) */
+            int base = seg < 2 ? 1536 : 512, sg = seg < 2 ? (iy >= 0 ? -1 : 1) : (iy < 0 ? -1 : 1);
+            if (seg == 0) { s0 = xa; s1 = REC_C - ay; }         /* ix < 0, ax = -ix - 1 >= ay */
+            else if (seg == 1) { s0 = REC_C - ay; s1 = REC_C; }
+            else if (seg == 2) { s0 = REC_C; s1 = REC_C + ay; }
+            else { s0 = REC_C + ay; s1 = xb; }
+            if (s0 < xa) s0 = xa;
+            if (s1 > xb) s1 = xb;
+            th0 = base + (flip ? sg * 512 : 0); dir = flip ? -sg : sg;   /* th = base + sg x beta, beta = a or 512 - a */
+            if (flip)
+                for (x = s0; x < s1; x++) {
+                    int ax = x >= REC_C ? x - REC_C : REC_C - 1 - x, o = rec_tri[ay] + ax;
+                    uint32_t k = rec_px(&c, x, y, o, th0 + dir * (int)rec_a[o], 0);
+                    if (k) row[x] = k == 2u ? vin : ink;
                 }
-                if (on && rec_hash((pos - ((uint32_t)th << 5)) >> 10 & 63u, pr == 1u ? r2 / 22u + 50u : r2 + 9u) >> 24 >= 40u) v = 255u + 8u;
-            }
-            if (v > 5u) {                                           /* grain */
-                grain = grain * 1664525u + 1013904223u;
-                v += (grain >> 28) - 8u;
-                if ((int32_t)v < 0) v = 0;
-            }
-            if (v > bay[x & 3]) row[x] = vin;
+            else
+                for (x = s0; x < s1; x++) {
+                    int ax = x >= REC_C ? x - REC_C : REC_C - 1 - x, o = rec_tri[ax] + ay;
+                    uint32_t k = rec_px(&c, x, y, o, th0 + dir * (int)rec_a[o], 0);
+                    if (k) row[x] = k == 2u ? vin : ink;
+                }
         }
+    }
+    /* the dust: each speck's few pixels drawn again, with it. A speck (radius rr, angle a) sits where a pixel's
+     * r2 / 2 = rr and th / 2 = rot4 - a: near (rr + 0.5) at that angle; the 3 x 3 around it are tried the long way */
+    for (i = 0; i < REC_DUSTN; i++) {
+        uint32_t rr = REC_DUSTL[i][0], a = REC_DUSTL[i][1], t = (rot4 - a) & 1023u;
+        float ph = (float)(2u * t + 1u) * (6.2831853f / 2048.0f), rad = (float)rr + 0.5f;
+        int cx = REC_C + (int)fm_floorf(rad * fm_sinf(ph)), cy = REC_C + (int)fm_floorf(-rad * fm_cosf(ph)), dx, dy;
+        if (cy + 1 < y0 || cy - 1 >= y0 + h) continue;
+        for (dy = -1; dy <= 1; dy++)
+            for (dx = -1; dx <= 1; dx++) {
+                int xx = cx + dx, yy = cy + dy, o, th;
+                uint32_t k;
+                if (yy < y0 || yy >= y0 + h || xx < 0 || xx >= 240) continue;
+                rec_geo(xx, yy, &o, &th);
+                if (rec_r2[o] >> 1 != rr || ((uint32_t)th >> 1) != t) continue;   /* (not this speck's) */
+                k = rec_px(&c, xx, yy, o, th, 1);
+                px[(yy - y0) * 240 + xx] = k == 2u ? vin : k ? ink : bg;
+            }
     }
     /* the steps on the rim: a dot each, a square where a stab was */
     for (s = 0; s < 16; s++) {

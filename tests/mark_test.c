@@ -29,7 +29,7 @@ static int tex_is_mark(int day)                         /* the label's print, pi
         int x = i % MARK_LABEL_N, y = i / MARK_LABEL_N, dx = 2 * x - MARK_LABEL_N + 1, dy = 2 * y - MARK_LABEL_N + 1, d2 = dx * dx + dy * dy;
         int b = (MARK_LABEL[y * ((MARK_LABEL_N + 7) / 8) + (x >> 3)] >> (x & 7)) & 1;
         if (day && d2 <= 4 * 40 * 40 && d2 > 4 * 5 * 5) b = !b;
-        if (rec_tex[i] != b) return 0;
+        if ((rec_tex[i] == 0) != b) return 0;          /* (made, then: print 0, paper its grain) */
     }
     return 1;
 }
