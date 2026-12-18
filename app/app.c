@@ -390,7 +390,7 @@ static int32_t mc_offset(uint32_t k)                    /* the macros' move on k
     return (int32_t)(o * (float)K_MAX[k] + (o < 0.0f ? -0.5f : 0.5f));
 }
 static uint8_t sw_kv[K_COUNT];                          /* the knobs as the sound takes them: + the macros' moves */
-/* FINE: SAVE held, KNOB 1-4 turn a smooth knob in eighths of its step (knob_f); a plain turn keeps the eighths, so the
+/* FINE: OCT- held, KNOB 1-4 turn a smooth knob in eighths of its step (knob_f; SAVE held before, Theo moved it); a plain turn keeps the eighths, so the
  * knobs move as before. sw_kf: sw_kv with the eighths, what the smooth settings take */
 static uint8_t knob_f[K_COUNT];
 static float sw_kf[K_COUNT];
@@ -1097,6 +1097,7 @@ static void sw_pct(char *v, int32_t p)                  /* +60% */
 #define PB_LIST_MS 200u                         /* a page button held this long: its pages on the label (was 350) */
 static uint32_t pb_down, pb_list, pb_help;             /* a page button held (+ 1); its pages on the label; the knob helped with + 1 */
 static uint32_t oc_used;                                /* OCT+ held and a knob turned: help, not an octave up */
+static uint32_t od_used;                                /* OCT- held and a knob turned (FINE), or with SAVE (UNDO): not an octave down */
 static uint32_t sv_card;                                /* SAVE held, nothing else yet: what it does with the other controls */
 #include "help.c"
 static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS || pg == PG_PRESETS || pg == PG_TIME; }
@@ -1607,8 +1608,10 @@ static void app_frame(uint32_t m)
         if (on) pb_last[i] = (uint8_t)sw_page;
         fm1_led_key(PB_ID[i], (int)on);
     }
-    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { press &= ~(1u << SW_BTN_OCTDN); un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
-    if ((press >> SW_BTN_OCTDN) & 1u && sw_oct > -1) sw_octv--;
+    static uint32_t od_ms;                              /* OCT- down at: only a tap (under 0.4 s) moves the octave */
+    if ((press >> SW_BTN_OCTDN) & 1u) { od_used = 0; od_ms = fm1_ms; }   /* OCT-: an octave down when let go, unless held for FINE */
+    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
+    if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
@@ -1804,7 +1807,8 @@ static void app_frame(uint32_t m)
             }
             k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
             uint8_t was = knob[k];
-            if (i < 4u && (fm1_in.buttons >> SW_BTN_SAVE) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
+            if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u) od_used = 1;   /* (OCT- held to turn: no octave) */
+            if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
                 v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
                 v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);

@@ -52,15 +52,21 @@ int main(void)
     select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
     down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
-    CHECK(!strcmp(REC.h_line[0], "KNOB: FINE") && !strcmp(REC.h_line[6], "HOLD: INSTANT") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[6], REC.h_foot);
+    CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && !strcmp(REC.h_line[5], "HOLD: INSTANT") && !REC.h_line[6][0] && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[5], REC.h_foot);
     { uint32_t pg0 = sw_page;
       select_by(1); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD") && sw_page == pg0, "SELECT: the card turns, the page stays");
       CHECK(!strcmp(REC.h_line[0], "DICE:") && !strcmp(REC.h_line[1], "THROW: THE TIMES") && !strcmp(REC.h_line[2], "REVERSE: SYNTH") && !REC.h_line[3][0] && !strcmp(REC.h_foot, "2/2"), "the second: DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[2], REC.h_foot);
       select_by(3); CHECK(!strcmp(REC.h_line[0], "DICE:"), "no further than the last");
-      select_by(-1); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE"), "back to the first"); select_by(-2); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE") && sw_page == pg0, "and no further back");
-      select_by(1); up(9); down(9); frames(40); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE"), "held again: from the first card"); up(9); sw_page = pg0; frames(3); }
+      select_by(-1); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "back to the first"); select_by(-2); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && sw_page == pg0, "and no further back");
+      select_by(1); up(9); down(9); frames(40); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "held again: from the first card"); up(9); sw_page = pg0; frames(3); }
     down(9); frames(40);
-    sw_page = PG_DUB; was = knob_f[K_FEEDBACK]; turn(1, 1); CHECK(!REC.help && knob_f[K_FEEDBACK] != was, "a knob: FINE, the card gone"); up(9);
+    sw_page = PG_DUB; was = knob_f[K_FEEDBACK]; { uint32_t w0 = knob[K_FEEDBACK]; turn(1, 1); CHECK(!REC.help && knob_f[K_FEEDBACK] == was && knob[K_FEEDBACK] == w0 + 1u, "a knob: a whole step (FINE is OCT-'s now), the card gone"); } up(9);
+    { int ov = sw_octv; uint32_t w0 = knob[K_FEEDBACK]; was = knob_f[K_FEEDBACK]; frames(3);
+      down(0); turn(1, 1); CHECK(knob_f[K_FEEDBACK] == (was + 1u) % 8u && knob[K_FEEDBACK] == w0 + (was == 7u), "OCT- held, KNOB 1: FINE, an eighth");
+      up(0); CHECK(sw_octv == ov, "let go: no octave down");
+      down(0); up(0); CHECK(sw_octv == ov - 1, "OCT- tapped: an octave down, as it comes up");
+      down(0); frames(40); up(0); CHECK(sw_octv == ov - 1, "OCT- held 0.7 s, nothing turned: no octave (only a tap moves it)"); down(1); up(1); frames(3); }
+    down(9); frames(3); turn(1, -1); up(9);   /* (FEEDBACK back a step, SAVE held: the tests after as before) */
     CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
     CHECK(sw_page == PG_DUB, "not a tap");
     down(9); up(9); CHECK(sw_page == PG_PRESETS && !REC.help, "SAVE tapped: PRESETS");
