@@ -32,6 +32,7 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
     static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], pv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
     for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; pv[i] = 0.0f; }
     drums_block(&e->drums, ql, qr, xl, xr, BLOCK);     /* (xl, xr: the drums' sends, into the echoes below) */
+    if (e->drums.kick_hit) { e->drums.kick_hit = 0; bass_duck(&e->bass); }   /* the bass dips under each kick */
     bass_block(&e->bass, ql, qr, BLOCK);
     for (int k = 0; k < VOICES; k++)                    /* a chord still held (HAND: a key down): the pad keeps on */
         if (e->chord.v[k].on && !e->chord.v[k].choke && e->chord.v[k].amp.stage > 0 && e->chord.v[k].amp.stage < 3) { pad_hold(&e->pad); break; }
