@@ -103,11 +103,53 @@ SW_HOT void chorus_block(Chorus *c, float *L, float *R, int n)
 
 /* ---- tape and the limiter ---- */
 
+/* SURFACE: crackle and hiss from recordings, 22.05 kHz, read at half speed. A grain: a sine window SF_WIN output samples
+ * long (0.74 s); two a channel, half a window apart, so their power adds to a constant; each starts at a random place */
+#include "surface_samples.h"
+#define SF_WIN 32768u
+#define SF_HALF (SF_WIN / 2u)
+#define SF_GRAIN (SF_WIN / 2u)                               /* (in the recording's samples) */
+_Static_assert(SF_CR_LEN > SF_GRAIN + 2u && SF_HS_LEN > SF_GRAIN + 2u, "a grain fits the recordings");
+static const float SF_SIN[65] = {                            /* sin(pi x), x 0 .. 1 in 64ths */
+    0.0000f, 0.0491f, 0.0980f, 0.1467f, 0.1951f, 0.2430f, 0.2903f, 0.3369f, 0.3827f, 0.4276f, 0.4714f, 0.5141f, 0.5556f, 0.5957f, 0.6344f, 0.6716f,
+    0.7071f, 0.7410f, 0.7730f, 0.8032f, 0.8315f, 0.8577f, 0.8819f, 0.9040f, 0.9239f, 0.9415f, 0.9569f, 0.9700f, 0.9808f, 0.9892f, 0.9952f, 0.9988f,
+    1.0000f, 0.9988f, 0.9952f, 0.9892f, 0.9808f, 0.9700f, 0.9569f, 0.9415f, 0.9239f, 0.9040f, 0.8819f, 0.8577f, 0.8315f, 0.8032f, 0.7730f, 0.7410f,
+    0.7071f, 0.6716f, 0.6344f, 0.5957f, 0.5556f, 0.5141f, 0.4714f, 0.4276f, 0.3827f, 0.3369f, 0.2903f, 0.2430f, 0.1951f, 0.1467f, 0.0980f, 0.0491f, 0.0000f};
+SW_INLINE float sf_read(const uint8_t *d, uint32_t t)        /* t: output samples into the grain (half speed: lerp) */
+{
+    uint32_t i = t >> 1;
+    float a = (float)SF_LUT[d[i]];
+    return t & 1u ? 0.5f * (a + (float)SF_LUT[d[i + 1u]]) : a;
+}
+SW_INLINE float sf_win(uint32_t t)
+{
+    uint32_t i = t >> 9; float f = (float)(t & 511u) * (1.0f / 512.0f);
+    return SF_SIN[i] + f * (SF_SIN[i + 1] - SF_SIN[i]);
+}
+static float sf_sample(Tape *t, int ch, float cg, float hg)  /* one channel's crackle and hiss now */
+{
+    float y = 0.0f;
+    for (int g = 0; g < 2; g++) {
+        uint32_t u = t->sf_t[ch][g];
+        if (u == 0u) {                                       /* a new grain: a new place (the crackle: a record too) */
+            t->sf_src[ch][g] = (uint8_t)((rng_u(&t->rng) >> 8) % SF_CRACKLES);
+            t->sf_at[0][ch][g] = (rng_u(&t->rng) >> 8) % (SF_CR_LEN - SF_GRAIN - 2u);
+            t->sf_at[1][ch][g] = (rng_u(&t->rng) >> 8) % (SF_HS_LEN - SF_GRAIN - 2u);
+        }
+        float w = sf_win(u);
+        if (cg > 0.0f) y += cg * w * sf_read(SF_CRACKLE[t->sf_src[ch][g]] + t->sf_at[0][ch][g], u);
+        if (hg > 0.0f) y += hg * w * sf_read(SF_HISS + t->sf_at[1][ch][g], u);
+        t->sf_t[ch][g] = u + 1u >= SF_WIN ? 0u : u + 1u;
+    }
+    return y;
+}
+
 void tape_init(Tape *t)
 {
     memset(t, 0, sizeof *t);
     t->p = (TapeParams){ .drive = 0.2f, .wow = 0.2f, .flutter = 0.2f, .hiss = 0.0f };
     t->rng.s = 0xC0FFEEu;
+    for (int ch = 0; ch < 2; ch++) { t->sf_t[ch][0] = 0; t->sf_t[ch][1] = SF_HALF; }   /* (the two grains half a window apart) */
 }
 
 SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
@@ -115,8 +157,8 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
     float base = 0.004f * SR;
     float wd = 0.0016f * SR * t->p.wow, fd = 0.00012f * SR * t->p.flutter;
     float g = 1.0f + 3.0f * t->p.drive, norm = 1.0f / tanh_a(g * 0.7f) * 0.7f;
-    float hiss = 0.006f * t->p.hiss;
-    float hpa = onepole(400.0f, SR), lpa = onepole(7000.0f, SR);
+    /* SURFACE: the recordings are at -14 dBFS RMS: CRACKLE full about -40 dB, HISS full -41 dB (as the noise it replaces) */
+    float cg = 0.0715f / 32767.0f * t->p.crackle, hg = 0.05f / 32767.0f * t->p.hiss;
     phasor_set(&t->wow, 0.55f, SR); phasor_set(&t->flut, 7.3f, SR);
     for (int s = 0; s < n; s++) {
         t->b[0][t->w] = L[s]; t->b[1][t->w] = R[s];
@@ -127,23 +169,8 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
         for (int ch = 0; ch < 2; ch++) {
             float x = lerpf(t->b[ch][k], t->b[ch][k1], fr);
             x = tanh_a(x * g) * norm;                         /* saturation */
-            if (hiss > 0.0f) {                                /* hiss: white noise, band-limited */
-                float nz = rng_f(&t->rng);
-                t->lp[ch] += (nz - t->lp[ch]) * lpa;
-                t->hp[ch] += (t->lp[ch] - t->hp[ch]) * hpa;
-                x += (t->lp[ch] - t->hp[ch]) * hiss * 4.0f;
-            }
+            if (cg > 0.0f || hg > 0.0f) x += sf_sample(t, ch, cg, hg);   /* SURFACE: crackle and hiss */
             out[ch] = x;
-        }
-        if (t->p.crackle > 0.0f) {
-            /* CRACKLE: sparse clicks of random size, a little dull, mostly in the middle */
-            float r = 0.5f + 0.5f * rng_f(&t->rng);
-            if (r < t->p.crackle * 0.0012f) t->ck = rng_f(&t->rng) * (0.02f + 0.1f * (0.5f + 0.5f * rng_f(&t->rng)));
-            else t->ck *= 0.6f;
-            for (int ch = 0; ch < 2; ch++) {
-                t->ckf[ch] += (t->ck * (ch ? 0.8f : 1.0f) - t->ckf[ch]) * 0.5f;
-                out[ch] += t->ckf[ch];
-            }
         }
         if (++t->w >= TP_MAX) t->w = 0;
         /* the limiter: -1 dBFS, fast attack, slow release, then a soft clip for what slips through */

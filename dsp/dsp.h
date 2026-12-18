@@ -68,6 +68,7 @@ SW_INLINE float rng_f(Rng *r)       /* -1..1 */
     r->s = r->s * 1664525u + 1013904223u;
     return (float)(int32_t)r->s * (1.0f / 2147483648.0f);
 }
+SW_INLINE uint32_t rng_u(Rng *r) { r->s = r->s * 1664525u + 1013904223u; return r->s; }
 
 /* a sine LFO as a rotating phasor: no sinf per sample. s, c: sin and cos now */
 typedef struct { float s, c, ks, kc; int n; } Phasor;

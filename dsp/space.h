@@ -42,6 +42,11 @@ typedef struct {
     float hp[2], lp[2], hx[2];
     float env, ck, ckf[2];
     Rng rng;
+    /* SURFACE's crackle and hiss: recordings (surface_samples.h), each channel two grains crossfading, each from a
+     * random place (and, the crackle, one of three records) */
+    uint32_t sf_t[2][2];    /* a grain's place in its window (output samples) */
+    uint32_t sf_at[2][2][2];   /* [crackle, hiss][channel][grain]: where in the recording it started */
+    uint8_t sf_src[2][2];   /* the crackle's record a grain plays */
 } Tape;
 
 void reverb_init(Reverb *r);

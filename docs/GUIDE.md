@@ -438,8 +438,8 @@ kept at power-off once it has been left alone for a moment.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CRACKLE | Vinyl crackle: dust and the odd pop. Off at power-on. |
-| 2 | HISS | Tape hiss, softly under everything. Off at power-on. |
+| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. Off at power-on. |
+| 2 | HISS | Tape hiss, from a recording, softly under everything. Off at power-on. |
 | 3 | WARP | A slow pitch sway, as a warped record (40 % at power-on, as Soft Wax has always sounded). |
 | 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
