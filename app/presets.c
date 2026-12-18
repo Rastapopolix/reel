@@ -63,7 +63,8 @@ _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 
 _Static_assert(PS2_KNOB + 2u * PS4_N + (3u * PS4_FINE + 7u) / 8u <= PS_MORE, "a v4 slot's knobs");
 static const uint8_t PR_FINE_ID[] = {                   /* FIXED, as K_ID: the IDs whose eighths a v4 slot keeps */
     1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
-    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130};   /* (127, 130: PAD's LEVEL and TONE) */
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33};   /* (127, 130: PAD's LEVEL and TONE; 33:
+                                                         * VOICE 1, FINE on ORGAN and RESON, added after the first v4 builds) */
 _Static_assert(sizeof PR_FINE_ID <= PS4_FINE, "the FINE settings fit a v4 slot");
 static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_FINE_ID; i++) if (PR_FINE_ID[i] == id) return 1; return 0; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
