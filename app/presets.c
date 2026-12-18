@@ -422,7 +422,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 }
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
-    pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u); pr_saves = pr_r32(im + 4);
+    pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
     im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); memcpy(pr_mo, knob + K_MO_CLOCK, 4); }
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_SF + i] = (uint8_t)(knob[K_SF_CRACKLE + i] + 1u); memcpy(pr_sf, knob + K_SF_CRACKLE, 4); }
@@ -461,7 +461,6 @@ static void pr_boot(void)
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
-    pr_saves = pr_r32(im + 4);                          /* (the ox-herding pictures reached: app.c, ABOUT) */
     sw_day = im[14] == 1u; sw_vinyl = im[14] != 0xFFu && !(im[14] & 1u) ? (uint8_t)((im[14] >> 1) % VINYLS) : 0u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {

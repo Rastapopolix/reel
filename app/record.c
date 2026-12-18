@@ -253,6 +253,41 @@ static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char
         }
     }
 }
+/* 5 x 7 text round the bottom of the screen's circle, reading left to right, the letters upright (their tops towards
+ * the middle), its bottom row at radius rb: the picture cards' names, which ran off a straight line at the round edge.
+ * Each screen pixel on the ring looks up the one font pixel it shows (its angle, its radius), so the strokes stay one
+ * pixel wide and the curve leaves no holes */
+#define REC_ARC_RB 103                                  /* (the pictures reach 88, DAY's paper disc 91, the card 112) */
+static float rec_atan(float z)                          /* atan, |error| < 0.0016 (0.16 px at the rim) */
+{
+    float a = z < 0.0f ? -z : z, t = a > 1.0f ? 1.0f / a : a, r = (0.97239411f - 0.19194795f * t * t) * t;
+    if (a > 1.0f) r = 1.57079633f - r;
+    return z < 0.0f ? -r : r;
+}
+static int rec_arc_px(const char *s, int n, int col, int row)   /* the text's font pixel at (col, row): 0 off the text */
+{
+    if (col < 0 || row < 0 || row > 6 || col / 6 >= n || col % 6 > 4) return 0;
+    uint32_t ch = (uint8_t)s[col / 6];
+    if (ch < 32u || ch > 122u) ch = '?';
+    return (MO_FONT[ch - 32u][row] & (16u >> (col % 6))) != 0;
+}
+static void rec_strip_arc(uint16_t *px, int y0, int h, const char *s, int rb, uint16_t c, int grow)
+{   /* grow: the letters a pixel larger each way (the halo laid under them, so the card's dots don't run through) */
+    int n = (int)rec_slen(s), w = rec_text_w(s, 1), x, y, ri = rb - 7 - grow, ro = rb + grow;
+    float half = 0.5f * (float)w;
+    for (y = y0 > REC_C ? y0 : REC_C; y < y0 + h && y <= REC_C + ro; y++) {
+        float dy = (float)y + 0.5f - (float)REC_C;
+        for (x = REC_C - ro; x <= REC_C + ro; x++) {
+            float dx = (float)x + 0.5f - (float)REC_C, d2 = dx * dx + dy * dy;
+            if (d2 < (float)(ri * ri) || d2 >= (float)(ro * ro)) continue;
+            float t = rec_atan(dx / dy) * (float)rb + half;   /* along the text, at the bottom row's radius */
+            int row = (int)(fm_sqrtf(d2) - (float)(rb - 7) + 8.0f) - 8, col = (int)(t + 8.0f) - 8, on = 0, i, j;
+            if (t < -2.0f || t > (float)w + 2.0f) continue;
+            for (i = -grow; i <= grow && !on; i++) for (j = -grow; j <= grow && !on; j++) on = rec_arc_px(s, n, col + j, row + i);
+            if (on) px[(y - y0) * 240 + x] = c;
+        }
+    }
+}
 static void rec_strip_box(uint16_t *px, int y0, int h, int x, int y, int w, int hh, uint16_t c)
 {
     int i, j;
@@ -544,7 +579,8 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                     for (x = 0; x < MARK_ABOUT_N; x++) if ((m[x >> 3] >> (x & 7)) & 1u) row[o + x] = dark;
                 }
             }
-            rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 96, r->h_foot, bg);
+            rec_strip_arc(px, y0, h, r->h_foot, REC_ARC_RB, ink, 1);   /* round the rim (a straight line ran off the edge), */
+            rec_strip_arc(px, y0, h, r->h_foot, REC_ARC_RB, bg, 0);    /* on a clear halo */
             return;
         }
         if (r->help == 2u) {                                        /* the code: 4 px a module, dark on light in every look */
