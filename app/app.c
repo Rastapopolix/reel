@@ -1930,7 +1930,7 @@ static void mo_block(void)                              /* each block: the notes
     if (mo_dn && (mo_dn_left -= BLOCK) <= 0) mo_drums_off();
     if (mo_play && (!sw_groove || !sw_kv[K_MO_CLOCK] || sw_sync)) { mo_rt(0xFCu); mo_play = 0; }   /* Stop */
 }
-static void mo_pulses(uint32_t f, uint32_t q)           /* the clock's pulses due in this 16th, up to q (of f) */
+static SW_HOT void mo_pulses(uint32_t f, uint32_t q)    /* the clock's pulses due in this 16th, up to q (of f); every block: in RAM */
 {
     while (mo_pc < 6u && q >= mo_pc * (f / 6u)) {
         if (mo_pc == 0u && !sw_step && sw_groove && !mo_play && sw_kv[K_MO_CLOCK]) { mo_rt(0xFAu); mo_play = 1; }   /* Start: the bar's top */
