@@ -87,7 +87,7 @@ static const uint8_t PR5_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
     103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
-    126, 127, 128, 130, 131, 132, 133};
+    126, 127, 128, 130, 131, 132, 133, 134};
 _Static_assert(sizeof PR5_ORDER <= PS5_N, "the settings fit a v5 slot");
 /* FIXED as PR5_ORDER: the IDs whose eighths a v5 slot keeps (a new FINE setting: append its ID) */
 static const uint8_t PR5_FINE[] = {
@@ -148,17 +148,26 @@ static void pr_keys(uint16_t *key)                      /* each setting's: 13 bi
         key[i] = (uint16_t)((h ^ h >> 13 ^ h >> 26) & 0x1FFFu);
     }
 }
+static uint32_t pr_key_of(const char *name)            /* a (frozen) name's key, as pr_keys makes it for a name used once */
+{
+    uint32_t h = 2166136261u, n;
+    for (n = 0; name[n]; n++) h = (h ^ (uint8_t)name[n]) * 16777619u;
+    h = h * 16777619u;                                  /* (^ 0: no earlier twin) */
+    return (h ^ h >> 13 ^ h >> 26) & 0x1FFFu;
+}
 static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no such setting (any more) */
 {
     uint32_t i;
     for (i = 0; i < K_FD_SLOT; i++) if (key[i] == k) return i;
+    if (k == pr_key_of("MIX BASS")) return K_BS_LEVEL;  /* (MIXER's BASS and PAD were mirrors until 2026-12-19: a FADERS */
+    if (k == pr_key_of("MIX PAD")) return K_PD_LEVEL;   /* link to one goes to the LEVEL itself) */
     return K_COUNT;
 }
 
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 134 (129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 135 (134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
@@ -190,7 +199,8 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
-    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 133, [K_PD_TONE] = 130,   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
+    [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 133, [K_PD_TONE] = 130,
+    [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
@@ -379,7 +389,6 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     for (i = 0; v3 && !v5 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
-    mx_sync(1);                                         /* (MIXER's BASS and PAD: the LEVELs just loaded) */
 }
 
 /* ---- the copies ---- */

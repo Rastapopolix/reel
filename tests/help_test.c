@@ -23,6 +23,7 @@ int main(void)
     for (i = 0; i <= PG_PERFORM; i++) for (uint32_t j = 0; j < 4u; j++) {
         uint32_t k = i * 4u + j;
         if (i == PG_VOICE) for (e = 0; e < ENG_TYPES; e++) { knob[K_ENGINE] = (uint8_t)e; CHECK(help_knob(k), "VOICE %u, engine %u", j + 1u, e); }
+        else if (k < K_COUNT && sw_spare(k)) continue;  /* (an empty place: no card) */
         else CHECK(help_knob(k), "%s KNOB %u (%s) has a text that fits", PAGE_NAME[i], j + 1u, REC.h_title);
         CHECK(str_len(REC.h_title) <= 12u, "%s fits the top", REC.h_title);
     }
@@ -47,7 +48,7 @@ int main(void)
     sw_page = PG_DELAY; frames(1); down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_LINES && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
     turn(4, -1); CHECK(sw_page == PG_TIME, "any knob, either way"); up(2); CHECK(sw_page == PG_TIME, "let go: there");
     sw_page = PG_DUB; frames(1);
-    sw_page = PG_DELAY; frames(1); down(2); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[0], "DELAY") && !strcmp(REC.b_line[4], "COLOUR"), "FX held: five of its pages, no title");
+    sw_page = PG_DELAY; frames(1); down(2); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[0], "ECHO") && !strcmp(REC.b_line[4], "COLOUR"), "FX held: five of its pages, no title");
     select_by(3); CHECK(sw_page == PG_TAPE && !strcmp(REC.b_line[REC.b_sel], "TAPE"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_SURFACE && !strcmp(REC.b_line[REC.b_sel], "SURFACE"), "and no further");
     select_by(-1); up(2); CHECK(sw_page == PG_SPACE, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);

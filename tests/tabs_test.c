@@ -44,7 +44,7 @@ int main(void)
     }
     {   /* KIT, alone (the page whose fourth knob is number 99): not marked */
         sw_page = PG_KIT; sw_turned = 0; sw_turned_ms = fm1_ms; frames(3);
-        ok(!REC.k_mark && REC.k_tab_n == 7u && !strcmp(REC.k_tabs[REC.k_tab_on], "KIT"), "KIT: its tabs (ARP's seven), no knob marked");
+        ok(!REC.k_mark && REC.k_tab_n == 5u && !strcmp(REC.k_tabs[REC.k_tab_on], "KIT"), "KIT: its tabs (ARP's five), no knob marked");
     }
     printf("tabs_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
