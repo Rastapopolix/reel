@@ -144,7 +144,10 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
   the octave: a plain tap moves it up as the button comes up.
 - **What pages are there?** Hold the page's button for a moment. The label lists its pages. Turn **SELECT** or any knob
   either way to pick one, and let go.
-- **What does SAVE do?** Hold it for half a second to see everything it does with the other controls.
+- **What does SAVE do?** Hold it for half a second to see everything it does with the other controls. Turn **SELECT**
+  to read on: there are two cards.
+- **More than fits:** when a card says `1/2 >` at the foot, there is more. Keep turning the same knob (SELECT on SAVE's
+  card) to read on, and back to go back.
 - While you turn a knob, its full name shows at the foot of the screen.
 
 A tap on a button you are already on moves to its next page as you let go.

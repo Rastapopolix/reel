@@ -100,26 +100,47 @@ static const char *const HELP_V[ENG_TYPES][4] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "KNOB: FINE\nREC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nHOME: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT";
+static const char HELP_SAVE[] = "KNOB: FINE\nREC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nHOME: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\n"
+                                "DICE:\nTHROW: THE TIMES\nREVERSE: SYNTH";   /* (two cards: SELECT turns to the second) */
 
-/* a text over the disc's lines: 1 if all of it fits */
-static int help_wrap(const char *s)
+/* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
+ * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)
+ * moves through the cards; the foot says where: 1/2 > */
+static uint32_t hp_card, hp_cards;
+static uint32_t help_wrap(const char *s)
 {
     static const uint8_t W[HELP_LINES] = {15, 16, 17, 17, 16, 15, 13};
-    uint32_t l = 0, n = 0, w, j;
-    for (j = 0; j < HELP_LINES; j++) REC.h_line[j][0] = 0;
-    while (*s) {
-        for (w = 0; s[w] && s[w] != ' ' && s[w] != '\n'; w++) {}
-        while (l < HELP_LINES && n && n + 1u + w > W[l]) { l++; n = 0; }
-        if (l >= HELP_LINES || w > W[l]) return 0;
-        if (n) REC.h_line[l][n++] = ' ';
-        for (j = 0; j < w; j++) REC.h_line[l][n++] = s[j];
-        REC.h_line[l][n] = 0;
-        s += w;
-        if (*s == '\n') { l++; n = 0; }
-        if (*s) s++;
+    uint32_t l = 0, n = 0, w, j, c, want;
+    for (c = 0; ; c++) {                                /* (twice at most: count the cards, then lay out the one shown) */
+        const char *t = s;
+        l = 0; n = 0;
+        want = c ? (hp_card < hp_cards ? hp_card : hp_cards - 1u) : 0xFFFFFFFFu;
+        for (j = 0; j < HELP_LINES; j++) REC.h_line[j][0] = 0;
+        while (*t) {
+            uint32_t row;
+            for (w = 0; t[w] && t[w] != ' ' && t[w] != '\n'; w++) {}
+            while (n && n + 1u + w > W[l % HELP_LINES]) { l++; n = 0; }
+            row = l % HELP_LINES;
+            if (w > W[row]) return 0;
+            if (l / HELP_LINES == want) {
+                if (n) REC.h_line[row][n] = ' ';
+                for (j = 0; j < w; j++) REC.h_line[row][n + (n ? 1u : 0u) + j] = t[j];
+                REC.h_line[row][n + (n ? 1u : 0u) + w] = 0;
+            }
+            n += (n ? 1u : 0u) + w;
+            t += w;
+            if (*t == '\n') { l++; n = 0; }
+            if (*t) t++;
+        }
+        if (c) break;
+        hp_cards = (n ? l : l ? l - 1u : 0u) / HELP_LINES + 1u;
     }
-    return 1;
+    if (hp_cards > 1u) {                                /* the foot: which card, and that there is more */
+        uint32_t at = (hp_card < hp_cards ? hp_card : hp_cards - 1u) + 1u;
+        REC.h_foot[0] = (char)(at > 9u ? '9' : '0' + at); REC.h_foot[1] = '/'; REC.h_foot[2] = (char)(hp_cards > 9u ? '9' : '0' + hp_cards);
+        REC.h_foot[3] = at < hp_cards ? ' ' : 0; REC.h_foot[4] = '>'; REC.h_foot[5] = 0;
+    }
+    return hp_cards;
 }
 static int help_knob(uint32_t k)                        /* knob k (page x 4 + 0 .. 3) on the disc */
 {

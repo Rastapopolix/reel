@@ -28,6 +28,12 @@ int main(void)
     }
     knob[K_ENGINE] = 0;
     CHECK(help_wrap(HELP_SAVE), "SAVE's card fits");
+    { static const char LONG[] = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight";
+      uint32_t n; hp_card = 0; n = help_wrap(LONG);
+      CHECK(n >= 3u && !strcmp(REC.h_line[0], "one two three") && !strcmp(REC.h_foot, "1/3 >"), "a long text: %u cards, the first (%s, %s)", n, REC.h_line[0], REC.h_foot);
+      { char all[600] = ""; uint32_t c, j; for (c = 0; c < n; c++) { hp_card = c; help_wrap(LONG); for (j = 0; j < 7u; j++) if (REC.h_line[j][0]) { if (all[0]) strcat(all, " "); strcat(all, REC.h_line[j]); } }
+        CHECK(!strcmp(all, LONG), "every word once, in order, over the cards"); }
+      hp_card = 99; help_wrap(LONG); CHECK(REC.h_foot[0] == (char)('0' + n), "past the last: the last"); hp_card = 0; REC.h_foot[0] = 0; }
     frames(2);
     sw_page = PG_DUB; frames(1);
     down(2); CHECK(sw_page == PG_DUB, "FX down on DUB: not yet"); up(2); CHECK(sw_page == PG_DELAY, "let go: the next page");
@@ -35,6 +41,7 @@ int main(void)
     sw_page = PG_DUB; frames(1); was = knob[K_FB_DRIVE];
     { int ov = sw_octv; down(1); turn(4, 3);
       CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && knob[K_FB_DRIVE] == was, "OCT+ held, KNOB 4: its help, its value alone");
+      turn(4, 1); turn(4, -1); CHECK(REC.help && !strcmp(REC.h_title, "ECHO DRIVE") && !REC.h_foot[0] && knob[K_FB_DRIVE] == was, "turned on, a one-card text: the same card, no foot");
       up(1); CHECK(!REC.help && sw_page == PG_DUB && sw_octv == ov, "let go: gone, the same page, no octave");
       down(1); up(1); CHECK(sw_octv == ov + 1, "OCT+ tapped: an octave up, as it comes up"); down(0); up(0); }
     down(2); frames(30); turn(1, 2); CHECK(sw_page == PG_TIME && !REC.help && knob[K_FB_DRIVE] == was, "FX held, KNOB 1: among its pages (%u)", sw_page);
@@ -45,6 +52,14 @@ int main(void)
     select_by(-1); up(2); CHECK(sw_page == PG_COLOUR, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
     down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
+    CHECK(!strcmp(REC.h_line[0], "KNOB: FINE") && !strcmp(REC.h_line[6], "HOLD: INSTANT") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[6], REC.h_foot);
+    { uint32_t pg0 = sw_page;
+      select_by(1); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD") && sw_page == pg0, "SELECT: the card turns, the page stays");
+      CHECK(!strcmp(REC.h_line[0], "DICE:") && !strcmp(REC.h_line[1], "THROW: THE TIMES") && !strcmp(REC.h_line[2], "REVERSE: SYNTH") && !REC.h_line[3][0] && !strcmp(REC.h_foot, "2/2"), "the second: DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[2], REC.h_foot);
+      select_by(3); CHECK(!strcmp(REC.h_line[0], "DICE:"), "no further than the last");
+      select_by(-1); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE"), "back to the first"); select_by(-2); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE") && sw_page == pg0, "and no further back");
+      select_by(1); up(9); down(9); frames(40); CHECK(!strcmp(REC.h_line[0], "KNOB: FINE"), "held again: from the first card"); up(9); sw_page = pg0; frames(3); }
+    down(9); frames(40);
     sw_page = PG_DUB; was = knob_f[K_FEEDBACK]; turn(1, 1); CHECK(!REC.help && knob_f[K_FEEDBACK] != was, "a knob: FINE, the card gone"); up(9);
     CHECK(!strcmp(REC.k_tabs[REC.k_tab_on], "FEEDBACK"), "the whole name at the foot");
     CHECK(sw_page == PG_DUB, "not a tap");
