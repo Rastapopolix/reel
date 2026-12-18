@@ -330,18 +330,20 @@ static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
 _Static_assert(PAGE_PERFORM == 29, "the page buttons' table (PB_LIST) counts thirty pages");
 
-/* ---- performance macros: hold one of the seven black keys after the four moves and turn KNOB 1-4; each knob moves
+/* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
  * glides back (~0.2 s). Press HOLD while a macro key is held: that key's moves stay (they become the knobs'
  * values). Two macro keys held: their moves add. PERFORM (the page after SPACE) sets each one's target and depth ---- */
-#define MACROS 7u
-static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "SWAY", "SWELL"};
-static uint8_t mc_dest[MACROS][4] = {
+#define MACROS 5u                                       /* the macro keys (the last two black keys: the mutes, below) */
+#define MC_SLOTS 7u                                     /* FIXED: the macros a preset slot keeps (SWAY and SWELL were the */
+                                                        /* sixth and seventh: their places stay, unused, so presets load) */
+static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK"};
+static uint8_t mc_dest[MC_SLOTS][4] = {
     {K_FEEDBACK, K_ECHO_TONE, K_SEND, K_FB_RESO}, {K_CUTOFF, K_RESO, K_ENV_AMT, K_LFO_DEPTH},
     {K_REVERB, K_REV_DECAY, K_CHORUS, K_SEND}, {K_DRIVE, K_GRIT, K_FB_DRIVE, K_FB_RESO},
     {K_CUTOFF, K_ECHO_TONE, K_RELEASE, K_REVERB}, {K_LFO_RATE, K_LFO_DEPTH, K_CHORUS, K_V2},
     {K_ATTACK, K_RELEASE, K_SUSTAIN, K_SEND}};
-static int8_t mc_depth[MACROS][4] = {
+static int8_t mc_depth[MC_SLOTS][4] = {
     {60, -40, 60, 60}, {50, 60, 50, 60}, {60, 50, 60, 50}, {70, 70, 70, 40},
     {-60, -60, 50, 40}, {50, 70, 50, 50}, {60, 60, 80, 40}};
 static float mc_amt[MACROS][4];                         /* each macro knob's turn: 0 .. 1 */
@@ -419,6 +421,12 @@ static void ln_hold_all(uint32_t on) { uint32_t i; for (i = 0; i < 4u; i++) { ln
 /* HOLD on the beat: while PLAY runs (or a clock is followed) a HOLD caught or let go waits for the next beat, the loop
  * then a whole number of beats from where the bar is; SAVE held: now. hq_want: the lines as they will be */
 static volatile uint8_t hq_pend, hq_want;
+/* MUTE: the last two black keys, DRUMS and BASS. A tap mutes or brings back on the next bar line (the key blinks while
+ * it waits; again before then: nothing changes); SAVE held or the groove stopped: at once. A note sounding rings out;
+ * DRUM BANK and BASS LEVEL stay as they are, and presets don't keep the mutes (INIT clears them). CC 28 / 29 (64 and
+ * up: muted) act at once */
+enum { MU_DRUMS = 1, MU_BASS = 2 };
+static volatile uint8_t mu_on, mu_want, mu_pend;
 static uint32_t ln_want(void) { return hq_pend ? hq_want : ln_held(); }
 static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
 {
@@ -478,7 +486,7 @@ static volatile uint8_t fd_tgt[FD_SLOTS] = {K_FEEDBACK, K_SEND, K_ECHO_TONE, K_F
     K_ENV_AMT, K_DRIVE, K_GRIT, K_ATTACK, K_RELEASE, K_LFO_DEPTH, K_REVERB, K_CHORUS, K_SWING};
 static volatile uint32_t fd_n, fd_last;                 /* CCs in (a count), the last: CC << 8 | value */
 static uint32_t fd_shown = 99u;
-static volatile uint8_t sw_cc_hold, sw_cc_rev, sw_cc_line[4];          /* 1 off, 2 on (main loop takes them) */
+static volatile uint8_t sw_cc_hold, sw_cc_rev, sw_cc_line[4], sw_cc_mute[2];          /* 1 off, 2 on (main loop takes them) */
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
 static float sw_time(float v) { return 0.001f * fm_exp2f(0.25f * v); }   /* 1 ms .. 4 s */
@@ -1321,8 +1329,8 @@ static void sw_draw(void)
 
 static void app_redraw(void) { gfx_forget(); }
 /* INIT (hold SAVE, press PURGE): every setting back to power-on; the FADERS links (and a LOOP) stay */
-static uint8_t knob0[K_COUNT], vknob0[ENG_TYPES][4], edrive0[ENG_TYPES], mc_dest0[MACROS][4];
-static int8_t mc_depth0[MACROS][4];
+static uint8_t knob0[K_COUNT], vknob0[ENG_TYPES][4], edrive0[ENG_TYPES], mc_dest0[MC_SLOTS][4];
+static int8_t mc_depth0[MC_SLOTS][4];
 static void sw_init_keep(void)                          /* (at the first frame: the power-on values) */
 {
     memcpy(knob0, knob, sizeof knob); memcpy(vknob0, vknob, sizeof vknob); memcpy(edrive0, edrive, sizeof edrive);
@@ -1338,6 +1346,14 @@ static void ln_hold_to(uint32_t w)                      /* HOLD's lines to w: on
     else if (w == ln_held()) hq_pend = 0;
     else { hq_want = (uint8_t)w; hq_pend = 1; }
 }
+static void mu_to(uint32_t w)                           /* the mutes to w: on the next bar line while PLAY runs */
+{
+    w &= MU_DRUMS | MU_BASS;
+    if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { mu_pend = 0; mu_on = (uint8_t)w; }
+    else if (w == mu_on) mu_pend = 0;
+    else { mu_want = (uint8_t)w; mu_pend = 1; }
+}
+static uint32_t mu_wants(void) { return mu_pend ? mu_want : mu_on; }
 enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
 static uint32_t hold_key;
 static void sw_init(void)
@@ -1352,6 +1368,7 @@ static void sw_init(void)
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
+    mu_pend = 0; mu_on = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"
@@ -1483,6 +1500,10 @@ static void app_frame(uint32_t m)
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
             uint32_t mv = sw_key_place(i);
+            if (mv >= MV_COUNT + MACROS) {                 /* DRUMS, BASS: mute or bring back */
+                if (down & bit) mu_to(mu_wants() ^ (mv == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS));
+                continue;
+            }
             if (mv >= MV_COUNT && mv < MV_COUNT + MACROS) {    /* a macro key: held, its knobs move */
                 uint32_t mk = 1u << (mv - MV_COUNT);
                 if (notes & bit) {
@@ -1675,10 +1696,13 @@ static void app_frame(uint32_t m)
     sv_card = sv_held && sv_tap && fm1_ms - sv_ms >= 500u;
     if (sw_page != PG_PRESETS) sv_page = sw_page;
     fm1_led_key(SW_BTN_SAVE, sw_page == PG_PRESETS);
-    for (i = 0; i < MV_COUNT + MACROS; i++) {           /* HOLD and REVERSE light their keys while on; a macro */
-        uint32_t k, p = 0, on;                          /* key while its moves are in */
+    for (i = 0; i < MV_COUNT + MACROS + 2u; i++) {      /* HOLD and REVERSE light their keys while on; a macro */
+        uint32_t k, p = 0, on;                          /* key while its moves are in; DRUMS and BASS while muted */
         if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev);   /* (waiting: blinks) */
-        else {
+        else if (i >= MV_COUNT + MACROS) {
+            uint32_t b = i == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS;
+            on = mu_pend && ((mu_want ^ mu_on) & b) ? (fm1_ms >> 6) & 1u : (mu_on & b) != 0u;
+        } else {
             uint32_t j;
             on = (mc_held >> (i - MV_COUNT)) & 1u;
             for (j = 0; j < 4u; j++) on |= mc_amt[i - MV_COUNT][j] > 0.0f;
@@ -1699,6 +1723,14 @@ static void app_frame(uint32_t m)
     for (i = 0; i < 4u; i++)
         if (sw_cc_line[i]) { ln_hold_to(sw_cc_line[i] == 2u ? ln_want() | 1u << i : ln_want() & ~(1u << i)); sw_cc_line[i] = 0; }
     if (hq_pend && !sw_groove) { hq_pend = 0; ln_hold_apply(hq_want); }   /* (stopped while waiting: now) */
+    if (mu_pend && !sw_groove) { mu_pend = 0; mu_on = mu_want; }
+    for (i = 0; i < 2u; i++)                            /* MUTE's CCs: at once (the sequencer sending them keeps the time) */
+        if (sw_cc_mute[i]) {
+            uint32_t b = i ? MU_BASS : MU_DRUMS, on = sw_cc_mute[i] == 2u ? b : 0u, w = (mu_wants() & ~b) | on;
+            mu_pend = 0; mu_on = (uint8_t)((mu_on & ~b) | on);   /* (the other part's wait goes on) */
+            if (w != mu_on) { mu_want = (uint8_t)w; mu_pend = 1; }
+            sw_cc_mute[i] = 0;
+        }
     if (sw_cc_rev) { sw_rev = sw_cc_rev == 2u; sw_cc_rev = 0; }
     {   /* GROOVE's TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
         static uint32_t shown = 999u;
@@ -1793,10 +1825,11 @@ static SW_HOT void sw_render(void)
  *     stab released. With PLAY on, notes set the groove's root, as the keys do.
  *   CCs: 12 FEEDBACK, 13 SEND, 14 ECHO TONE, 15 ROUTE, 16 CHORD, 17 ENGINE, 18 SPREAD, 19 INVERSION, 74 CUTOFF,
  *     71 RESO, 73 ATTACK, 75 DECAY, 72 RELEASE, 76 LFO RATE, 77 LFO DEPTH, 91 REVERB, 93 CHORUS, 94 DRIVE, 95 GRIT;
- *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE, 24-27 HOLD line A-D (64 and up: on / do it). 123: all notes off. ---- */
+ *     20 THROW, 21 HOLD, 22 REVERSE, 23 PURGE, 24-27 HOLD line A-D, 28 MUTE DRUMS, 29 MUTE BASS (64 and up: on / do it).
+ *     123: all notes off. ---- */
 #include "answer.c"
 
-enum { MC_THROW = 20, MC_HOLD, MC_REVERSE, MC_PURGE, MC_HOLD_A };                /* (A .. D: 24 .. 27) */
+enum { MC_THROW = 20, MC_HOLD, MC_REVERSE, MC_PURGE, MC_HOLD_A, MC_MUTE_DRUMS = 28, MC_MUTE_BASS };   /* (A .. D: 24 .. 27) */
 static const uint8_t MIDI_CC_KNOB[][2] = {             /* CC, knob */
     {12, K_FEEDBACK}, {13, K_SEND}, {14, K_ECHO_TONE}, {15, K_ROUTE}, {16, K_CHORD}, {17, K_ENGINE}, {18, K_SPREAD},
     {19, K_INVERSION}, {74, K_CUTOFF}, {71, K_RESO}, {73, K_ATTACK}, {75, K_DECAY}, {72, K_RELEASE}, {76, K_LFO_RATE},
@@ -1863,7 +1896,7 @@ static uint32_t dr_hits(uint32_t bank, uint32_t step)  /* a 16th's hits (4 bits,
 static void dr_step(void)
 {
     uint32_t bank = sw_kv[K_DR_BANK] & 3u, hits;
-    if (!bank) return;
+    if (!bank || mu_on & MU_DRUMS) return;
     hits = dr_hits(bank, sw_step);
     if (!hits) return;
     if ((sw_step & 1u) && sw_kv[K_SWING]) {             /* swung as the stabs */
@@ -1931,7 +1964,7 @@ static void bs_step(void)
     n = bs_steps();
     i = (sw_bars * 16u + sw_step) % n;
     if (bs_left && !--bs_left) bass_off(&E.bass);
-    if (!bs_hit[i]) return;
+    if (!bs_hit[i] || mu_on & MU_BASS) return;         /* (muted: the note sounding rings out) */
     bs_left = bs_len[i];
     {   /* LENGTH: a share of the grid's step (at the top, LEGATO: to the next note); OCTAVE */
         uint32_t g = 1u << (sw_kv[K_BS_GRID] > 2u ? 2u : sw_kv[K_BS_GRID]);
@@ -1964,6 +1997,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     sw_step = (sw_step + 1u) & 15u;
     if (!sw_step) sw_bars++;
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
+    if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; if (bs_left) { bs_left = 0; bass_off(&E.bass); } return; }
     dr_step();
@@ -2041,6 +2075,7 @@ static void mf_cc(uint32_t c, uint32_t v)
     else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c >= MC_HOLD_A && c < MC_HOLD_A + 4u) sw_cc_line[c - MC_HOLD_A] = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == MC_REVERSE) sw_cc_rev = (uint8_t)(v >= 64u ? 2u : 1u);
+    else if (c == MC_MUTE_DRUMS || c == MC_MUTE_BASS) sw_cc_mute[c - MC_MUTE_DRUMS] = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == 123u) mf_notes_off();
 }
 static void sw_midi(void)                               /* the events due by this block */

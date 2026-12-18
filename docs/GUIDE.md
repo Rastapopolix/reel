@@ -95,8 +95,8 @@ The FM-1 remembers it.
 
 ## The keys
 
-> **In short:** white keys are chords. The first four black keys are the dub moves. The other seven black keys are
-> performance macros.
+> **In short:** white keys are chords. The first four black keys are the dub moves, the next five are performance
+> macros, and the last two mute the drums and the bass.
 
 The FM-1's 27 keys run from F to G.
 
@@ -117,7 +117,13 @@ many notes as the engine's NOTES allows.
 | 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
-| 5-11 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, SWAY, SWELL. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 5-9 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 10 (D#) | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
+| 11 (F#) | **BASS** | The same for the bass. |
+
+**Mutes** leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
+rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once
+([MIDI](#midi)).
 
 ## Buttons and knobs
 
@@ -543,7 +549,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Performance macros
 
-> **In short:** hold black key 5-11 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
+> **In short:** hold black key 5-9 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
 
 Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
 about 0.2 seconds. Hold two macro keys and their moves add.
@@ -555,8 +561,6 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 | 7 | SPACE | REVERB | REV DECAY | CHORUS | ECHO SEND |
 | 8 | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
 | 9 | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
-| 10 | SWAY | LFO RATE | LFO DEPTH | CHORUS | VOICE KNOB 2 (DETUNE on VA, INDEX on FM) |
-| 11 | SWELL | ATTACK | RELEASE | SUSTAIN | ECHO SEND |
 
 **Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
 
@@ -635,7 +639,8 @@ into the **TRS MIDI input**.
 | 21 | HOLD, all four lines (on at 64 and up) | 94 | DRIVE |
 | 22 | REVERSE (on at 64 and up) | 95 | GRIT |
 | 23 | PURGE (64 and up) | 123 | all notes off |
-| 24-27 | HOLD line A, B, C or D (on at 64 and up) | | |
+| 24-27 | HOLD line A, B, C or D (on at 64 and up) | 28 | MUTE DRUMS (on at 64 and up, at once) |
+| | | 29 | MUTE BASS (on at 64 and up, at once) |
 
 **FADERS** (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's
 faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE,
