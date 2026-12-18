@@ -77,7 +77,7 @@ The whole screen is one record, in one ink.
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
-| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
+| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `DICE`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
 
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
@@ -174,7 +174,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. |
+| **SAVE** (held) | Turn a knob: FINE. Press REC: TAP tempo. Press HOME: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -183,8 +183,17 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 - **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
 - **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
   recorded loop and your saved presets stay.
-- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT or the last CLEAR of the loop, whichever came last,
-  even after more playing. After INIT, the sound comes back as a preset load would bring it (held lines are let go)
+- **DICE:** hold SAVE and press a black key for a new sound to start from. The corner shows `DICE`, and UNDO takes it
+  back, so roll as often as you like.
+  - **THROW: the echo times.** Each of the four lines gets a new time, always in time with the tempo: line A a value
+    from 1/8 to 1/2 (straight, dotted or triplet), lines B, C and D any division from 1/16 to 1 BAR, or now and then
+    a ratio of line A (1:2, 2:3, 3:2, 2:1 or 3:1). The lines come out different from each other. Everything else stays.
+  - **REVERSE: the synth.** A new ENGINE with its own VOICE settings and DRIVE, and new FILTER, F.ENV and SHAPE
+    settings. Each stays where a stab still sounds: the filter never shuts, RESO stays below ringing, notes start
+    quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Some rolls ring on longer
+    than others, so they can come out louder.
+- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE or CLEAR of the loop, whichever came last,
+  even after more playing. After INIT or DICE, the sound comes back as a preset load would bring it (held lines are let go)
   and the loop stays as it is now; after CLEAR, the loop comes back and the sound stays as it is. Press it again to
   redo. The corner shows `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only,
   and it is gone at power-off.

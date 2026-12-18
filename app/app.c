@@ -862,6 +862,7 @@ static volatile uint32_t sw_cores = 1;                  /* the cores the last au
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
+static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
@@ -1338,7 +1339,7 @@ static void sw_draw(void)
         }
     }
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
-            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
+            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
@@ -1460,6 +1461,7 @@ static void un_swap(void)                               /* UNDO, or REDO after o
     un_redo ^= 1u;
     sw_init_ms = 0;
 }
+#include "dice.c"                                       /* DICE: SAVE + THROW the lines' times, SAVE + REVERSE the synth */
 static void app_frame(uint32_t m)
 {
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
@@ -1617,7 +1619,9 @@ static void app_frame(uint32_t m)
             }
             if (!(down & bit) || mv >= MV_COUNT) continue;
             if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
-            if (mv == MV_THROW) ev_put(EV_THROW, 0);
+            if (mv == MV_THROW && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) dc_roll(0);   /* DICE: the lines' times (UNDO takes it back) */
+            else if (mv == MV_REVERSE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) dc_roll(1);   /* DICE: the synth */
+            else if (mv == MV_THROW) ev_put(EV_THROW, 0);
             else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_HOLD) {

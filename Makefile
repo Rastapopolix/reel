@@ -46,6 +46,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/midiout_test
 	python3 tests/app_host.py tests/undo_test.c build/undo_test
 	./build/undo_test
+	python3 tests/app_host.py tests/dice_test.c build/dice_test
+	./build/dice_test
 	python3 tests/app_host.py tests/grooves_test.c build/grooves_test
 	./build/grooves_test
 	python3 tests/app_host.py tests/mark_test.c build/mark_test
