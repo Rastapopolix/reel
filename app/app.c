@@ -181,6 +181,12 @@ static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE"
  * LOOP, HAND, DOTTED, PUSH (off the beat: SKANK), ONE */
 static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
                                     PAT_SKANK, PAT_SKANK, PAT_ONE};
+/* PAD's PITCH: musical intervals only (Theo), kept by number; the -7 .. +7 semitones before (preset ID 129) load as the
+ * nearest of these (presets.c, PD_FROM_ST) */
+#define PD_INTS 5u
+#define PD_INT0 2u                                      /* (none: power-on) */
+static const int8_t PD_INT[PD_INTS] = {-7, -5, 0, 5, 7};
+static const char *const PD_INT_NAME[PD_INTS] = {"5TH DN", "4TH DN", "0", "4TH UP", "5TH UP"};
 /* BASS 3's FOLLOW, kept by number (a preset's): ROOT each stab's, PEDAL a held note, BAR the bar's first stab's */
 enum { BS_ROOT, BS_PEDAL, BS_BAR, BS_FOLLOWS };
 /* ANSWER (answer.c), a note delay: its times (16ths) and what each repeat does */
@@ -304,7 +310,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 20, 20, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
-    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 4, 14, 20, 20, 20, 2, 20, 2, 20, 2, 20, BS_FOLLOWS - 1, 12, 20, 20, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 4, PD_INTS - 1, 20, 20, 20, 2, 20, 2, 20, 2, 20, BS_FOLLOWS - 1, 12, 20, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
@@ -313,7 +319,7 @@ static uint8_t K_MAX[K_COUNT] = {
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10, 16, 16, 0, 0, 0, 0, 1, 0,   /* (MIXER: 16, as it always was; BASS and PAD: their LEVELs') */
     1, 1, 1, 1, 25, DM_MULTI, DF_LP, DC_TAPE,
-    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 2, 0, 6, 0, 1, 7, 8, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
+    ENG_VA, CH_M7, SP_CLOSE, 0, SC_MINOR, 0, 3, 0, 12, 0, 4, 1, 0, 2, 0, 6, 0, 1, PD_INT0, 8, 6, 10, 1, 0, 0, 10, 1, 8, 0, 0, 0, 10, 0, 0, 0, 0,
     17, 6, 16, 0, 0, 26, 0, 25, 0, 31, 0, 27,
     0, 6, LD_CUTOFF, 12, 12, 0, LD_PAN, 0, 10, 28, 7, 7, 12, 12, 0, 0, 0, 0, 0, 10,
     BPM - 40u, PAT_HAND, 0, 0, 0, 0, 12, 0, 0, 0, 1, 16,
@@ -709,7 +715,7 @@ static void sw_apply(void)
         E.drums.level = 0.4f * dg * dg;
     }
     E.pad.level = 0.05f * sw_kf[K_PD_LEVEL];            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
-    E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + ((float)(kv[K_PD_PITCH] > 14u ? 14u : kv[K_PD_PITCH]) - 7.0f);
+    E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + (float)PD_INT[kv[K_PD_PITCH] < PD_INTS ? kv[K_PD_PITCH] : PD_INT0];
     E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
     E.pad.keep_len = (int)(32.0f * sw_step_s * SR);     /* (it lets go two bars after the last stab) */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */
@@ -1040,7 +1046,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
     case K_BS_LEVEL: case K_PD_LEVEL: case K_MX_BASS: case K_MX_PAD: case K_MX_STAB: case K_MX_DRUM: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
     case K_PD_OCT: { static const char *const PO[5] = {"-2", "-1", "0", "+1", "+2"}; n = PO[k > 4u ? 4u : k]; } break;
-    case K_PD_PITCH: if (k > 7u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 7); else fmt_int(v, (int32_t)k - 7); return;   /* (a fifth either way) */
+    case K_PD_PITCH: n = PD_INT_NAME[k < PD_INTS ? k : PD_INT0]; break;   /* (a fifth or a fourth either way, or none) */
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
     case K_KICK: n = KK_NAME[k < KK_TYPES ? k : KK_DUB]; break;
@@ -2661,12 +2667,18 @@ static void sw_overload(uint32_t q8)
     if (wait) wait--;
     else if (over >= 2u || q8 >= 248u) {
         int n = chord_count(&E.chord), p = pad_count(&E.pad);
-        if (p) { pad_shed(&E.pad, p - 1); E.pad.room = p - 1; sw_shed_n++; }   /* (the pad's notes go first: the stab is the point) */
-        else if (chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
-        wait = 44100u * 8u / 1000u / HALF_FRAMES + 1u;
+        if (p > 1) { pad_shed(&E.pad, p - 1); E.pad.room = p - 1; sw_shed_n++; }   /* (the pad's notes go first, down to one) */
+        else if (n > 1 && chord_shed(&E.chord, n - 1)) { sw_shed_n++; E.chord.room = n - 1; }
+        else if (p) { pad_shed(&E.pad, 0); E.pad.room = 0; sw_shed_n++; }   /* (then the stab's, then the pad's last) */
+        wait = 44100u * 40u / 1000u / HALF_FRAMES + 1u;   /* (40 ms: a drum hit's spike passes before the next goes) */
     }
     calm = q8 < 205u ? calm + 1u : 0u;
-    if (calm >= 4u * 44100u / HALF_FRAMES) { calm = 0; if (E.chord.room < VOICES) E.chord.room++; else if (E.pad.room < PAD_NOTES) E.pad.room++; }
+    if (calm >= 44100u / HALF_FRAMES) {                 /* a second calm: a note back, the stab's first, then the pad's,
+                                                         * sounding again at once if its chord still holds (pad_room) */
+        calm = 0;
+        if (E.chord.room < VOICES) E.chord.room++;
+        else if (E.pad.room < PAD_NOTES) pad_room(&E.pad, E.pad.room + 1);
+    }
 }
 static uint32_t app_audio_done(uint32_t all)
 {
