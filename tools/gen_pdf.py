@@ -2,7 +2,8 @@
 """The PDFs (make pdf): the manual (docs/manual/softwax-manual.pdf) and the cheat sheet
 (docs/cheatsheet/softwax-cheatsheet.pdf), each its page printed by headless Chromium (Playwright: pip install
 playwright; playwright install chromium) with the page's own print styles, A4. Run after gen_manual.py and
-gen_cheatsheet.py; the PDFs are committed with the pages."""
+gen_cheatsheet.py. CI makes them when it publishes the site (build.yml, pages); they are not committed, so PRs that
+change the guide don't conflict on them. make pdf: to look at them here."""
 import functools, http.server, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
