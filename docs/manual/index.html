@@ -183,7 +183,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>ENV</b></td><td>SHAPE</td></tr>
 <tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI OUT, ABOUT</td></tr>
-<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS</td></tr>
+<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS, VARY (the drums' feel)</td></tr>
 <tr><td><b>PLAY</b></td><td>The groove on and off. Lit while it runs.</td></tr>
 <tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>).</td></tr>
 <tr><td><b>SAVE</b> (tapped)</td><td>The PRESETS page; tapped again, back to the page before (<a href="#presets">Presets</a>). Lit while it shows.</td></tr>
@@ -396,6 +396,14 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>HATS SEND</td><td>How much of the hats.</td></tr>
 <tr><td>4</td><td>PERC SEND</td><td>How much of the percussion.</td></tr></table></div>
 <p>The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.</p>
+<p><b>VARY</b> (on SEQ, after STEPS: ARP's seven pages are full) loosens the loop. All off at power-on, so the map plays as it is.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>HATS</td><td><b>MAP</b> (the map's hats), or <b>1/16</b> to <b>16/16</b>: that many hats spread as evenly as the bar allows (Euclidean). 4 gives the offbeats; 3, 5 or 7 lean across the beat.</td></tr>
+<tr><td>2</td><td>PERC</td><td>The same for the percussion: <b>MAP</b>, or 1 to 16 even hits.</td></tr>
+<tr><td>3</td><td>TURN</td><td>Moves the even hits along the bar, a 16th a step (0 to 15). The hats sit an eighth after the percussion.</td></tr>
+<tr><td>4</td><td>FILL</td><td><b>OFF</b>, or 1 to 10: every fourth bar, its last beat changes, a different change each time. Low: an extra kick or a snare on the last 16th. Higher, bigger ones too: kick and snare, a flam, a short snare roll, a drop to a lone snare, falling toms.</td></tr></table></div>
+<p>FILL counts bars from PLAY, so the change always lands just before bar 5, 9, 13 and so on. Odd HATS numbers against the map's kick (5/16, 7/16) are the quickest way out of the loop's straight feel.</p>
 <h3 id="glo-perform-faders-usb-in-and-midi-out">GLO: PERFORM, FADERS, USB IN and MIDI OUT</h3>
 <p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>). MIDI OUT (GLO a fourth time) sends Soft Wax's clock and notes to the computer: see <a href="#midi-out">MIDI out</a>.</p>
 <p><b>USB IN</b> (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound device: play into <b>Soft Wax In</b> (a drum loop, a vocal, a whole track) and it goes through the four lines and the reverb as the stab does. The computer can also record Soft Wax from <b>Soft Wax Out</b>.</p>

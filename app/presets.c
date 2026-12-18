@@ -55,6 +55,17 @@ _Static_assert(PS3_VOX >= PS_MORE + 5u * 2u && PS3_VOX + 6u <= PR_SLOT_LEN && EN
 #define PS2_N 106u                                      /* the knobs a slot has room for: 2 B and 3 bits each */
 _Static_assert(PS2_MCD - PS2_MCT == MC_SLOTS * 4u && PS2_LP - PS2_MCD == MC_SLOTS * 4u && PS2_KNOB - PS2_LP == LP_MAX * 18u / 8u, "a v2 slot's arrays");
 _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 slot's knobs");
+/* a v4 slot (tag 0x5D, 2026-12-18): as v3, but only the settings with FINE eighths keep their 3 bits (PR_FINE_ID: FIXED),
+ * so the knob list has room for PS4_N. A setting made FINE later and not in that list: its eighths aren't kept */
+#define PS4_TAG 0x5Du
+#define PS4_N 114u
+#define PS4_FINE 64u                                    /* the most FINE settings a v4 slot keeps the eighths of */
+_Static_assert(PS2_KNOB + 2u * PS4_N + (3u * PS4_FINE + 7u) / 8u <= PS_MORE, "a v4 slot's knobs");
+static const uint8_t PR_FINE_ID[] = {                   /* FIXED, as K_ID: the IDs whose eighths a v4 slot keeps */
+    1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100};
+_Static_assert(sizeof PR_FINE_ID <= PS4_FINE, "the FINE settings fit a v4 slot");
+static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_FINE_ID; i++) if (PR_FINE_ID[i] == id) return 1; return 0; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 /* MIDI OUT (the device's, as the look): its four in the header after the links, each the value + 1 (0: an image from
  * before them, power-on); a change rested 1.5 s goes into the log: 0x40 | CLOCK, 0x44 | NOTES, 0x50 | CH, 0x60 | BASS CH */
@@ -116,7 +127,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 123 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 127 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -146,6 +157,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_GRID] = 102, [K_BS_LEN] = 103, [K_BS_OCT] = 104, [K_BS_TONE] = 105,
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
+    [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
@@ -165,7 +177,7 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
     uint32_t i, j, n, acc = 0, bits = 0;
     uint8_t *q = s + PS2_LP;
     memset(s, 0, PR_SLOT_LEN);
-    s[0] = PS3_TAG; s[2] = ENG_TYPES;
+    s[0] = PS4_TAG; s[2] = ENG_TYPES;
     s[3] = sw_trim ? (uint8_t)(128 + sw_trim) : 0u;     /* the synth's level (DICE's): 0 none, else 128 + half dB (a v3 slot's spare byte) */
     for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
@@ -185,12 +197,13 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
         acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (vel & 31u) << 11 | (lp_vox[i] & 3u) << 16) << bits;
         for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
     }
-    for (i = n = 0; i < K_COUNT && n < PS2_N; i++) if (K_ID[i] && !pr_extra(i)) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
+    for (i = n = 0; i < K_COUNT && n < PS4_N; i++) if (K_ID[i] && !pr_extra(i)) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
     s[1] = (uint8_t)n;
     for (i = 0; i < PS3_EXTRA_N; i++) s[PS3_EXTRA + i] = (uint8_t)(knob[PR_EXTRA[i]] + 1u);
-    for (i = j = 0, acc = 0, bits = 0, q = s + PS2_KNOB + 2u * PS2_N; i < K_COUNT && j < n; i++)     /* FINE: 3 bits each, in order */
+    for (i = j = 0, acc = 0, bits = 0, q = s + PS2_KNOB + 2u * PS4_N; i < K_COUNT && j < n; i++)     /* FINE: 3 bits each, in order, the FINE ones' */
         if (K_ID[i] && !pr_extra(i)) {
             j++;
+            if (!pr_fine_id(K_ID[i])) continue;
             acc |= (uint32_t)(knob_f[i] & 7u) << bits;
             for (bits += 3u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
         }
@@ -233,18 +246,19 @@ static void pr_knob_in(uint32_t k, uint32_t v, uint32_t f)
 }
 static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the power-on values: what a slot lacks stays so */
 {
-    uint32_t i, j, n, acc = 0, bits = 0, v3 = s[0] == PS3_TAG, v2 = s[0] == PS2_TAG || v3;
+    uint32_t i, j, n, acc = 0, bits = 0, v4 = s[0] == PS4_TAG, v3 = s[0] == PS3_TAG || v4, v2 = s[0] == PS2_TAG || v3;
     const uint8_t *q;
     sw_init();
     if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
     if (v2) {
-        n = s[1] > PS2_N ? PS2_N : s[1];
-        for (i = 0, q = s + PS2_KNOB + 2u * PS2_N; i < n; i++) {
-            for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
-            uint32_t id = s[PS2_KNOB + 2u * i], v = s[PS2_KNOB + 2u * i + 1u];
+        uint32_t top = v4 ? PS4_N : PS2_N;
+        n = s[1] > top ? top : s[1];
+        for (i = 0, q = s + PS2_KNOB + 2u * top; i < n; i++) {
+            uint32_t id = s[PS2_KNOB + 2u * i], v = s[PS2_KNOB + 2u * i + 1u], f = !v4 || pr_fine_id(id);   /* (v4: the FINE ones' eighths only) */
+            if (f) for (; bits < 3u; bits += 8u) acc |= (uint32_t)*q++ << bits;
             if (id == 66u) v = PAT_OLD[v < 11u ? v : 0u];   /* (the eleven patterns before: the nearest kept) */
-            pr_knob_in(pr_knob_id(id), v, acc);
-            acc >>= 3; bits -= 3u;
+            pr_knob_in(pr_knob_id(id), v, f ? acc & 7u : 0u);
+            if (f) { acc >>= 3; bits -= 3u; }
         }
     } else {
         n = s[1] > (PS_MORE - PS_KNOB) / 3u ? (PS_MORE - PS_KNOB) / 3u : s[1];
@@ -386,7 +400,7 @@ static void pr_boot(void)
         if (im[PR_SF + i]) knob[K_SF_CRACKLE + i] = (uint8_t)(im[PR_SF + i] - 1u > K_MAX[K_SF_CRACKLE + i] ? K_MAX[K_SF_CRACKLE + i] : im[PR_SF + i] - 1u);
     memcpy(pr_sf, knob + K_SF_CRACKLE, 4);
     sw_theme();
-    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS3_TAG) pr_used |= 1u << i;
+    for (i = 0; i < PR_SLOTS; i++) if (im[PR_SLOT0 + i * PR_SLOT_LEN] == PS_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS2_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS3_TAG || im[PR_SLOT0 + i * PR_SLOT_LEN] == PS4_TAG) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
         uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
@@ -405,7 +419,7 @@ static int pr_load(uint32_t slot)
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG)) return 0;
+    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || (s[0] != PS_TAG && s[0] != PS2_TAG && s[0] != PS3_TAG && s[0] != PS4_TAG)) return 0;
     pr_keys(key);
     pr_unpack(s, key);
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }

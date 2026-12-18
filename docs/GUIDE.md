@@ -174,7 +174,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
-| **SEQ** | GROOVE, LOOP, STEPS |
+| **SEQ** | GROOVE, LOOP, STEPS, VARY (the drums' feel) |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
@@ -562,6 +562,18 @@ its part's level on MIX. The kick has none: it stays dry and keeps the low end c
 
 The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes
 ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.
+
+**VARY** (on SEQ, after STEPS: ARP's seven pages are full) loosens the loop. All off at power-on, so the map plays as it is.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | HATS | **MAP** (the map's hats), or **1/16** to **16/16**: that many hats spread as evenly as the bar allows (Euclidean). 4 gives the offbeats; 3, 5 or 7 lean across the beat. |
+| 2 | PERC | The same for the percussion: **MAP**, or 1 to 16 even hits. |
+| 3 | TURN | Moves the even hits along the bar, a 16th a step (0 to 15). The hats sit an eighth after the percussion. |
+| 4 | FILL | **OFF**, or 1 to 10: every fourth bar, its last beat changes, a different change each time. Low: an extra kick or a snare on the last 16th. Higher, bigger ones too: kick and snare, a flam, a short snare roll, a drop to a lone snare, falling toms. |
+
+FILL counts bars from PLAY, so the change always lands just before bar 5, 9, 13 and so on. Odd HATS numbers against
+the map's kick (5/16, 7/16) are the quickest way out of the loop's straight feel.
 
 ### GLO: PERFORM, FADERS, USB IN and MIDI OUT
 
