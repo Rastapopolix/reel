@@ -321,7 +321,7 @@ static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
 static const char *const AN_MODE_NAME[4] = {"OFF", "PLAYED", "REVERSE", "SHUFFLE"};
 static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8, 6, 6, 6};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
 static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
-static const char *const LFO_DEST_NAME[LD_COUNT] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX", "E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO"};   /* (added at the end: presets keep them by number) */
+static const char *const LFO_DEST_NAME[LD_COUNT] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX", "E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO", "ATTACK", "RELEASE"};   /* (added at the end: presets keep them by number) */
 static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's */

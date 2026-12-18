@@ -362,7 +362,11 @@ SW_HOT void chord_prep(Chord *c, int n)
     b->amp_lfo = (p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f) *
                  (p->lfo2_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo2_v) * p->lfo2_depth : 1.0f);
 
-    b->ai = 1.0f / (fm_maxf(p->a, 0.0005f) * SR); b->dc = tc(p->d * 0.4f, SR); b->rc = tc(p->r * 0.4f, SR);
+    {   /* an LFO on ATTACK or RELEASE: the time x 1/4 .. x 4 at full depth (two octaves of time either way), every block,
+         * so a stab's rise and a held chord's fall follow it as they go */
+        float am = at[LD_ATTACK] != 0.0f ? fm_exp2f(2.0f * at[LD_ATTACK]) : 1.0f, rm = at[LD_RELEASE] != 0.0f ? fm_exp2f(2.0f * at[LD_RELEASE]) : 1.0f;
+        b->ai = 1.0f / (fm_maxf(p->a * am, 0.0005f) * SR); b->dc = tc(p->d * 0.4f, SR); b->rc = tc(p->r * 0.4f * rm, SR);
+    }
     b->rck = fm_maxf(b->rc, tc(0.002f, SR));                         /* a choked voice's release */
     b->fai = 1.0f / (fm_maxf(p->fa, 0.0005f) * SR);
     float fdc = tc(p->fd * 0.4f, SR), frc = tc(p->fr * 0.4f, SR);
