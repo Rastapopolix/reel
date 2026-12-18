@@ -38,7 +38,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
         knob[K_KICK] = (uint8_t)t; app_frame(fm1_ms += 17); ok(E.drums.kk == t, "KICK: the knob picks the sound");
         static Drums S; drums_init(&S); S.kk = t; S.p[DR_KICK].decay = 0.42f; drums_hit(&S, DR_KICK, 1.0f);
         double e = 0, h = 0, prev = 0, hp2 = 0, e3 = 0; float m = 0; int n = 0;
-        while (S.v[DR_KICK].on && n < 2 * 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, BLOCK);
+        while (S.v[DR_KICK].on && n < 2 * 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, 0, 0, BLOCK);
             for (int i = 0; i < BLOCK; i++) { double x = l[i] + r[i]; prev += 0.0211 * (x - prev); double y = x - prev; hp2 += 0.0211 * (y - hp2); if (n + i < 13230) e3 += x * x; { e += x * x; h += (y - hp2) * (y - hp2); } m = fmaxf(m, fabsf((float)x)); } n += BLOCK; }   /* (its share above ~150 Hz, 12 dB/oct) */
         hi[t] = (float)(h / (e + 1e-12)); pk[t] = m; cr[t] = m / (float)sqrt(e3 / 13230.0 + 1e-12);
         printf("KICK %-7s brightness %.3f peak %.2f crest %.2f, %.2f s\n", KK_NAME[t], hi[t], pk[t], cr[t], n / 44100.0f);
@@ -52,7 +52,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     ok(knob[K_PERC] == PC_WOOD, "PERC: WOOD at power-on");
     static Drums S; drums_init(&S); S.pc = PC_SHAKER; S.p[DR_PERC].decay = 0.12f; drums_hit(&S, DR_PERC, 1.0f);
     float first = 0, later = 0; int n = 0;
-    while (S.v[DR_PERC].on && n < 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, BLOCK);
+    while (S.v[DR_PERC].on && n < 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, 0, 0, BLOCK);
         for (int i = 0; i < BLOCK; i++) { float x = fabsf(l[i] + r[i]); if (n + i < 88) first = fmaxf(first, x); else if (n + i < 1300) later = fmaxf(later, x); } n += BLOCK; }
     ok(n < 0.2f * 44100 && later > 2.0f * first, "SHAKER: short, its onset soft");
     float hz[PC_TYPES];
@@ -66,7 +66,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     for (int t = 0; t < SN_TYPES; t++) {
         knob[K_SNARE] = (uint8_t)t; app_frame(fm1_ms += 17); ok(E.drums.sn == t, "SNARE: the knob picks the sound");
         static Drums S; drums_init(&S); S.sn = t; drums_hit(&S, DR_SNARE, 1.0f); int n = 0;
-        while (S.v[DR_SNARE].on && n < 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, BLOCK); n += BLOCK; }
+        while (S.v[DR_SNARE].on && n < 44100) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, 0, 0, BLOCK); n += BLOCK; }
         all &= n < (t == SN_SNARE ? 0.16f : 0.11f) * 44100; hz[t] = S.v[DR_SNARE].dp;
     }
     ok(all, "SNARE: every sound short (the snare under 0.16 s, the rest under 0.11 s)");

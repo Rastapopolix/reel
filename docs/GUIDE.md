@@ -113,7 +113,7 @@ many notes as the engine's NOTES allows.
 
 | Key | Name | What it does |
 | --- | --- | --- |
-| 1 (F#) | **THROW** | The next stab goes into the delay at full send. |
+| 1 (F#) | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. SENDS (SEL) can make it the next snare instead, or both. |
 | 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
@@ -161,7 +161,7 @@ KNOB 1 right for a code that opens this manual on your phone.
 | **FX** | DUB, DELAY, TIME, LINES, TAPE, COLOUR, SPACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **HOME** | CHORD, SCALE, KEYS |
-| **SEL** | DRUMS, KIT, MIX |
+| **SEL** | DRUMS, KIT, MIX, SENDS |
 | **ARP** | ANSWER, BASS, BASS 2, BASS 3 |
 | **ENV** | SHAPE |
 | **LFO** | MOVE, MOVE 2 |
@@ -474,11 +474,11 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 
 SEQ's other pages, LOOP and STEPS, are under [Loops](#loops).
 
-### SEL: DRUMS, KIT and MIX
+### SEL: DRUMS, KIT, MIX and SENDS
 
 A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove
-(TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps, and stays out of the echoes and the reverb, so the delay
-belongs to the chords. It is off at power-on: turn BANK to start it.
+(TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps. At power-on it stays out of the echoes and the reverb, so
+the delay belongs to the chords; SENDS lets the snare, hats and percussion in. It is off at power-on: turn BANK to start it.
 
 While a drum page shows, the record clears a band inside its grooves and draws the bar's hits as spokes turning with
 it: KICK the long ones, SNARE further out, HATS short ticks at the edge, PERC near the label. A solid spoke is an
@@ -503,6 +503,19 @@ techno). PERC picks its sound: **TICK**, **WOOD** (at power-on), **LOW**, **TOM*
 snappy snare).
 
 **MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
+
+**SENDS** puts the drums into the echoes, as a dub engineer sends the rim shot into the tape delay. Each knob sits under
+its part's level on MIX. The kick has none: it stays dry and keeps the low end clear. All off at power-on.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | THROW | What the THROW key (and CC 20) catches: **STAB**, the next stab, as at power-on; **+SNARE**, the next stab and the next snare hit; **SNARE**, only the next snare hit. A thrown snare goes into the echoes at full send, that one hit alone. |
+| 2 | SNARE SEND | How much of every snare hit goes into the echoes. |
+| 3 | HATS SEND | How much of the hats. |
+| 4 | PERC SEND | How much of the percussion. |
+
+The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes
+ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.
 
 ### GLO: PERFORM, FADERS and USB IN
 
@@ -635,7 +648,7 @@ into the **TRS MIDI input**.
 | 17 | ENGINE | 76 | LFO RATE |
 | 18 | SPREAD | 77 | LFO DEPTH |
 | 19 | INVERSION | 91 | REVERB |
-| 20 | THROW (64 and up) | 93 | CHORUS |
+| 20 | THROW (64 and up; what it catches: SENDS) | 93 | CHORUS |
 | 21 | HOLD, all four lines (on at 64 and up) | 94 | DRIVE |
 | 22 | REVERSE (on at 64 and up) | 95 | GRIT |
 | 23 | PURGE (64 and up) | 123 | all notes off |

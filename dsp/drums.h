@@ -2,7 +2,9 @@
  * Soft Wax: the drums. Four small synthesized voices, a glorified metronome under the chords: KICK (one of KK_TYPES: a sine
  * falling in pitch, from a low-passed thump through the first kick to driven, hard dub techno), SNARE (one of SN_TYPES short sounds: wood blocks, clave, cross-stick, rim, a snappy snare), HATS (high-passed noise; a long DECAY opens them), PERC (one of PC_TYPES:
  * a struck pair of partials from a tick to a tom, or a shaker). Mono voices, placed a little apart; idle
- * voices cost nothing. Each has TUNE (semitones), DECAY (s) and LEVEL; the hit's velocity scales it. */
+ * voices cost nothing. Each has TUNE (semitones), DECAY (s) and LEVEL; the hit's velocity scales it.
+ * SENDS: each voice can also feed the echoes (send[], 0..1, off at power-on; the kick has none in the app). A THROW on the
+ * snare: the next snare hit goes in at full send, that hit alone. */
 #ifndef SOFTWAX_DRUMS_H
 #define SOFTWAX_DRUMS_H
 #include "dsp.h"
@@ -25,6 +27,7 @@ typedef struct {
     float ne, kn;                                         /* the noise's level and fall */
     float hp1, hp2, lp, lp2;                              /* filter states */
     float drv, dn, kl;                                    /* KICK: drive in, its level back; the low-pass's coefficient (0: none) */
+    float sg;                                             /* this hit's send: < 0 follows send[] (a throw: 1) */
 } DrumVoice;
 
 typedef struct {
@@ -32,10 +35,14 @@ typedef struct {
     DrumVoice v[DR_N];
     float level;                                          /* the kit, 0..1 */
     int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
+    float send[DR_N];                                     /* into the echoes, 0..1 */
+    int throw_armed;                                      /* THROW on the snare: its next hit at full send */
     Rng rng;
 } Drums;
 
 void drums_init(Drums *d);
 void drums_hit(Drums *d, int voice, float vel);           /* between blocks */
-void drums_block(Drums *d, float *L, float *R, int n);    /* adds into L, R */
+void drums_throw(Drums *d);                               /* the next snare hit: at full send */
+/* adds into L, R (dry) and, when XL is given, the sends into XL, XR (the echoes' input) */
+void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int n);
 #endif

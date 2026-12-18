@@ -44,6 +44,9 @@ _Static_assert(ENG_TYPES <= 8 && MC_SLOTS * 4u * 2u == PS_MCD - PS_MCT && LP_MAX
  * 0 .. 20), its NOTES voicing 2 (0 none, 1 .. 3); the loop's three voicings (16 bits each) at the slot's end */
 #define PS3_TAG 0x5Cu
 #define PS3_VOX 506u
+#define PS3_EXTRA 502u                                  /* four settings past the knob list, a byte each (PR_EXTRA) */
+#define PS3_EXTRA_N 4u
+_Static_assert(PS_MORE + 5u * (ENG_TYPES - 4u) <= PS3_EXTRA && PS3_EXTRA + PS3_EXTRA_N <= PS3_VOX, "a v3 slot's extra settings");
 _Static_assert(PS3_VOX >= PS_MORE + 5u * 2u && PS3_VOX + 6u <= PR_SLOT_LEN && ENG_TYPES <= 6, "a v3 slot's voicings (room for six engines)");
 #define PS2_MCT 40u
 #define PS2_MCD 68u
@@ -101,7 +104,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 113 (89-92: left unused; retired: 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 117 (89-92: left unused; retired: 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
@@ -130,7 +133,12 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_BS_MOVE] = 93, [K_BS_DENS] = 94, [K_BS_PHRASE] = 95, [K_BS_LEVEL] = 96,
     [K_BS_GRID] = 102, [K_BS_LEN] = 103, [K_BS_OCT] = 104, [K_BS_TONE] = 105,
     [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110,
+    [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
 };
+/* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
+ * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
+static const uint8_t PR_EXTRA[PS3_EXTRA_N] = {K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND};
+static uint32_t pr_extra(uint32_t k) { uint32_t i; for (i = 0; i < PS3_EXTRA_N; i++) if (PR_EXTRA[i] == k) return 1; return 0; }
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
     uint32_t i;
@@ -164,10 +172,11 @@ static void pr_pack(uint8_t *s)                         /* a v2 slot */
         acc |= ((lp_root[i] & 127u) | (len & 15u) << 7 | (vel & 31u) << 11 | (lp_vox[i] & 3u) << 16) << bits;
         for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
     }
-    for (i = n = 0; i < K_COUNT && n < PS2_N; i++) if (K_ID[i]) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
+    for (i = n = 0; i < K_COUNT && n < PS2_N; i++) if (K_ID[i] && !pr_extra(i)) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
     s[1] = (uint8_t)n;
+    for (i = 0; i < PS3_EXTRA_N; i++) s[PS3_EXTRA + i] = (uint8_t)(knob[PR_EXTRA[i]] + 1u);
     for (i = j = 0, acc = 0, bits = 0, q = s + PS2_KNOB + 2u * PS2_N; i < K_COUNT && j < n; i++)     /* FINE: 3 bits each, in order */
-        if (K_ID[i]) {
+        if (K_ID[i] && !pr_extra(i)) {
             j++;
             acc |= (uint32_t)(knob_f[i] & 7u) << bits;
             for (bits += 3u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
@@ -262,6 +271,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         acc >>= 18; bits -= 18u;
     }
     for (i = 0; i < 3u; i++) lp_vmask[i] = v3 ? pr_r16(s + PS3_VOX + 2u * i) : 0u;
+    for (i = 0; v3 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
 }
