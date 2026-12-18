@@ -27,7 +27,7 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = 0;   /* SKANK: the groove's stabs (power-on: HAND) */
     static const char *const N[] = {"E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO"};
     knob[K_REVERB] = 8; knob[K_LFO_RATE] = 18; sw_groove = 1; sw_restart = 1;
     knob[K_LFO_DEPTH] = 0; run(6); double base = hi_db - lo_db;

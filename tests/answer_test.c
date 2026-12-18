@@ -18,7 +18,7 @@ static double rms(void){double r=10*log10(rms_s/(rms_n?rms_n:1)+1e-12);rms_s=0;r
 static void phrase(void){an_hear(48,100);run(0.15f);an_release();run(0.3f);an_hear(53,100);run(0.15f);an_release();}
 int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x80000u},{0x1EE0000u,0x10000u}};
  for(int i=0;i<3;i++)mmap((void*)(uintptr_t)IO[i][0],IO[i][1],3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0);
- fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+ fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = 0;   /* SKANK: the groove's stabs (power-on: HAND) */
  const uint8_t NEVER = K_MAX[K_AN_FADE];
  static const struct { const char *n; uint8_t to; } T[] = {{"NEVER to 16X", 15}, {"NEVER to 1X", 0}, {"16X to 2X after 8", 1}};
  knob[K_AN_MODE] = AN_PLAYED; knob[K_AN_SPACE] = 2; knob[K_AN_VARY] = 0;

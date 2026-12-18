@@ -53,7 +53,8 @@ static void shot_rgb(const char *name)                  /* as drawn, every colou
     for (uint32_t i = 0; i < 57600u; i++) { uint32_t c = swap16(fb[i]); fputc((int)((c >> 11) * 255u / 31u), f); fputc((int)(((c >> 5) & 63u) * 255u / 63u), f); fputc((int)((c & 31u) * 255u / 31u), f); }
     fclose(f);
 }
-#define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); __VA_ARGS__; _exit(0); } wait(0); } while (0)
+/* (each scene: PATTERN SKANK, so PLAY stabs as the guide's pictures show; power-on is HAND) */
+#define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); knob[K_PATTERN] = 0; __VA_ARGS__; _exit(0); } wait(0); } while (0)
 int main(int argc, char **argv)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
