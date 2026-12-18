@@ -357,6 +357,7 @@ SW_HOT void chord_prep(Chord *c, int n)
     at[p->lfo2_dest >= 0 && p->lfo2_dest < LD_COUNT ? p->lfo2_dest : LD_PAN] += lfo2;
     b->send_lfo = at[LD_SEND]; b->fb_lfo = at[LD_FB]; b->ecut_lfo = at[LD_ECUT]; b->ereso_lfo = at[LD_ERESO]; b->rev_lfo = at[LD_REVERB];
     b->cut_lfo = at[LD_CUTOFF];                                     /* octaves */
+    b->fenv = at[LD_ENVAMT] != 0.0f ? clampf(p->fenv + 2.5f * at[LD_ENVAMT], 0.0f, 6.0f) : p->fenv;   /* (ENV AMT +-2.5 octaves at full depth: the stabs' filter snap opening and closing with the bar) */
     b->pitch_lfo = p->lfo_dest == LD_PITCH || p->lfo2_dest == LD_PITCH ? fm_exp2f(at[LD_PITCH] / 12.0f) : 1.0f;
     b->pan_lfo = at[LD_PAN];
     b->amp_lfo = (p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f) *
@@ -396,7 +397,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
 {
     const ChordParams *p = &c->p;
     const ChordBlock *b = &c->blk;
-    const float cut_lfo = b->cut_lfo, pitch_lfo = b->pitch_lfo, pan_lfo = b->pan_lfo, amp_lfo = b->amp_lfo;
+    const float fenv = b->fenv, cut_lfo = b->cut_lfo, pitch_lfo = b->pitch_lfo, pan_lfo = b->pan_lfo, amp_lfo = b->amp_lfo;
     const float ai = b->ai, dc = b->dc, rc = b->rc, rck = b->rck, detune = b->detune, pw = b->pw, index = b->index;
     const float fbk = b->fbk, kidc = b->kidc, pdc = b->pdc, cdc = b->cdc, k = b->k, gain = b->gain;
     const float dg = b->dg, tb = b->tb, dn = b->dn;
@@ -411,7 +412,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             v->freq = mtof(v->note);
         }
         /* the filter's cutoff this block, from the filter envelope's value now */
-        float oct = p->fenv * v->fe.v + cut_lfo + p->keytrack * (v->note - 60.0f) / 12.0f;
+        float oct = fenv * v->fe.v + cut_lfo + p->keytrack * (v->note - 60.0f) / 12.0f;
         float fc = clampf(p->cutoff * fm_exp2f(oct), 20.0f, 16000.0f);
         float g = fm_tanf(PI * fc / SR);
         float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;

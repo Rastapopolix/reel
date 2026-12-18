@@ -69,6 +69,26 @@ int main(void)
         run(2); snprintf(w, sizeof w, "%s: finite, no blast", M[d - LD_ATTACK]); ok(!bad && all < 1.0, w);
         sw_val_text(K_LFO_DEST, v); snprintf(w, sizeof w, "%s: its name", M[d - LD_ATTACK]); ok(!strcmp(v, M[d - LD_ATTACK]), w);
     }
+    /* ENV AMT: the filter envelope's amount swings +-2.5 octaves (from ENV AMT 0 too), the cutoff LFO untouched */
+    {
+        char v[16];
+        float lo = 1e9f, hi = -1e9f;
+        knob[K_LFO_DEPTH] = 20; knob[K_LFO_DEST] = LD_ENVAMT; knob[K_ENV_AMT] = 20; run(0.3f);
+        for (int k = 0; k < 3000; k++) {
+            static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); if (k % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+            lo = fminf(lo, E.chord.blk.fenv); hi = fmaxf(hi, E.chord.blk.fenv);
+            ok(E.chord.blk.cut_lfo == 0.0f, "ENV AMT: the cutoff LFO untouched");
+        }
+        printf("ENV AMT %.2f .. %.2f octaves (knob %.2f)\n", lo, hi, E.chord.p.fenv);
+        ok(lo == 0.0f && hi > E.chord.p.fenv + 2.2f, "ENV AMT: +-2.5 octaves around the knob (never below 0)");
+        knob[K_ENV_AMT] = 0; run(0.3f); hi = 0;
+        for (int k = 0; k < 3000; k++) { static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); hi = fmaxf(hi, E.chord.blk.fenv); if (E.chord.blk.fenv < 0.0f) hi = -1; }
+        ok(hi > 2.2f, "ENV AMT 0: the LFO still opens it (never below 0)");
+        knob[K_LFO_DEPTH] = 0; run(0.1f); ok(E.chord.blk.fenv == E.chord.p.fenv, "depth 0: the knob's own amount");
+        run(2); ok(!bad && all < 1.0, "ENV AMT: finite, no blast");
+        knob[K_LFO_DEPTH] = 20; sw_val_text(K_LFO_DEST, v); ok(!strcmp(v, "ENV AMT"), "ENV AMT: its name");
+        knob[K_LFO_DEPTH] = 0;
+    }
     printf("lfo_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

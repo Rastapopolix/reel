@@ -25,6 +25,7 @@ typedef struct {
     float swell;                                          /* the swell in, seconds (out: half as long again) */
     float send;                                           /* into the reverb, 0..1 */
     int room;                                             /* the notes it may sound (an overload takes them first) */
+    int max, max_was;                                     /* PAD NOTES: 1 .. PAD_NOTES (picked: the root, its fifth, then the lowest) */
     float want[PAD_NOTES]; int nwant;                     /* the chord's notes it was given: room back, they come back */
     int keep, keep_len;                                   /* samples left until it lets go; how long each stab gives */
     int track;                                            /* 1: follow the chords at LEVEL OFF too, silent (MIDI OUT +PAD) */

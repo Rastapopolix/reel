@@ -441,7 +441,7 @@ The filter's own envelope. ENV AMOUNT on FILTER sets how far it opens the filter
 | --- | --- | --- |
 | 1 | LFO RATE | 0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar. |
 | 2 | LFO DEPTH | How much. |
-| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
+| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); **ENV AMT** (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
 | 4 | LFO SHAPE | SINE (power-on, as it always was), TRI or S+H (sample and hold). |
 
 ### LFO again: LFO 2
@@ -490,7 +490,7 @@ from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
 
 ### SEL: PAD
 
-A held chord under the stabs. The pad takes the chord you play (its four lowest notes at most) and holds it, each note
+A held chord under the stabs. The pad takes the chord you play (up to four of its notes, see PAD NOTES) and holds it, each note
 two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the
 notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the
 keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a
@@ -502,8 +502,21 @@ off at power-on: turn PAD LEVEL (on MIXER) to start it.
 | 1 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **-1** at power-on: an octave under the stabs. |
 | 2 | PAD PITCH | Musical intervals only: **5TH DN**, **4TH DN**, **0** (at power-on), **4TH UP**, **5TH UP**. A fourth or a fifth sits with almost any chord. Presets from the semitone PITCH load as the nearest of these. |
 | 3 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
+| 4 | PAD NOTES | How many of the chord's notes it holds: **1** (the root), **2** (the root and its fifth, the classic dub bed), **3** or **4** (at power-on: then the next lowest). If the chord has no fifth, 2 is the root and the next note up. |
 
-KNOB 4 is free. PAD LEVEL is on MIXER (HOME), with the other parts' levels.
+PAD LEVEL is on MIXER (HOME), with the other parts' levels.
+
+**What it costs, and when it thins.** Each pad note is two saws, so four pad notes cost about as much as the drums.
+With drums, bass, a full stab and long echoes all going, the FM-1 can run out of time. When it does (the load over
+92 %), Soft Wax takes notes away rather than let the sound break up: the pad's first, from the top of its list down
+to the root, then the stab's extra notes, then the pad's root. A note comes back after about a second under 88 %; if
+it is taken again straight away, the next one waits longer (up to 8 s) so the pad doesn't flicker in and out. So if
+the pad thins or fades while everything plays:
+
+- Turn **PAD NOTES** to **2**. Root and fifth cost half as much and almost always stay with drums and bass. You choose
+  the trade-off rather than leaving it to the guard.
+- Fewer stab notes (a smaller CHORD type), a shorter ECHO TIME or less FEEDBACK also make room.
+- When the load runs high the top left of the screen shows it (for example `91%` over `LOAD`): under about 85 % with everything playing, the pad keeps its notes.
 
 OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's
 notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with
