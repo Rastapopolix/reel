@@ -330,13 +330,15 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>WARP</td><td>A slow pitch sway, as a warped record (40 % at power-on, as Soft Wax has always sounded).</td></tr>
 <tr><td>4</td><td>JITTER</td><td>A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone.</td></tr></table></div>
 <h3 id="sel-answer">SEL: ANSWER</h3>
-<p>Soft Wax answers what you play. Your stabs (up to 16) are a phrase. A bar with no stab ends it. Then Soft Wax plays it back in your rhythm, changed a little more and a little softer each time.</p>
+<p>A delay for the notes. Each stab, from the keys, MIDI, the groove or the loop, comes back a few times, in time with the tempo, as a stab of its own: the synth plays it again before the echoes take it, so the repeats can climb the scale, jump an octave or drift while the audio echoes trail behind. Repeats are never repeated themselves, so it can't run away. Off at power-on.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>ANSWER</td><td>OFF, PLAYED (your order), REVERSE or SHUFFLE.</td></tr>
-<tr><td>2</td><td>WAIT</td><td>How many 16ths it waits before answering.</td></tr>
-<tr><td>3</td><td>VARY</td><td>How much it changes: a root a scale step or two away, an octave, a note left out.</td></tr>
-<tr><td>4</td><td>FADE</td><td>How many answers before it stops. At the top, NEVER.</td></tr></table></div>
+<tr><td>1</td><td>ANSWER</td><td>How far apart the repeats are: <b>OFF</b>, 1/16, 1/8, <b>3/16</b> (the dotted eighth, dub techno's), 1/4, 3/8, 1/2, 3/4 or 1 BAR.</td></tr>
+<tr><td>2</td><td>REPEATS</td><td>How many times each stab comes back: 1 X to 8 X (3 X at power-on).</td></tr>
+<tr><td>3</td><td>CHANGE</td><td>What each repeat does: <b>SAME</b>, <b>UP</b> or <b>DOWN</b> (a step along SCALE's scale each time), <b>OCTAVE</b> (up an octave, back, up) or <b>DRIFT</b> (wandering a step at a time).</td></tr>
+<tr><td>4</td><td>FADE</td><td>How much softer each repeat is. At 0 they don't fade; at the top, only a repeat or two is heard.</td></tr></table></div>
+<p>A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.</p>
+<blockquote><p><b>Try this:</b> PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.</p></blockquote>
 <h3 id="arp-bass">ARP: BASS</h3>
 <p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.</p>
 <p>Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the same phrase to it.</p>
@@ -476,7 +478,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>CLOCK</td><td><b>ON</b>: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own.</td></tr>
-<tr><td>2</td><td>NOTES</td><td><b>OFF</b>, <b>CHORDS</b> (each stab's notes, from the keys, the groove, the loop, ANSWER and MIDI in), <b>+BASS</b> (the bass line as well), <b>+DRUMS</b> (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing.</td></tr>
+<tr><td>2</td><td>NOTES</td><td><b>OFF</b>, <b>CHORDS</b> (each stab's notes, from the keys, the groove, the loop, ANSWER's repeats and MIDI in), <b>+BASS</b> (the bass line as well), <b>+DRUMS</b> (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing.</td></tr>
 <tr><td>3</td><td>CHORD CH</td><td>The stabs' channel, 1-16.</td></tr>
 <tr><td>4</td><td>BASS CH</td><td>The bass line's channel, 1-16 (2 at power-on).</td></tr></table></div>
 <p>MIDI OUT belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been left alone for a moment. With NOTES on, a DAW that echoes its MIDI input back to Soft Wax plays every stab twice: turn off the track's MIDI thru (or input monitoring) for Soft Wax.</p>

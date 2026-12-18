@@ -445,15 +445,23 @@ kept at power-off once it has been left alone for a moment.
 
 ### SEL: ANSWER
 
-Soft Wax answers what you play. Your stabs (up to 16) are a phrase. A bar with no stab ends it. Then Soft Wax plays
-it back in your rhythm, changed a little more and a little softer each time.
+A delay for the notes. Each stab, from the keys, MIDI, the groove or the loop, comes back a few times, in time with
+the tempo, as a stab of its own: the synth plays it again before the echoes take it, so the repeats can climb the
+scale, jump an octave or drift while the audio echoes trail behind. Repeats are never repeated themselves, so it can't
+run away. Off at power-on.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | ANSWER | OFF, PLAYED (your order), REVERSE or SHUFFLE. |
-| 2 | WAIT | How many 16ths it waits before answering. |
-| 3 | VARY | How much it changes: a root a scale step or two away, an octave, a note left out. |
-| 4 | FADE | How many answers before it stops. At the top, NEVER. |
+| 1 | ANSWER | How far apart the repeats are: **OFF**, 1/16, 1/8, **3/16** (the dotted eighth, dub techno's), 1/4, 3/8, 1/2, 3/4 or 1 BAR. |
+| 2 | REPEATS | How many times each stab comes back: 1 X to 8 X (3 X at power-on). |
+| 3 | CHANGE | What each repeat does: **SAME**, **UP** or **DOWN** (a step along SCALE's scale each time), **OCTAVE** (up an octave, back, up) or **DRIFT** (wandering a step at a time). |
+| 4 | FADE | How much softer each repeat is. At 0 they don't fade; at the top, only a repeat or two is heard. |
+
+A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets
+from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
+
+> **Try this:** PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one
+> chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.
 
 ### ARP: BASS
 
@@ -713,7 +721,7 @@ off at power-on. To lead gear straight from the FM-1, with no computer, see [USB
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | CLOCK | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
-| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
+| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER's repeats and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
 | 3 | CHORD CH | The stabs' channel, 1-16. |
 | 4 | BASS CH | The bass line's channel, 1-16 (2 at power-on). |
 

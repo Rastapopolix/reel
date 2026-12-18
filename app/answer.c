@@ -1,35 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: ANSWER (Tessera's ANSWER, REPLY mode: after Zen-1's koi and petals, the idea only). The stabs you play
- * (keys or MIDI notes, up to 16) are a phrase, each with its root, its velocity, its 16th and how long it was held;
- * a bar with no stab closes it. After SPACE 16ths Soft Wax answers it: your rhythm, the roots in ORDER (as played,
- * reversed, shuffled), changed at VARY (a root a scale degree or two away, an octave, one left out), more changed
- * and softer each answer, until FADE's count is played. At FADE's top it never forgets. A new stab starts a new
- * phrase. The scale is SCALE's page (whatever CHORD is). Runs in the audio interrupt, on the 16ths (sw_step_on).
- * Included by app.c after the engine and the record. */
+ * Soft Wax: ANSWER, a note delay. Each stab you play (keys, MIDI notes) and each the groove or the loop plays comes back
+ * REPEATS times, ANSWER's time apart (in time with the tempo, on the 16ths), as a stab of its own before the audio
+ * echoes take it: CHANGE moves each repeat (up or down the scale, an octave, a drift) and FADE makes each softer. A
+ * repeat is never heard again (no runaway). Theo: the call-and-response ANSWER was hard to use and no dub techno; a delay
+ * for the notes already there is. Runs in the audio interrupt, on the 16ths (an_tick). Included by app.c after the
+ * engine and the record. */
 
-#define AN_NOTES 16u
-enum { AN_OFF, AN_PLAYED, AN_REVERSE, AN_SHUFFLE, AN_MODES };
-enum { AN_IDLE, AN_HEAR, AN_GAP, AN_PLAY };
+#define AN_Q 64u                                        /* repeats waiting (a full bar of 16ths, four repeats each) */
 static struct {
-    uint8_t root[AN_NOTES], vel[AN_NOTES], at[AN_NOTES], hold[AN_NOTES];
-    uint32_t n, phase, cnt, hclk, ans, open;             /* open: the place still held (+ 1) */
-    uint8_t ord[AN_NOTES];
-    int8_t move[AN_NOTES], oct[AN_NOTES];
-    uint8_t drop[AN_NOTES];
-    uint32_t rel, rng;                                   /* 16ths to the answer's release; its noise */
+    uint32_t t;                                         /* 16ths since power-on */
+    uint32_t heard_t, heard_id, id;                     /* the last stab heard: when, which (its repeats' hold follows it) */
+    uint32_t rel, rng;                                  /* 16ths to the last repeat's release; the noise */
+    uint32_t n;
+    struct { uint32_t due, id; uint8_t root, vel, hold; } q[AN_Q];
 } an = {.rng = 0x51A7u};
 
 static uint32_t an_rnd(uint32_t n)
 {
     an.rng = an.rng * 1664525u + 1013904223u;
     return (an.rng >> 16) % (n ? n : 1u);
-}
-static uint32_t an_count(void)                          /* the answers FADE gives; 0: never forgets */
-{
-    static uint32_t was = 0xFFFFFFFFu;
-    uint32_t f = sw_kv[K_AN_FADE];
-    if (f != was) { if (was != 0xFFFFFFFFu) an.ans = 0; was = f; }   /* FADE turned: its count starts again from now */
-    return f >= K_MAX[K_AN_FADE] ? 0u : f + 1u;
 }
 
 /* note moved d degrees along SCALE's scale (from the scale note at or below it) */
@@ -47,105 +36,64 @@ static int an_degrees(int note, int d)
     return base + 12 * (k / nd) + deg[k % nd];
 }
 
-/* a new answer's choices: the order, and what VARY changes (more each answer) */
-static void an_round(void)
+/* a stab played: its repeats, each moved and softer. hold: its 16ths if known (the groove's GATE), else 0: its
+ * release sets them (an_release) */
+static void an_hear(uint32_t root, uint32_t vel, uint32_t hold)
 {
-    uint32_t i, cnt = an_count(), amt = sw_kv[K_AN_VARY] * 5u, mode = sw_kv[K_AN_MODE];
-    if (amt && cnt) amt += (100u - amt) * (an.ans < cnt ? an.ans : cnt) / cnt;
-    for (i = 0; i < an.n; i++) {
-        an.ord[i] = (uint8_t)(mode == AN_REVERSE ? an.n - 1u - i : i);
-        an.move[i] = an.oct[i] = 0; an.drop[i] = 0;
-        if (amt && an_rnd(100u) < amt)
-            switch (an_rnd(3u)) {
-            case 0: an.move[i] = (int8_t)((1 + (int)an_rnd(2u)) * (an_rnd(2u) ? 1 : -1)); break;
-            case 1: an.oct[i] = (int8_t)(an_rnd(2u) ? 1 : -1); break;
-            default: an.drop[i] = i > 0u; break;          /* (the first always sounds: the answer is heard) */
-            }
-    }
-    if (mode == AN_SHUFFLE)
-        for (i = an.n; i > 1u; i--) {
-            uint32_t j = an_rnd(i);
-            uint8_t x = an.ord[i - 1u];
-            an.ord[i - 1u] = an.ord[j]; an.ord[j] = x;
+    uint32_t step = AN_T16[sw_kv[K_AN_MODE] % AN_TIMES], reps = sw_kv[K_AN_SPACE] + 1u, k;
+    float g = 1.0f - 0.045f * (float)sw_kv[K_AN_FADE], v = (float)(vel > 127u ? 127u : vel);
+    int r = (int)root, drift = 0;
+    if (!step) return;
+    an.id++; an.heard_id = an.id; an.heard_t = an.t;
+    for (k = 1; k <= reps; k++) {
+        int x;
+        v *= g;
+        if (v < 8.0f) break;                            /* (faded out: the rest too) */
+        switch (sw_kv[K_AN_VARY] % AN_CHANGES) {
+        case AN_UP: x = an_degrees(r, (int)k); break;
+        case AN_DOWN: x = an_degrees(r, -(int)k); break;
+        case AN_OCT: x = r + (k & 1u ? 12 : 0); break;
+        case AN_DRIFT: drift += (int)an_rnd(3u) - 1; x = an_degrees(r, drift); break;
+        default: x = r; break;
         }
-}
-
-/* a stab played (keys, MIDI): heard. The first after an answer (or a closed phrase) starts a new one */
-static void an_hear(uint32_t root, uint32_t vel)
-{
-    uint32_t at;
-    if (sw_kv[K_AN_MODE] == AN_OFF) { an.phase = AN_IDLE; return; }
-    if (an.phase != AN_HEAR) {
-        if (an.phase == AN_PLAY && an.rel) { an.rel = 0; }
-        an.n = 0; an.hclk = 0; an.phase = AN_HEAR;
-    }
-    an.cnt = 0;
-    if (an.n >= AN_NOTES) return;
-    at = an.hclk;
-    if (an.n && at <= an.at[an.n - 1u]) at = an.at[an.n - 1u] + 1u;
-    if (at > 255u) return;
-    an.root[an.n] = (uint8_t)root; an.vel[an.n] = (uint8_t)(vel > 127u ? 127u : vel);
-    an.at[an.n] = (uint8_t)at; an.hold[an.n] = 1;
-    an.n++;
-    an.open = an.n;
-}
-static void an_release(void)                            /* the stab heard is let go: its hold */
-{
-    if (an.phase == AN_HEAR && an.open) {
-        uint32_t i = an.open - 1u, h = an.hclk > an.at[i] ? an.hclk - an.at[i] : 1u;
-        an.hold[i] = (uint8_t)(h < 1u ? 1u : h > 15u ? 15u : h);
-        an.open = 0;
+        while (x < 36) x += 12;
+        while (x > 71) x -= 12;
+        if (an.n >= AN_Q) {                             /* full: the soonest-forgotten (the oldest's last) gives way */
+            uint32_t i;
+            for (i = 1; i < AN_Q; i++) an.q[i - 1u] = an.q[i];
+            an.n--;
+        }
+        an.q[an.n].due = an.t + step * k; an.q[an.n].id = an.id;
+        an.q[an.n].root = (uint8_t)x; an.q[an.n].vel = (uint8_t)v;
+        an.q[an.n].hold = (uint8_t)(hold ? (hold > step ? step : hold) : 1u);
+        an.n++;
     }
 }
+static void an_release(void)                            /* the stab heard is let go: its repeats last as long */
+{
+    uint32_t i, h = an.t - an.heard_t, step = AN_T16[sw_kv[K_AN_MODE] % AN_TIMES];
+    if (h < 1u) h = 1u;
+    if (step && h > step) h = step;                      /* (never past the next repeat) */
+    for (i = 0; i < an.n; i++) if (an.q[i].id == an.heard_id) an.q[i].hold = (uint8_t)(h > 15u ? 15u : h);
+}
 
-/* each 16th (audio): listen, wait, answer */
+/* each 16th (audio): the repeats due now */
 static void an_tick(void)
 {
-    uint32_t i, cnt;
-    if (sw_kv[K_AN_MODE] == AN_OFF) {
-        if (an.phase == AN_PLAY && an.rel) sw_release();
-        an.phase = AN_IDLE; an.rel = 0;
+    uint32_t i, j;
+    an.t++;
+    if (!AN_T16[sw_kv[K_AN_MODE] % AN_TIMES]) {         /* OFF: none waiting, the last let go */
+        if (an.rel) { an.rel = 0; sw_release(); }
+        an.n = 0;
         return;
     }
     if (an.rel && !--an.rel) sw_release();
-    switch (an.phase) {
-    case AN_HEAR:                                       /* a bar with no stab closes the phrase */
-        an.hclk++;
-        if (++an.cnt >= 16u) {
-            an.open = 0;
-            an.phase = an.n ? AN_GAP : AN_IDLE; an.cnt = 0; an.ans = 0;
-        }
-        break;
-    case AN_GAP:
-        cnt = an_count();
-        if (cnt && an.ans >= cnt) { an.phase = AN_IDLE; break; }   /* (FADE's count already played) */
-        if (an.cnt++ >= sw_kv[K_AN_SPACE]) { an.phase = AN_PLAY; an.cnt = 0; an_round(); }
-        else break;
-        /* fall through: the answer's first 16th now */
-    case AN_PLAY: {
-        uint32_t t = an.cnt++, last = an.at[an.n - 1u] + an.hold[an.n - 1u];
-        cnt = an_count();
-        for (i = 0; i < an.n; i++)
-            if (an.at[i] == t && !an.drop[i]) {
-                uint32_t k = an.ord[i] % an.n, vel = an.vel[k];
-                int r = an_degrees((int)an.root[k], an.move[i]) + 12 * an.oct[i];
-                while (r < 36) r += 12;
-                while (r > 71) r -= 12;
-                if (cnt) vel = an.ans < cnt ? vel * (cnt - an.ans) / cnt : 0u;   /* (never past FADE's count: no wrap) */
-                if (vel > 127u) vel = 127u;
-                if (vel < 8u) vel = 8u;
-                sw_stab(r, 0.3f + 0.7f * (float)vel / 127.0f);
-                rec_stab(&REC, sw_vpos16());
-                an.rel = an.hold[i];
-            }
-        if (t + 1u >= last) {                           /* the answer done: another after SPACE, or forget */
-            if (an.ans < 0xFFFFu) an.ans++;
-            an.cnt = 0;
-            an.phase = cnt && an.ans >= cnt ? AN_IDLE : AN_GAP;
-        }
-        break;
+    for (i = j = 0; i < an.n; i++) {
+        if ((int32_t)(an.t - an.q[i].due) >= 0) {
+            sw_stab(an.q[i].root, 0.3f + 0.7f * (float)an.q[i].vel / 127.0f);
+            rec_stab(&REC, sw_vpos16());
+            an.rel = an.q[i].hold;
+        } else an.q[j++] = an.q[i];
     }
-    default:
-        break;
-    }
+    an.n = j;
 }
