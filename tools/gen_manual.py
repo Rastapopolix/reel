@@ -205,7 +205,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </head>
 <body>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="./" aria-current="page">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="softwax-manual.pdf">PDF</a></nav></header>
 <div class="cols">
 <nav class="toc" aria-label="Contents"><span class="etch">CONTENTS</span><ol>
 @TOC@
