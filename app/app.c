@@ -20,7 +20,8 @@
 #define MELODEE_OTA 1                       /* the M-UPGRADE update entry */
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Soft Wax out to it */
-#define MELODEE_USB_HOST 0                  /* not needed: Soft Wax is not the hub */
+#define MELODEE_USB_HOST 1                  /* SAVE + SEQ: the USB-C port as the host of a USB MIDI device (Soft Wax the clock
+                                             * and notes master); never saved: every start talks to a computer first */
 #define MELODEE_CDC 0
 #define MELODEE_UART 1                      /* TRS MIDI IN */
 #ifndef MELODEE_ID
@@ -843,7 +844,16 @@ static void app_boot_shown(void) {}
 
 static void app_loop_start(uint32_t ms) { (void)ms; }
 #if MELODEE_USB_HOST
-static void app_usb_host(void) {}
+static const char *uh_said;                             /* what the host port found, in the corner 2 s */
+static uint32_t uh_said_ms;
+static void app_usb_host(void)                          /* after uh_task */
+{
+    if (!uh.msg) return;
+    uh_said = uh.msg == UH_MSG_ON ? "HOST ON" : uh.msg == UH_MSG_OFF ? "NO HOST" : uh.msg == UH_MSG_MIDI ? "MIDI OK" :
+              uh.msg == UH_MSG_NOMIDI ? "NO MIDI" : uh.msg == UH_MSG_LOW ? "LOW SPD" : "LOST";
+    uh_said_ms = fm1_ms ? fm1_ms : 1u;
+    uh.msg = 0;
+}
 #endif
 static void app_usb_retried(uint32_t ms) { (void)ms; }
 #if MELODEE_USB_AUDIO
@@ -1366,10 +1376,19 @@ static void sw_draw(void)
             str_cpy(REC.k_map[j] + n, v, 8);
         }
     }
+#if MELODEE_USB_HOST
+    if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
+#endif
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
             sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
+#if MELODEE_USB_HOST
+    if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) REC.corner_inv = 0;
+#endif
     str_cpy(REC.corner_br2, sw_sync == 2u ? "TRS CLOCK" : sw_sync == 1u ? "USB CLOCK" : "", 12);
+#if MELODEE_USB_HOST
+    if (uh.want && !sw_sync) str_cpy(REC.corner_br2, uh.run ? "USB HOST" : "HOST: NONE", 12);   /* (a device found, or none yet) */
+#endif
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
     {   /* DRUMS, KIT, MIX: the bar's hits as spokes on the record (only there: the chord's record stays clear) */
         uint32_t bank = knob[K_DR_BANK] & 3u, st;
@@ -1574,6 +1593,13 @@ static void app_frame(uint32_t m)
             if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
     }
+#if MELODEE_USB_HOST
+    if (sv_held && (press >> SW_BTN_SEQ) & 1u) {        /* SAVE + SEQ: USB HOST on or off (uh_task switches the port) */
+        press &= ~(1u << SW_BTN_SEQ);
+        uh.want = !uh.want;
+        sv_tap = 0;
+    }
+#endif
     if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the next look, kept: NIGHT, DAY, then NIGHT's
                                                          * pressings OXBLOOD, BOTTLE, DUB BLUE, and NIGHT (PAPER) again */
         press &= ~(1u << SW_BTN_LOOK);
