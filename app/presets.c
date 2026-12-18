@@ -63,7 +63,7 @@ _Static_assert(PS2_KNOB + 2u * PS2_N + (3u * PS2_N + 7u) / 8u <= PS_MORE, "a v2 
 _Static_assert(PS2_KNOB + 2u * PS4_N + (3u * PS4_FINE + 7u) / 8u <= PS_MORE, "a v4 slot's knobs");
 static const uint8_t PR_FINE_ID[] = {                   /* FIXED, as K_ID: the IDs whose eighths a v4 slot keeps */
     1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
-    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33};   /* (127, 130: PAD's LEVEL and TONE; 33:
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33, 131, 132};   /* (127, 130: PAD's LEVEL and TONE; 131, 132: MIXER's STABS, DRUMS; 33:
                                                          * VOICE 1, FINE on ORGAN and RESON, added after the first v4 builds) */
 _Static_assert(sizeof PR_FINE_ID <= PS4_FINE, "the FINE settings fit a v4 slot");
 static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_FINE_ID; i++) if (PR_FINE_ID[i] == id) return 1; return 0; }
@@ -128,9 +128,10 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 131 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 133 (89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
+    [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
     [K_LON_A] = 9, [K_LON_B] = 10, [K_LON_C] = 11, [K_LON_D] = 12,
     [K_SEND] = 13, [K_ROUTE] = 14, [K_FB_FILTER] = 15, [K_CHARACTER] = 16,
@@ -308,6 +309,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     for (i = 0; v3 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
+    mx_sync(1);                                         /* (MIXER's BASS and PAD: the LEVELs just loaded) */
 }
 
 /* ---- the copies ---- */

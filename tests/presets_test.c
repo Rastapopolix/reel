@@ -149,7 +149,7 @@ int main(int argc, char **argv)
         for (i = 0; i < K_COUNT; i++) {
             if (K_ID[i] && !pr_extra(i)) n++;              /* (PR_EXTRA's: past the list, PS3_EXTRA) */
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
-            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL)) { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && i != K_MX_BASS && i != K_MX_PAD)   /* (MIXER's BASS, PAD: BASS LEVEL, PAD LEVEL again) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
         }
         ok(n <= 114u, "the IDs fit a slot");
         { uint32_t k, bad = 0; for (k = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && (k == K_V1 || sw_is_fine(k)) != (int)pr_fine_id(K_ID[k])) bad++;   /* (VOICE 1: FINE on ORGAN and RESON) */

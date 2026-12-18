@@ -166,7 +166,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **ALGORITHM** | CHORD, from any page. |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
-| **HOME** | DUB, the riding page (at power-on) |
+| **HOME** | DUB, the riding page (at power-on), then MIXER |
 | **FX** | DELAY, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE |
 | **EDIT** | VOICE, FILTER, F.ENV |
 | **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD: the notes |
@@ -223,6 +223,19 @@ ERES, EDRV, ESND, ETYP), MOVE 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS's 
 | 2 | ECHO CUTOFF | The cutoff of the filter in the delay's loop (its type: ECHO TYPE): each repeat gets darker (or thinner). The chord's own filter is CUTOFF on EDIT. |
 | 3 | ECHO RESO | Resonance in the loop. High, the echoes ring at the cutoff. |
 | 4 | ECHO DRIVE | Saturation in the loop: each repeat gets dirtier. |
+
+### HOME again: MIXER
+
+The four parts' levels on one page, to balance them as they play.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | STABS | The chord stabs, their echoes and reverb with them. 16: as Soft Wax has always been; 0: silent; 20: about +4 dB. FINE turns it in eighths. |
+| 2 | DRUMS | The whole kit, its sends into the echoes with it, under MIX's four levels. 16: as ever. |
+| 3 | BASS | BASS LEVEL, the same setting as on the BASS page: turn either. 0: off. |
+| 4 | PAD | PAD LEVEL, the same as on the PAD page. 0: off. |
+
+STABS and DRUMS are kept in a preset; BASS and PAD are kept as their LEVELs.
 
 ### FX: DELAY (set and left)
 
