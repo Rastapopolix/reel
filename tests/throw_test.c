@@ -58,7 +58,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
     ok(knob[K_DR_THROW] == TH_STAB && !knob[K_SN_SEND] && !knob[K_HAT_SEND] && !knob[K_PC_SEND], "power-on: THROW the stab, no sends");
-    ok(pb_at(3, PG_DSEND) == 4u, "SENDS: SEL's fourth page");
+    ok(pb_at(4, PG_DSEND) == 4u, "SENDS: ARP's fourth page (the drums', then the bass's)");
 
     /* the drums alone, the chord kept out of the echoes (ECHO SEND 0): with no sends, nothing reaches the delay */
     knob[K_SEND] = 0; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_FEEDBACK] = 40;

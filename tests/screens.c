@@ -77,13 +77,13 @@ int main(int argc, char **argv)
           key(3, 60); run(2500); turn(1, 2); turn(2, -3); turn(1, -1); turn(2, 2); run(400); shot("screen-hold"));
     SCENE(press(SW_BTN_PLAY); run(5000); sw_page = PG_TIME; turn(1, 1); turn(3, 1); turn(2, -2); turn(1, 1); turn(4, 2); turn(2, 2);
           turn(1, 1); turn(3, -1); turn(1, -2); run(300); shot("screen-time"));
-    SCENE(press(SW_BTN_PLAY); run(6000); fm1_in.buttons |= 4u; fm1_in.pressed |= 4u; run(500); fm1_in.enc_steps[0] += 2; run(100); shot("screen-pages");
+    SCENE(press(SW_BTN_PLAY); run(6000); fm1_in.buttons |= 4u; fm1_in.pressed |= 4u; run(500); fm1_in.enc_steps[0] += 1; run(100); shot("screen-pages");
           turn(2, 1); run(100); fm1_in.buttons = 0; run(100); sw_page = PG_DUB; fm1_in.buttons |= 2u; fm1_in.pressed |= 2u; run(50); turn(1, 1); run(100); shot("screen-help");
           fm1_in.buttons = 0; run(100); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; run(700); shot("screen-save-held"));
     SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
-    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); press(3); run(9000); to(4); shot("screen-drums"));
-    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; knob[K_FEEDBACK] = 40; press(SW_BTN_PLAY); press(3); press(3); press(3); press(3); run(4000);
+    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); press(10); run(9000); to(4); shot("screen-drums"));
+    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; knob[K_FEEDBACK] = 40; press(SW_BTN_PLAY); press(10); press(10); press(10); press(10); run(4000);
           turn(1, 1); turn(2, 14); turn(4, 6); run(5000); turn(2, 1); run(300); to(4); shot("screen-sends"));
     SCENE(press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 2); run(300); to(4); shot("screen-midiout"));
     SCENE(knob[K_BS_LEVEL] = 12; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 13; press(SW_BTN_PLAY); run(9000); sw_page = PG_BASS; turn(2, 1); run(300); to(4); shot("screen-bass"));
