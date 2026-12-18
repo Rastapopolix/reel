@@ -1055,7 +1055,7 @@ static void sw_tabs(uint32_t pg)                        /* the foot: the pages o
     for (b = 0; b < PB_COUNT && !REC.k_tab_n; b++)       /* the first button with this page: its pages */
         if (pb_at(b, pg))
             for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) {
-                str_cpy(REC.k_tabs[n], PAGE_NAME[PB_LIST[b][n]], 8);
+                str_cpy(REC.k_tabs[n], PAGE_NAME[PB_LIST[b][n]], 9);
                 if (PB_LIST[b][n] == pg) REC.k_tab_on = (uint8_t)n;
                 REC.k_tab_n = (uint8_t)(n + 1u);
             }

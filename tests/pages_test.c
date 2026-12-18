@@ -28,6 +28,12 @@ int main(void){
    ok(!same, "a name means one setting");
   }
  }
+ for (uint32_t b = 0; b < PB_COUNT; b++) {             /* each button's tabs fit along the foot, whole names */
+     int w = 0; uint32_t n;
+     for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) { w += rec_text_w(PAGE_NAME[PB_LIST[b][n]], 1) + (n ? 6 : 0); ok(str_len(PAGE_NAME[PB_LIST[b][n]]) <= 8u, "a page's name: eight letters at most"); }
+     if (w > 236) printf("  button %u: %d px\n", b, w);
+     ok(w <= 236, "a button's tabs fit the foot");
+ }
  for (i = 0; i < sel_n; i++) printf("%s%s", i ? " " : "", PAGE_NAME[sel_order[i]]);
  printf("\npages_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
