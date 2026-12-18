@@ -181,6 +181,8 @@ static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE"
  * LOOP, HAND, DOTTED, PUSH (off the beat: SKANK), ONE */
 static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
                                     PAT_SKANK, PAT_SKANK, PAT_ONE};
+/* BASS 3's FOLLOW, kept by number (a preset's): ROOT each stab's, PEDAL a held note, BAR the bar's first stab's */
+enum { BS_ROOT, BS_PEDAL, BS_BAR, BS_FOLLOWS };
 /* ANSWER (answer.c), a note delay: its times (16ths) and what each repeat does */
 #define AN_TIMES 9u
 static const uint8_t AN_T16[AN_TIMES] = {0, 1, 2, 3, 4, 6, 8, 12, 16};     /* 16ths: OFF, 1/16, 1/8, 3/16 (dotted 1/8) .. 1 BAR */
@@ -302,7 +304,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20, 20, 20, 20, 20, 3, DIVS - 1, 1, 5, 1, 1, 1, 1, 50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
-    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 4, 14, 20, 20, 20, 2, 20, 2, 20, 2, 20, 1, 12, 20, 20, 0, 0, 0, 0,
+    ENG_TYPES - 1, CH_TYPES - 1, 3, 7, SC_TYPES - 1, 11, 7, 2, 24, 1, 24, 1, AN_TIMES - 1, 7, AN_CHANGES - 1, 20, 20, 4, 14, 20, 20, 20, 2, 20, 2, 20, 2, 20, BS_FOLLOWS - 1, 12, 20, 20, 0, 0, 0, 0,
     48, 20, 40, 3, 48, 48, 20, 48, 48, 48, 20, 48,
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 20, SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2, 20, 40, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     200, PATTERNS - 1, 12, 3, 2, 2, 24, 1, LP_MAX - 1, 48, 15, 20,
@@ -318,6 +320,23 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 10, 10, 12, KK_DUB, SN_RIM, 10, PC_WOOD, 18, 12, 7, 9, TH_STAB, 0, 0, 0, 0, 0, 0, 0, 10, 4, 20, 4, 0, 32, K_FEEDBACK, 0, 0, MO_OFF, 0, 1, 0, 0, 8, 6, 0, 0, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
+/* QUANTISE on the loop as it plays: the notes stay where they were played (lp_*), and each place on QUANTISE's grid
+ * plays the note nearest it, rounded as REC rounds (half up); two on one place: the nearer, then the earlier. 1/16:
+ * every place as it is. So turning QUANTISE moves a recorded loop, and turning it back puts the notes back (Theo).
+ * The place played at at, or LP_MAX: none */
+static uint32_t lp_src(uint32_t at)
+{
+    uint32_t q = LP_Q[knob[K_LP_QUANT] % 3u], n = lp_places(), d;
+    if (q <= 1u) return lp_root[at % LP_MAX] ? at % LP_MAX : LP_MAX;
+    if (at % q) return LP_MAX;
+    for (d = 0; d < q / 2u + 1u; d++) {                 /* (q/2 before rounds on to here; q/2 after, to the next) */
+        uint32_t e = (at + n - d) % n, l = (at + d) % n;
+        if (lp_root[e]) return e;
+        if (d < q / 2u && lp_root[l]) return l;
+    }
+    return LP_MAX;
+}
+static uint32_t lp_root_at(uint32_t at) { uint32_t s = lp_src(at); return s < LP_MAX ? lp_root[s] : 0u; }
 static uint32_t lp_first(void) { uint32_t i; for (i = 0; i < lp_places(); i++) if (lp_root[i]) return lp_root[i]; return 0; }
 /* VOICE: each engine's four, their ranges and power-on values */
 static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
@@ -1016,7 +1035,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_BS_GRID: n = k == 0u ? "1/16" : k == 1u ? "1/8" : "1/4"; break;
     case K_BS_LEN: if (k >= 20u) n = "LEGATO"; break;
     case K_BS_OCT: n = k == 0u ? "-1" : k == 2u ? "+1" : "0"; break;
-    case K_BS_FOLLOW: n = k ? "PEDAL" : "ROOT"; break;
+    case K_BS_FOLLOW: n = k == BS_PEDAL ? "PEDAL" : k == BS_BAR ? "BAR" : "ROOT"; break;
     case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
     case K_BS_LEVEL: case K_PD_LEVEL: case K_MX_BASS: case K_MX_PAD: case K_MX_STAB: case K_MX_DRUM: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
     case K_PD_OCT: { static const char *const PO[5] = {"-2", "-1", "0", "+1", "+2"}; n = PO[k > 4u ? 4u : k]; } break;
@@ -1356,15 +1375,17 @@ static void sw_draw(void)
          * at STEP (under the needle), its length along the edge */
         uint32_t n = lp_places(), st = sw_page == PG_STEPS, b = st ? knob[K_ST_STEP] / 16u : sw_step_now() / 16u, j;
         uint32_t prev = 0;
-        for (j = n; j-- > 0;) if (lp_root[j]) { prev = lp_root[j]; break; }   /* (the last root before the loop's top) */
-        for (j = 0; j < b * 16u; j++) if (lp_root[j]) prev = lp_root[j];
+#define LP_SHOWN(i) (st ? (uint32_t)lp_root[i] : lp_root_at(i))   /* (STEPS: as played; elsewhere: as QUANTISE plays it) */
+        for (j = n; j-- > 0;) if (LP_SHOWN(j)) { prev = LP_SHOWN(j); break; }   /* (the last root before the loop's top) */
+        for (j = 0; j < b * 16u; j++) if (LP_SHOWN(j)) prev = LP_SHOWN(j);
         for (j = 0; j < 16u; j++) {
-            uint32_t rt = knob[K_PATTERN] == PAT_LOOP || st || lp_arm ? lp_root[b * 16u + j] : 0u;
+            uint32_t rt = knob[K_PATTERN] == PAT_LOOP || st || lp_arm ? LP_SHOWN(b * 16u + j) : 0u;
             REC.hit[j] = rt != 0;
             REC.hroot[j][0] = 0;
             if (rt && rt % 12u != prev % 12u) str_cpy(REC.hroot[j], NOTE_NAME[rt % 12u], 3);
             if (rt) prev = rt;
         }
+#undef LP_SHOWN
         REC.view = st ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u + 2048u) : -1;
         REC.cur_len = st ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
@@ -2310,9 +2331,22 @@ static void bs_make(void)
     }
     (void)at;
 }
+/* FOLLOW BAR: the root of the bar's first stab, kept till the next bar's (Theo: ROOT is dragged about by stabs of
+ * different pitches in one bar). A stab in the 16th before the one counts for the new bar (played a hair early); a
+ * bar with no stab keeps the last. Heard in bs_step, after the 16th's own stab */
+static uint32_t bs_broot = 48u, bs_bbar = 0xFFFFFFFFu;
+static int bs_cid;
+static void bs_hear_bar(void)
+{
+    if (E.chord.chord_id == bs_cid) return;
+    bs_cid = E.chord.chord_id;
+    if (bs_bbar != sw_bars) { bs_bbar = sw_bars; bs_broot = sw_root; }
+}
 static int bs_note_of(uint32_t deg)                    /* the line's note: the chord's root, low, moved along the scale */
 {
-    int pc = sw_kv[K_BS_FOLLOW] ? (sw_kv[K_BS_PEDAL] ? (int)sw_kv[K_BS_PEDAL] - 1 : (int)sw_kv[K_KEY] % 12) : (int)(sw_root % 12u);   /* FOLLOW PEDAL: a held home */
+    uint32_t f = sw_kv[K_BS_FOLLOW];
+    int pc = f == BS_PEDAL ? (sw_kv[K_BS_PEDAL] ? (int)sw_kv[K_BS_PEDAL] - 1 : (int)sw_kv[K_KEY] % 12) :
+             (int)((f == BS_BAR ? bs_broot : sw_root) % 12u);   /* PEDAL: a held home; BAR: the bar's first */
     int root = (pc + 12 - 4) % 12 + 28;                 /* E1 .. D#2 */
     int n = an_degrees(root, (int)deg);
     return n > 52 ? n - 12 : n;
@@ -2320,6 +2354,7 @@ static int bs_note_of(uint32_t deg)                    /* the line's note: the c
 static void bs_step(void)
 {
     uint32_t n, i, want;
+    bs_hear_bar();
     if (!sw_kv[K_BS_LEVEL]) { if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     want = sw_kv[K_BS_MOVE] | sw_kv[K_BS_DENS] << 8 | sw_kv[K_BS_PHRASE] << 16 | sw_kv[K_BS_GRID] << 24;
     if (want != bs_made) { bs_made = want; bs_make(); }
@@ -2353,9 +2388,10 @@ static void bs_show(void)                              /* BASS: this bar's notes
         REC.bdeg[st] = bs_deg[b + st];
     }
 }
+static void sw_stab_step(uint32_t pat);
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
-    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u, acc;
+    uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u;
     sw_step = (sw_step + 1u) & 15u;
     if (!sw_step) sw_bars++;
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
@@ -2363,21 +2399,26 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     dr_step();
-    bs_step();
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
+    sw_stab_step(pat);
+    bs_step();                                          /* (after this 16th's stab: the bass hears its root) */
+}
+static void sw_stab_step(uint32_t pat)                  /* this 16th's groove or loop stab */
+{
+    uint32_t acc;
     if (pat == PAT_LOOP) {                              /* LOOP: its place now */
-        uint32_t at = sw_step_now(), rt = lp_root[at];
+        uint32_t at = sw_step_now(), src = lp_src(at), rt = src < LP_MAX ? lp_root[src] : 0u;
         if (at == lp_skip) { lp_skip = 0xFFu; return; }
         if (!rt) return;
         {
             int32_t r = (int32_t)rt + (int32_t)sw_kv[K_LP_SHIFT] - 12 + lp_live;
             sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
-            if (knob[K_KMODE] && lp_vox[at]) {         /* NOTES: the place's voicing, moved as its root is */
-                sw_own = lp_vmask[(lp_vox[at] - 1u) % 3u];
+            if (knob[K_KMODE] && lp_vox[src]) {        /* NOTES: the place's voicing, moved as its root is */
+                sw_own = lp_vmask[(lp_vox[src] - 1u) % 3u];
                 E.chord.p.own = sw_own; E.chord.p.own_shift = (int)sw_root - (int)rt;
             }
         }
-        sw_loop_gate = lp_len[at]; sw_loop_vel = lp_vel[at] ? lp_vel[at] : 1u;
+        sw_loop_gate = lp_len[src]; sw_loop_vel = lp_vel[src] ? lp_vel[src] : 1u;
         if ((sw_step & 1u) && sw_kv[K_SWING]) {
             sw_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);
             sw_pend_vel = 0;

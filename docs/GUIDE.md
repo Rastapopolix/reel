@@ -541,7 +541,7 @@ Where the line is at home, and how it moves between notes. The arcs show here to
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, as before. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. MOVEMENT still moves the line around it. |
+| 1 | BASS FOLLOW | **ROOT**: the line is built on each chord's root, moving with every stab. **PEDAL**: on one held note instead, whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. MOVEMENT still moves the line around its home. |
 | 2 | PEDAL NOTE | **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
 | 3 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 4 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
@@ -708,13 +708,13 @@ gives that place the hand's voicing too.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BARS | 1, 2 or 4 bars. |
-| 2 | QUANTISE | 1/16, 1/8 or 1/4. |
+| 2 | QUANTISE | 1/16, 1/8 or 1/4: where a recorded key lands, and the grid the loop plays on. Turned after recording, it moves the loop: each place on the grid plays the note nearest it (two together: the nearer, then the earlier). The notes are kept where you played them, so back at 1/16 the loop is as you played it. |
 | 3 | LOOP SHIFT | Moves the loop -12 to +12 semitones (KEYS' TRANSPOSE moves every note, the loop too). |
 | 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. UNDO (hold SAVE, press OCT-) brings it back. |
 
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 
-**SEQ: STEPS** edits the loop a place at a time. The record stops, with the place under the needle.
+**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). The record stops, with the place under the needle.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
