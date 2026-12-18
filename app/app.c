@@ -876,6 +876,12 @@ static void bs_show(void);                              /* (with the bass, below
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+/* drawn ahead: a frame takes 80-170 ms on the FM-1 (longer while a stab rings: its voices take the CPU), and reaches the
+ * panel as it is drawn (the top strip half way, the bottom at the end). So the record is drawn where it will be then,
+ * by the time the frames that began in this 16th of the bar took: each 16th's own (Q4, an eighth new each time) */
+static uint16_t fr_q4[16];
+static uint8_t fr_seen[16], fr_at;
+static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's turn, below) */
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED };
@@ -1365,7 +1371,11 @@ static void sw_draw(void)
         str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
     }
     t = fm1_ms;
-    REC.pos_drawn = REC.pos;                            /* (the audio moves pos while the top strip is drawn: one turn for both) */
+    {   /* one turn for both strips (the audio moves pos meanwhile), drawn ahead by 3/4 of the frame's expected time */
+        uint32_t st = (uint32_t)REC.pos >> 12, d = fr_seen[st] ? fr_q4[st] >> 4 : sw_draw_ms;
+        REC.pos_drawn = (uint16_t)(REC.pos + rv_lead16((d > 250u ? 250u : d) * 3u / 4u));
+        fr_at = st;
+    }
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
         rec_strip(&REC, cv_px, (int)y, 120, swap16(T_THEME), swap16(T_BG), sw_frames);
@@ -1373,6 +1383,11 @@ static void sw_draw(void)
     }
     sw_frames++;
     sw_draw_ms = fm1_ms - t;
+    if (!REC.help && REC.view < 0) {                    /* (help, ABOUT, STEPS: not the turning record's frames) */
+        uint32_t d = sw_draw_ms > 250u ? 250u : sw_draw_ms;
+        fr_q4[fr_at] = fr_seen[fr_at] ? (uint16_t)(fr_q4[fr_at] - (fr_q4[fr_at] >> 3) + (d << 1)) : (uint16_t)(d << 4);
+        fr_seen[fr_at] = 1;
+    }
 }
 
 static void app_redraw(void) { gfx_forget(); }
@@ -1901,6 +1916,17 @@ SW_INLINE void sw_vis_turn(uint32_t f)
     if (rv_pos >= 1.0f) rv_pos -= 1.0f;
 }
 SW_INLINE uint32_t sw_vpos16(void) { return (uint32_t)(rv_pos * 65536.0f) & 0xFFFFu; }   /* the record's turn */
+static uint32_t rv_lead16(uint32_t ms)                 /* how far the record turns in ms (65536 a bar), as it is turning now */
+{
+    float t = (float)ms * 0.001f, v = rv_v, d;
+    if (rv_run == 1u) d = v * t;
+    else if (rv_run == 2u) {                            /* slowing to the bar line: no further than it */
+        d = v * t - 0.5f * rv_a * t * t;
+        if (d > rv_left) d = rv_left;
+        if (d < 0.0f) d = 0.0f;
+    } else return 0u;
+    return (uint32_t)(d * 65536.0f) & 0xFFFFu;
+}
 static float sw_L[BLOCK], sw_R[BLOCK];
 /* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders the odd ones
  * while this core renders the even ones. CPU1 runs only RAM code: this kernel and chord_voices are in

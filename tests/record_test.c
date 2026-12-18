@@ -2,7 +2,8 @@
  * Soft Wax: the record's drawing (app_host.py; make test). The dust list (rec_dust.h) is every place rec_dust() gives
  * anything, no more; the dust pass's 3 x 3 search finds every pixel a speck covers, at every turn of the record (the
  * long way: every pixel of the disc against every speck); and both strips of a frame are drawn from one turn even if
- * the audio moves the needle between them. */
+ * the audio moves the needle between them; drawn ahead by 3/4 of the time this 16th's frames take, as the record turns
+ * (slowing to the bar line: never past it; still: not at all). */
 #include <stdio.h>
 #include <sys/mman.h>
 uint32_t sim_room = 0x40000u;
@@ -65,6 +66,21 @@ int main(void)
     for (int i = 0; i < 200; i++) { fm1_ms += 17; app_frame(fm1_ms); }   /* (the power-on animation over) */
     strips = 0; REC.pos = 1234u; fm1_ms += 17; app_frame(fm1_ms);
     ok(strips >= 2 && pos_seen[0] == 1234u && pos_seen[1] == 1234u, "both strips drawn from the one turn, as the frame began");
+
+    /* drawn ahead: frames in this 16th took 100 ms, the record turns half a bar a second: 75 ms ahead, 0.0375 bar */
+    {   uint32_t st = 1234u >> 12, want = (uint32_t)(0.5f * 0.075f * 65536.0f);
+        fr_seen[st] = 1; fr_q4[st] = 100u << 4;
+        rv_run = 1; rv_v = 0.5f;
+        strips = 0; REC.pos = 1234u; fm1_ms += 40; app_frame(fm1_ms);
+        ok(strips >= 2 && pos_seen[0] == 1234u + want && pos_seen[1] == pos_seen[0], "turning: drawn 3/4 of the frame's time ahead, both strips");
+        fr_seen[st] = 1; fr_q4[st] = 100u << 4;          /* (the frame above taught it 0 ms: the PC draws in no time) */
+        rv_run = 2; rv_v = 0.5f; rv_a = 1.0f; rv_left = 0.01f;
+        strips = 0; REC.pos = 1234u; fm1_ms += 40; app_frame(fm1_ms);
+        ok(pos_seen[0] == 1234u + (uint32_t)(0.01f * 65536.0f), "slowing to the bar line: no further than it");
+        rv_run = 0; rv_v = 0.0f;
+        strips = 0; REC.pos = 1234u; fm1_ms += 40; app_frame(fm1_ms);
+        ok(pos_seen[0] == 1234u, "still: where it is");
+        ok(fr_q4[st] < (100u << 4), "a frame's time taught to its 16th"); }
 
     printf("record_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
