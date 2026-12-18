@@ -21,7 +21,7 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
 SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
         ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
-        ("HOLD DRUMS BASS", "at once, not on the beat or bar")]
+        ("SEQ", "USB HOST on / off: gear follows"), ("HOLD DRUMS BASS", "at once, not on the beat or bar")]
 ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DECAY · FM FB"), ("ORGAN", "8' · 4' · 2 2/3' · PERC"),
            ("PHASE", "WAVE · BEND · B DECAY · DETUNE"), ("RESON", "MATERIAL · BRIGHT · RING · STRIKE"),
            ("WAVE", "TABLE · POSITION · MOTION · DETUNE")]
