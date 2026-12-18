@@ -641,7 +641,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 | --- | --- | --- |
 | 1 | SLOT | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
-| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. |
+| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
 
 - **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING
