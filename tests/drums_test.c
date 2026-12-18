@@ -103,7 +103,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
       ok(n >= 5u, "FILL: not the same change every time (%u kinds in 16)", n); }
     { char v[16]; knob[K_EU_HATS] = 5; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "5/16"), "HATS shows 5/16"); knob[K_EU_HATS] = 0; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "MAP"), "0: MAP"); }
     knob[K_DR_FILL] = 0; knob[K_DR_BANK] = 0; app_frame(fm1_ms += 17);
-    ok(pb_at(8, PG_DVARY) == 4u, "VARY: SEQ's fourth page");
+    ok(pb_at(4, PG_DVARY) == 5u && pb_at(8, PG_BASS) == 4u, "VARY: ARP's fifth page, with the drums; BASS on SEQ");
  }
  printf("drums_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;

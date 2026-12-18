@@ -147,11 +147,11 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>In short:</b> white keys are chords. The first four black keys are the dub moves, the next five are performance macros, and the last two mute the drums and the bass.</p></blockquote>
 <p>The FM-1's 27 keys run from F to G.</p>
 <p><b>White keys</b> play a chord on that root, sounding while you hold the key: with PLAY off, and with PLAY on while PATTERN is HAND (as at power-on). With PLAY on and any other pattern, the key sets the groove's chord and the groove stabs it. <b>OCT-</b> and <b>OCT+</b> move every note an octave down or up as the button comes up, the chord already sounding included (their LEDs show it). Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help. OCT- moves the octave only for a quick tap (under 0.4 s), so holding it never drops the octave.</p>
-<p><b>NOTES mode</b> (KEYS page, MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but HAND), the groove keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as many notes as the engine's NOTES allows.</p>
+<p><b>NOTES mode</b> (KEYS page, KEYS MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but HAND), the groove keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as many notes as the engine's NOTES allows.</p>
 <p><b>Black keys</b>, left to right:</p>
 <div class="tbl"><table>
 <tr><th>Key</th><th>Name</th><th>What it does</th></tr>
-<tr><td>1 (F#)</td><td><b>THROW</b></td><td>The next stab goes into the delay at full send. Lit until it is taken. SENDS (ARP) can make it the next snare instead, or both.</td></tr>
+<tr><td>1 (F#)</td><td><b>THROW</b></td><td>The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both.</td></tr>
 <tr><td>2 (G#)</td><td><b>HOLD</b></td><td>Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time (<a href="#holding-lines">Holding lines</a>). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once.</td></tr>
 <tr><td>3 (A#)</td><td><b>REVERSE</b></td><td>All four lines play backwards. Press again to stop. Lit while on.</td></tr>
 <tr><td>4 (C#)</td><td><b>PURGE</b></td><td>The delay fades out and empties. With <b>SAVE</b> held: INIT (see below).</td></tr>
@@ -162,7 +162,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <h2 id="buttons-and-knobs">Buttons and knobs</h2>
 <blockquote><p><b>In short:</b> each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to pick one. Hold OCT+ and turn a knob to read what that knob does.</p></blockquote>
 <h3 id="help-on-the-fm-1">Help on the FM-1</h3>
-<p class="shot"><img class="pix" src="../img/screen-pages.png" alt="FX held: the label turns dark and lists five of its pages, DELAY to COLOUR, TIME highlighted"> <img class="pix" src="../img/screen-help.png" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p class="shot"><img class="pix" src="../img/screen-pages.png" alt="FX held: the label turns dark and lists five of its pages, ECHO to COLOUR, TIME highlighted"> <img class="pix" src="../img/screen-help.png" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 <p>Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.</p>
 <ul><li><b>What does this knob do?</b> Hold <b>OCT+</b> and turn the knob. The whole record becomes a card that explains it. The setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move the octave: a plain tap moves it up as the button comes up.</li><li><b>What pages are there?</b> Hold the page's button for a moment. The label turns dark and lists its pages, up to five at once (FX's seven scroll). Turn <b>SELECT</b> or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a paper label: dark is always the page menu.)</li><li><b>What does SAVE do?</b> Hold it for half a second to see everything it does with the other controls. Turn <b>SELECT</b> to read on: there are two cards.</li><li><b>More than fits:</b> when a card says <code>1/2 &gt;</code> at the foot, there is more. Keep turning the same knob (SELECT on SAVE's card) to read on, and back to go back.</li><li>While you turn a knob, its full name shows at the foot of the screen.</li></ul>
 <p>A tap on a button you are already on moves to its next page as you let go.</p>
@@ -170,20 +170,20 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p class="shot"><img class="pix" src="../img/screen-about.png" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img class="pix" src="../img/screen-about-code.png" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"> <img class="pix" src="../img/screen-about-mark.png" alt="ABOUT with KNOB 1 turned left: the maker's mark, a herdboy riding an ox and playing a flute"></p>
 <div class="tbl"><table>
 <tr><th>Control</th><th>What it does</th></tr>
-<tr><td><b>SELECT</b></td><td>Steps through the pages of the button you're on (FX's seven, EDIT's three ..), stopping at the first and last. It never jumps to another button's pages.</td></tr>
+<tr><td><b>SELECT</b></td><td>Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages.</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The four settings of the page that shows.</td></tr>
 <tr><td><b>ALGORITHM</b></td><td>CHORD, from any page.</td></tr>
 <tr><td><b>PRESETS</b></td><td>ENGINE, from any page.</td></tr>
 <tr><td><b>MASTER</b></td><td>Volume.</td></tr>
 <tr><td><b>HOME</b></td><td>DUB, the riding page (at power-on), then MIXER</td></tr>
-<tr><td><b>FX</b></td><td>DELAY, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE</td></tr>
-<tr><td><b>EDIT</b></td><td>VOICE, FILTER, F.ENV</td></tr>
+<tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
+<tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
 <tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD: the notes</td></tr>
-<tr><td><b>ARP</b></td><td>DRUMS, KIT, MIX, SENDS, BASS, BASS 2, BASS 3: the rhythm section</td></tr>
-<tr><td><b>ENV</b></td><td>SHAPE</td></tr>
-<tr><td><b>LFO</b></td><td>MOVE, MOVE 2</td></tr>
+<tr><td><b>ARP</b></td><td>DRUMS, KIT, MIX, SENDS, VARY: the drums</td></tr>
+<tr><td><b>ENV</b></td><td>SHAPE, F.ENV: the two envelopes</td></tr>
+<tr><td><b>LFO</b></td><td>LFO, LFO 2</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI OUT, ABOUT</td></tr>
-<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS, VARY (the drums' feel)</td></tr>
+<tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3: what plays in time</td></tr>
 <tr><td><b>PLAY</b></td><td>The groove on and off. Lit while it runs.</td></tr>
 <tr><td><b>REC</b></td><td>Arms loop recording (<a href="#loops">Loops</a>).</td></tr>
 <tr><td><b>SAVE</b> (tapped)</td><td>The PRESETS page; tapped again, back to the page before (<a href="#presets">Presets</a>). Lit while it shows.</td></tr>
@@ -192,8 +192,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <ul><li><b>FINE:</b> hold <b>OCT-</b> and turn KNOB 1-4. Smooth settings (feedback, send, tones, filters, envelope, LFO, drive, space, organ drawbars) move in eighths of a step. A plain turn moves whole steps again.</li><li><b>TAP:</b> hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.</li><li><b>INIT:</b> hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a recorded loop and your saved presets stay.</li><li><b>DICE:</b> hold SAVE and press a black key for a new sound to start from. The corner shows <code>DICE</code>, and UNDO takes it back, so roll as often as you like. - <b>THROW: the echo times.</b> Each of the four lines gets a new time, always in time with the tempo: line A a value from 1/8 to 1/2 (straight, dotted or triplet), lines B, C and D any division from 1/16 to 1 BAR, or now and then a ratio of line A (1:2, 2:3, 3:2, 2:1 or 3:1). The lines come out different from each other. Everything else stays. - <b>REVERSE: the synth.</b> A new ENGINE with its own VOICE settings and DRIVE, and new FILTER, F.ENV and SHAPE settings. Each stays where a stab still sounds: the filter never shuts (LP 24 or LP 12), RESO stays below ringing, notes start quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Each roll comes out about as loud as the power-on sound: Soft Wax sets the synth's level to match, and a preset you save keeps it. INIT goes back to the usual level.</li><li><b>UNDO:</b> hold SAVE and press OCT-. It takes back the last INIT, DICE or CLEAR of the loop, whichever came last, even after more playing. After INIT or DICE, the sound comes back as a preset load would bring it (held lines are let go) and the loop stays as it is now; after CLEAR, the loop comes back and the sound stays as it is. Press it again to redo. The corner shows <code>UNDO</code>, <code>REDO</code>, or <code>NO UNDO</code> when there is nothing to take back. There is one step only, and it is gone at power-off.</li></ul>
 <h2 id="the-pages">The pages</h2>
 <p>Each page has four knobs, KNOB 1 to KNOB 4 from left to right.</p>
-<p><b>The names:</b> a setting that starts with <b>ECHO</b> acts in the delay, on the echoes only (ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE). The same word without it acts on the chord itself (CUTOFF, RESO, DRIVE, FILTER TYPE on EDIT and LFO). <b>ECHO SEND</b> is how much of the chord goes into the delay; <b>FEEDBACK</b> is how much of each echo goes round again, so how long they last.</p>
-<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), MOVE 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2), BASS's DENSITY is BDNS, and PAD's start with <b>P</b> (PLVL, POCT, PTCH, PTON).</p>
+<p><b>The names:</b> a setting's name says which part it belongs to: <b>ECHO</b> for the delay (ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE), and likewise <b>BASS</b>, <b>PAD</b>, <b>DRUM</b>, <b>LFO 2</b>, <b>USB</b>. A name without a part acts on the chord itself (CUTOFF, RESO, DRIVE, ATTACK ..). That holds wherever the name shows: PERFORM's SETTING, FADERS' SETS, the help cards. <b>ECHO SEND</b> is how much of the chord goes into the delay; <b>FEEDBACK</b> is how much of each echo goes round again, so how long they last.</p>
+<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), LFO 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2), BASS DENSITY is BDNS, and PAD's start with <b>P</b> (POCT, PTCH, PTON).</p>
 <h3 id="home-dub-the-riding-page">HOME: DUB (the riding page)</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -202,15 +202,15 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>ECHO RESO</td><td>Resonance in the loop. High, the echoes ring at the cutoff.</td></tr>
 <tr><td>4</td><td>ECHO DRIVE</td><td>Saturation in the loop: each repeat gets dirtier.</td></tr></table></div>
 <h3 id="home-again-mixer">HOME again: MIXER</h3>
-<p>The four parts' levels on one page, to balance them as they play.</p>
+<p>The four parts' levels on one page, to balance them as they play. It is the one place for them: the BASS and PAD pages have none.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>STABS</td><td>The chord stabs, their echoes and reverb with them. 16: as Soft Wax has always been; 0: silent; 20: about +4 dB. FINE turns it in eighths.</td></tr>
-<tr><td>2</td><td>DRUMS</td><td>The whole kit, its sends into the echoes with it, under MIX's four levels. 16: as ever.</td></tr>
-<tr><td>3</td><td>BASS</td><td>BASS LEVEL, the same setting as on the BASS page: turn either. 0: off.</td></tr>
-<tr><td>4</td><td>PAD</td><td>PAD LEVEL, the same as on the PAD page. 0: off.</td></tr></table></div>
-<p>STABS and DRUMS are kept in a preset; BASS and PAD are kept as their LEVELs.</p>
-<h3 id="fx-delay-set-and-left">FX: DELAY (set and left)</h3>
+<tr><td>1</td><td>STAB LEVEL</td><td>The chord stabs, their echoes and reverb with them. 16: as Soft Wax has always been; 0: silent; 20: about +4 dB. FINE turns it in eighths.</td></tr>
+<tr><td>2</td><td>DRUM LEVEL</td><td>The whole kit, its sends into the echoes with it, under MIX's four levels. 16: as ever.</td></tr>
+<tr><td>3</td><td>BASS LEVEL</td><td>The bass, off to loud. 0: off.</td></tr>
+<tr><td>4</td><td>PAD LEVEL</td><td>The pad, the chord held under the stabs. 0: off. FINE for small steps.</td></tr></table></div>
+<p>All four are kept in a preset.</p>
+<h3 id="fx-echo-set-and-left">FX: ECHO (set and left)</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>ECHO SEND</td><td>How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says.</td></tr>
@@ -230,7 +230,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p class="shot"><img class="pix" src="../img/screen-hold.png" alt="The TIME page with all four lines held, each listed with its speed: A HOLD 0, B HOLD +7, C HOLD -12, D HOLD 0"></p>
 <p>Each line can be held on its own, while the others go on taking new sound.</p>
 <ul><li><b>Tap HOLD:</b> with nothing held, all four lines are caught at once. With anything held, all are let go as the key comes up.</li><li><b>Keep HOLD down and turn KNOB 1-4:</b> turning right holds that line (A-D), turning left lets it go. If nothing was held, turning left first holds all but that line.</li><li><b>HOLD/REV</b> on the TIME page does the same for the line KNOB 1 points at.</li><li>MIDI CCs 24-27 hold lines A-D, CC 21 all four (<a href="#midi">MIDI</a>).</li></ul>
-<p><b>SPEED.</b> On a held line, with CHARACTER (FX: DELAY) on <b>TAPE</b> or <b>RESAMP</b>, TIME becomes SPEED: the loop plays faster or slower, and higher or lower (the dial reads SPD), in steps that fit the music: -24, -19, -17, -12, -7, -5, 0, +5, +7, +12, +17, +19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at four pitches. At 0 ST the loop slides back into step with the beat. REVERSE works with it. Letting the line go brings back its old time and resets its speed. On <b>DIGITAL</b>, TIME still sets a held loop's length, with no pitch change.</p>
+<p><b>SPEED.</b> On a held line, with CHARACTER (FX: ECHO) on <b>TAPE</b> or <b>RESAMP</b>, TIME becomes SPEED: the loop plays faster or slower, and higher or lower (the dial reads SPD), in steps that fit the music: -24, -19, -17, -12, -7, -5, 0, +5, +7, +12, +17, +19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at four pitches. At 0 ST the loop slides back into step with the beat. REVERSE works with it. Letting the line go brings back its old time and resets its speed. On <b>DIGITAL</b>, TIME still sets a held loop's length, with no pitch change.</p>
 <p>The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on TAPE or RESAMP keeps its length when the tempo changes. On the record, held lines show <b>H</b> (and <b>R</b> when reversed) beside their letters, and only their grooves stop wearing.</p>
 <p><b>Held loops go through the feedback path.</b> You hear a held line through ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE and AGE, as you hear its echoes, so a loop sounds the same the moment it is caught. The loop itself isn't changed: sweep ECHO CUTOFF down over it and back up, and it comes back whole.</p>
 <p><b>BURN</b> (HOLD/REV on the TIME page) goes further: each pass, the loop is written back through the feedback path at the line's FEEDBACK, so it wears like a tape loop played to death. ECHO CUTOFF darkens it a little more every turn, ECHO DRIVE grinds it, ECHO RESO rings into it, AGE dulls it and DROPOUT punches holes in it. On TAPE it is read through the wobbling head, so WOBBLE and FLUTTER build up in it too. FEEDBACK sets how much of each pass survives: at 100 % it lasts and only changes colour, lower and it fades away (BURN's feedback stops at 100 %). There is no undo. SPEED only changes how it plays back, not what is written. Its letter on the record is <b>B</b>. Letting go ends BURN; the next HOLD is a plain one.</p>
@@ -248,20 +248,20 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>4</td><td>DROPOUT</td><td>Now and then a pass dips for a moment (5-40 ms), as worn tape leaving the head. Up to about three a second. Every CHARACTER.</td></tr></table></div>
 <p>WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT start at 0.</p>
 <h3 id="fx-colour">FX: COLOUR</h3>
-<p>Three colours for the feedback path, and the whole mix's tape. CRUSH, FOLD and HALO go into the delay, so they build up repeat after repeat; they start off.</p>
+<p>Three colours for the feedback path. CRUSH, FOLD and HALO go into the delay, so they build up repeat after repeat; they start off. (KNOB 4 is free.)</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>CRUSH</td><td>Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz.</td></tr>
 <tr><td>2</td><td>FOLD</td><td>A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge.</td></tr>
-<tr><td>3</td><td>HALO</td><td>Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.)</td></tr>
-<tr><td>4</td><td>SATURATE</td><td>The whole mix through tape at the very end, before the limiter: 50 % at power-on, as Soft Wax has always sounded; more is warmer and thicker, less is cleaner.</td></tr></table></div>
+<tr><td>3</td><td>HALO</td><td>Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.)</td></tr></table></div>
 <h3 id="fx-space">FX: SPACE</h3>
+<p>The whole mix's finish: the reverb, the chorus and the tape at the very end.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>REVERB</td><td>How much reverb.</td></tr>
-<tr><td>2</td><td>REV DECAY</td><td>How long it lasts.</td></tr>
+<tr><td>2</td><td>REVERB DECAY</td><td>How long it lasts.</td></tr>
 <tr><td>3</td><td>CHORUS</td><td>Stereo chorus.</td></tr>
-<tr><td>4</td><td>GRIT</td><td>An old sampler's lower rate and fewer bits.</td></tr></table></div>
+<tr><td>4</td><td>SATURATE</td><td>The whole mix through tape at the very end, before the limiter: 50 % at power-on, as Soft Wax has always sounded; more is warmer and thicker, less is cleaner.</td></tr></table></div>
 <h3 id="sel-chord">SEL: CHORD</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -282,7 +282,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>TRANSPOSE</td><td>Every note, -12 to +12 semitones: the keys, the LOOP, the groove, ANSWER and MIDI notes in. The chord already sounding glides to it.</td></tr>
-<tr><td>2</td><td>MODE</td><td>CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys).</td></tr>
+<tr><td>2</td><td>KEYS MODE</td><td>CHORDS: a white key is a chord's root, built by the CHORD and SCALE pages. NOTES: the white keys are the scale's notes and the keys you hold are the chord (see The keys).</td></tr>
 <tr><td>3</td><td>GLIDE</td><td>How fast a sounding chord moves to new notes (TRANSPOSE, OCT-/OCT+, SCALE, KEY, CHORD...): 5 ms to 320 ms.</td></tr>
 <tr><td>4</td><td>CHOKE</td><td>ON: a new stab fades out the last chord's tails at once. OFF: they ring on under it as RELEASE sets. OFF uses more voices: when the FM-1 runs short of time, the oldest fading notes go first.</td></tr></table></div>
 <h3 id="edit-voice">EDIT: VOICE</h3>
@@ -303,33 +303,39 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>CUTOFF</td><td>The chord's filter.</td></tr>
 <tr><td>2</td><td>RESO</td><td>Its resonance.</td></tr>
-<tr><td>3</td><td>ENV AMT</td><td>How far the filter envelope opens it, in octaves.</td></tr>
+<tr><td>3</td><td>ENV AMOUNT</td><td>How far the filter envelope (F.ENV, on ENV) opens it, in octaves.</td></tr>
 <tr><td>4</td><td>FILTER TYPE</td><td>LP 24, LP 12, BP or HP.</td></tr></table></div>
-<h3 id="edit-again-fenv">EDIT again: F.ENV</h3>
-<p>The filter's own envelope. ENV AMT on FILTER sets how far it opens the filter. At power-on it is a quick pluck: 1 ms, about 90 ms, nothing held, about 75 ms.</p>
+<h3 id="edit-again-dirt">EDIT again: DIRT</h3>
+<p>The chord's own dirt (the echoes have theirs: ECHO DRIVE). The DIRT macro moves both of these. (KNOBS 3 and 4 are free.)</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>DRIVE</td><td>Saturation before the filter, for weight. Each engine keeps its own.</td></tr>
+<tr><td>2</td><td>GRIT</td><td>An old sampler's lower rate and fewer bits, on the chord.</td></tr></table></div>
+<h3 id="env-shape">ENV: SHAPE</h3>
+<p>ATTACK, DECAY, SUSTAIN and RELEASE of the chord.</p>
+<h3 id="env-again-fenv">ENV again: F.ENV</h3>
+<p>The filter's own envelope. ENV AMOUNT on FILTER sets how far it opens the filter. At power-on it is a quick pluck: 1 ms, about 90 ms, nothing held, about 75 ms.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>F ATTACK</td><td>How fast the filter opens, 1 ms to 4 s. Slow it for swells.</td></tr>
 <tr><td>2</td><td>F DECAY</td><td>How fast it falls back to F SUSTAIN.</td></tr>
 <tr><td>3</td><td>F SUSTAIN</td><td>Where it stays while the chord is held.</td></tr>
 <tr><td>4</td><td>F RELEASE</td><td>How fast it closes after the chord ends.</td></tr></table></div>
-<h3 id="env-shape">ENV: SHAPE</h3>
-<p>ATTACK, DECAY, SUSTAIN and RELEASE of the chord.</p>
-<h3 id="lfo-move">LFO: MOVE</h3>
+<h3 id="lfo-lfo">LFO: LFO</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>LFO RATE</td><td>0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar.</td></tr>
 <tr><td>2</td><td>LFO DEPTH</td><td>How much.</td></tr>
 <tr><td>3</td><td>LFO DEST</td><td>The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: <b>E SEND</b> (ECHO SEND), <b>E FDBK</b> (FEEDBACK, never past its knob's top), <b>E CUT</b> (ECHO CUTOFF, +-2 octaves), <b>E RESO</b> (ECHO RESO); <b>REVERB</b> (its level); <b>RESO</b> (the synth filter's); <b>ATTACK</b> and <b>RELEASE</b> (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe). Synced to bars, the echo ones make slow throws and sweeps by themselves.</td></tr>
-<tr><td>4</td><td>DRIVE</td><td>Saturation before the filter, for weight.</td></tr></table></div>
-<h3 id="lfo-again-move-2">LFO again: MOVE 2</h3>
-<p>A second LFO, for example the cutoff on MOVE and the pan here. Two LFOs on the same destination add up.</p>
+<tr><td>4</td><td>LFO SHAPE</td><td>SINE (power-on, as it always was), TRI or S+H (sample and hold).</td></tr></table></div>
+<h3 id="lfo-again-lfo-2">LFO again: LFO 2</h3>
+<p>A second LFO, for example the cutoff on LFO and the pan here. Two LFOs on the same destination add up.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>LFO2 RATE</td><td>As LFO RATE: free, then synced to the bar.</td></tr>
-<tr><td>2</td><td>LFO2 DEPTH</td><td>How much (0 at power-on).</td></tr>
-<tr><td>3</td><td>LFO2 DEST</td><td>The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up.</td></tr>
-<tr><td>4</td><td>LFO2 SHAPE</td><td>SINE, TRI or S+H (sample and hold).</td></tr></table></div>
+<tr><td>1</td><td>LFO 2 RATE</td><td>As LFO RATE: free, then synced to the bar.</td></tr>
+<tr><td>2</td><td>LFO 2 DEPTH</td><td>How much (0 at power-on).</td></tr>
+<tr><td>3</td><td>LFO 2 DEST</td><td>The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up.</td></tr>
+<tr><td>4</td><td>LFO 2 SHAPE</td><td>SINE, TRI or S+H (sample and hold).</td></tr></table></div>
 <h3 id="fx-surface">FX: SURFACE</h3>
 <p>The record player under everything: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's own pitch movement, over the whole mix after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been left alone for a moment.</p>
 <div class="tbl"><table>
@@ -349,28 +355,29 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p>A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.</p>
 <blockquote><p><b>Try this:</b> PATTERN ONE, ANSWER 3/16, REPEATS 4 X, CHANGE SAME, FADE about a third, and an echo on 3/16 too: one chord a bar rolls into a dotted pulse, the synth's repeats and the echoes trading places.</p></blockquote>
 <h3 id="sel-pad">SEL: PAD</h3>
-<p>A held chord under the stabs. The pad takes the chord you play (its four lowest notes at most) and holds it, each note two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a held key) it swells out. It is dry with a little reverb, and stays out of the echoes, so they stay the stab's. It is off at power-on: turn LEVEL to start it.</p>
+<p>A held chord under the stabs. The pad takes the chord you play (its four lowest notes at most) and holds it, each note two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a held key) it swells out. It is dry with a little reverb, and stays out of the echoes, so they stay the stab's. It is off at power-on: turn PAD LEVEL (on MIXER) to start it.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>PAD LEVEL</td><td>OFF, then up. FINE (hold OCT- and turn) for small steps.</td></tr>
-<tr><td>2</td><td>PAD OCTAVE</td><td><b>-2</b> to <b>+2</b> octaves from the chord. <b>-1</b> at power-on: an octave under the stabs.</td></tr>
-<tr><td>3</td><td>PAD PITCH</td><td>Musical intervals only: <b>5TH DN</b>, <b>4TH DN</b>, <b>0</b> (at power-on), <b>4TH UP</b>, <b>5TH UP</b>. A fourth or a fifth sits with almost any chord. Presets from the semitone PITCH load as the nearest of these.</td></tr>
-<tr><td>4</td><td>PAD TONE</td><td>Dark (the low-pass at 250 Hz) to open (4 kHz).</td></tr></table></div>
+<tr><td>1</td><td>PAD OCTAVE</td><td><b>-2</b> to <b>+2</b> octaves from the chord. <b>-1</b> at power-on: an octave under the stabs.</td></tr>
+<tr><td>2</td><td>PAD PITCH</td><td>Musical intervals only: <b>5TH DN</b>, <b>4TH DN</b>, <b>0</b> (at power-on), <b>4TH UP</b>, <b>5TH UP</b>. A fourth or a fifth sits with almost any chord. Presets from the semitone PITCH load as the nearest of these.</td></tr>
+<tr><td>3</td><td>PAD TONE</td><td>Dark (the low-pass at 250 Hz) to open (4 kHz).</td></tr></table></div>
+<p>KNOB 4 is free. PAD LEVEL is on MIXER (HOME), with the other parts' levels.</p>
 <p>OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with time to spare, the pad's notes sounding again at once if its chord still holds.</p>
-<blockquote><p><b>Try this:</b> PATTERN SKANK, PAD LEVEL about half, OCTAVE -1, TONE dark: the offbeat stabs sit on a low, still bed, and the echoes stay clear above it.</p></blockquote>
-<h3 id="arp-bass">ARP: BASS</h3>
-<p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn LEVEL to start it.</p>
-<p>When the drums play a kick, the bass dips under it by itself, as a sidechain compressor keyed by the kick would: down about 8 dB at once, back over about a tenth of a second. The two don't fight over the low end, so LEVEL can go higher. With no kick (BANK OFF, the drums muted, or KICK LEVEL at 0), nothing dips.</p>
-<p>Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the groove. Turning MOVEMENT, DENSITY or PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the same phrase to it.</p>
+<blockquote><p><b>Try this:</b> PATTERN SKANK, PAD LEVEL (MIXER) about half, PAD OCTAVE -1, PAD TONE dark: the offbeat stabs sit on a low, still bed, and the echoes stay clear above it.</p></blockquote>
+<h3 id="seq-bass">SEQ: BASS</h3>
+<p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on MIXER) to start it.</p>
+<p>When the drums play a kick, the bass dips under it by itself, as a sidechain compressor keyed by the kick would: down about 8 dB at once, back over about a tenth of a second. The two don't fight over the low end, so BASS LEVEL can go higher. With no kick (DRUM BANK OFF, the drums muted, or KICK LEVEL at 0), nothing dips.</p>
+<p>Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the groove. Turning BASS WANDER, BASS DENSITY or BASS PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the same phrase to it.</p>
 <p>While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with it: each arc starts with a tick where the note starts and runs as long as it is held. The root sits nearest the label; the further out, the further from home (fifth, octave, colour notes). The main record never shows them.</p>
 <p><img class="pix" src="../img/screen-bass.png" alt="The BASS page: the bar's notes as arcs"></p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>MOVEMENT</td><td>How far the line wanders: at 0 (<b>1 NOTE</b>) a one-note line, the chord's root alone in DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon.</td></tr>
-<tr><td>2</td><td>DENSITY</td><td>How many notes: low, the one and a few strong places; high, a busier line.</td></tr>
-<tr><td>3</td><td>PHRASE</td><td>1 BAR, 2 BARS or 4 BARS before it repeats.</td></tr>
-<tr><td>4</td><td>LEVEL</td><td>OFF, then up; from 10 it climbs a little faster, to its loudest at 20. FINE (hold OCT- and turn) for small steps.</td></tr></table></div>
-<h3 id="arp-bass-2">ARP: BASS 2</h3>
+<tr><td>1</td><td>BASS WANDER</td><td>How far the line wanders: at 0 (<b>1 NOTE</b>) a one-note line, the chord's root alone in BASS DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon.</td></tr>
+<tr><td>2</td><td>BASS DENSITY</td><td>How many notes: low, the one and a few strong places; high, a busier line.</td></tr>
+<tr><td>3</td><td>BASS PHRASE</td><td>1 BAR, 2 BARS or 4 BARS before it repeats.</td></tr>
+<tr><td>4</td><td>BASS FOLLOW</td><td>Where the line is at home: <b>ROOT</b>: built on each chord's root, moving with every stab. <b>PEDAL</b>: on one held note instead (BASS PEDAL, on BASS 3), whatever the chord, so the chords move over a still bass. <b>BAR</b>: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. BASS WANDER still moves the line around its home.</td></tr></table></div>
+<p>BASS LEVEL is on MIXER (HOME): OFF, then up; from 10 it climbs a little faster, to its loudest at 20. FINE (hold OCT- and turn) for small steps.</p>
+<h3 id="seq-again-bass-2">SEQ again: BASS 2</h3>
 <p>How the line's notes are played. The arcs show here too.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -378,14 +385,13 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>LENGTH</td><td>How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top <b>LEGATO</b>, each note held to the next.</td></tr>
 <tr><td>3</td><td>OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
 <tr><td>4</td><td>TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
-<h3 id="arp-bass-3">ARP: BASS 3</h3>
-<p>Where the line is at home, and how it moves between notes. The arcs show here too.</p>
+<h3 id="seq-again-bass-3">SEQ again: BASS 3</h3>
+<p>PEDAL's note, and how the line moves between notes. The arcs show here too. (KNOB 4 is free.)</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>BASS FOLLOW</td><td><b>ROOT</b>: the line is built on each chord's root, moving with every stab. <b>PEDAL</b>: on one held note instead, whatever the chord, so the chords move over a still bass. <b>BAR</b>: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. MOVEMENT still moves the line around its home.</td></tr>
-<tr><td>2</td><td>PEDAL NOTE</td><td><b>KEY</b> (power-on): the KEY's tonic. Or any note, C to B.</td></tr>
-<tr><td>3</td><td>BASS SLIDE</td><td>How long each note glides into the next: 12 ms (a quick slur) to about 300 ms.</td></tr>
-<tr><td>4</td><td>BASS ACCENT</td><td>How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right.</td></tr></table></div>
+<tr><td>1</td><td>BASS PEDAL</td><td>The note BASS FOLLOW's PEDAL stays on. <b>KEY</b> (power-on): the KEY's tonic. Or any note, C to B.</td></tr>
+<tr><td>2</td><td>BASS SLIDE</td><td>How long each note glides into the next: 12 ms (a quick slur) to about 300 ms.</td></tr>
+<tr><td>3</td><td>BASS ACCENT</td><td>How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right.</td></tr></table></div>
 <h3 id="seq-groove">SEQ: GROOVE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -393,37 +399,37 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>PATTERN</td><td>Your own rhythm first: <b>HAND</b> (no stabs of its own: each key or MIDI chord you play is one, held as you hold it; at power-on) and <b>LOOP</b> (the loop you record with REC or write on STEPS). Then three to start from: <b>SKANK</b> (the offbeat), <b>SPARSE</b> (the and of 4) and <b>ONE</b> (the bar's one, held long). Presets from older builds with patterns since retired load the nearest of these: 1 DROP, DOUBLE, BUBBLE, DOTTED and PUSH as SKANK, HALF as SPARSE.</td></tr>
 <tr><td>3</td><td>SWING</td><td>50 % to 74 %.</td></tr>
 <tr><td>4</td><td>GATE</td><td>How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them.</td></tr></table></div>
-<p>SEQ's other pages, LOOP and STEPS, are under <a href="#loops">Loops</a>.</p>
-<h3 id="arp-drums-kit-mix-and-sends">ARP: DRUMS, KIT, MIX and SENDS</h3>
-<p>A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove (TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps. At power-on it stays out of the echoes and the reverb, so the delay belongs to the chords; SENDS lets the snare, hats and percussion in. It is off at power-on: turn BANK to start it.</p>
+<p>SEQ's other pages: LOOP and STEPS are under <a href="#loops">Loops</a>, BASS, BASS 2 and BASS 3 under <a href="#seq-bass">SEQ: BASS</a>.</p>
+<h3 id="arp-drums-kit-mix-sends-and-vary">ARP: DRUMS, KIT, MIX, SENDS and VARY</h3>
+<p>A light drum kit, there to frame the stab: a glorified metronome rather than a drum machine. It plays with PLAY's groove (TEMPO, SWING, a MIDI clock), from Tessera's ATLAS maps. At power-on it stays out of the echoes and the reverb, so the delay belongs to the chords; SENDS lets the snare, hats and percussion in. It is off at power-on: turn DRUM BANK to start it.</p>
 <p>While a drum page shows, the record clears a band inside its grooves and draws the bar's hits as spokes turning with it: KICK the long ones, SNARE further out, HATS short ticks at the edge, PERC near the label. A solid spoke is an accent, a dotted one a plain hit. The main record never shows them.</p>
 <p><img class="pix" src="../img/screen-drums.png" alt="The DRUMS page: the bar's hits as spokes"></p>
 <p><b>DRUMS</b></p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>BANK</td><td><b>OFF</b>, <b>TECHNO</b>, <b>DUB</b> or <b>REGGAE</b>: the family of patterns.</td></tr>
-<tr><td>2</td><td>X</td><td>Where on the bank's map: each place is a pattern, and in between they blend.</td></tr>
-<tr><td>3</td><td>Y</td><td>The map's other direction.</td></tr>
-<tr><td>4</td><td>DENSITY</td><td>How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit.</td></tr></table></div>
+<tr><td>1</td><td>DRUM BANK</td><td><b>OFF</b>, <b>TECHNO</b>, <b>DUB</b> or <b>REGGAE</b>: the family of patterns.</td></tr>
+<tr><td>2</td><td>DRUM X</td><td>Where on the bank's map: each place is a pattern, and in between they blend.</td></tr>
+<tr><td>3</td><td>DRUM Y</td><td>The map's other direction.</td></tr>
+<tr><td>4</td><td>DRUM DENSITY</td><td>How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit.</td></tr></table></div>
 <p><b>KIT</b>: KICK, SNARE, HATS, PERC. KICK picks its sound, soft to hard: <b>THUMP</b> (low-passed, felt more than heard), <b>SOFT</b>, <b>DUB</b> (the first kick; at power-on), <b>PUNCH</b>, <b>DRIVEN</b> and <b>HARD</b> (driven hard and long, for dub techno). PERC picks its sound: <b>TICK</b>, <b>WOOD</b> (at power-on), <b>LOW</b>, <b>TOM</b> or <b>SHAKER</b>. HATS goes from tight (left: higher, shorter) to deep (right: lower, longer); 0 is the sound as made. SNARE picks its sound, all short and clicky: <b>BLOCK</b> (a high wood block), <b>WOOD</b> (a low one), <b>CLAVE</b>, <b>STICK</b> (a cross-stick), <b>RIM</b> (a rimshot; at power-on) or <b>SNARE</b> (a tight, snappy snare).</p>
 <p><b>MIX</b>: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.</p>
 <p><img class="pix" src="../img/screen-sends.png" alt="SENDS: THROW on +SNARE, the snare and percussion into the echoes, while the drums play"></p>
 <p><b>SENDS</b> puts the drums into the echoes, as a dub engineer sends the rim shot into the tape delay. Each knob sits under its part's level on MIX. The kick has none: it stays dry and keeps the low end clear. All off at power-on.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>THROW</td><td>What the THROW key (and CC 20) catches: <b>STAB</b>, the next stab, as at power-on; <b>+SNARE</b>, the next stab and the next snare hit; <b>SNARE</b>, only the next snare hit. A thrown snare goes into the echoes at full send, that one hit alone. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab.</td></tr>
+<tr><td>1</td><td>THROW TO</td><td>What the THROW key (and CC 20) catches: <b>STAB</b>, the next stab, as at power-on; <b>+SNARE</b>, the next stab and the next snare hit; <b>SNARE</b>, only the next snare hit. A thrown snare goes into the echoes at full send, that one hit alone. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab.</td></tr>
 <tr><td>2</td><td>SNARE SEND</td><td>How much of every snare hit goes into the echoes.</td></tr>
 <tr><td>3</td><td>HATS SEND</td><td>How much of the hats.</td></tr>
 <tr><td>4</td><td>PERC SEND</td><td>How much of the percussion.</td></tr></table></div>
 <p>The drums' echoes go through everything the stab's do: the four lines, the feedback path, TAPE and COLOUR. The echoes ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's tail hanging.</p>
-<p><b>VARY</b> (on SEQ, after STEPS: ARP's seven pages are full) loosens the loop. All off at power-on, so the map plays as it is.</p>
+<p><b>VARY</b> (ARP's fifth page) loosens the loop. All off at power-on, so the map plays as it is.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>HATS</td><td><b>MAP</b> (the map's hats), or <b>1/16</b> to <b>16/16</b>: that many hats spread as evenly as the bar allows (Euclidean). 4 gives the offbeats; 3, 5 or 7 lean across the beat.</td></tr>
-<tr><td>2</td><td>PERC</td><td>The same for the percussion: <b>MAP</b>, or 1 to 16 even hits.</td></tr>
-<tr><td>3</td><td>TURN</td><td>Moves the even hits along the bar, a 16th a step (0 to 15). The hats sit an eighth after the percussion.</td></tr>
-<tr><td>4</td><td>FILL</td><td><b>OFF</b>, or 1 to 10: every fourth bar, its last beat changes, a different change each time. Low: an extra kick or a snare on the last 16th. Higher, bigger ones too: kick and snare, a flam, a short snare roll, a drop to a lone snare, falling toms.</td></tr></table></div>
-<p>FILL counts bars from PLAY, so the change always lands just before bar 5, 9, 13 and so on. Odd HATS numbers against the map's kick (5/16, 7/16) are the quickest way out of the loop's straight feel.</p>
+<tr><td>1</td><td>EUCLID HATS</td><td><b>MAP</b> (the map's hats), or <b>1/16</b> to <b>16/16</b>: that many hats spread as evenly as the bar allows (Euclidean). 4 gives the offbeats; 3, 5 or 7 lean across the beat.</td></tr>
+<tr><td>2</td><td>EUCLID PERC</td><td>The same for the percussion: <b>MAP</b>, or 1 to 16 even hits.</td></tr>
+<tr><td>3</td><td>EUCLID TURN</td><td>Moves the even hits along the bar, a 16th a step (0 to 15). The hats sit an eighth after the percussion.</td></tr>
+<tr><td>4</td><td>DRUM FILL</td><td><b>OFF</b>, or 1 to 10: every fourth bar, its last beat changes, a different change each time. Low: an extra kick or a snare on the last 16th. Higher, bigger ones too: kick and snare, a flam, a short snare roll, a drop to a lone snare, falling toms.</td></tr></table></div>
+<p>DRUM FILL counts bars from PLAY, so the change always lands just before bar 5, 9, 13 and so on. Odd EUCLID HATS numbers against the map's kick (5/16, 7/16) are the quickest way out of the loop's straight feel.</p>
 <h3 id="glo-perform-faders-usb-in-and-midi-out">GLO: PERFORM, FADERS, USB IN and MIDI OUT</h3>
 <p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>). MIDI OUT (GLO a fourth time) sends Soft Wax's clock and notes to the computer: see <a href="#midi-out">MIDI out</a>.</p>
 <p><b>USB IN</b> (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound device: play into <b>Soft Wax In</b> (a drum loop, a vocal, a whole track) and it goes through the four lines and the reverb as the stab does. The computer can also record Soft Wax from <b>Soft Wax Out</b>.</p>
@@ -449,8 +455,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="tbl"><table>
 <tr><th>Key</th><th>Macro</th><th>KNOB 1</th><th>KNOB 2</th><th>KNOB 3</th><th>KNOB 4</th></tr>
 <tr><td>5</td><td>SPIRAL</td><td>FEEDBACK up</td><td>ECHO CUTOFF down</td><td>ECHO SEND up</td><td>ECHO RESO up</td></tr>
-<tr><td>6</td><td>FILTER</td><td>CUTOFF</td><td>RESO</td><td>ENV AMT</td><td>LFO DEPTH</td></tr>
-<tr><td>7</td><td>SPACE</td><td>REVERB</td><td>REV DECAY</td><td>CHORUS</td><td>ECHO SEND</td></tr>
+<tr><td>6</td><td>FILTER</td><td>CUTOFF</td><td>RESO</td><td>ENV AMOUNT</td><td>LFO DEPTH</td></tr>
+<tr><td>7</td><td>SPACE</td><td>REVERB</td><td>REVERB DECAY</td><td>CHORUS</td><td>ECHO SEND</td></tr>
 <tr><td>8</td><td>DIRT</td><td>DRIVE</td><td>GRIT</td><td>ECHO DRIVE</td><td>ECHO RESO</td></tr>
 <tr><td>9</td><td>DARK</td><td>CUTOFF down</td><td>ECHO CUTOFF down</td><td>RELEASE up</td><td>REVERB up</td></tr></table></div>
 <p><b>Keep a move:</b> while a macro key is held, press <b>HOLD</b>. When you let go, its moves stay as the knobs' new values.</p>
@@ -462,7 +468,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>In short:</b> press REC, play roots in time, press REC again. PATTERN LOOP plays it back.</p></blockquote>
 <ol><li>Press <b>REC</b> (its LED lights). PATTERN goes to LOOP, PLAY starts and the LOOP page shows.</li><li>Play white keys in time. Each root is heard and cut into the loop on the nearest QUANTISE place, as long as you hold it. The hits show as notches on the record's rim, with the root's letter where it changes.</li><li>Press <b>REC</b> again to stop recording. The loop plays on.</li></ol>
 <p>A key played over a playing loop moves the whole loop to that root.</p>
-<p><b>In NOTES mode</b> (KEYS page, MODE) the loop records each hand you play as well as its lowest note: played back, every place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page gives that place the hand's voicing too.</p>
+<p><b>In NOTES mode</b> (KEYS page, KEYS MODE) the loop records each hand you play as well as its lowest note: played back, every place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page gives that place the hand's voicing too.</p>
 <p><b>SEQ: LOOP</b></p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -498,7 +504,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>23</td><td>PURGE (64 and up)</td><td>123</td><td>all notes off</td></tr>
 <tr><td>24-27</td><td>HOLD line A, B, C or D (on at 64 and up)</td><td>28</td><td>MUTE DRUMS (on at 64 and up, at once)</td></tr>
 <tr><td></td><td>| 29</td><td>MUTE BASS (on at 64 and up, at once)</td></tr></table></div>
-<p><b>FADERS</b> (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMT, DRIVE, GRIT, ATTACK, RELEASE, LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC received. A FADERS link wins over a fixed CC.</p>
+<p><b>FADERS</b> (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, RESO, ENV AMOUNT, DRIVE, GRIT, ATTACK, RELEASE, LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC received. A FADERS link wins over a fixed CC.</p>
 <p><b>MIDI LEARN:</b> turn the knob you want, then hold <b>SAVE</b> and move the controller. Its CC now moves that setting.</p>
 <h3 id="midi-out">MIDI out</h3>
 <p class="shot"><img class="pix" src="../img/screen-midiout.png" alt="MIDI OUT: CLOCK ON, NOTES +BASS, CHORD CH 1, BASS CH 2"></p>

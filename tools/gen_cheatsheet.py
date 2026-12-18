@@ -133,7 +133,7 @@ p { margin: 0 0 1.5mm; }
 <div class="cols">
 <div class="box"><h2>THE KEYS</h2>
 <p><b>White keys:</b> a chord on that root. PLAY on with a PATTERN other than HAND: the key sets the groove's chord.
-NOTES mode (SEL > KEYS > MODE): the scale's notes; a hand held is the chord.</p>
+NOTES mode (SEL > KEYS > KEYS MODE): the scale's notes; a hand held is the chord.</p>
 <table>
 @BLACK@
 </table></div>

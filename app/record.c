@@ -597,6 +597,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
              * (values are seven letters at most) */
             int right = s & 1, by = (s & 2) ? 194 : 0, dc = right ? 226 : 13, yc = by + 16, tx, tw, lw;
             if (!r->k_outline) rec_strip_box(px, y0, h, right ? 152 : 0, by, 88, 33, bg);
+            if (!r->k_label[s][0] && !r->k_val[s][0]) continue;   /* an empty place on the page: no dial */
             lw = 12 * (int)rec_slen(r->k_label[s]) - 2;
             tx = right ? 211 - lw : 28;
             if (r->k_mark == s + 1) {                               /* inverted, 1 clear pixel round it */

@@ -28,12 +28,13 @@ int main(void)
     ok(E.drums.level == 0.0f, "DRUMS 0: silent");
     knob[K_MX_STAB] = 20; knob[K_MX_DRUM] = 20; settle();
     ok(fabsf(E.chord.p.level - 1.5625f * c0) < 1e-4f && fabsf(E.drums.level - 0.625f) < 1e-4f, "20: about +4 dB");
-    knob[K_MX_BASS] = 12; frames(2); ok(knob[K_BS_LEVEL] == 12, "MIXER's BASS turned: BASS LEVEL follows");
-    knob[K_BS_LEVEL] = 5; frames(2); ok(knob[K_MX_BASS] == 5, "BASS LEVEL turned: MIXER's BASS follows");
-    knob[K_MX_PAD] = 9; frames(2); ok(knob[K_PD_LEVEL] == 9, "MIXER's PAD turned: PAD LEVEL follows");
-    knob[K_PD_LEVEL] = 3; frames(2); ok(knob[K_MX_PAD] == 3, "PAD LEVEL turned: MIXER's PAD follows");
-    knob[K_BS_LEVEL] = 17; mx_sync(1); ok(knob[K_MX_BASS] == 17, "a preset's BASS LEVEL: on MIXER at once");
-    ok(sw_no_macro(K_MX_BASS) && sw_no_macro(K_MX_PAD) && !sw_no_macro(K_MX_STAB), "macros aim at the LEVELs, not their mirrors");
+    ok(PG_MIXER * 4u + 2u == K_BS_LEVEL && PG_MIXER * 4u + 3u == K_PD_LEVEL, "MIXER: BASS LEVEL and PAD LEVEL themselves (no mirrors)");
+    ok(!sw_no_macro(K_BS_LEVEL) && !sw_no_macro(K_PD_LEVEL) && !sw_no_macro(K_MX_STAB), "the macros aim at all four");
+    {   /* a FADERS link kept to the old mirrors ("MIX BASS", "MIX PAD"): to the LEVELs */
+        uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+        ok(pr_knob_of(kk, pr_key_of("MIX BASS")) == K_BS_LEVEL && pr_knob_of(kk, pr_key_of("MIX PAD")) == K_PD_LEVEL, "an old link to MIXER's BASS or PAD: the LEVEL");
+        ok(pr_key_of("BASS LEVEL") == kk[K_BS_LEVEL] && pr_key_of("FEEDBACK") == kk[K_FEEDBACK], "pr_key_of: the keys pr_keys makes");
+    }
     printf("mixer_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
