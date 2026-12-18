@@ -151,7 +151,7 @@ int main(int argc, char **argv)
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
             if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL)) { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
         }
-        ok(n <= PS2_N, "the IDs fit a slot");
+        ok(n <= 114u, "the IDs fit a slot");
         for (i = 0; i < PS3_EXTRA_N; i++) ok(K_ID[PR_EXTRA[i]] && K_MAX[PR_EXTRA[i]] < 255u, "an extra setting: an ID (for the macros), a byte");
     }
     for (i = 0; i < 6u; i++)                            /* a v1 slot (before IDs) loads as it was saved */

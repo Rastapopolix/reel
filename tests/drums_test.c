@@ -10,7 +10,8 @@ int sim_erase(uint32_t o){return 0;} int sim_prog(uint32_t o,const uint8_t*p,uin
 int sim_read(uint32_t o,uint8_t*p,uint32_t n){for(uint32_t i=0;i<n;i++)p[i]=0xFF;return 0;}
 void sim_blit(uint32_t x,uint32_t y,uint32_t w,uint32_t h,const uint16_t*p){}
 static int fails, checks;
-static void ok(int c, const char *what){checks++; if(!c){fails++; printf("FAIL %s\n", what);}}
+static void ok_(int c, const char *what){checks++; if(!c){fails++; printf("FAIL %s\n", what);}}
+#define ok(c, ...) do { char ok_m[160]; snprintf(ok_m, sizeof ok_m, __VA_ARGS__); ok_((c), ok_m); } while (0)
 static uint32_t heard;                                   /* the voices that sounded (bits) */
 static void run(float sec){static int32_t o[2*BLOCK];int b=sec*44100/BLOCK;for(int i=0;i<b;i++){if(i%23==0){fm1_ms+=17;app_frame(fm1_ms);}app_audio_block(o,BLOCK,0);
  for(int k=0;k<4;k++)if(E.drums.v[k].on)heard|=1u<<k;}}
@@ -75,6 +76,35 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  sw_page = PG_DRUMS; run(0.1f); uint32_t any = 0; for (int s = 0; s < 16; s++) any |= REC.dhit[s];
  ok(REC.drums_on && (any & 1u), "the DRUMS page: the bar's hits for the spokes");
  sw_page = PG_CHORD; run(0.1f); ok(!REC.drums_on, "the other pages: no spokes");
+ {  /* VARY: Euclidean hats and percussion, turned; FILL on every fourth bar's last beat */
+    uint32_t m = 0, p = 0, base[16], s, b, kinds = 0, outside = 0, bank = 3;
+    knob[K_DR_BANK] = 3; knob[K_EU_HATS] = 4; knob[K_EU_PERC] = 3; knob[K_EU_TURN] = 0; app_frame(fm1_ms += 17);
+    for (s = 0; s < 16u; s++) { uint32_t h = dr_hits(bank, s); m |= ((h >> DR_HATS) & 1u) << s; p |= ((h >> DR_PERC) & 1u) << s; }
+    ok(m == 0x4444u, "HATS 4/16: the offbeats (%04x)", m);
+    ok(p == ((1u << 0) | (1u << 6) | (1u << 11)), "PERC 3/16: 0, 6, 11 (%04x)", p);
+    knob[K_EU_TURN] = 1; app_frame(fm1_ms += 17); for (s = 0, p = 0; s < 16u; s++) p |= ((dr_hits(bank, s) >> DR_PERC) & 1u) << s;
+    ok(p == ((1u << 1) | (1u << 7) | (1u << 12)), "TURN 1: each a 16th later");
+    knob[K_EU_HATS] = knob[K_EU_PERC] = knob[K_EU_TURN] = 0; app_frame(fm1_ms += 17);
+    for (s = 0; s < 16u; s++) base[s] = dr_hits(bank, s);
+    ok(dr_fill(base[15], 3, 15) == base[15], "FILL OFF: nothing changes");
+    knob[K_DR_FILL] = 10; app_frame(fm1_ms += 17);
+    for (b = 0; b < 64u; b++) for (s = 0; s < 16u; s++) {
+        uint32_t h = dr_fill(base[s], b, s);
+        if (h != base[s]) { if ((b & 3u) != 3u || s < 12u) outside++; else kinds |= 1u << (b >> 2 & 31u); }
+    }
+    ok(!outside, "FILL: only the last beat of every fourth bar");
+    { uint32_t n = 0; for (b = 0; b < 16u; b++) n += kinds >> b & 1u; ok(n >= 12u, "FILL 10: a change on most fourth bars (%u of 16)", n); }
+    { uint32_t seen[16][4], n = 0, i, j;
+      for (b = 3; b < 64u; b += 4u) {
+          uint32_t x[4]; for (s = 12; s < 16u; s++) x[s - 12u] = dr_fill(base[s], b, s);
+          for (i = 0; i < n; i++) { for (j = 0; j < 4u && seen[i][j] == x[j]; j++) ; if (j == 4u) break; }
+          if (i == n) { for (j = 0; j < 4u; j++) seen[n][j] = x[j]; n++; }
+      }
+      ok(n >= 5u, "FILL: not the same change every time (%u kinds in 16)", n); }
+    { char v[16]; knob[K_EU_HATS] = 5; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "5/16"), "HATS shows 5/16"); knob[K_EU_HATS] = 0; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "MAP"), "0: MAP"); }
+    knob[K_DR_FILL] = 0; knob[K_DR_BANK] = 0; app_frame(fm1_ms += 17);
+    ok(pb_at(3, PG_DVARY) == 5u, "VARY: SEL's fifth page");
+ }
  printf("drums_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }
