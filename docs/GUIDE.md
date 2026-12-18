@@ -150,9 +150,10 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
 A tap on a button you are already on moves to its next page as you let go.
 
 **ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, and the credits. Turn
-KNOB 1 right for a code that opens this manual on your phone.
+KNOB 1 right for a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
+home, playing his flute. It is the same mark the label turns into at power-on, after SOFT WAX.
 
-<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"></p>
+<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"> <img src="img/screen-about-mark.png" width="240" alt="ABOUT with KNOB 1 turned left: the maker's mark, a herdboy riding an ox and playing a flute"></p>
 
 | Control | What it does |
 | --- | --- |
