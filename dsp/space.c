@@ -146,8 +146,41 @@ static float sf_sample(Tape *t, int ch, float cg, float hg)  /* one channel's cr
     return y;
 }
 
+/* SURFACE a block at a time, from RAM code (sf_sample's per-sample calls out to flash cost the FM-1 about 11 % of each
+ * block, Theo's probe): the window's gain as a straight line through the block (it spans 32768 samples), the half-speed
+ * reading in pairs (each byte read once), the mu-law table in RAM. Grains begin only at a block's start, so this needs
+ * a grain's place on a multiple of the block: tape_block falls back to sf_sample otherwise */
+static int16_t sf_lut[256];                              /* (SF_LUT, copied into RAM by tape_init) */
+SW_INLINE void sf_block(Tape *t, int ch, float cg, float hg, float *y, int n)
+{
+    for (int s = 0; s < n; s++) y[s] = 0.0f;
+    for (int g = 0; g < 2; g++) {
+        uint32_t u = t->sf_t[ch][g];
+        if (u == 0u) {                                       /* a new grain: a new place (the crackle: a record too) */
+            t->sf_src[ch][g] = (uint8_t)((rng_u(&t->rng) >> 8) % SF_CRACKLES);
+            t->sf_at[0][ch][g] = (rng_u(&t->rng) >> 8) % (SF_CR_LEN - SF_GRAIN - 2u);
+            t->sf_at[1][ch][g] = (rng_u(&t->rng) >> 8) % (SF_HS_LEN - SF_GRAIN - 2u);
+        }
+        float w0 = sf_win(u), dw = (sf_win(u + (uint32_t)n < SF_WIN ? u + (uint32_t)n : SF_WIN) - w0) / (float)n;
+        const uint8_t *pc = SF_CRACKLE[t->sf_src[ch][g]] + t->sf_at[0][ch][g] + (u >> 1);
+        const uint8_t *ph = SF_HISS + t->sf_at[1][ch][g] + (u >> 1);
+        float c0 = cg > 0.0f ? (float)sf_lut[pc[0]] : 0.0f, h0 = hg > 0.0f ? (float)sf_lut[ph[0]] : 0.0f;
+        for (int s = 0; s < n; s += 2) {                     /* (a recording's sample, then halfway to the next) */
+            float c1 = 0.0f, h1 = 0.0f, w = w0 + dw * (float)s;
+            if (cg > 0.0f) c1 = (float)sf_lut[pc[(s >> 1) + 1]];
+            if (hg > 0.0f) h1 = (float)sf_lut[ph[(s >> 1) + 1]];
+            float a = cg * c0 + hg * h0, b = cg * c1 + hg * h1;
+            y[s] += w * a;
+            y[s + 1] += (w + dw) * 0.5f * (a + b);
+            c0 = c1; h0 = h1;
+        }
+        t->sf_t[ch][g] = u + (uint32_t)n >= SF_WIN ? 0u : u + (uint32_t)n;
+    }
+}
+
 void tape_init(Tape *t)
 {
+    for (int i = 0; i < 256; i++) sf_lut[i] = SF_LUT[i];
     memset(t, 0, sizeof *t);
     t->p = (TapeParams){ .drive = 0.2f, .wow = 0.2f, .flutter = 0.2f, .hiss = 0.0f };
     t->rng.s = 0xC0FFEEu;
@@ -162,6 +195,10 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
     /* SURFACE: the recordings are at -14 dBFS RMS: CRACKLE full about -40 dB, HISS full -41 dB (as the noise it replaces) */
     float cg = 0.0715f / 32767.0f * t->p.crackle, hg = 0.05f / 32767.0f * t->p.hiss;
     phasor_set(&t->wow, 0.55f, SR); phasor_set(&t->flut, 7.3f, SR);
+    static float sfy[2][64];                            /* (SURFACE this block, a channel each) */
+    int sfb = (cg > 0.0f || hg > 0.0f) && n <= 64 && !(n & 1) && SF_WIN % (uint32_t)n == 0u
+              && t->sf_t[0][0] % (uint32_t)n == 0u && t->sf_t[0][1] % (uint32_t)n == 0u && t->sf_t[1][0] % (uint32_t)n == 0u && t->sf_t[1][1] % (uint32_t)n == 0u;
+    if (sfb) { sf_block(t, 0, cg, hg, sfy[0], n); sf_block(t, 1, cg, hg, sfy[1], n); }
     for (int s = 0; s < n; s++) {
         t->b[0][t->w] = L[s]; t->b[1][t->w] = R[s];
         float off = base + wd * phasor_tick(&t->wow) + fd * phasor_tick(&t->flut);
@@ -171,7 +208,8 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
         for (int ch = 0; ch < 2; ch++) {
             float x = lerpf(t->b[ch][k], t->b[ch][k1], fr);
             x = tanh_a(x * g) * norm;                         /* saturation */
-            if (cg > 0.0f || hg > 0.0f) x += sf_sample(t, ch, cg, hg);   /* SURFACE: crackle and hiss */
+            if (sfb) x += sfy[ch][s];                         /* SURFACE: crackle and hiss (the block's) */
+            else if (cg > 0.0f || hg > 0.0f) x += sf_sample(t, ch, cg, hg);   /* (an odd block: sample by sample) */
             out[ch] = x;
         }
         if (++t->w >= TP_MAX) t->w = 0;

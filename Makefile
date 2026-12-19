@@ -36,6 +36,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/loopq_test
 	python3 tests/app_host.py tests/grown_test.c build/grown_test
 	./build/grown_test
+	python3 tests/app_host.py tests/surface_test.c build/surface_test
+	./build/surface_test
 	python3 tests/app_host.py tests/pages_test.c build/pages_test
 	./build/pages_test
 	python3 tests/app_host.py tests/drums_test.c build/drums_test
