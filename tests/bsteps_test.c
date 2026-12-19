@@ -60,8 +60,15 @@ int main(void)
         CHECK(knob[K_BT_NOTE] == BT_ROOT + 7, "NOTE shows the place");
         key(key_of(55));
         CHECK(!bt_note[4] && bt_count() == 1u, "the same key again: off");
-        key(key_of(43));                                /* (G1: the same note, an octave down: still G) */
-        CHECK(bt_note[4] == BT_ROOT + 7, "an octave doesn't matter: G is a fifth up");
+        key(key_of(43));                                /* (G1: left of the root's key, C2) */
+        CHECK(bt_note[4] == BT_ROOT - 5, "where it is on the keys: G1, left of the root, a fourth below (%u)", bt_note[4]);
+        key(key_of(55));
+        CHECK(bt_note[4] == BT_ROOT + 7, "G2 on G1's place: replaced, a fifth up (not taken off)");
+        key(key_of(67));
+        CHECK(bt_note[4] == BT_ROOT + 19, "G3: an octave and a fifth up (%u)", bt_note[4]);
+        key(key_of(41));
+        CHECK(bt_note[4] == BT_ROOT - 7, "F1, the lowest key: a fifth below (%u)", bt_note[4]);
+        key(key_of(55));
         knob[K_BT_STEP] = 0; frames(3);
         CHECK(knob[K_BT_NOTE] == BT_ROOT, "STEP back: NOTE shows that place");
         turn(2, 12); frames(2);                         /* NOTE: an octave up */
@@ -114,6 +121,34 @@ int main(void)
         press(SW_BTN_TAP);
         CHECK(!bt_arm, "REC again: off");
         sw_groove = 0; frames(4);
+    }
+    {   /* REC on BSTEP with PLAY on: the record turns, the bar playing's notes on it; REC off: it stops at STEP again */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_PHRASE] = 1; frames(2);               /* (two bars: the arcs must be the bar playing's) */
+        bt_note[2] = BT_ROOT + 3; bt_len[2] = 1;        /* bar 1: the 3rd 16th */
+        bt_note[16 + 9] = BT_ROOT + 7; bt_len[16 + 9] = 1;   /* bar 2: the 10th */
+        sw_page = PG_BSTEPS; knob[K_BT_STEP] = 0; frames(3);
+        CHECK(REC.view >= 0, "BSTEP, stopped: the record stops at STEP");
+        press(SW_BTN_TAP);
+        CHECK(bt_arm && sw_groove, "REC on BSTEP: armed, PLAY on");
+        static int32_t o[2 * BLOCK];
+        uint32_t seen1 = 0, seen2 = 0, turned = 1, pos0 = 0xFFFFFFFFu, moved = 0;
+        for (int b = 0; b < 44100 * 6 / BLOCK; b++) {
+            app_audio_block(o, BLOCK, 0);
+            if (b % 23 == 0) {
+                fm1_ms += 17; app_frame(fm1_ms);
+                turned &= REC.view < 0;
+                if (pos0 == 0xFFFFFFFFu) pos0 = REC.pos; else moved |= REC.pos != pos0;
+                uint32_t bar = sw_bars % 2u;
+                if (bar == 0u && sw_step > 3u) seen1 |= REC.blen[2] && !REC.blen[9];
+                if (bar == 1u && sw_step > 3u) seen2 |= REC.blen[9] && !REC.blen[2];
+            }
+        }
+        CHECK(turned && moved, "recording: the record turns (not stopped at STEP)");
+        CHECK(seen1 && seen2, "its arcs: the bar playing's notes, each bar in turn");
+        press(SW_BTN_TAP); frames(3);
+        CHECK(!bt_arm && REC.view >= 0, "REC off: stopped at STEP again");
+        sw_groove = 0; knob[K_BS_PHRASE] = 0; frames(4);
     }
     {   /* MODE turned to STEPS with nothing placed: the made line, to start from */
         for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
