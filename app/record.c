@@ -253,6 +253,21 @@ static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char
         }
     }
 }
+/* a small word under a card's or the label's lines (Theo: the cards' "1/2 >" hard to read): at twice the size where it
+ * fits the circle of radius rad at that height, else bold (strokes two pixels wide, a letter each 7 px), else as it
+ * was; centred on the screen, its top at y */
+static void rec_strip_foot(uint16_t *px, int y0, int h, int y, int rad, const char *s, uint16_t c)
+{
+    int n = (int)rec_slen(s), dy = y + 15 - REC_C, half = dy < rad ? (int)fm_sqrtf((float)(rad * rad - dy * dy)) - 4 : 0;
+    if (12 * n - 2 <= 2 * half) { rec_strip_text2(px, y0, h, REC_C + 1 - 6 * n, y, s, c); return; }
+    if (7 * n - 2 <= 2 * half + 8) {
+        int x = REC_C - (7 * n - 2) / 2, i;
+        char one[2] = {0, 0};
+        for (i = 0; i < n; i++) { one[0] = s[i]; rec_strip_text(px, y0, h, x + 7 * i, y + 4, one, c); rec_strip_text(px, y0, h, x + 7 * i + 1, y + 4, one, c); }
+        return;
+    }
+    rec_strip_text(px, y0, h, REC_C - rec_text_w(s, 1) / 2, y + 4, s, c);
+}
 /* 5 x 7 text round the bottom of the screen's circle, reading left to right, the letters upright (their tops towards
  * the middle), its bottom row at radius rb: the picture cards' names, which ran off a straight line at the round edge.
  * Each screen pixel on the ring looks up the one font pixel it shows (its angle, its radius), so the strokes stay one
@@ -602,11 +617,11 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             for (qy = 0; qy < ABOUT_QR_N; qy++)
                 for (qx = 0; qx < ABOUT_QR_N; qx++)
                     if ((ABOUT_QR[qy] >> (ABOUT_QR_N - 1 - qx)) & 1u) rec_strip_box(px, y0, h, o + 4 * qx, o + 4 * qy, 4, 4, dark);
-            rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 78, r->h_foot, bg);
+            rec_strip_foot(px, y0, h, REC_C + 74, REC_HELP, r->h_foot, bg);
             return;
         }
         rec_strip_box(px, y0, h, REC_C - 60, REC_C - 63, 120, 2, bg);
-        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->h_foot, 1) / 2, REC_C + 80, r->h_foot, bg);
+        rec_strip_foot(px, y0, h, REC_C + 76, REC_HELP, r->h_foot, bg);
         for (s = 0; s < HELP_LINES; s++)
             rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_line[s]), REC_C - 54 + 18 * s, r->h_line[s], bg);
         return;
@@ -623,7 +638,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             if (s == r->b_sel) rec_strip_box(px, y0, h, x - 3, y - 2, w + 6, 18, wd);
             rec_strip_text2(px, y0, h, x, y, r->b_line[s], s == r->b_sel ? pa : wd);
         }
-        rec_strip_text(px, y0, h, REC_C - rec_text_w(r->b_foot, 1) / 2, REC_C + 45, r->b_foot, wd);
+        rec_strip_foot(px, y0, h, REC_C + 43, REC_BIG, r->b_foot, wd);
     }
     /* the corners: a word of six letters at most at scale 2, off the disc (rows 1-14 and 225-238 leave 80 px each
      * side), and the small words beside the big ones, on their line (Theo: the knob map under them ran over the
