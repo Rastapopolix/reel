@@ -580,7 +580,9 @@ PEDAL's note, how the line moves between notes, and whose line it is. The arcs s
 ### SEQ again: BSTEP
 
 Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS 3) is on STEPS, and placing a note
-here turns it to STEPS. The record stops with the place under the needle, and shows that bar's notes as arcs.
+here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs.
+With PLAY on it turns with the bass, the bar playing's notes going round; turn a knob or press a key and it stops at
+STEP for 2 seconds, so you see the place you're changing, then turns on.
 
 Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS
 FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
@@ -608,7 +610,7 @@ copies count towards the 32 notes a line can hold.
 **Recording the bass:** on any BASS page, press **REC**. PLAY starts, and BASS MODE goes to STEPS. The keys now play
 bass notes, cut in at the nearest QUANTISE place (LOOP page), as long as you hold them, and you hear each one as you
 play it, placed on the keys as on BSTEP. The chord's root and the loop stay as they are. On BSTEP the record turns
-while you record, with the notes already placed going round on it, bar by bar; when REC stops, it stops at STEP again.
+while you record, with the notes already placed going round on it, bar by bar.
 Press REC again to stop. Elsewhere REC records the loop.
 
 A preset keeps up to 32 placed notes. BSTEP takes no more once 32 are placed. INIT leaves your steps, as it leaves the

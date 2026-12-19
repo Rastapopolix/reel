@@ -526,6 +526,8 @@ static volatile uint8_t bt_note[BS_MAX], bt_len[BS_MAX], bt_feel[BS_MAX];
 static int bs_note_of(uint32_t deg);                    /* (with the bass, below) */
 static uint32_t bs_steps(void);
 static uint32_t bt_count(void);
+static uint32_t bt_edit_ms;                             /* BSTEP: the last edit (STEP, NOTE, LENGTH, FEEL turned, a key) */
+static int bt_still(void);
 static void bt_from_gen(void);
 static int sw_is_list(uint32_t k)
 {
@@ -1584,7 +1586,7 @@ static void sw_draw(void)
         REC.view = st ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u + 2048u) : -1;
         REC.cur_len = st ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
-        if (sw_page == PG_BSTEPS && !(bt_arm && sw_groove)) {   /* BSTEP: the same, at the bass's STEP (recording: it turns) */
+        if (bt_still()) {                               /* BSTEP: the same, at the bass's STEP (playing: it turns, bt_still) */
             uint32_t at = knob[K_BT_STEP] % BS_MAX;
             REC.view = (int32_t)((at % 16u) * 4096u + 2048u);
             REC.cur_len = (uint8_t)(bt_note[at] ? bt_len[at] : 0u);
@@ -1899,6 +1901,9 @@ static void app_frame(uint32_t m)
         uint32_t at, n = bs_steps();
         if (knob[K_BT_STEP] >= n) knob[K_BT_STEP] = (uint8_t)(n - 1u);
         at = knob[K_BT_STEP];
+        static uint8_t ks = 0xFF;
+        if (sw_page == PG_BSTEPS && ks != 0xFF && (knob[K_BT_STEP] != ks || knob[K_BT_NOTE] != kn || knob[K_BT_LEN] != kl || knob[K_BT_FEEL] != kf)) bt_edit_ms = fm1_ms;   /* (an edit: the record stops at STEP a while) */
+        ks = knob[K_BT_STEP];
         if (knob[K_BT_NOTE] != kn || knob[K_BT_LEN] != kl || knob[K_BT_FEEL] != kf) {
             if (at == bt_shown && sw_page == PG_BSTEPS) {   /* turned: written */
                 if (knob[K_BS_MODE] != BM_STEPS) { knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; }   /* (in GEN: to STEPS, from what's placed) */
@@ -2663,6 +2668,15 @@ static int bs_note_of(uint32_t deg)                    /* the line's note: the c
  * 16ths; its feel: ACCENT as loud as the one, SLIDE glides in from the note before (without, it starts on its own
  * pitch). Placed on BSTEP (a key, NOTE) or by REC on a BASS page; BT_NOTES at most (what a preset keeps) */
 static uint32_t bt_count(void) { uint32_t i, n = 0; for (i = 0; i < BS_MAX; i++) n += bt_note[i] != 0; return n; }
+/* BSTEP's record: stopped at STEP while PLAY is off; with PLAY on it turns with the bass, the bar playing's notes on it
+ * (Theo: as when recording), and stops at STEP for 2 s after an edit, so you see the place you're changing. REC armed:
+ * it always turns */
+static int bt_still(void)
+{
+    if (sw_page != PG_BSTEPS) return 0;
+    if (!sw_groove) return 1;
+    return !bt_arm && bt_edit_ms && fm1_ms - bt_edit_ms < 2000u;
+}
 static uint32_t bs_want(void) { return sw_kv[K_BS_MOVE] | sw_kv[K_BS_DENS] << 8 | sw_kv[K_BS_PHRASE] << 16 | sw_kv[K_BS_GRID] << 24; }
 static void bt_from_gen(void)                           /* STEPS turned to, nothing placed: the made line, to start from */
 {
@@ -2713,6 +2727,7 @@ static void bt_key_down(uint32_t i)
     bt_shown = 999u;
     if (!(bt_arm && sw_groove)) {                       /* BSTEP: at STEP */
         at = knob[K_BT_STEP] % n;
+        bt_edit_ms = fm1_ms;                            /* (playing: the record stops at STEP a while, bt_still) */
         if (bt_note[at] && (int)bt_note[at] - BT_ROOT == off) { bt_note[at] = 0; return; }   /* (the same note again: off) */
         if (!bt_note[at] && bt_count() >= BT_NOTES) return;   /* (full) */
         if (!bt_note[at]) { bt_len[at] = (uint8_t)(knob[K_BT_LEN] + 1u); bt_feel[at] = 0; }
@@ -2783,7 +2798,7 @@ static void bs_show(void)                              /* BASS: this bar's notes
     if (!REC.bass_on) return;
     n = bs_steps();
     if (sw_kv[K_BS_MODE] == BM_STEPS || sw_page == PG_BSTEPS) {   /* (BSTEP: the bar STEP is in; recording, the bar playing) */
-        b = sw_page == PG_BSTEPS && !(bt_arm && sw_groove) ? (knob[K_BT_STEP] % n) / 16u * 16u : sw_groove ? (sw_bars * 16u) % n : 0u;
+        b = bt_still() ? (knob[K_BT_STEP] % n) / 16u * 16u : sw_groove ? (sw_bars * 16u) % n : 0u;
         for (st = 0; st < 16u; st++) {
             int d = (int)bt_note[b + st] - BT_ROOT;
             REC.blen[st] = bt_note[b + st] ? bt_len[b + st] : 0u;

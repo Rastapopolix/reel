@@ -147,8 +147,16 @@ int main(void)
         CHECK(turned && moved, "recording: the record turns (not stopped at STEP)");
         CHECK(seen1 && seen2, "its arcs: the bar playing's notes, each bar in turn");
         press(SW_BTN_TAP); frames(3);
-        CHECK(!bt_arm && REC.view >= 0, "REC off: stopped at STEP again");
-        sw_groove = 0; knob[K_BS_PHRASE] = 0; frames(4);
+        CHECK(!bt_arm && REC.view < 0, "REC off, PLAY still on: it goes on turning (Theo)");
+        knob[K_BT_STEP] = 9; frames(3);
+        CHECK(REC.view >= 0 && REC.blen[2] && !REC.blen[9], "STEP turned while playing: stopped at STEP, its bar's notes");
+        for (int b = 0; b < 44100 * 3 / BLOCK; b++) { app_audio_block(o, BLOCK, 0); if (b % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); } }
+        CHECK(REC.view < 0, "2 s after the edit: turning with the bass again");
+        key(key_of(48)); frames(2);
+        CHECK(REC.view >= 0, "a key while playing: stopped at STEP (where it went)");
+        sw_groove = 0; frames(3);
+        CHECK(REC.view >= 0, "PLAY off: stopped at STEP");
+        knob[K_BS_PHRASE] = 0; frames(4);
     }
     {   /* MODE turned to STEPS with nothing placed: the made line, to start from */
         for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
