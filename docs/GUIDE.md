@@ -586,9 +586,11 @@ Each note is kept as an interval from the bass's root, so the line follows the c
 FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
 and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.
 
-- **A white key** puts its note at STEP, above the root: the key's own note (CHORDS), or the scale's (NOTES). The
-  chord's root doesn't change, and when stopped you hear the note.
-- **The same key again** takes the note off.
+- **A white key** puts its note at STEP: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys.
+  The root's key in the lowest octave of keys is the root; keys to its left go in below it, keys to its right above.
+  With a C chord, the low C is the root, the F to B below it are a fifth to a semitone under, and the next C is an
+  octave up. The chord's root doesn't change, and when stopped you hear the note.
+- **The same key again** takes the note off. Another key on a placed note replaces it.
 - **BASS NOTE** moves it chromatically, an octave below the root to two above; fully left, none.
 
 | Knob | Setting | What it does |
@@ -600,7 +602,9 @@ and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.
 
 **Recording the bass:** on any BASS page, press **REC**. PLAY starts, and BASS MODE goes to STEPS. The keys now play
 bass notes, cut in at the nearest QUANTISE place (LOOP page), as long as you hold them, and you hear each one as you
-play it. The chord's root and the loop stay as they are. Press REC again to stop. Elsewhere REC records the loop.
+play it, placed on the keys as on BSTEP. The chord's root and the loop stay as they are. On BSTEP the record turns
+while you record, with the notes already placed going round on it, bar by bar; when REC stops, it stops at STEP again.
+Press REC again to stop. Elsewhere REC records the loop.
 
 A preset keeps up to 32 placed notes. BSTEP takes no more once 32 are placed. INIT leaves your steps, as it leaves the
 loop; BASS MODE goes back to GEN.
