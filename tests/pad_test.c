@@ -88,7 +88,7 @@ int main(void)
     /* a new chord: it follows; ANSWER's repeats (UP the scale): it stays on the chord played */
     sw_root = 53; run(1.2f);
     na = notes_now(a); nb = chord_lowest(53, b); ok(same_notes(a, na, b, nb), "a new root: the pad follows it");
-    knob[K_AN_MODE] = 4; knob[K_AN_SPACE] = 3; knob[K_AN_VARY] = AN_UP; run(2);
+    knob[K_AN_MODE] = 4; knob[K_AN_SPACE] = 3; knob[K_AN_VARY] = AN_FIFTH; run(2);
     na = notes_now(a); ok(same_notes(a, na, b, nb), "ANSWER UP's repeats don't move it");
     knob[K_AN_MODE] = 0; run(0.5f);
 

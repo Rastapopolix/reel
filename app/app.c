@@ -198,8 +198,8 @@ enum { BM_GEN, BM_STEPS };
 #define AN_TIMES 9u
 static const uint8_t AN_T16[AN_TIMES] = {0, 1, 2, 3, 4, 6, 8, 12, 16};     /* 16ths: OFF, 1/16, 1/8, 3/16 (dotted 1/8) .. 1 BAR */
 static const char *const AN_TIME_NAME[AN_TIMES] = {"OFF", "1/16", "1/8", "3/16", "1/4", "3/8", "1/2", "3/4", "1 BAR"};
-enum { AN_SAME, AN_UP, AN_DOWN, AN_OCT, AN_DRIFT, AN_CHANGES };
-static const char *const AN_CHANGE_NAME[AN_CHANGES] = {"SAME", "UP", "DOWN", "OCTAVE", "DRIFT"};
+enum { AN_SAME, AN_FIFTH, AN_FOURTH, AN_OCT, AN_DRIFT, AN_CHANGES };   /* (5TH, 4TH: where UP and DOWN were; Theo: those */
+static const char *const AN_CHANGE_NAME[AN_CHANGES] = {"SAME", "5TH", "4TH", "OCTAVE", "DRIFT"};   /* didn't sound good) */
 /* LOOP: 1, 2 or 4 bars, a 16th a place: the root it stabs (0: none), how long (16ths) and how hard. REC (armed)
  * records what the keys play, each stab on the nearest QUANTISE place; STEPS writes it a place at a time. PLAY with
  * PATTERN LOOP plays it, TRANSPOSE (and a key played over it) moving it */
