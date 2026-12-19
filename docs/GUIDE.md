@@ -469,9 +469,9 @@ kept at power-off once it has been left alone for a moment.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. Off at power-on. |
+| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. It's the needle in the groove, so it plays while the record turns, fades as it slows, and stops when it stands. Off at power-on. |
 | 2 | HISS | Tape hiss, from a recording, softly under everything. Off at power-on. |
-| 3 | WARP | A slow pitch sway, as a warped record (40 % at power-on, as Soft Wax has always sounded). |
+| 3 | WARP | A slow pitch sway, as a warped record: once a turn of the record, so once a bar with PLAY, slowing as the record slows and still when it stands (40 % at power-on). |
 | 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
 ### SEL: ANSWER
@@ -591,6 +591,8 @@ How the bass sounds, whichever line plays. The arcs show here too.
 
 Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note
 here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs.
+Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's note plays
+briefly (the needle drop), so you hear what is there.
 With PLAY on it turns with the bass, the bar playing's notes going round; turn a knob or press a key and it stops at
 STEP for 2 seconds, so you see the place you're changing, then turns on.
 
@@ -796,6 +798,8 @@ gives that place the hand's voicing too.
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 
 **SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). The record stops, with the place under the needle.
+Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
+briefly (the needle drop). A quick turn plays only where it stops.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |

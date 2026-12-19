@@ -56,6 +56,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/mute_test
 	python3 tests/app_host.py tests/brake_test.c build/brake_test
 	./build/brake_test
+	python3 tests/app_host.py tests/vinyl_test.c build/vinyl_test
+	./build/vinyl_test
 	python3 tests/app_host.py tests/throw_test.c build/throw_test
 	./build/throw_test
 	python3 tests/app_host.py tests/midiout_test.c build/midiout_test
