@@ -173,7 +173,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
 | **ENV** | SHAPE, F.ENV: the two envelopes |
 | **LFO** | LFO, LFO 2 |
-| **GLO** | PERFORM, FADERS, USB IN, MIDI OUT, ABOUT |
+| **GLO** | PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT |
 | **SEQ** | GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3, BSTEP: what plays in time |
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([SEQ again: BSTEP](#seq-again-bstep)). |
@@ -684,10 +684,11 @@ ring on when the drums are muted (the DRUMS key), so a mute leaves the snare's t
 DRUM FILL counts bars from PLAY, so the change always lands just before bar 5, 9, 13 and so on. Odd EUCLID HATS numbers against
 the map's kick (5/16, 7/16) are the quickest way out of the loop's straight feel.
 
-### GLO: PERFORM, FADERS, USB IN and MIDI OUT
+### GLO: PERFORM, FADERS, USB IN and MIDI out
 
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
-MIDI OUT (GLO a fourth time) sends Soft Wax's clock and notes to the computer: see [MIDI out](#midi-out).
+MIDI, PART and LANE (GLO a fourth, fifth and sixth time) send Soft Wax's clock and parts to other gear: see
+[MIDI out](#midi-out).
 
 **USB IN** (GLO a third time) puts a computer's audio into the dub. Connected over USB, the FM-1 shows up as a sound
 device: play into **Soft Wax In** (a drum loop, a vocal, a whole track) and it goes through the four lines and the
@@ -796,7 +797,7 @@ gives that place the hand's voicing too.
 ## MIDI
 
 > **In short:** Soft Wax follows a MIDI clock, plays MIDI notes as chords, and takes CCs, over USB or the TRS MIDI
-> input. It can also lead: MIDI OUT sends its clock and notes to the computer over USB.
+> input. It can also lead: MIDI OUT sends its clock and parts to the computer, or to up to four devices on a hub.
 
 The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a 16n, a keyboard, a sequencer) goes
 into the **TRS MIDI input**.
@@ -833,35 +834,57 @@ received. A FADERS link wins over a fixed CC.
 
 ### MIDI out
 
-<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI OUT: CLOCK ON, NOTES +BASS, CHORD CH 1, BASS CH 2"></p>
+<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1, LEVEL CC 7"></p>
 
-**MIDI OUT** (GLO, pressed four times) lets Soft Wax lead: a DAW, or gear the computer passes MIDI on to, follows its
-tempo and can record or double what it plays. It goes out over USB only: the FM-1's TRS jack is an input. Everything is
-off at power-on. To lead gear straight from the FM-1, with no computer, see [USB HOST](#usb-host) below.
+MIDI out lets Soft Wax lead: a DAW, gear the computer passes MIDI on to, or up to four devices on a hub (with
+[USB HOST](#usb-host) on), follow its tempo and play its parts. The stabs stay Soft Wax's, played into its echoes; the
+bass, the pad and the drums can each go out on their own, to their own device and channel, with or instead of Soft
+Wax's own sound. It goes out over USB only: the FM-1's TRS jack is an input. Everything is Soft Wax's at power-on: nothing goes out.
+
+**MIDI** (GLO, pressed four times):
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CLOCK | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
-| 2 | NOTES | **OFF**, **CHORDS** (each stab's notes, from the keys, the groove, the loop, ANSWER's repeats and MIDI in), **+BASS** (the bass line as well), **+DRUMS** (the drums as well, on channel 10 with General MIDI's notes: kick 36, hats 42, the snare and percussion by their sound), **+PAD** (the pad's held chord as well, on CHORD CH + 1, so a polysynth can play the pad: a note when the chord moves to it, held while the next chord keeps it, off when the chord leaves it; OCTAVE and PITCH included; with PAD LEVEL at OFF the pad stays silent and still follows the chords, so the polysynth can play it alone; it lets go two bars after the last stab). Each note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing. |
+| 1 | CLOCK OUT | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, to every device, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
+| 2 | CHORDS OUT | **OFF**; **ALL** (the computer, or every device); or one device. Each stab's notes (from the keys, the groove, the loop, ANSWER's repeats and MIDI in) as notes; Soft Wax plays them as well. |
 | 3 | CHORD CH | The stabs' channel, 1-16. |
-| 4 | BASS CH | The bass line's channel, 1-16 (2 at power-on). |
+| 4 | LEVEL CC | **OFF**, or the CC that MIXER's BASS, PAD and DRUMS levels send to a part that goes out (7 at power-on, MIDI's volume; **95** is an Elektron machine's track level). Sent when the level moves and when a part is first sent out, so the device starts where the mixer is. |
 
-MIDI OUT belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been
-left alone for a moment. With NOTES on, a DAW that echoes its MIDI input back to Soft Wax plays every stab twice: turn
-off the track's MIDI thru (or input monitoring) for Soft Wax.
+**PART** (GLO a fifth time) and **LANE** (a sixth):
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| PART 1 | BASS OUT | **SOFT WAX** (power-on: its own sound only); **MIDI** to ALL or one device, Soft Wax's bass silent; or **+** a device (**+ALL**, **+DIGITONE**): MIDI and Soft Wax's sound both. |
+| PART 2 | BASS CH | The bass's channel (2 at power-on). |
+| PART 3 | PAD OUT | The pad, the same. The pad's held chord goes out as notes: a note when the chord moves to it, held while the next chord keeps it, off when the chord leaves it; OCTAVE, PITCH and PAD NOTES included. With MIDI alone, or PAD LEVEL at OFF, Soft Wax's pad is silent and still follows the chords; it lets go two bars after the last stab. |
+| PART 4 | PAD CH | The pad's channel (3 at power-on). |
+| LANE 1 | DRUMS OUT | The drums, the same. |
+| LANE 2 | DRUM LANES | **GM CH n**: every drum on one channel with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM CH 10 at power-on). **CH n-n+3**: a lane each, on note 60: kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel (set an Analog Rytm's BD, SD, CH and a percussion track to four channels in a row). |
+
+A device shows by its name (**RYTM**, **DIGITONE**, **USB MIDI**) while it is plugged in, else as **DEV 1** to **DEV
+4**. A device keeps its number: it gets the one it had, even after power-off and in another port of the hub. Every
+note on gets its note off: a stab's when it ends or the next comes, a drum's after 50 ms. Muted parts send nothing.
+
+These belong to the FM-1, not to a sound: presets and INIT leave them, and they are kept at power-off once they have
+been left alone for a moment. With CHORDS OUT on, a DAW that echoes its MIDI input back to Soft Wax plays every stab
+twice: turn off the track's MIDI thru (or input monitoring) for Soft Wax.
+
+**Gear on the hub:** each device listens on its own channels, so give each part a device and a channel the device
+plays on. An Elektron machine also has to take notes from USB (its MIDI CONFIG > PORT CONFIG). Its own clock and
+notes come back to Soft Wax too: set its clock send off, or Soft Wax follows it.
 
 ### USB HOST
 
 Hold **SAVE** and press **SEQ**: the USB-C port becomes the host of a USB MIDI device (a synth, a drum machine, a
 USB-to-MIDI cable into DIN or TRS gear), as Tessera's USB HOST does. MIDI OUT's clock and notes then go to that
 device instead of a computer, so Soft Wax is the clock master; the device's own MIDI (notes, a clock) comes in as from a
-computer. The corner says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
+computer. Up to four devices, on a powered hub: each part goes to the one MIDI, PART and LANE name. The corner says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
 device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot reads `USB HOST` while one is connected
 (`HOST: NONE` before). **SAVE + SEQ** again: `NO HOST`, back to the computer.
 
 - **Power:** the FM-1 doesn't power the device. Give it its own supply or batteries, or use a powered USB hub: the FM-1
-  into the hub's upstream port, the device into another, the hub's supply charging the FM-1 too. One device, behind up
-  to two hubs.
+  into the hub's upstream port, the devices into the others, the hub's supply charging the FM-1 too. Up to four
+  devices, behind up to two hubs.
 - **Never kept:** every start is a device again, so the computer, the install page and updates always find the FM-1.
 - **No computer meanwhile:** USB IN, Soft Wax Out and USB CLOCK need the computer and are off while the port is a host.
   A computer is a host too: with USB HOST on, don't plug the FM-1 into one.

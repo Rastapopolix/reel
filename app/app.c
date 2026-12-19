@@ -20,6 +20,8 @@
 #define MELODEE_OTA 1                       /* the M-UPGRADE update entry */
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Soft Wax out to it */
+#define UH_NAME8_TEST 1                     /* (usb_host.c uh_name8: the devices' names in 8 letters, as Tessera MIDI shows them) */
+#define UH_MULTI 1                          /* (the host: up to four devices on a hub at once, each part to its own: PARTS, LANES) */
 #define MELODEE_USB_HOST 1                  /* SAVE + SEQ: the USB-C port as the host of a USB MIDI device (Soft Wax the clock
                                              * and notes master); never saved: every start talks to a computer first */
 #define MELODEE_CDC 0
@@ -120,6 +122,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_DEVICE 1
 #define SW_VOICES 10                    /* a 6-note chord and the last one's release (the PC has 16) */
 #define SW_HOT __attribute__((noinline, section(".audio_text"), aligned(16)))
+#define SW_POOL __attribute__((section(".pool")))   /* (dsp.h: buffers set before they are read, out of the full .bss) */
 #include "../dsp/chord.c"
 #include "../dsp/delay.c"
 #include "../dsp/space.c"
@@ -231,8 +234,17 @@ static const char *const GATE_ONE_NAME[4] = {"1/4", "1/2", "3/4", "1 BAR"};   /*
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 enum { TH_STAB, TH_BOTH, TH_SNARE, TH_COUNT };
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
-enum { MO_OFF, MO_CHORDS, MO_BASS, MO_DRUMS, MO_PAD, MO_NOTES };   /* (kept by number: add at the end) */
-static const char *const MO_NOTES_NAME[MO_NOTES] = {"OFF", "CHORDS", "+BASS", "+DRUMS", "+PAD"};
+/* MIDI OUT's places (kept by number). CHORDS OUT: OFF, ALL (every device, or the computer), DEV 1 .. 4 (the USB host's
+ * ports). A part (PARTS, LANES): SOFT WAX (its own sound only), MIDI (to the device alone: Soft Wax's own silent, its
+ * line still made), BOTH; each to ALL or DEV 1 .. 4. LANES: GM CH n (the drums on one channel, General MIDI's notes),
+ * or 4 CH n (kick on n, snare n + 1, hats n + 2, percussion n + 3, each on note 60: a drum machine's tracks) */
+enum { MO_OFF, MO_ALL, MO_TO_N = 6 };
+enum { MP_SW, MP_MIDI, MP_BOTH = 6, MP_N = 11 };
+enum { ML_GM, ML_LANES = 16, ML_N = 29 };
+static uint8_t sw_dev_hash[4];                          /* DEV 1 .. 4: a hash of the device each had (presets.c keeps it; sw_devs) */
+static uint32_t mp_dev(uint32_t v) { return v == MP_SW ? 0u : (v - 1u) % 5u; }   /* a part's device: 0 ALL, 1 .. 4 */
+static int mp_out(uint32_t v) { return v != MP_SW; }  /* its MIDI goes out */
+static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
@@ -272,13 +284,15 @@ enum {
     K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a fifth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
-    K_MO_CLOCK, K_MO_NOTES, K_MO_CH, K_MO_BCH,           /* MIDI OUT (GLO): clock and notes to the computer (USB); the device's, not a preset's */
+    K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC,          /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the mixer's level CC; the device's, not a preset's */
     K_SF_CRACKLE, K_SF_HISS, K_SF_WARP, K_SF_JITTER,     /* SURFACE (FX, last): the record player's crackle, hiss, warp (slow wow), jitter (flutter); the device's, as MIDI OUT */
+    K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,             /* PARTS (GLO): the bass and the pad, Soft Wax's, MIDI's or both, a device and a channel; the device's */
+    K_MD_DRUMS, K_MD_LANES, K_MD_SPARE1, K_MD_SPARE2,    /* LANES (GLO): the drums the same, on one channel (GM notes) or four (a lane each); the device's */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "BASS", "BASS 2", "BASS 3", "BSTEP", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI OUT", "SURFACE", "PRESETS", "PERFORM", "ABOUT"};
+static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "BASS", "BASS 2", "BASS 3", "BSTEP", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI", "SURFACE", "PART", "LANE", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's seven tabs in 236 px: MIDI, PART, LANE short) */
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE",
@@ -317,6 +331,8 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "SLOT", "CC", "SETS", "IN",
     "CLOCK OUT", "NOTES OUT", "CHORD CHANNEL", "BASS CHANNEL",
     "CRACKLE", "HISS", "WARP", "JITTER",
+    "BASS OUT", "BASS OUT CHANNEL", "PAD OUT", "PAD OUT CHANNEL",
+    "DRUMS OUT", "DRUM LANES", "", "",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE",
@@ -353,8 +369,10 @@ static const char *const K_NAME[K_COUNT] = {
     "EUCLID HATS", "EUCLID PERC", "EUCLID TURN", "DRUM FILL",
     "USB SEND", "USB REVERB", "USB DRY", "USB LOW CUT",
     "SLOT", "CC", "SETS", "IN",
-    "CLOCK OUT", "NOTES OUT", "CHORD CH", "BASS CH",
+    "CLOCK OUT", "CHORDS OUT", "CHORD CH", "LEVEL CC",
     "CRACKLE", "HISS", "WARP", "JITTER",
+    "BASS OUT", "BASS CH", "PAD OUT", "PAD CH",
+    "DRUMS OUT", "DRUM LANES", "", "",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20,
@@ -391,8 +409,10 @@ static uint8_t K_MAX[K_COUNT] = {
     16, 16, 15, 10,
     20, 20, 20, 20,
     FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
-    1, MO_NOTES - 1, 15, 15,
+    1, MO_TO_N - 1, 15, 119,
     20, 20, 20, 20,
+    MP_N - 1, 15, MP_N - 1, 15,
+    MP_N - 1, ML_N - 1, 0, 0,
     PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10,
@@ -429,8 +449,10 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 0, 0, 0,
     10, 4, 20, 4,
     0, 32, K_FEEDBACK, 0,
-    0, MO_OFF, 0, 1,
+    0, MO_OFF, 0, 7,
     0, 0, 8, 6,
+    MP_SW, 1, MP_SW, 2,
+    MP_SW, ML_GM + 9, 0, 0,
     0, 0, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
@@ -511,8 +533,10 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "E HT", "E PC", "TURN", "FILL",
     "USND", "UREV", "UDRY", "UCUT",
     "SLOT", "CC", "SETS", "IN",
-    "CLK", "OUT", "CH", "B CH",
+    "CLK", "CHDS", "CH", "LVCC",
     "CRKL", "HISS", "WARP", "JITR",
+    "BASS", "B CH", "PAD", "P CH",
+    "DRMS", "LANE", "", "",
     "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
                                                   {"8'", "4'", "2'", "PERC"}, {"WAVE", "BEND", "BDEC", "DTUN"}, {"MATL", "BRIT", "RING", "STRK"},
@@ -536,7 +560,7 @@ static int sw_is_list(uint32_t k)
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE: case K_AN_SPACE: case K_AN_VARY:
     case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
-    case K_MO_CLOCK: case K_MO_NOTES: case K_MO_CH: case K_MO_BCH:
+    case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_LCC: case K_MP_BASS: case K_MP_BCH: case K_MP_PAD: case K_MP_PCH: case K_MD_DRUMS: case K_MD_LANES:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
         return 1;
@@ -546,7 +570,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 37, "the page buttons' table (PB_LIST) counts thirty-eight pages");
+_Static_assert(PAGE_PERFORM == 39, "the page buttons' table (PB_LIST) counts forty pages");
 
 /* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -679,7 +703,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_CL_SPARE;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_CL_SPARE || k == K_MD_SPARE1 || k == K_MD_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -859,7 +883,8 @@ static void sw_apply(void)
     E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
     if ((int)kv[K_PD_NOTES] + 1 != E.pad.max) { E.pad.max = (int)kv[K_PD_NOTES] + 1; ev_put(EV_PAD_NOTES, 0); }   /* PAD NOTES: 1 .. 4 (picked: root, fifth, the lowest) */
     E.pad.keep_len = (int)(32.0f * sw_step_s * SR);     /* (it lets go two bars after the last stab) */
-    E.pad.track = kv[K_MO_NOTES] >= MO_PAD;            /* (MIDI OUT +PAD: the chord followed at LEVEL OFF too) */
+    E.pad.track = mp_out(kv[K_MP_PAD]);                /* (PAD OUT MIDI or BOTH: the chord followed at LEVEL OFF too) */
+    if (!mp_own(kv[K_MP_PAD])) E.pad.level = 0.0f;     /* (MIDI alone: Soft Wax's pad silent, its notes still out) */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */
     E.in_rev = 0.05f * sw_kf[K_IN_REV];
     E.in_hp = kv[K_IN_CUT] ? onepole(sw_in_cut_hz(kv[K_IN_CUT]), SR) : 0.0f;
@@ -965,7 +990,7 @@ static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i+
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
 enum { PG_DUB, PG_MIXER, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS, PG_VOICE, PG_FILTER, PG_DIRT, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
-       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
+       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PARTS, PG_LANES, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][7] = {          /* its pages, 0xFF ends (seven: none). HOME: DUB, the riding page;
                                                          * FX the echoes, the mix, SURFACE; EDIT the chord's sound; SEL the notes;
@@ -973,7 +998,7 @@ static const uint8_t PB_LIST[PB_COUNT][7] = {          /* its pages, 0xFF ends (
                                                          * time: the groove, the loop, the bass line (Theo's layout, tidied) */
     {PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE, PG_SURFACE}, {PG_VOICE, PG_FILTER, PG_DIRT, 0xFF}, {PG_DUB, PG_MIXER, 0xFF},
     {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, 0xFF}, {PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, 0xFF}, {PG_SHAPE, PG_FENV, 0xFF},
-    {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_ABOUT, 0xFF}, {PG_GROOVE, PG_LOOP, PG_STEPS, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS}};
+    {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_PARTS, PG_LANES, PG_ABOUT}, {PG_GROOVE, PG_LOOP, PG_STEPS, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS}};
 static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_DRUMS, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
@@ -1067,8 +1092,28 @@ static void app_loop_start(uint32_t ms) { (void)ms; }
 #if MELODEE_USB_HOST
 static const char *uh_said;                             /* what the host port found, in the corner 2 s */
 static uint32_t uh_said_ms;
+/* DEV 1 .. 4 kept over power-off (Theo: the Rytm always DEV 2): the host gives a device the port its VID:PID had in
+ * this run (usb_host.c uh_mid), else a free one; presets.c keeps a hash of each port's device (sw_dev_hash), and a
+ * device that comes back with a hash another port kept is swapped there (uh_port_swap), unless the device in that port
+ * is the one it kept. A device in a port nobody kept: that port keeps it */
+static uint32_t sw_dev_h(uint32_t id) { uint32_t h = (id * 2654435761u) >> 24; return h ? h : 1u; }
+static void sw_devs(void)
+{
+    uint32_t p, q;
+    if (!uh.on) return;
+    for (p = 0; p < UH_DEVS && p < 4u; p++) {
+        uint32_t h;
+        if (!uh_mid[p] || uh_port_slot(p) == UH_DEVS) continue;   /* (no device there now) */
+        h = sw_dev_h(uh_mid[p]);
+        if (h == sw_dev_hash[p]) continue;
+        for (q = 0; q < 4u && !(q != p && sw_dev_hash[q] == h); q++) {}
+        if (q < 4u && !(uh_mid[q] && uh_port_slot(q) != UH_DEVS && sw_dev_h(uh_mid[q]) == sw_dev_hash[q])) { uh_port_swap(p, q); continue; }
+        sw_dev_hash[p] = (uint8_t)h;                    /* (new here: this port keeps it) */
+    }
+}
 static void app_usb_host(void)                          /* after uh_task */
 {
+    sw_devs();
     if (!uh.msg) return;
     uh_said = uh.msg == UH_MSG_ON ? "HOST ON" : uh.msg == UH_MSG_OFF ? "NO HOST" : uh.msg == UH_MSG_MIDI ? "MIDI OK" :
               uh.msg == UH_MSG_NOMIDI ? "NO MIDI" : uh.msg == UH_MSG_LOW ? "LOW SPD" : "LOST";
@@ -1147,6 +1192,20 @@ static void ln_text(uint32_t l, char *v)                /* line l's TIME: 1/8D, 
     str_cpy(v, m == LS_A ? RATIO_NAME[ln_ratio[l] % RATIOS] : DIV_NAME[ln_div[l] < DIVS ? ln_div[l] : DIVS - 1u], 8);
     if (ln_fold[l]) { str_cpy(v + str_len(v), "/", 2); fmt_int(v + str_len(v), 1 << ln_fold[l]); }
 }
+/* where a part goes, as shown: ALL, or the device in that port by its name in 8 letters (uh_name8: RYTM, DIGITONE),
+ * DEV n while none is there; pre: "+" for BOTH (Soft Wax's own as well) */
+static void mo_to_text(char *v, uint32_t dev, const char *pre)
+{
+    str_cpy(v, pre, 2);
+    if (!dev) { str_cpy(v + str_len(v), "ALL", 4); return; }
+#if MELODEE_USB_HOST
+    {
+        uint32_t s = uh_port_slot(dev - 1u);
+        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char b[9]; uh_name8(b, uh_d[s].name); if (b[0]) { str_cpy(v + str_len(v), b, 9); v[8] = 0; return; } }
+    }
+#endif
+    str_cpy(v + str_len(v), "DEV ", 5); fmt_int(v + str_len(v), (int32_t)dev);
+}
 static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
 {
     uint32_t k = sw_kv[i], eng = knob[K_ENGINE];
@@ -1156,8 +1215,15 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_ROUTE: n = ROUTE_NAME[k]; break;
     case K_FD_SLOT: fmt_int(v, (int32_t)k + 1); return;
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
-    case K_MO_NOTES: n = MO_NOTES_NAME[k < MO_NOTES ? k : 0u]; break;
-    case K_MO_CH: case K_MO_BCH: fmt_int(v, (int32_t)k + 1); return;
+    case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
+    case K_MO_CH: case K_MP_BCH: case K_MP_PCH: fmt_int(v, (int32_t)k + 1); return;
+    case K_MO_LCC: if (!k) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
+    case K_MP_BASS: case K_MP_PAD: case K_MD_DRUMS:
+        if (k == MP_SW) n = "SOFT WAX"; else if (k == MP_MIDI) n = "MIDI ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
+    case K_MD_LANES:
+        if (k < ML_LANES) { str_cpy(v, "GM CH ", 7); fmt_int(v + 6, (int32_t)k + 1); }
+        else { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)(k - ML_LANES) + 1); str_cpy(v + str_len(v), "-", 2); fmt_int(v + str_len(v), (int32_t)(k - ML_LANES) + 4); }
+        return;
     case K_FD_CC: if (k > 127u) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_FD_TGT: n = sw_knob_short(k < K_FD_SLOT ? k : 0u); break;
     case K_FD_IN:
@@ -1725,14 +1791,14 @@ static uint32_t hold_key;
 static void sw_init(void)
 {
     uint32_t i;
-    uint8_t slot = knob[K_PR_SLOT], start = knob[K_PR_START], mo[8];
-    memcpy(mo, knob + K_MO_CLOCK, 8);                   /* (and SURFACE, K_SF_CRACKLE ..: the device's too) */                   /* (MIDI OUT: the setup's, as FADERS' links: INIT and presets leave it) */
+    uint8_t slot = knob[K_PR_SLOT], start = knob[K_PR_START], mo[16];
+    memcpy(mo, knob + K_MO_CLOCK, 16);                  /* (MIDI OUT, SURFACE, PARTS, LANES: the device's) */                   /* (and SURFACE, K_SF_CRACKLE ..: the device's too) */                   /* (MIDI OUT: the setup's, as FADERS' links: INIT and presets leave it) */
     memcpy(knob, knob0, sizeof knob); memcpy(vknob, vknob0, sizeof vknob); memcpy(edrive, edrive0, sizeof edrive);
     memcpy(mc_dest, mc_dest0, sizeof mc_dest); memcpy(mc_depth, mc_depth0, sizeof mc_depth);
     memset(knob_f, 0, sizeof knob_f); memset(mc_amt, 0, sizeof mc_amt); mc_keep = 0;
     for (i = 0; i < 4u; i++) { ln_sync[i] = 1; ln_rev[i] = 0; ln_ms[i] = 0; ln_ratio[i] = RATIO_1; }
     knob[K_PR_SLOT] = slot; knob[K_PR_START] = start; sw_octv = 0;
-    memcpy(knob + K_MO_CLOCK, mo, 8);
+    memcpy(knob + K_MO_CLOCK, mo, 16);
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
@@ -2361,26 +2427,34 @@ static SW_HOT void sw_render(void)
  * the bar's top when PLAY starts, Stop when it stops; none while Soft Wax follows a clock (it would go back to where it
  * came from). NOTES: the stabs (each stab's notes on, the last's off), then the bass, then the drums on channel 10
  * (General MIDI's notes, a short note each) ---- */
-static uint8_t mo_cn[CHORD_MAX], mo_cn_n, mo_cn_ch;     /* the stab's notes sent, on their channel */
-static uint8_t mo_bn, mo_bn_ch;                         /* the bass note sent + 1 (0: none) */
+static uint8_t mo_cn[CHORD_MAX], mo_cn_n, mo_cn_ch, mo_cn_to;   /* the stab's notes sent, on their channel, to its devices */
+static uint8_t mo_bn, mo_bn_ch, mo_bn_to;               /* the bass note sent + 1 (0: none) */
 static int32_t mo_bn_left;                              /* its samples to go (a held note: < 0) */
-static uint8_t mo_dn;                                   /* the drums sent (bits KICK SNARE HATS PERC), their notes */
-static uint8_t mo_dnote[DR_N];
+static uint8_t mo_dn;                                   /* the drums sent (bits KICK SNARE HATS PERC), their notes, channels */
+static uint8_t mo_dnote[DR_N], mo_dch[DR_N], mo_dto[DR_N];
 static int32_t mo_dn_left;
 static uint32_t mo_pc;                                  /* clock pulses sent in this 16th (6: all) */
 static uint8_t mo_play;                                 /* Start sent, no Stop since */
 static const uint8_t MO_SN[SN_TYPES] = {76, 77, 75, 37, 40, 38};   /* BLOCK WOOD CLAVE STICK RIM SNARE: GM's nearest */
 static const uint8_t MO_PC[PC_TYPES] = {76, 77, 47, 45, 70};       /* TICK WOOD LOW TOM SHAKER */
-static void mo_send(uint32_t st, uint32_t d1, uint32_t d2)
+/* where a part goes: the USB host's ports as cable bits (0: all; to a computer always 0, its one cable) */
+static uint32_t mo_bits(uint32_t dev)                   /* dev 0: all, 1 .. 4: DEV 1 .. 4 */
 {
-    midi_out_event((st >> 4) | st << 8 | (d1 & 127u) << 16 | (d2 & 127u) << 24);   /* (USB MIDI: cable 0, CIN, the bytes) */
+#if MELODEE_USB_HOST
+    if (uh.on && dev) return 1u << ((dev - 1u) & 3u);
+#endif
+    (void)dev;
+    return 0u;
 }
-static void mo_rt(uint32_t b) { midi_out_event(0x0Fu | b << 8); }   /* a realtime byte: clock, Start, Stop */
-static uint32_t mo_notes(void) { return sw_kv[K_MO_NOTES]; }
+static void mo_send_to(uint32_t to, uint32_t st, uint32_t d1, uint32_t d2)
+{
+    midi_out_event((st >> 4) | (to & 15u) << 4 | st << 8 | (d1 & 127u) << 16 | (d2 & 127u) << 24);   /* (USB MIDI: cable, CIN, the bytes) */
+}
+static void mo_rt(uint32_t b) { midi_out_event(0x0Fu | b << 8); }   /* a realtime byte: clock, Start, Stop (to all) */
 static void mo_chord_off(void)
 {
     uint32_t i;
-    for (i = 0; i < mo_cn_n; i++) mo_send(0x80u | mo_cn_ch, mo_cn[i], 0);
+    for (i = 0; i < mo_cn_n; i++) mo_send_to(mo_cn_to, 0x80u | mo_cn_ch, mo_cn[i], 0);
     mo_cn_n = 0;
 }
 static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
@@ -2388,19 +2462,20 @@ static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's,
     engine_stab(&E, root, vel);
     if (pad && (E.pad.level > 0.0f || E.pad.track)) { float f[CHORD_MAX]; pad_chord(&E.pad, f, chord_notes(&E.chord.p, root, f)); }
     mo_chord_off();
-    if (mo_notes() >= MO_CHORDS) {
+    if (sw_kv[K_MO_CHORDS] != MO_OFF) {
         float f[CHORD_MAX];
         int n = chord_notes(&E.chord.p, root, f), i, j;
         uint32_t v = (uint32_t)(vel * 127.0f + 0.5f);
         if (n > E.chord.room) n = E.chord.room;         /* (the notes the engine plays) */
         mo_cn_ch = (uint8_t)(sw_kv[K_MO_CH] & 15u);
+        mo_cn_to = (uint8_t)mo_bits(sw_kv[K_MO_CHORDS] - 1u);
         for (i = 0; i < n; i++) {
             int nt = (int)(f[i] + 0.5f);
             if (nt < 0 || nt > 127) continue;
             for (j = 0; j < mo_cn_n && mo_cn[j] != nt; j++) {}
             if (j < mo_cn_n) continue;                  /* (one note once) */
             mo_cn[mo_cn_n++] = (uint8_t)nt;
-            mo_send(0x90u | mo_cn_ch, (uint32_t)nt, v < 1u ? 1u : v > 127u ? 127u : v);
+            mo_send_to(mo_cn_to, 0x90u | mo_cn_ch, (uint32_t)nt, v < 1u ? 1u : v > 127u ? 127u : v);
         }
     }
 }
@@ -2412,15 +2487,17 @@ static void sw_retune(void)                             /* the chord's notes cha
     pad_retune(&E.pad, f, chord_notes(&E.chord.p, E.chord.root, f));
 }
 static void sw_release(void) { engine_release(&E); mo_chord_off(); }
-static void mo_bass_off(void) { if (mo_bn) { mo_send(0x80u | mo_bn_ch, mo_bn - 1u, 0); mo_bn = 0; } }
-static void sw_bass_note(int note, float vel, int hold)
+static void mo_bass_off(void) { if (mo_bn) { mo_send_to(mo_bn_to, 0x80u | mo_bn_ch, mo_bn - 1u, 0); mo_bn = 0; } }
+static void sw_bass_note(int note, float vel, int hold) /* the bass: Soft Wax's (PARTS: BASS OUT SOFT WAX or BOTH), out (MIDI, BOTH) */
 {
-    bass_note(&E.bass, note, vel, hold);
+    uint32_t to = sw_kv[K_MP_BASS];
+    if (mp_own(to)) bass_note(&E.bass, note, vel, hold);
     mo_bass_off();
-    if (mo_notes() >= MO_BASS && note >= 0 && note < 128) {
+    if (mp_out(to) && note >= 0 && note < 128) {
         uint32_t v = (uint32_t)(vel * 110.0f + 0.5f);
-        mo_bn_ch = (uint8_t)(sw_kv[K_MO_BCH] & 15u);
-        mo_send(0x90u | mo_bn_ch, (uint32_t)note, v < 1u ? 1u : v);
+        mo_bn_ch = (uint8_t)(sw_kv[K_MP_BCH] & 15u);
+        mo_bn_to = (uint8_t)mo_bits(mp_dev(to));
+        mo_send_to(mo_bn_to, 0x90u | mo_bn_ch, (uint32_t)note, v < 1u ? 1u : v);
         mo_bn = (uint8_t)(note + 1); mo_bn_left = hold > 0 ? hold : -1;
     }
 }
@@ -2428,52 +2505,87 @@ static void sw_bass_off(void) { bass_off(&E.bass); mo_bass_off(); }
 static void mo_drums_off(void)
 {
     uint32_t k;
-    for (k = 0; k < DR_N; k++) if (mo_dn >> k & 1u) mo_send(0x89u, mo_dnote[k], 0);
+    for (k = 0; k < DR_N; k++) if (mo_dn >> k & 1u) mo_send_to(mo_dto[k], 0x80u | mo_dch[k], mo_dnote[k], 0);
     mo_dn = 0;
 }
-static void sw_drum(uint32_t k, float vel)
+static void mo_drum_lane(uint32_t k, uint32_t *ch, uint32_t *note)   /* LANES: GM CH n (one channel, GM's notes), 4 CH n (a lane each) */
 {
-    drums_hit(&E.drums, (int)k, vel);
-    if (mo_notes() < MO_DRUMS) return;
-    if (mo_dn >> k & 1u) mo_send(0x89u, mo_dnote[k], 0);
-    mo_dnote[k] = k == DR_KICK ? 36u : k == DR_SNARE ? MO_SN[E.drums.sn % SN_TYPES] : k == DR_HATS ? 42u : MO_PC[E.drums.pc % PC_TYPES];
-    mo_send(0x99u, mo_dnote[k], (uint32_t)(vel * 127.0f));
+    uint32_t l = sw_kv[K_MD_LANES];
+    if (l < ML_LANES) { *ch = l & 15u; *note = k == DR_KICK ? 36u : k == DR_SNARE ? MO_SN[E.drums.sn % SN_TYPES] : k == DR_HATS ? 42u : MO_PC[E.drums.pc % PC_TYPES]; }
+    else { *ch = (l - ML_LANES + k) & 15u; *note = 60u; }
+}
+static void sw_drum(uint32_t k, float vel)              /* a drum: Soft Wax's (LANES: DRUMS OUT SOFT WAX or BOTH), out (MIDI, BOTH) */
+{
+    uint32_t to = sw_kv[K_MD_DRUMS], ch, nt;
+    if (mp_own(to)) drums_hit(&E.drums, (int)k, vel);
+    if (!mp_out(to)) return;
+    if (mo_dn >> k & 1u) mo_send_to(mo_dto[k], 0x80u | mo_dch[k], mo_dnote[k], 0);
+    mo_drum_lane(k, &ch, &nt);
+    mo_dnote[k] = (uint8_t)nt; mo_dch[k] = (uint8_t)ch; mo_dto[k] = (uint8_t)mo_bits(mp_dev(to));
+    mo_send_to(mo_dto[k], 0x90u | ch, nt, (uint32_t)(vel * 127.0f));
     mo_dn |= (uint8_t)(1u << k); mo_dn_left = 2205;     /* (50 ms) */
 }
-/* +PAD: the pad's held chord (its notes as given, OCTAVE and PITCH on, not thinned by an overload) on CHORD CH + 1.
- * Each block, its changes only: a note it no longer has off, a new one on; one the chords share stays held. It follows
- * the chords at LEVEL OFF too (pad.track: the pad silent, the polysynth alone), lets go two bars after the last stab or
- * at INIT, and NOTES below +PAD lets it go at once */
-static uint8_t mo_pn[PAD_NOTES], mo_pn_n, mo_pn_ch;     /* the pad's notes sent, on their channel */
+/* the pad's held chord out (PARTS: PAD OUT MIDI or BOTH; its notes as given, OCTAVE and PITCH on, not thinned by an
+ * overload) on PAD CH. Each block, its changes only: a note it no longer has off, a new one on; one the chords share
+ * stays held. MIDI alone: Soft Wax's pad silent (pad.track: it still follows the chords). It lets go two bars after the
+ * last stab or at INIT, and PAD OUT back to SOFT WAX lets it go at once */
+static uint8_t mo_pn[PAD_NOTES], mo_pn_n, mo_pn_ch, mo_pn_to;   /* the pad's notes sent, on their channel, to its devices */
 static void mo_pad(void)
 {
     uint8_t want[PAD_NOTES];
-    uint32_t n = 0, i, j, ch = (sw_kv[K_MO_CH] + 1u) & 15u;
-    if (!mo_pn_n && mo_notes() < MO_PAD) return;
-    if (mo_notes() >= MO_PAD && E.pad.keep > 0 && (E.pad.level > 0.0f || E.pad.track))
+    uint32_t n = 0, i, j, pv = sw_kv[K_MP_PAD], ch = sw_kv[K_MP_PCH] & 15u, to = mo_bits(mp_dev(pv));
+    if (!mo_pn_n && !mp_out(pv)) return;
+    if (mp_out(pv) && E.pad.keep > 0 && (E.pad.level > 0.0f || E.pad.track))
         for (i = 0; i < (uint32_t)E.pad.nwant && i < PAD_NOTES; i++) {
             float x = E.pad.want[i] + E.pad.shift + 0.5f;
             if (x < 0.0f || x >= 128.0f) continue;
             for (j = 0; j < n && want[j] != (uint8_t)x; j++) {}
             if (j == n) want[n++] = (uint8_t)x;
         }
-    if (ch != mo_pn_ch) { for (i = 0; i < mo_pn_n; i++) mo_send(0x80u | mo_pn_ch, mo_pn[i], 0); mo_pn_n = 0; mo_pn_ch = (uint8_t)ch; }
+    if (ch != mo_pn_ch || to != mo_pn_to) { for (i = 0; i < mo_pn_n; i++) mo_send_to(mo_pn_to, 0x80u | mo_pn_ch, mo_pn[i], 0); mo_pn_n = 0; mo_pn_ch = (uint8_t)ch; mo_pn_to = (uint8_t)to; }
     for (i = 0; i < mo_pn_n;) {                         /* gone: off */
         for (j = 0; j < n && want[j] != mo_pn[i]; j++) {}
         if (j < n) { i++; continue; }
-        mo_send(0x80u | mo_pn_ch, mo_pn[i], 0);
+        mo_send_to(mo_pn_to, 0x80u | mo_pn_ch, mo_pn[i], 0);
         mo_pn[i] = mo_pn[--mo_pn_n];
     }
     for (j = 0; j < n; j++) {                           /* new: on */
         for (i = 0; i < mo_pn_n && mo_pn[i] != want[j]; i++) {}
         if (i < mo_pn_n) continue;
-        mo_send(0x90u | mo_pn_ch, want[j], 90u);
+        mo_send_to(mo_pn_to, 0x90u | mo_pn_ch, want[j], 90u);
         mo_pn[mo_pn_n++] = want[j];
+    }
+}
+/* MIXER's levels as a CC (MIDI OUT: LEVEL CC, 0 OFF) to the parts that go out: BASS LEVEL on BASS CH, PAD LEVEL on PAD
+ * CH, DRUMS on each lane's channel (GM: the one). Sent when a level, a part's place or channel, or the CC changes, so a
+ * part switched to MIDI starts where the mixer is. 0 .. 20 (16 for DRUMS: MIXER's unity) as 0 .. 127. From the audio
+ * thread, as every note: the main loop only sets what is wanted */
+static uint8_t mo_lv_sent[3][4];                        /* per part (BASS, PAD, DRUMS): the CC value sent + 1 a channel slot */
+static uint32_t mo_lv_key[3];                           /* the place, channel and CC it was sent for */
+static void mo_levels(void)
+{
+    uint32_t cc = sw_kv[K_MO_LCC], p, l;
+    for (p = 0; p < 3u; p++) {
+        uint32_t pv = p == 0u ? sw_kv[K_MP_BASS] : p == 1u ? sw_kv[K_MP_PAD] : sw_kv[K_MD_DRUMS];
+        uint32_t lv = p == 0u ? sw_kv[K_BS_LEVEL] : p == 1u ? sw_kv[K_PD_LEVEL] : sw_kv[K_MX_DRUM];
+        uint32_t top = p == 2u ? 16u : 20u, val = (lv >= top ? top : lv) * 127u / top;
+        uint32_t ch0 = p == 0u ? sw_kv[K_MP_BCH] : p == 1u ? sw_kv[K_MP_PCH] : sw_kv[K_MD_LANES];
+        uint32_t key = pv | ch0 << 8 | cc << 16, lanes = p == 2u && sw_kv[K_MD_LANES] >= ML_LANES ? 4u : 1u;
+        if (!cc || !mp_out(pv)) { mo_lv_key[p] = 0xFFFFFFFFu; continue; }
+        if (key != mo_lv_key[p]) { mo_lv_key[p] = key; memset(mo_lv_sent[p], 0, 4); }
+        for (l = 0; l < lanes; l++) {
+            uint32_t ch, nt;
+            if (mo_lv_sent[p][l] == val + 1u) continue;
+            if (p == 2u) mo_drum_lane(l, &ch, &nt); else ch = ch0 & 15u;
+            mo_send_to(mo_bits(mp_dev(pv)), 0xB0u | ch, cc, val);
+            mo_lv_sent[p][l] = (uint8_t)(val + 1u);
+        }
     }
 }
 static void mo_block(void)                              /* each block: the notes' ends; Stop */
 {
     mo_pad();
+    mo_levels();
     if (mo_bn && mo_bn_left > 0 && (mo_bn_left -= BLOCK) <= 0) mo_bass_off();
     if (mo_dn && (mo_dn_left -= BLOCK) <= 0) mo_drums_off();
     if (mo_play && (!sw_groove || !sw_kv[K_MO_CLOCK] || sw_sync)) { mo_rt(0xFCu); mo_play = 0; }   /* Stop */

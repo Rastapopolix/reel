@@ -108,15 +108,24 @@ _Static_assert(PS6_BASS + PS6_BASS_LEN <= PS_MORE && sizeof PR5_ORDER <= PS6_N &
 static int pr_tag_ok(uint32_t t) { return t == PS_TAG || t == PS2_TAG || t == PS3_TAG || t == PS4_TAG || t == PS5_TAG || t == PS6_TAG; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 /* MIDI OUT (the device's, as the look): its four in the header after the links, each the value + 1 (0: an image from
- * before them, power-on); a change rested 1.5 s goes into the log: 0x40 | CLOCK, 0x44 | NOTES (0x48: +PAD, past its
- * two bits), 0x50 | CH, 0x60 | BASS CH */
+ * before them, power-on). Builds before PARTS (2026-12-19) kept NOTES (OFF CHORDS +BASS +DRUMS +PAD) and BASS CH there,
+ * and logged a change as 0x40 | CLOCK, 0x44 | NOTES (0x48: +PAD), 0x50 | CH, 0x60 | BASS CH: read, and turned into
+ * CHORDS OUT, PARTS and LANES (pr_migrate), while the header has no PARTS yet */
 #define PR_MO 112u
 _Static_assert(PR_MO >= 16u + 3u * FD_SLOTS && PR_MO + 4u <= PR_SLOT0, "MIDI OUT's settings fit the header");
 /* SURFACE (the device's too): its four after MIDI OUT's, each the value + 1; a change rested 1.5 s goes into the log:
  * 0x80 | CRACKLE, 0xA0 | HISS, 0xC0 | WARP, 0xE0 | JITTER (0 .. 20 each) */
 #define PR_SF 116u
-_Static_assert(PR_SF >= PR_MO + 4u && PR_SF + 4u <= PR_SLOT0 && K_SF_CRACKLE == K_MO_BCH + 1u, "SURFACE's settings fit the header");
-static uint8_t pr_mo[4] = {0, 0, 0, 1};                 /* MIDI OUT as kept (the log's last); power-on: knob's (midiout_test checks it) */
+_Static_assert(PR_SF >= PR_MO + 4u && PR_SF + 4u <= PR_SLOT0 && K_SF_CRACKLE == K_MO_LCC + 1u, "SURFACE's settings fit the header");
+/* PARTS and LANES (the device's too), packed after SURFACE's: 120 = 1 + BASS OUT * MP_N + PAD OUT (0: an image from
+ * before them), 121 = BASS CH | PAD CH << 4, 122 = DRUMS OUT + 1, 123 = DRUM LANES + 1; 124 .. 127: DEV 1 .. 4's
+ * devices, a hash of each VID:PID (1 .. 255; 0: none), so a device comes back to its number (sw_devs). A change rested
+ * 1.5 s goes into the log as three bytes, 0x22 + which (PR_MK's ten, then the four devices), then the value's two
+ * nibbles as 0x70 | n: bytes an older build reads past */
+#define PR_MP 120u
+_Static_assert(PR_MP >= PR_SF + 4u && PR_MP + 8u <= PR_SLOT0 && MP_N * MP_N < 255u, "PARTS and LANES fit the header");
+static const uint8_t PR_MK[10] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH, K_MD_DRUMS, K_MD_LANES};
+static uint8_t pr_mk[10], pr_dh[4];                     /* MIDI OUT, PARTS, LANES and the devices as kept */
 static uint32_t pr_mo_ms;
 static uint8_t pr_sf[4] = {0, 0, 8, 6};                 /* SURFACE as kept; power-on: knob's */
 static uint32_t pr_sf_ms;
@@ -474,7 +483,11 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
     im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
-    { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); memcpy(pr_mo, knob + K_MO_CLOCK, 4); }
+    { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
+    im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
+    im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
+    im[PR_MP + 2u] = (uint8_t)(knob[K_MD_DRUMS] + 1u); im[PR_MP + 3u] = (uint8_t)(knob[K_MD_LANES] + 1u);
+    memcpy(im + PR_MP + 4u, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_SF + i] = (uint8_t)(knob[K_SF_CRACKLE + i] + 1u); memcpy(pr_sf, knob + K_SF_CRACKLE, 4); }
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
@@ -502,34 +515,78 @@ static void pr_note(uint32_t v)                         /* a byte into the log (
     pr_log_n++;
 }
 
+/* an image from before PARTS: its MIDI OUT as it was (NOTES: OFF CHORDS +BASS +DRUMS +PAD, each with those before it;
+ * BASS CH; the pad on CHORD CH + 1) as CHORDS OUT, PARTS and LANES: what went out goes out to all, Soft Wax's own sound
+ * with it (BOTH), as before; the drums on GM CH 10 */
+static void pr_migrate(const uint8_t *im)
+{
+    uint32_t notes = im[PR_MO + 1u] ? im[PR_MO + 1u] - 1u : 0u, bch = im[PR_MO + 3u] ? (im[PR_MO + 3u] - 1u) & 15u : 1u;
+    if (im[PR_MO]) knob[K_MO_CLOCK] = (uint8_t)((im[PR_MO] - 1u) & 1u);
+    if (im[PR_MO + 2u]) knob[K_MO_CH] = (uint8_t)((im[PR_MO + 2u] - 1u) & 15u);
+    knob[K_MO_CHORDS] = (uint8_t)(notes >= 1u ? MO_ALL : MO_OFF);
+    knob[K_MO_LCC] = 7;
+    knob[K_MP_BASS] = (uint8_t)(notes >= 2u ? MP_BOTH : MP_SW); knob[K_MP_BCH] = (uint8_t)bch;
+    knob[K_MD_DRUMS] = (uint8_t)(notes >= 3u ? MP_BOTH : MP_SW); knob[K_MD_LANES] = ML_GM + 9u;
+    knob[K_MP_PAD] = (uint8_t)(notes >= 4u ? MP_BOTH : MP_SW); knob[K_MP_PCH] = (uint8_t)((knob[K_MO_CH] + 1u) & 15u);
+}
+static void pr_rec(uint32_t which, uint32_t v)          /* a PARTS record into the log (no room: kept at the next save) */
+{
+    if (!pr_at) { pr_note(0x22u + which); return; }      /* (nothing saved yet: pr_note writes the whole image, this in it) */
+    if (pr_log_n + 3u > PR_LOG_N) return;
+    pr_note(0x22u + which); pr_note(0x70u | (v >> 4 & 15u)); pr_note(0x70u | (v & 15u));
+}
+
 /* power-on, before the audio: what the sector holds. Only read: nothing is written at power-on but a log half full */
 static void pr_boot(void)
 {
     uint8_t *im = cv_work();                            /* (the screen's canvas, free between two drawings) */
     uint16_t key[K_FD_SLOT];
     uint32_t i;
+    for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]];   /* (as kept: power-on's, till the sector says otherwise) */
+    memcpy(pr_dh, sw_dev_hash, 4);
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
     sw_day = im[14] == 1u; sw_vinyl = im[14] != 0xFFu && !(im[14] & 1u) ? (uint8_t)((im[14] >> 1) % VINYLS) : 0u;
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
+    int16_t rec[14];                                    /* PARTS' log records: the last value of each (-1: none) */
+    uint32_t old = !im[PR_MP] || im[PR_MP] == 0xFFu;    /* (an image from before PARTS: NOTES and BASS CH, pr_migrate) */
+    for (i = 0; i < 14u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
         uint32_t v = im[PR_LOG + i];
+        if (v >= 0x22u && v < 0x30u) {                  /* a PARTS record: which, then two nibbles */
+            if (i + 2u < PR_LOG_N && (im[PR_LOG + i + 1u] & 0xF0u) == 0x70u && (im[PR_LOG + i + 2u] & 0xF0u) == 0x70u)
+                rec[v - 0x22u] = (int16_t)((im[PR_LOG + i + 1u] & 15u) << 4 | (im[PR_LOG + i + 2u] & 15u));
+            i += 2u;
+            continue;
+        }
+        if (v >= 0x40u && v < 0x70u && !old) continue; /* (an older build's MIDI OUT, over a header that has PARTS) */
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
         else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
-        else if (v == 0x48u) im[PR_MO + 1u] = (uint8_t)(MO_PAD + 1u);
+        else if (v == 0x48u) im[PR_MO + 1u] = (uint8_t)(4u + 1u);   /* (+PAD) */
         else if ((v & 0xF0u) == 0x50u) im[PR_MO + 2u] = (uint8_t)((v & 15u) + 1u);
         else if ((v & 0xF0u) == 0x60u) im[PR_MO + 3u] = (uint8_t)((v & 15u) + 1u);
         else if (v >= 0x80u) im[PR_SF + ((v - 0x80u) >> 5)] = (uint8_t)((v & 31u) + 1u);   /* SURFACE */
     }
-    pr_log_n = i;
-    for (i = 0; i < 4u; i++)
-        if (im[PR_MO + i]) knob[K_MO_CLOCK + i] = (uint8_t)(im[PR_MO + i] - 1u > K_MAX[K_MO_CLOCK + i] ? K_MAX[K_MO_CLOCK + i] : im[PR_MO + i] - 1u);
-    memcpy(pr_mo, knob + K_MO_CLOCK, 4);
+    pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;
+    if (old) pr_migrate(im);
+    else {
+        for (i = 0; i < 4u; i++)
+            if (im[PR_MO + i]) knob[K_MO_CLOCK + i] = (uint8_t)(im[PR_MO + i] - 1u > K_MAX[K_MO_CLOCK + i] ? K_MAX[K_MO_CLOCK + i] : im[PR_MO + i] - 1u);
+        knob[K_MP_BASS] = (uint8_t)(((im[PR_MP] - 1u) / MP_N) % MP_N); knob[K_MP_PAD] = (uint8_t)((im[PR_MP] - 1u) % MP_N);
+        knob[K_MP_BCH] = (uint8_t)(im[PR_MP + 1u] & 15u); knob[K_MP_PCH] = (uint8_t)(im[PR_MP + 1u] >> 4);
+        if (im[PR_MP + 2u]) knob[K_MD_DRUMS] = (uint8_t)((im[PR_MP + 2u] - 1u) % MP_N);
+        if (im[PR_MP + 3u]) knob[K_MD_LANES] = (uint8_t)((im[PR_MP + 3u] - 1u) % ML_N);
+        memcpy(sw_dev_hash, im + PR_MP + 4u, 4);
+    }
+    for (i = 0; i < 10u; i++) if (rec[i] >= 0) knob[PR_MK[i]] = (uint8_t)(rec[i] > K_MAX[PR_MK[i]] ? K_MAX[PR_MK[i]] : rec[i]);
+    for (i = 0; i < 4u; i++) if (rec[10u + i] >= 0) sw_dev_hash[i] = (uint8_t)rec[10u + i];
+    for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]];
+    memcpy(pr_dh, sw_dev_hash, 4);
     for (i = 0; i < 4u; i++)
         if (im[PR_SF + i]) knob[K_SF_CRACKLE + i] = (uint8_t)(im[PR_SF + i] - 1u > K_MAX[K_SF_CRACKLE + i] ? K_MAX[K_SF_CRACKLE + i] : im[PR_SF + i] - 1u);
     memcpy(pr_sf, knob + K_SF_CRACKLE, 4);
@@ -716,13 +773,16 @@ static void pr_frame(void)
         }
     }
     if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
-    {   /* MIDI OUT: kept once a change has rested 1.5 s (a channel turned through: one note in the log, not sixteen) */
-        static uint8_t seen[4] = {0xFF, 0xFF, 0xFF, 0xFF};
-        static const uint8_t TAG[4] = {0x40u, 0x44u, 0x50u, 0x60u};
+    {   /* MIDI OUT, PARTS, LANES: kept once a change has rested 1.5 s (a channel turned through: one record, not sixteen);
+         * the devices' numbers at once */
+        static uint8_t seen[10] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+        uint8_t cur[10];
         uint32_t i;
-        if (memcmp(seen, knob + K_MO_CLOCK, 4)) { memcpy(seen, knob + K_MO_CLOCK, 4); pr_mo_ms = fm1_ms; }
-        else if (memcmp(pr_mo, seen, 4) && fm1_ms - pr_mo_ms >= 1500u)
-            for (i = 0; i < 4u; i++) if (pr_mo[i] != seen[i]) { pr_mo[i] = seen[i]; pr_note(i == 1u && seen[i] == MO_PAD ? 0x48u : TAG[i] | seen[i]); }
+        for (i = 0; i < 10u; i++) cur[i] = knob[PR_MK[i]];
+        if (memcmp(seen, cur, 10)) { memcpy(seen, cur, 10); pr_mo_ms = fm1_ms; }
+        else if (memcmp(pr_mk, seen, 10) && fm1_ms - pr_mo_ms >= 1500u)
+            for (i = 0; i < 10u; i++) if (pr_mk[i] != seen[i]) { pr_mk[i] = seen[i]; pr_rec(i, seen[i]); }
+        for (i = 0; i < 4u; i++) if (pr_dh[i] != sw_dev_hash[i]) { pr_dh[i] = sw_dev_hash[i]; pr_rec(10u + i, sw_dev_hash[i]); }
     }
     {   /* SURFACE: the same, 0x80 + 32 a knob | its value */
         static uint8_t seen[4] = {0xFF, 0xFF, 0xFF, 0xFF};
