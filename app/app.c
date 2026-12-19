@@ -2289,26 +2289,33 @@ static float sw_L[BLOCK], sw_R[BLOCK];
  * .audio_text, with every helper inlined (tools/audio_calls.py checks it). If CPU1 is offline, busy,
  * faulted or stalled, this core renders every voice: one core, as before. */
 static float sw_cl[BLOCK], sw_cr[BLOCK], sw_L1[BLOCK], sw_R1[BLOCK];
-static SW_HOT void sw_core1(void *ctx)
+static volatile int sw_held;                             /* (engine_held, read before CPU1 takes the voices) */
+static SW_HOT void sw_core1(void *ctx)                  /* CPU1: its half of the voices, then the drums, bass, pad, the
+                                                         * last block's reverb and tape (engine_side) */
 {
     (void)ctx;
     for (int i = 0; i < BLOCK; i++) { sw_L1[i] = 0.0f; sw_R1[i] = 0.0f; }
     chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, 1, 2);
+    engine_side(&E, sw_held);
 }
 static SW_HOT void sw_render(void)
 {
     int i, on1;
     for (i = 0; i < BLOCK; i++) { sw_cl[i] = 0.0f; sw_cr[i] = 0.0f; }
     chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
+    sw_held = engine_held(&E);
     on1 = audio_worker_submit(sw_core1, 0);
     chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, 0, on1 ? 2 : 1);
     if (on1 && audio_worker_join()) {
         for (i = 0; i < BLOCK; i++) { sw_cl[i] += sw_L1[i]; sw_cr[i] += sw_R1[i]; }
         sw_cores = 2;
-    } else
-        sw_cores = 1;                                   /* (a stalled CPU1's half block is dropped, once) */
+    } else {
+        if (on1) engine_side_lost();                    /* (a stalled CPU1: its half block dropped, once; then CPU0 alone) */
+        else engine_side(&E, sw_held);                  /* (one core: CPU0 does CPU1's part too) */
+        sw_cores = 1;
+    }
     chord_grit(&E.chord, sw_cl, sw_cr, BLOCK);
-    engine_post(&E, sw_cl, sw_cr, sw_L, sw_R);
+    engine_main(&E, sw_cl, sw_cr, sw_L, sw_R);
 }
 /* ---- the MIDI follower: USB and TRS MIDI in, all channels (the platform's ring, timed: each event plays at its own
  * block, a fixed ~6 ms after it came, as in Tessera).

@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the signal path. */
 #include "engine.h"
+#ifndef EP_AT                                           /* (the probe build times each part; here: nothing) */
+#define EP_AT() ((void)0)
+#define EP_ADD(k) ((void)0)
+#endif
 
 void engine_init(Engine *e, int16_t *pool, int pool_samples)
 {
@@ -26,33 +30,69 @@ void engine_stab(Engine *e, int root, float vel)
 void engine_release(Engine *e) { chord_off(&e->chord); }
 void engine_throw(Engine *e) { e->throw_armed = 1; }
 
-SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
+/* The signal path a block, in two parts, so the FM-1's second core can take one (Theo: past 100 % with the echoes held
+ * and CRUSH, DROP, HALO or FOLD up, while CPU1 sat nearly idle):
+ *   engine_side: what needs nothing from this block's stab: the drums, the bass, the pad; the reverb of the LAST block's
+ *     send, and the tape and limiter over the LAST block's mix. On CPU1, beside its share of the voices.
+ *   engine_main: the chorus, the echoes, this block's reverb send and mix. On CPU0, after the voices are summed.
+ * So the reverb comes a block late (0.7 ms, inside its own build-up) and the whole output a block later (0.7 ms more
+ * latency; MIDI to sound was 5.8 ms). engine_post runs the two in turn: the PC's path, and the FM-1's without CPU1. */
+static float eb_sl[BLOCK], eb_sr[BLOCK], eb_dl[BLOCK], eb_dr[BLOCK], eb_pv[BLOCK], eb_wl[BLOCK], eb_wr[BLOCK], eb_ql[BLOCK], eb_qr[BLOCK], eb_xl[BLOCK], eb_xr[BLOCK];
+static float eb_rvb[2][BLOCK], eb_mxl[2][BLOCK], eb_mxr[2][BLOCK];   /* the reverb's send and the mix: this block's, the last's */
+static int eb_cur;                                          /* (which of them is this block's) */
+
+SW_HOT int engine_held(const Engine *e)                  /* a chord still held (HAND: a key down): the pad keeps on */
 {
-    /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
-    static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], pv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
-    for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; pv[i] = 0.0f; }
-    drums_block(&e->drums, ql, qr, xl, xr, BLOCK);     /* (xl, xr: the drums' sends, into the echoes below) */
-    if (e->drums.kick_hit) { e->drums.kick_hit = 0; bass_duck(&e->bass); }   /* the bass dips under each kick */
-    bass_block(&e->bass, ql, qr, BLOCK);
-    for (int k = 0; k < VOICES; k++)                    /* a chord still held (HAND: a key down): the pad keeps on */
-        if (e->chord.v[k].on && !e->chord.v[k].choke && e->chord.v[k].amp.stage > 0 && e->chord.v[k].amp.stage < 3) { pad_hold(&e->pad); break; }
-    pad_block(&e->pad, ql, qr, pv, BLOCK);             /* (pv: its send into the reverb, below) */
+    for (int k = 0; k < VOICES; k++)
+        if (e->chord.v[k].on && !e->chord.v[k].choke && e->chord.v[k].amp.stage > 0 && e->chord.v[k].amp.stage < 3) return 1;
+    return 0;
+}
+
+SW_HOT void engine_side(Engine *e, int held)
+{
+    EP_AT();
+    for (int i = 0; i < BLOCK; i++) { eb_wl[i] = 0.0f; eb_wr[i] = 0.0f; eb_ql[i] = 0.0f; eb_qr[i] = 0.0f; eb_xl[i] = 0.0f; eb_xr[i] = 0.0f; eb_pv[i] = 0.0f; }
+    drums_block(&e->drums, eb_ql, eb_qr, eb_xl, eb_xr, BLOCK);     /* (eb_xl, eb_xr: the drums' sends, into the echoes) */
+    EP_ADD(EP_DRUMS);
+    if (e->drums.kick_hit) { e->drums.kick_hit = 0; e->bass.duck_to = 1.0f; }   /* the bass dips under each kick (bass_duck) */
+    bass_block(&e->bass, eb_ql, eb_qr, BLOCK);
+    EP_ADD(EP_BASS);
+    if (held) pad_hold(&e->pad);
+    pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
+    EP_ADD(EP_PAD);
+    reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
+    EP_ADD(EP_REVERB);
+    tape_block(&e->tape, eb_mxl[eb_cur ^ 1], eb_mxr[eb_cur ^ 1], BLOCK); /* the last block's mix, in place */
+    EP_ADD(EP_TAPE);
+}
+
+SW_HOT void engine_side_lost(void)                       /* (a stalled CPU1: its block left out, once) */
+{
+    for (int i = 0; i < BLOCK; i++) { eb_wl[i] = 0.0f; eb_wr[i] = 0.0f; eb_ql[i] = 0.0f; eb_qr[i] = 0.0f; eb_xl[i] = 0.0f; eb_xr[i] = 0.0f; eb_pv[i] = 0.0f;
+                                      eb_mxl[eb_cur ^ 1][i] = 0.0f; eb_mxr[eb_cur ^ 1][i] = 0.0f; }
+}
+
+SW_HOT void engine_main(Engine *e, float *cl, float *cr, float *L, float *R)
+{
+    EP_AT();
+    float *rv = eb_rvb[eb_cur], *ml = eb_mxl[eb_cur], *mr = eb_mxr[eb_cur];
     chorus_block(&e->chorus, cl, cr, BLOCK);
+    EP_ADD(EP_CHORUS);
     const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
     float target = fm_maxf(clampf(e->m.send + 0.5f * lb->send_lfo, 0.0f, 1.0f), e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
         e->send_now += (target - e->send_now) * 0.02f;   /* no zipper on the send */
-        sl[i] = cl[i] * e->send_now + xl[i]; sr[i] = cr[i] * e->send_now + xr[i];
+        eb_sl[i] = cl[i] * e->send_now + eb_xl[i]; eb_sr[i] = cr[i] * e->send_now + eb_xr[i];
     }
     if (e->in_send > 0.0f || e->in_rev > 0.0f) {         /* USB IN: the outside input, its lows cut (one pole), sent */
         for (int i = 0; i < BLOCK; i++) {
-            float xl = e->in_l[i], xr = e->in_r[i];
+            float ix = e->in_l[i], iy = e->in_r[i];
             if (e->in_hp > 0.0f) {
-                e->in_hy[0] += e->in_hp * (xl - e->in_hy[0]); xl -= e->in_hy[0];
-                e->in_hy[1] += e->in_hp * (xr - e->in_hy[1]); xr -= e->in_hy[1];
+                e->in_hy[0] += e->in_hp * (ix - e->in_hy[0]); ix -= e->in_hy[0];
+                e->in_hy[1] += e->in_hp * (iy - e->in_hy[1]); iy -= e->in_hy[1];
             }
-            e->in_l[i] = xl; e->in_r[i] = xr;
-            sl[i] += xl * e->in_send; sr[i] += xr * e->in_send;
+            e->in_l[i] = ix; e->in_r[i] = iy;
+            eb_sl[i] += ix * e->in_send; eb_sr[i] += iy * e->in_send;
         }
     }
     if (lb->fb_lfo != 0.0f || lb->ecut_lfo != 0.0f || lb->ereso_lfo != 0.0f) {   /* the knobs' values kept, moved for this block */
@@ -61,23 +101,26 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
         for (int i = 0; i < LINES; i++) { fb[i] = dp->l[i].fb; dp->l[i].fb = clampf(fb[i] + 0.35f * lb->fb_lfo, 0.0f, fm_maxf(fb[i], top)); }
         dp->cutoff = cut * fm_exp2f(2.0f * lb->ecut_lfo);   /* (+-2 octaves) */
         dp->reso = clampf(reso + 0.5f * lb->ereso_lfo, 0.0f, 1.0f);
-        delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
+        delay_block(&e->delay, eb_sl, eb_sr, eb_dl, eb_dr, BLOCK);
         for (int i = 0; i < LINES; i++) dp->l[i].fb = fb[i];
         dp->cutoff = cut; dp->reso = reso;
-    } else delay_block(&e->delay, sl, sr, dl, dr, BLOCK);
-    for (int i = 0; i < BLOCK; i++) {
-        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (dl[i] + dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]) + pv[i];
-        dl[i] *= e->m.wet; dr[i] *= e->m.wet;
-        L[i] = e->m.dry * cl[i] + dl[i];
-        R[i] = e->m.dry * cr[i] + dr[i];
-    }
-    reverb_block(&e->reverb, rv, wl, wr, BLOCK);
+    } else delay_block(&e->delay, eb_sl, eb_sr, eb_dl, eb_dr, BLOCK);
+    EP_ADD(EP_ECHO);
     float rvl = clampf(e->m.rv_level + 0.6f * lb->rev_lfo, 0.0f, 1.2f);
     for (int i = 0; i < BLOCK; i++) {
-        L[i] = (L[i] + wl[i] * rvl + ql[i]) * e->m.master;
-        R[i] = (R[i] + wr[i] * rvl + qr[i]) * e->m.master;
+        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (eb_dl[i] + eb_dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]) + eb_pv[i];
+        float a = e->m.dry * cl[i] + eb_dl[i] * e->m.wet, b = e->m.dry * cr[i] + eb_dr[i] * e->m.wet;
+        ml[i] = (a + eb_wl[i] * rvl + eb_ql[i]) * e->m.master;  /* (eb_wl, eb_wr: the reverb of the last block's send) */
+        mr[i] = (b + eb_wr[i] * rvl + eb_qr[i]) * e->m.master;
+        L[i] = eb_mxl[eb_cur ^ 1][i]; R[i] = eb_mxr[eb_cur ^ 1][i];     /* out: the last block's mix, through the tape */
     }
-    tape_block(&e->tape, L, R, BLOCK);
+    eb_cur ^= 1;
+}
+
+SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
+{
+    engine_side(e, engine_held(e));
+    engine_main(e, cl, cr, L, R);
 }
 
 SW_HOT void engine_block(Engine *e, float *L, float *R)
