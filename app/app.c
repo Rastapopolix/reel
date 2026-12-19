@@ -669,6 +669,19 @@ static volatile uint8_t hq_pend, hq_want;
  * up: muted) act at once */
 enum { MU_DRUMS = 1, MU_BASS = 2 };
 static volatile uint8_t mu_on, mu_want, mu_pend;
+/* BRAKE (SAVE + PLAY while it runs): the record's motor cut. PLAY stops as usual, but over one beat the echoes slow to
+ * a standstill, falling in pitch as a tape echo's do (held at their place: every line caught, its speed going to 0;
+ * DIGITAL has no speed, so its echoes fade), the dry parts fade, and the record stops where the beat leaves it. Then
+ * the lines are emptied. PLAY during it: the motor back on, the echoes speed up again. The dry parts come back with
+ * the next stab, key or PLAY */
+static uint32_t br_on, br_ms, br_len;                   /* braking; since; how long (ms) */
+static float br_b = 1.0f;                               /* the speed now, 1 .. 0 */
+static volatile float rv_brake_s;                       /* the record: stop in this many seconds (0: at the bar line) */
+static uint32_t sw_br_len(void)                         /* one beat, ms (a quarter to a whole second) */
+{
+    float ms = 4000.0f * sw_step_s;
+    return ms < 250.0f ? 250u : ms > 1000.0f ? 1000u : (uint32_t)ms;
+}
 static uint32_t ln_want(void) { return hq_pend ? hq_want : ln_held(); }
 static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
 {
@@ -848,6 +861,11 @@ static void sw_apply(void)
         if (!ln_hold[i]) ln_speed[i] = SPEED_1;             /* (the next HOLD starts as the line plays) */
         d->l[i].speed = ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
         d->l[i].hold = ln_hold[i];
+        if (br_on) {                                    /* BRAKE: caught, slowing; heard to the last fifth, then gone */
+            d->l[i].hold = 1;
+            d->l[i].speed *= fm_maxf(br_b, 0.02f);
+            d->l[i].level *= sw_kv[K_CHARACTER] == DC_DIGITAL ? br_b : fm_minf(1.0f, br_b * 5.0f);
+        }
         if (!ln_hold[i]) ln_burn[i] = 0;                /* (let go: the next HOLD starts plain) */
         d->l[i].burn = ln_burn[i];
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
@@ -2070,8 +2088,14 @@ static void app_frame(uint32_t m)
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
-    if ((press >> SW_BTN_PLAY) & 1u) {                  /* PLAY: the offbeat groove on and off */
+    if ((press >> SW_BTN_PLAY) & 1u && sv_held && sw_groove) {   /* SAVE + PLAY: the BRAKE */
+        rv_brake_s = 0.001f * (float)(br_len = sw_br_len());
+        br_on = 1; br_ms = fm1_ms; br_b = 1.0f;
+        sw_groove = 0; ev_put(EV_RELEASE, 0);
+    } else if ((press >> SW_BTN_PLAY) & 1u) {           /* PLAY: the offbeat groove on and off */
+        if (br_on) br_on = 0;                           /* (braking: the motor back on; the lines let go glide back) */
         sw_groove = !sw_groove;
+        E.m.brake = 1.0f;
         if (!sw_groove) ev_put(EV_RELEASE, 0);
         else if (!sw_sync) sw_restart = 1;              /* the bar starts at its top: where the record stopped */
     }
@@ -2083,6 +2107,13 @@ static void app_frame(uint32_t m)
                 if (sw_key_black(i) && (down >> i & 1u)) { kc_mask |= 1u << i; oc_used = 1; pb_help = 2001u + sw_key_place(i); }
         down &= ~kc_mask; notes &= ~kc_mask;
     }
+    if (br_on) {
+        uint32_t t = fm1_ms - br_ms;
+        br_b = t >= br_len ? 0.0f : 1.0f - (float)t / (float)br_len;
+        E.m.brake = br_b;
+        if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; delay_purge(&E.delay); }
+    }
+    if (down && !br_on) E.m.brake = 1.0f;               /* (a key after a BRAKE: the dry parts back) */
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
@@ -2379,13 +2410,15 @@ SW_INLINE uint32_t sw_pos16(void)                       /* where in the bar: 655
     return (uint32_t)((float)(sw_step * f + (sw_q8 < f ? sw_q8 : f - 1u)) * (65536.0f / 16.0f) / (float)f) & 0xFFFFu;
 }
 /* The record turns with the bar while PLAY (or a clock) runs. Stopped, it slows down evenly to the next bar line
- * (the one after if that is too near to stop by), so it rests with the label upright, where PLAY starts the bar */
+ * (the one after if that is too near to stop by), so it rests with the label upright, where PLAY starts the bar.
+ * BRAKE: it stops in rv_brake_s, evenly, wherever that leaves it */
 static float rv_pos, rv_v, rv_a, rv_left;               /* bars (0..1); bars/s; bars/s/s; bars left to the line */
 static uint32_t rv_run;                                 /* 0 still, 1 turning with the bar, 2 slowing down */
 SW_INLINE void sw_vis_turn(uint32_t f)
 {
     const float dt = (float)BLOCK / 44100.0f;
     if (sw_groove) {
+        rv_brake_s = 0.0f;
         rv_pos = (float)sw_pos16() * (1.0f / 65536.0f);
         rv_v = 44100.0f * 256.0f / (16.0f * (float)f);
         rv_run = 1;
@@ -2393,14 +2426,22 @@ SW_INLINE void sw_vis_turn(uint32_t f)
     }
     if (!rv_run) return;
     if (rv_run == 1) {
-        rv_left = 1.0f - rv_pos;
-        if (rv_left < 0.15f) rv_left += 1.0f;
-        rv_a = rv_v * rv_v / (2.0f * rv_left);
+        if (rv_brake_s > 0.0f) {                        /* (BRAKE) */
+            rv_left = 0.5f * rv_v * rv_brake_s;
+            rv_a = rv_v / rv_brake_s;
+        } else {
+            rv_left = 1.0f - rv_pos;
+            if (rv_left < 0.15f) rv_left += 1.0f;
+            rv_a = rv_v * rv_v / (2.0f * rv_left);
+        }
         rv_run = 2;
     }
     float s = rv_v * dt;
     rv_v -= rv_a * dt;
-    if (rv_v <= 0.0f || s >= rv_left) { rv_pos = 0.0f; rv_v = 0.0f; rv_run = 0; return; }
+    if (rv_v <= 0.0f || s >= rv_left) {                 /* at rest: on the bar line, or where the BRAKE left it */
+        rv_pos += rv_left; rv_pos -= fm_floorf(rv_pos); if (rv_pos > 0.9999f) rv_pos = 0.0f;
+        rv_v = 0.0f; rv_run = 0; return;
+    }
     rv_pos += s; rv_left -= s;
     if (rv_pos >= 1.0f) rv_pos -= 1.0f;
 }

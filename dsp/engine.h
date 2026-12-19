@@ -22,6 +22,7 @@ typedef struct {
     float rv_dry, rv_wet;   /* reverb sends from the dry chord and from the delay */
     float rv_level;
     float master;           /* into the tape stage: how hard it saturates */
+    float brake;            /* the BRAKE: the dry parts' level, 1 .. 0 as the record winds down (the echoes slow down) */
 } MixParams;
 
 typedef struct {
@@ -37,6 +38,7 @@ typedef struct {
     int throw_armed;        /* THROW pressed: the next stab goes in at full send */
     float throw_g;          /* the throw's send now (held until the next stab) */
     float send_now;
+    float brake_now;        /* MixParams.brake, smoothed (no zipper) */
     float fb_top;                                         /* FEEDBACK's top: an LFO on it goes no further */
     /* an outside input (the FM-1: the computer's audio over USB), BLOCK samples, into the echoes and the reverb (USB IN).
      * Filled before each block; zeros when nothing plays. in_hp: the low cut's coefficient (0: none) */
