@@ -257,7 +257,7 @@ static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char
  * the middle), its bottom row at radius rb: the picture cards' names, which ran off a straight line at the round edge.
  * Each screen pixel on the ring looks up the one font pixel it shows (its angle, its radius), so the strokes stay one
  * pixel wide and the curve leaves no holes */
-#define REC_ARC_RB 103                                  /* (the pictures reach 88, DAY's paper disc 91, the card 112) */
+#define REC_ARC_RB 108                                  /* (the pictures reach 88, DAY's paper disc 91, the card 112: the names, 14 px tall, 93 .. 109) */
 static float rec_atan(float z)                          /* atan, |error| < 0.0016 (0.16 px at the rim) */
 {
     float a = z < 0.0f ? -z : z, t = a > 1.0f ? 1.0f / a : a, r = (0.97239411f - 0.19194795f * t * t) * t;
@@ -271,9 +271,19 @@ static int rec_arc_px(const char *s, int n, int col, int row)   /* the text's fo
     if (ch < 32u || ch > 122u) ch = '?';
     return (MO_FONT[ch - 32u][row] & (16u >> (col % 6))) != 0;
 }
+static int rec_arc_bold(const char *s, int n, int x, int row)   /* bold, a letter each 8 px: each stroke 2 px wide */
+{
+    int k, c;
+    if (x < 0 || row < 0 || row > 6) return 0;
+    k = x / 8; c = x % 8;
+    if (k >= n) return 0;
+    return (c < 5 && rec_arc_px(s, n, 6 * k + c, row)) || (c >= 1 && c <= 5 && rec_arc_px(s, n, 6 * k + c - 1, row));
+}
 static void rec_strip_arc(uint16_t *px, int y0, int h, const char *s, int rb, uint16_t c, int grow)
-{   /* grow: the letters a pixel larger each way (the halo laid under them, so the card's dots don't run through) */
-    int n = (int)rec_slen(s), w = rec_text_w(s, 1), x, y, ri = rb - 7 - grow, ro = rb + grow;
+{   /* grow: the letters a pixel larger each way (the halo laid under them, so the card's dots don't run through).
+     * Bold and tall (Theo: the pictures' names, one pixel thin, hard to read): strokes two pixels wide, 14 tall, a
+     * letter each 8 px, so the longest name still fits the rim */
+    int n = (int)rec_slen(s), w = n ? 8 * n - 2 : 0, x, y, ri = rb - 14 - grow, ro = rb + grow;   /* (14 px tall: each of the font's rows twice) */
     float half = 0.5f * (float)w;
     for (y = y0 > REC_C ? y0 : REC_C; y < y0 + h && y <= REC_C + ro; y++) {
         float dy = (float)y + 0.5f - (float)REC_C;
@@ -281,9 +291,10 @@ static void rec_strip_arc(uint16_t *px, int y0, int h, const char *s, int rb, ui
             float dx = (float)x + 0.5f - (float)REC_C, d2 = dx * dx + dy * dy;
             if (d2 < (float)(ri * ri) || d2 >= (float)(ro * ro)) continue;
             float t = rec_atan(dx / dy) * (float)rb + half;   /* along the text, at the bottom row's radius */
-            int row = (int)(fm_sqrtf(d2) - (float)(rb - 7) + 8.0f) - 8, col = (int)(t + 8.0f) - 8, on = 0, i, j;
+            int row = (int)(fm_sqrtf(d2) - (float)(rb - 14) + 8.0f) - 8, col = (int)(t + 8.0f) - 8, on = 0, i, j;
             if (t < -2.0f || t > (float)w + 2.0f) continue;
-            for (i = -grow; i <= grow && !on; i++) for (j = -grow; j <= grow && !on; j++) on = rec_arc_px(s, n, col + j, row + i);
+            for (i = -grow; i <= grow && !on; i++)
+                for (j = -grow; j <= grow && !on; j++) { int r2 = row + i; on = r2 >= 0 && rec_arc_bold(s, n, col + j, r2 / 2); }
             if (on) px[(y - y0) * 240 + x] = c;
         }
     }
@@ -615,15 +626,17 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         rec_strip_text(px, y0, h, REC_C - rec_text_w(r->b_foot, 1) / 2, REC_C + 45, r->b_foot, wd);
     }
     /* the corners: a word of six letters at most at scale 2, off the disc (rows 1-14 and 225-238 leave 80 px each
-     * side), and small words beside the disc's edge */
+     * side), and the small words beside the big ones, on their line (Theo: the knob map under them ran over the
+     * record; with the small words beside, it moves up into their row, and down under the record at the bottom) */
     if (!r->knobs_on) {
         rec_strip_text2(px, y0, h, 3, 2, r->corner[0], ink);
-        rec_strip_text(px, y0, h, 3, 19, r->corner2, ink);
+        rec_strip_text(px, y0, h, 3 + 12 * (int)rec_slen(r->corner[0]) + 3, 9, r->corner2, ink);
         rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[1]), 2, r->corner[1], ink);
-        rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_tr2, 1), 19, r->corner_tr2, ink);
-        if (r->map_on) {                                            /* the knob map: 1 2 under the top words, 3 4 over the bottom */
+        rec_strip_text(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[1]) - 5 - rec_text_w(r->corner_tr2, 1), 9, r->corner_tr2, ink);
+        if (r->map_on) {                                            /* the knob map: 1 2 under the top words, 3 4 over the bottom ones,
+                                                                     * in the screen's corners, off the record */
             for (s = 0; s < 4; s++) {
-                int x = s & 1 ? 237 - rec_text_w(r->k_map[s], 1) : 3, y = s < 2 ? 30 : 203;
+                int x = s & 1 ? 237 - rec_text_w(r->k_map[s], 1) : 3, y = s < 2 ? 19 : 213;
                 rec_strip_halo(px, y0, h, x, y, r->k_map[s], 1, bg);
                 rec_strip_text(px, y0, h, x, y, r->k_map[s], ink);
             }
@@ -693,5 +706,5 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         rec_strip_box(px, y0, h, 238 - w, 222, w + 2, 17, ink);
         rec_strip_text2(px, y0, h, 239 - w, 224, r->corner[3], bg);
     } else rec_strip_text2(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[3]), 224, r->corner[3], ink);
-    rec_strip_text(px, y0, h, 237 - rec_text_w(r->corner_br2, 1), 214, r->corner_br2, ink);
+    rec_strip_text(px, y0, h, 239 - 12 * (int)rec_slen(r->corner[3]) - 5 - rec_text_w(r->corner_br2, 1), 229, r->corner_br2, ink);   /* (beside the bottom right word, as the top's) */
 }
