@@ -1874,6 +1874,26 @@ static void app_frame(uint32_t m)
         bt_mode_seen = knob[K_BS_MODE];
         if (bt_mode_seen == BM_STEPS && !bt_count()) { bt_from_gen(); bt_shown = 999u; }
     }
+    {   /* BASS PHRASE turned up in STEPS (on BASS, not a preset loading): the bars it adds start as copies of the ones there
+         * were, 1 bar into the 2nd, 2 into the 3rd and 4th (Theo: bar one's notes onto the next). A bar that already has
+         * notes (left from a longer PHRASE) is kept as it is; BT_NOTES at most */
+        static uint32_t was_n;
+        uint32_t n = bs_steps();
+        if (was_n && n > was_n && sw_page == PG_BASS && knob[K_BS_MODE] == BM_STEPS) {
+            uint32_t at, i, c = bt_count();
+            for (at = was_n; at < n; at += 16u) {
+                for (i = 0; i < 16u && !bt_note[at + i]; i++) {}
+                if (i < 16u) continue;                  /* (a bar with notes: kept) */
+                for (i = 0; i < 16u && c < BT_NOTES; i++) {
+                    uint32_t from = (at + i) % was_n;
+                    if (!bt_note[from]) continue;
+                    bt_note[at + i] = bt_note[from]; bt_len[at + i] = bt_len[from]; bt_feel[at + i] = bt_feel[from]; c++;
+                }
+            }
+            bt_shown = 999u;
+        }
+        was_n = n;
+    }
     {   /* BSTEP: the place STEP points at; NOTE, LENGTH, FEEL show it, and turned (or a key there), write it */
         static uint8_t kn, kl, kf;                      /* the knobs as last shown or written */
         uint32_t at, n = bs_steps();

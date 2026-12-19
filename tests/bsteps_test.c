@@ -158,6 +158,24 @@ int main(void)
         for (uint32_t i = 0; i < bs_steps(); i++) if (!!bs_hit[i] != !!bt_note[i]) same = 0;
         CHECK(n > 0u && same && bt_note[0] == BT_ROOT, "STEPS: the made line copied in (%u notes)", n);
     }
+    {   /* PHRASE turned up on BASS, in STEPS: the new bars start as copies; a bar with notes kept; not from a preset */
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; sw_page = PG_BASS; knob[K_BS_PHRASE] = 0; frames(2);
+        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT; bt_note[6] = BT_ROOT + 7; bt_len[6] = 1; bt_feel[6] = BF_SLIDE;
+        knob[K_BS_PHRASE] = 1; frames(2);
+        CHECK(bt_note[16] == BT_ROOT && bt_len[16] == 2 && bt_feel[16] == BF_ACCENT && bt_note[22] == BT_ROOT + 7 && bt_feel[22] == BF_SLIDE && bt_count() == 4u, "1 to 2 bars: bar 1 copied into bar 2");
+        bt_note[16 + 10] = BT_ROOT + 3; bt_len[16 + 10] = 1;   /* (bar 2 changed) */
+        knob[K_BS_PHRASE] = 2; frames(2);
+        CHECK(bt_note[32] == BT_ROOT && bt_note[48] == BT_ROOT && bt_note[48 + 10] == BT_ROOT + 3 && bt_note[32 + 6] == BT_ROOT + 7 && bt_count() == 10u, "2 to 4 bars: bars 1 and 2 into 3 and 4 (%u notes)", bt_count());
+        knob[K_BS_PHRASE] = 0; frames(2); bt_note[0] = BT_ROOT + 5; knob[K_BS_PHRASE] = 2; frames(2);
+        CHECK(bt_note[16] == BT_ROOT && bt_note[48 + 10] == BT_ROOT + 3, "shorter, then longer again: the bars kept are as they were");
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_PHRASE] = 0; frames(2); bt_note[0] = BT_ROOT; sw_page = PG_PRESETS; knob[K_BS_PHRASE] = 1; frames(2);
+        CHECK(!bt_note[16], "PHRASE changed away from BASS (a preset loading): nothing copied");
+        knob[K_BS_PHRASE] = 0; frames(2); knob[K_BS_MODE] = BM_GEN; bt_mode_seen = BM_GEN; sw_page = PG_BASS; knob[K_BS_PHRASE] = 1; frames(2);
+        CHECK(!bt_note[16], "in GEN: nothing copied");
+        knob[K_BS_PHRASE] = 0; knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; frames(2);
+    }
     {   /* 32 at most */
         for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
         knob[K_BS_PHRASE] = 2; frames(2);               /* four bars */
