@@ -1425,7 +1425,7 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_title[0] = 0;
     for (j = 0; j < 5u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
     REC.b_sel = (uint8_t)(at - top);
-    str_cpy(REC.b_foot, "ANY KNOB: PAGE", 16);
+    str_cpy(REC.b_foot, "KNOBS: PAGE", 16);   /* (short enough to show bold: rec_strip_foot) */
 }
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code,
                                                          * then 2 .. 11 the ten ox-herding pictures (an easter egg: past the manual's code, KNOB 1
