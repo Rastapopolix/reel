@@ -99,6 +99,39 @@ static uint32_t help_wrap(const char *s)
     }
     return hp_cards;
 }
+/* OCT+ held and a black key pressed: what that key does, under the label printed on the FM-1 (Theo: find a key
+ * without the manual). In the keys' order: THROW HOLD REVERSE PURGE, the five macros, DRUMS, BASS */
+static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: PURGE", "OP5: SPIRAL", "OP6: FILTER",
+    "PIT: SPACE", "GLO: DIRT", "MONO: DARK", "POLY: DRUMS", "LAST: BASS"};
+static const char *const KEY_HELP[11] = {
+    "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
+    "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
+    "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
+    "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
+    "", "", "", "", "",                                 /* (the macros: written from their settings, help_key) */
+    "Mutes the drums, or brings them back.",
+    "Mutes the bass, or brings it back."};
+static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */
+{
+    static char t[160];                                 /* a macro's: its four settings, as PERFORM has them now */
+    j %= 11u;
+    str_cpy(REC.h_title, KEY_TITLE[j], sizeof REC.h_title);
+    if (j >= MV_COUNT && j < MV_COUNT + MACROS) {
+        uint32_t n = 0, q;
+        const char *w = "Held, KNOB 1-4 move ";
+        while (*w) t[n++] = *w++;
+        for (q = 0; q < 4u; q++) {
+            w = sw_knob_name(mc_dest[j - MV_COUNT][q]);
+            while (*w && n < sizeof t - 60u) t[n++] = *w++;
+            t[n++] = q < 3u ? ',' : '.'; t[n++] = ' ';
+        }
+        w = "Let go: back. HOLD as well: kept. PERFORM sets them.";
+        while (*w) t[n++] = *w++;
+        t[n] = 0;
+        return help_wrap(t) != 0;
+    }
+    return help_wrap(KEY_HELP[j]) != 0;
+}
 static int help_knob(uint32_t k)                        /* knob k (page x 4 + 0 .. 3) on the disc */
 {
     const char *t = k / 4u == PG_PERFORM ? HELP_P[k & 3u] : k >= K_V1 && k <= K_V4 ? HELP_V[knob[K_ENGINE]][k - K_V1] : HELP[k];

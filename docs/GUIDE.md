@@ -142,6 +142,9 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
 - **What does this knob do?** Hold **OCT+** and turn the knob. The whole record becomes a card that explains it. The
   setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move
   the octave: a plain tap moves it up as the button comes up.
+- **What does this black key do?** Hold **OCT+** and press it. Its card shows, titled with the label printed on the
+  key (`OP1: THROW` to `POLY: DRUMS`, and `LAST: BASS` for the unlabelled one), and the key does nothing: no THROW,
+  no mute. A macro key's card names the four settings its knobs move, as PERFORM has them now.
 - **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages, up to five at once (FX's seven scroll). Turn
   **SELECT** or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a
   paper label: dark is always the page menu.)
@@ -197,9 +200,10 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
     ringing, notes start quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Each
     roll comes out about as loud as the power-on sound: Soft Wax sets the synth's level to match, and a preset you
     save keeps it. INIT goes back to the usual level.
-- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE or CLEAR of the loop, whichever came last,
-  even after more playing. After INIT or DICE, the sound comes back as a preset load would bring it (held lines are let go)
-  and the loop stays as it is now; after CLEAR, the loop comes back and the sound stays as it is. Press it again to
+- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE, CLEAR of the loop, CLEAR of the bass steps, or
+  macro move kept with HOLD, whichever came last, even after more playing. After INIT or DICE, the sound comes back as a
+  preset load would bring it (held lines are let go) and the loop stays as it is now; after a CLEAR, the loop or the
+  steps come back and the sound stays as it is; after a kept macro, its four settings go back to where they were. Press it again to
   redo. The corner shows `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only,
   and it is gone at power-off.
 
@@ -748,7 +752,7 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 | 8 (GLO) | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
 | 9 (MONO) | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
 
-**Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing.
+**Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
 <p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
 
