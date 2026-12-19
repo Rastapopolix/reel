@@ -76,6 +76,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/keys_test
 	python3 tests/app_host.py tests/help_test.c build/help_test
 	./build/help_test
+	python3 tests/app_host.py tests/keyhelp_test.c build/keyhelp_test
+	./build/keyhelp_test
 	python3 tests/app_host.py tests/backup_test.c build/backup_test
 	./build/backup_test
 	python3 tests/app_host.py tests/usbname_test.c build/usbname_test

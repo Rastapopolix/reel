@@ -35,11 +35,14 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  ok(nst == 3 && vel[0] > vel[1] && vel[1] > vel[2], "each softer");
  ok(an.n == 0, "none left waiting");
 
- /* FADE 0: as loud each time; CHANGE UP: a scale step up each */
- knob[K_AN_FADE] = 0; knob[K_AN_VARY] = AN_UP; app_frame(fm1_ms); sw_apply();
+ /* FADE 0: as loud each time; CHANGE 5TH: up a fifth, back, up; 4TH: a fourth */
+ knob[K_AN_FADE] = 0; knob[K_AN_VARY] = AN_FIFTH; app_frame(fm1_ms); sw_apply();
  reset(); an_hear(48, 100, 0); ticks(20);
  ok(nst == 3 && fabsf(vel[0] - vel[2]) < 1e-4f, "FADE 0: no fading");
- ok(nst == 3 && root[0] < root[1] && root[1] < root[2], "UP: each a step higher");
+ ok(nst == 3 && root[0] == root[1] + 7 && root[2] == root[0], "5TH: up a fifth, back, up");
+ knob[K_AN_VARY] = AN_FOURTH; app_frame(fm1_ms); sw_apply();
+ reset(); an_hear(48, 100, 0); ticks(20);
+ ok(nst == 3 && root[0] == root[1] + 5 && root[2] == root[0], "4TH: up a fourth, back, up");
  knob[K_AN_VARY] = AN_OCT; app_frame(fm1_ms); sw_apply();
  reset(); an_hear(48, 100, 0); ticks(20);
  ok(nst == 3 && root[0] == root[1] + 12 && root[2] == root[0], "OCTAVE: up, back, up");

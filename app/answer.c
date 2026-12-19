@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: ANSWER, a note delay. Each stab you play (keys, MIDI notes) and each the groove or the loop plays comes back
  * REPEATS times, ANSWER's time apart (in time with the tempo, on the 16ths), as a stab of its own before the audio
- * echoes take it: CHANGE moves each repeat (up or down the scale, an octave, a drift) and FADE makes each softer. A
+ * echoes take it: CHANGE moves each repeat (a fifth or a fourth and back, an octave, a drift) and FADE makes each softer. A
  * repeat is never heard again (no runaway). Theo: the call-and-response ANSWER was hard to use and no dub techno; a delay
  * for the notes already there is. Runs in the audio interrupt, on the 16ths (an_tick). Included by app.c after the
  * engine and the record. */
@@ -36,6 +36,14 @@ static int an_degrees(int note, int d)
     return base + 12 * (k / nd) + deg[k % nd];
 }
 
+/* note moved by about semis semitones, to the nearest note of SCALE's scale (a tie: the lower). A scale with no
+ * perfect fifth or fourth (LOCRIAN's fifth, LYDIAN's fourth) gives the one it has */
+static int an_interval(int note, int semis)
+{
+    int want = note + semis, lo = an_degrees(want, 0), hi = an_degrees(lo, 1);
+    return want - lo <= hi - want ? lo : hi;
+}
+
 /* a stab played: its repeats, each moved and softer. hold: its 16ths if known (the groove's GATE), else 0: its
  * release sets them (an_release) */
 static void an_hear(uint32_t root, uint32_t vel, uint32_t hold)
@@ -50,8 +58,8 @@ static void an_hear(uint32_t root, uint32_t vel, uint32_t hold)
         v *= g;
         if (v < 8.0f) break;                            /* (faded out: the rest too) */
         switch (sw_kv[K_AN_VARY] % AN_CHANGES) {
-        case AN_UP: x = an_degrees(r, (int)k); break;
-        case AN_DOWN: x = an_degrees(r, -(int)k); break;
+        case AN_FIFTH: x = k & 1u ? an_interval(r, 7) : r; break;   /* I - V - I - V: the dub answer */
+        case AN_FOURTH: x = k & 1u ? an_interval(r, 5) : r; break;  /* I - IV - I - IV */
         case AN_OCT: x = r + (k & 1u ? 12 : 0); break;
         case AN_DRIFT: drift += (int)an_rnd(3u) - 1; x = an_degrees(r, drift); break;
         default: x = r; break;
