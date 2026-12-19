@@ -1674,7 +1674,8 @@ static void sw_draw(void)
             if (id != hp_was) { hp_was = id; hp_card = 0; }
         }
         REC.h_foot[0] = 0; REC.h_day = sw_day;
-        if (pb_help) help_knob(pb_help - 1u);
+        if (pb_help >= 2001u) help_key(pb_help - 2001u);   /* (a black key: 2001 ..) */
+        else if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
         else if (ab) { sw_about(); if (ab_view) REC.help = ab_view == 1 ? 2u : 3u; }
         if (REC.help) want = REC_HELP;
@@ -1818,7 +1819,7 @@ static void sw_init(void)
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
-enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR };
+enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP };
 static uint8_t un_kind;                                 /* what the buffer undoes */
 static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
@@ -1873,6 +1874,9 @@ static void un_swap(void)                               /* UNDO, or REDO after o
         memcpy(un_buf, now, PR_SLOT_LEN);
     } else if (un_kind == UN_CLEAR) {
         un_loop_out(now); un_loop_in(un_buf); memcpy(un_buf, now, UN_LOOP);
+    } else if (un_kind == UN_KEEP) {                    /* a macro's kept moves: its four settings swapped back (or on again) */
+        uint32_t j;
+        for (j = 0; j < 4u; j++) { uint8_t k = un_buf[2u * j], v = knob[k]; knob[k] = un_buf[2u * j + 1u]; un_buf[2u * j + 1u] = v; }
     } else if (un_kind == UN_BCLEAR) {
         un_bass_out(now); un_bass_in(un_buf); memcpy(un_buf, now, 3u * BS_MAX);
     } else { un_ms = 0; return; }                       /* (nothing to undo) */
@@ -2071,6 +2075,14 @@ static void app_frame(uint32_t m)
         if (!sw_groove) ev_put(EV_RELEASE, 0);
         else if (!sw_sync) sw_restart = 1;              /* the bar starts at its top: where the record stopped */
     }
+    {   /* OCT+ held, a black key pressed: its card (help_key), the key doing nothing till it comes up */
+        static uint32_t kc_mask;
+        kc_mask &= fm1_in.notes;
+        if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u)
+            for (i = 0; i < 27u; i++)
+                if (sw_key_black(i) && (down >> i & 1u)) { kc_mask |= 1u << i; oc_used = 1; pb_help = 2001u + sw_key_place(i); }
+        down &= ~kc_mask; notes &= ~kc_mask;
+    }
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
@@ -2085,8 +2097,11 @@ static void app_frame(uint32_t m)
                     if (!(mc_held & mk)) { mc_held |= mk; mc_last = mv - MV_COUNT; sw_turned_ms = fm1_ms; }
                 } else if (mc_held & mk) {
                     mc_held &= ~mk;
-                    if (mc_keep & mk) {                 /* HOLD was pressed: the moves become the knobs' values */
+                    if (mc_keep & mk) {                 /* HOLD was pressed: the moves become the knobs' values (UNDO
+                                                         * puts the four back, Theo: a keep you regret costs nothing) */
                         uint32_t j, k;
+                        for (j = 0; j < 4u; j++) { un_buf[2u * j] = (uint8_t)mc_dest[mv - MV_COUNT][j]; un_buf[2u * j + 1u] = knob[mc_dest[mv - MV_COUNT][j]]; }
+                        un_kind = UN_KEEP; un_redo = 0;
                         for (j = 0; j < 4u; j++) {
                             float o = mc_amt[mv - MV_COUNT][j] * 0.01f * (float)mc_depth[mv - MV_COUNT][j];
                             int32_t v;
