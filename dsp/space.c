@@ -187,7 +187,7 @@ void tape_init(Tape *t)
 {
     for (int i = 0; i < 256; i++) sf_lut[i] = SF_LUT[i];
     memset(t, 0, sizeof *t);
-    t->p = (TapeParams){ .drive = 0.2f, .wow = 0.2f, .flutter = 0.2f, .hiss = 0.0f };
+    t->p = (TapeParams){ .drive = 0.2f, .wow = 0.2f, .flutter = 0.2f, .hiss = 0.0f, .rev_hz = -1.0f, .turn = 1.0f };
     t->rng.s = 0xC0FFEEu;
     for (int ch = 0; ch < 2; ch++) { t->sf_t[ch][0] = 0; t->sf_t[ch][1] = SF_HALF; }   /* (the two grains half a window apart) */
 }
@@ -198,8 +198,10 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
     float wd = 0.0016f * SR * t->p.wow, fd = 0.00012f * SR * t->p.flutter;
     float g = 1.0f + 3.0f * t->p.drive, norm = 1.0f / tanh_a(g * 0.7f) * 0.7f;
     /* SURFACE: the recordings are at -14 dBFS RMS: CRACKLE full about -40 dB, HISS full -41 dB (as the noise it replaces) */
-    float cg = 0.0715f / 32767.0f * t->p.crackle, hg = 0.05f / 32767.0f * t->p.hiss;
-    phasor_set(&t->wow, 0.55f, SR); phasor_set(&t->flut, 7.3f, SR);
+    float cg = 0.0715f / 32767.0f * t->p.crackle * clampf(t->p.turn, 0.0f, 1.0f), hg = 0.05f / 32767.0f * t->p.hiss;
+    /* WARP: once a turn of the record, so it slows with it and stands still with it (a warp is in the vinyl) */
+    phasor_set(&t->wow, t->p.rev_hz >= 0.0f ? fm_minf(t->p.rev_hz, 4.0f) : 0.55f, SR); phasor_set(&t->flut, 7.3f, SR);
+    if (t->p.tick != t->tick_seen) { t->tick_seen = t->p.tick; t->tk = 1.0f; }   /* the needle over a place */
     static float sfy[2][64] SW_POOL;                    /* (SURFACE this block, a channel each: written before read) */
     int sfb = (cg > 0.0f || hg > 0.0f) && n <= 64 && !(n & 1) && SF_WIN % (uint32_t)n == 0u
               && t->sf_t[0][0] % (uint32_t)n == 0u && t->sf_t[0][1] % (uint32_t)n == 0u && t->sf_t[1][0] % (uint32_t)n == 0u && t->sf_t[1][1] % (uint32_t)n == 0u;
@@ -216,6 +218,11 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
             if (sfb) x += sfy[ch][s];                         /* SURFACE: crackle and hiss (the block's) */
             else if (cg > 0.0f || hg > 0.0f) x += sf_sample(t, ch, cg, hg);   /* (an odd block: sample by sample) */
             out[ch] = x;
+        }
+        if (t->tk > 1e-4f) {                                  /* the tick: a 2 ms burst, about -45 dB */
+            float c = 0.006f * t->tk * rng_f(&t->rng);
+            out[0] += c; out[1] += c;
+            t->tk *= 0.989f;
         }
         if (++t->w >= TP_MAX) t->w = 0;
         /* the limiter: -1 dBFS, fast attack, slow release, then a soft clip for what slips through */

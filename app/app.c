@@ -2011,6 +2011,28 @@ static void app_frame(uint32_t m)
         }
         was_n = n;
     }
+    {   /* NEEDLE DROP: stopped on STEPS or BSTEP, the needle ticks over each place STEP passes, and where it comes to
+         * rest (0.12 s still) the place's stab or bass note plays, briefly: what is there, heard (a quick turn: only
+         * where it stops) */
+        static uint32_t nd_page, nd_at, nd_ms, nd_pend, nd_rel;
+        uint32_t pg = !sw_groove && (sw_page == PG_STEPS || sw_page == PG_BSTEPS) ? sw_page + 1u : 0u;
+        uint32_t at = sw_page == PG_STEPS ? knob[K_ST_STEP] % LP_MAX : knob[K_BT_STEP];
+        if (pg != nd_page) { nd_page = pg; nd_at = at; nd_pend = 0; }   /* (a page come to, or PLAY: no drop) */
+        else if (pg && at != nd_at) { nd_at = at; nd_ms = fm1_ms; nd_pend = 1; E.tape.p.tick++; }
+        if (nd_pend && fm1_ms - nd_ms >= 120u) {
+            nd_pend = 0;
+            if (pg == PG_STEPS + 1u && lp_root[at]) {
+                int32_t r = (int32_t)lp_root[at] + (int32_t)sw_kv[K_LP_SHIFT] - 12 + lp_live;
+                uint32_t rt = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
+                if (knob[K_KMODE] && lp_vox[at]) {      /* (NOTES: the place's voicing, as the loop plays it) */
+                    sw_own = lp_vmask[(lp_vox[at] - 1u) % 3u];
+                    E.chord.p.own = sw_own; E.chord.p.own_shift = (int)rt - (int)lp_root[at];
+                }
+                ev_put(EV_STAB, rt); nd_rel = fm1_ms | 1u;
+            } else if (pg == PG_BSTEPS + 1u && bt_note[at]) ev_put(EV_BASS, (uint32_t)bt_play_note_v(bt_note[at]));
+        }
+        if (nd_rel && fm1_ms - nd_rel >= 250u) { nd_rel = 0; if (!notes && !sw_groove) ev_put(EV_RELEASE, 0); }
+    }
     {   /* BSTEP: the place STEP points at; NOTE, LENGTH, FEEL show it, and turned (or a key there), write it */
         static uint8_t kn, kl, kf;                      /* the knobs as last shown or written */
         uint32_t at, n = bs_steps();
@@ -2413,6 +2435,7 @@ SW_INLINE uint32_t sw_pos16(void)                       /* where in the bar: 655
  * (the one after if that is too near to stop by), so it rests with the label upright, where PLAY starts the bar.
  * BRAKE: it stops in rv_brake_s, evenly, wherever that leaves it */
 static float rv_pos, rv_v, rv_a, rv_left;               /* bars (0..1); bars/s; bars/s/s; bars left to the line */
+static float rv_vrun;                                   /* bars/s as PLAY last turned it (the needle's crackle: rv_v / this) */
 static uint32_t rv_run;                                 /* 0 still, 1 turning with the bar, 2 slowing down */
 SW_INLINE void sw_vis_turn(uint32_t f)
 {
@@ -2421,6 +2444,7 @@ SW_INLINE void sw_vis_turn(uint32_t f)
         rv_brake_s = 0.0f;
         rv_pos = (float)sw_pos16() * (1.0f / 65536.0f);
         rv_v = 44100.0f * 256.0f / (16.0f * (float)f);
+        rv_vrun = rv_v;
         rv_run = 1;
         return;
     }
@@ -3260,6 +3284,8 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         usb_in_take(j);
         sw_render();
         sw_vis_turn(f);
+        E.tape.p.rev_hz = rv_v;                         /* SURFACE: WARP once a turn; the crackle while the record turns */
+        E.tape.p.turn = rv_run && rv_vrun > 0.0f ? fm_minf(1.0f, rv_v / rv_vrun) : 0.0f;
         rec_cut(&REC, sw_vpos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
         E.delay.vis[0] = E.delay.vis[1] = E.delay.vis[2] = E.delay.vis[3] = 0.0f;
         E.delay.vis_n = 0;
