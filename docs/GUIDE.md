@@ -483,7 +483,7 @@ run away. Off at power-on.
 | --- | --- | --- |
 | 1 | ANSWER | How far apart the repeats are: **OFF**, 1/16, 1/8, **3/16** (the dotted eighth, dub techno's), 1/4, 3/8, 1/2, 3/4 or 1 BAR. |
 | 2 | REPEATS | How many times each stab comes back: 1 X to 8 X (3 X at power-on). |
-| 3 | CHANGE | What each repeat does: **SAME**, **UP** or **DOWN** (a step along SCALE's scale each time), **OCTAVE** (up an octave, back, up) or **DRIFT** (wandering a step at a time). |
+| 3 | CHANGE | What each repeat does: **SAME**, **5TH** (up a fifth and back, I - V - I: the classic dub answer), **4TH** (up a fourth and back, I - IV - I), **OCTAVE** (up an octave, back, up) or **DRIFT** (wandering a step at a time). |
 | 4 | FADE | How much softer each repeat is. At 0 they don't fade; at the top, only a repeat or two is heard. |
 
 A repeat lasts as long as you held the stab (up to the time between repeats); the groove's last their GATE. Presets
