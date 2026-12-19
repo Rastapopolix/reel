@@ -561,10 +561,10 @@ How the line's notes are played. The arcs show here too.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | GRID | **1/16**, **1/8** or **1/4**: where notes may fall. Coarser, the line steadier (a new phrase is drawn). |
-| 2 | LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
-| 3 | OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
-| 4 | TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
+| 1 | BASS GRID | **1/16**, **1/8** or **1/4**: where notes may fall. Coarser, the line steadier (a new phrase is drawn). |
+| 2 | BASS LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
+| 3 | BASS OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
+| 4 | BASS TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
 
 ### SEQ again: BASS 3
 
@@ -709,10 +709,10 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | SLOT | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
+| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
-| 4 | BOOT | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
+| 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
 
 - **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING
   route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths),
