@@ -222,22 +222,42 @@ int main(int argc, char **argv)
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
-        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_NOTES] = MO_DRUMS; knob[K_MO_BCH] = 9; frames(120);
+        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_MO_LCC] = 95; frames(120);
              ok(pr_at && !pr_used, "MIDI OUT changed on an empty chip: kept, no preset made");
              uint32_t n0 = pr_log_n; for (i = 0; i < 16u; i++) { knob[K_MO_CH] = (uint8_t)i; frames(3); } knob[K_MO_CH] = 5; frames(120);
-             ok(pr_log_n == n0 + 1u, "CHORD CH turned through sixteen: one note in the log"));
-        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_NOTES] == MO_DRUMS && knob[K_MO_CH] == 5 && knob[K_MO_BCH] == 9, "MIDI OUT kept at power-off");
+             ok(pr_log_n == n0 + 3u, "CHORD CH turned through sixteen: one record in the log (three bytes)");
+             knob[K_MP_BASS] = MP_MIDI + 2; knob[K_MP_BCH] = 9; knob[K_MP_PAD] = MP_BOTH + 1; knob[K_MP_PCH] = 13; knob[K_MD_DRUMS] = MP_MIDI + 3; knob[K_MD_LANES] = ML_LANES + 4;
+             sw_dev_hash[1] = 0xA7; frames(120));
+        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL + 2 && knob[K_MO_CH] == 5 && knob[K_MO_LCC] == 95, "MIDI OUT kept at power-off");
+             ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_BCH] == 9 && knob[K_MP_PAD] == MP_BOTH + 1 && knob[K_MP_PCH] == 13 && knob[K_MD_DRUMS] == MP_MIDI + 3 && knob[K_MD_LANES] == ML_LANES + 4, "PARTS and LANES kept (the log)");
+             ok(sw_dev_hash[1] == 0xA7 && !sw_dev_hash[0], "DEV 2's device kept");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save"); knob[K_MO_CH] = 6; ui_load(1); ok(knob[K_MO_CH] == 6, "a load leaves MIDI OUT"); frames(120));
-        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_MO_BCH] == 9 && knob[K_MO_CLOCK] == 1, "kept through a save and a load"));
+        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_MO_LCC] == 95 && knob[K_MO_CLOCK] == 1, "kept through a save and a load");
+             ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_PCH] == 13 && knob[K_MD_LANES] == ML_LANES + 4 && sw_dev_hash[1] == 0xA7, "PARTS, LANES, the devices: in the header after a save"));
+        {   /* an image from before PARTS: NOTES +PAD and BASS CH 10 in the header, nothing at 120 .. 127 */
+            uint8_t *im = C->nor + PR_MAIN;
+            memset(im + PR_MP, 0, 8); im[PR_MO + 1u] = 4u + 1u; im[PR_MO + 2u] = 2u + 1u; im[PR_MO + 3u] = 9u + 1u;
+            memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG));
+        }
+        BOOT(ok(knob[K_MO_CHORDS] == MO_ALL && knob[K_MP_BASS] == MP_BOTH && knob[K_MD_DRUMS] == MP_BOTH && knob[K_MP_PAD] == MP_BOTH, "an older build's +PAD: everything out to all, Soft Wax's sound too");
+             ok(knob[K_MP_BCH] == 9 && knob[K_MP_PCH] == 3 && knob[K_MD_LANES] == ML_GM + 9 && knob[K_MO_LCC] == 7, "its BASS CH, the pad on CHORD CH + 1, GM CH 10"));
+        {
+            uint8_t *im = C->nor + PR_MAIN;
+            memset(im + PR_MP, 0, 8); im[PR_MO + 1u] = 1u + 1u; im[PR_MO + 3u] = 1u + 1u;
+            memset(im + PR_LOG, 0xFF, PR_LOG_N); im[PR_LOG] = 0x46u; im[PR_LOG + 1u] = 0x63u;   /* (its log: NOTES +BASS, BASS CH 4) */
+            pr_w32(im + 8, pr_crc(im, PR_LOG));
+        }
+        BOOT(ok(knob[K_MO_CHORDS] == MO_ALL && knob[K_MP_BASS] == MP_BOTH && knob[K_MD_DRUMS] == MP_SW && knob[K_MP_BCH] == 3, "an older build's log: +BASS on BASS CH 4");
+             knob[K_MO_CH] = 6; frames(120));
         /* SURFACE: the device's as MIDI OUT (the header after it, the log's 0x80 ..) */
         BOOT(ok(knob[K_SF_CRACKLE] == 0 && knob[K_SF_WARP] == 8 && knob[K_SF_JITTER] == 6, "SURFACE at power-on");
              knob[K_SF_CRACKLE] = 12; knob[K_SF_HISS] = 20; knob[K_SF_WARP] = 0; frames(120));
         BOOT(ok(knob[K_SF_CRACKLE] == 12 && knob[K_SF_HISS] == 20 && knob[K_SF_WARP] == 0 && knob[K_SF_JITTER] == 6 && knob[K_MO_CH] == 6, "SURFACE kept at power-off, MIDI OUT too");
              ui_save(1); knob[K_SF_JITTER] = 15; frames(120));
         BOOT(ok(knob[K_SF_JITTER] == 15 && knob[K_SF_CRACKLE] == 12, "kept from the log after a save (the header rewritten)"); ui_load(1); ok(knob[K_SF_JITTER] == 15, "a load leaves SURFACE");
-             knob[K_MO_NOTES] = MO_PAD; frames(120));
-        BOOT(ok(knob[K_MO_NOTES] == MO_PAD && knob[K_MO_CH] == 6, "NOTES +PAD kept at power-off (the log's 0x48)"); knob[K_MO_NOTES] = MO_CHORDS; frames(120));
-        BOOT(ok(knob[K_MO_NOTES] == MO_CHORDS, "and back to CHORDS"));
+             knob[K_MP_PAD] = MP_MIDI; frames(120));
+        BOOT(ok(knob[K_MP_PAD] == MP_MIDI && knob[K_MO_CH] == 6, "PAD OUT kept at power-off"); knob[K_MP_PAD] = MP_SW; frames(120));
+        BOOT(ok(knob[K_MP_PAD] == MP_SW, "and back to SOFT WAX"));
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
     }
     BOOT(ok(!pr_at && !pr_used && !C->erases, "an empty chip: nothing loaded or written");

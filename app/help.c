@@ -37,8 +37,10 @@ static const char *const HELP[K_COUNT] = {
     /* VARY */ "The hats spread evenly: how many hits a bar. MAP: the map's.", "The percussion spread evenly: how many hits a bar. MAP: the map's.", "Turns the even hits along the bar.", "Every fourth bar, a change at its end: more, the bigger.",
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of the computer's sound goes into the reverb.", "How much of the computer's sound you hear as it is.", "Keeps the computer's low end out of the echoes and reverb.",
     /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.", "The setting this link moves.", "Shows the last MIDI CC that came in.",
-    /* MIDI OUT */ "Sends MIDI clock, start and stop over USB, so other gear follows the tempo.", "Sends the stabs as notes over USB; then the bass, the drums on 10, the pad on CH+1.", "The MIDI channel the stabs' notes go out on.", "The MIDI channel the bass notes go out on.",
+    /* MIDI OUT */ "Sends MIDI clock, start and stop, so other gear follows the tempo.", "Where the stabs go as notes: OFF, every device, or one. Soft Wax plays them too.", "The MIDI channel the stabs' notes go out on.", "The CC the mixer's BASS, PAD and DRUMS levels send to parts that go out. 95: Elektron's track level.",
     /* SURFACE */ "Vinyl crackle over everything: dust and pops.", "Tape hiss under everything, softly.", "A slow pitch sway, as a warped record.", "A fast pitch shake, as a worn deck.",
+    /* PARTS */ "The bass: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the bass notes go out on.", "The pad: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the pad's notes go out on.",
+    /* LANES */ "The drums: Soft Wax's sound, MIDI to a device instead, or both (+).", "GM: one channel, General MIDI's notes. CH n-n+3: kick, snare, hats, perc on four channels, note 60.", "", "",
     /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
