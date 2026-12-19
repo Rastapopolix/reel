@@ -549,7 +549,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 | --- | --- | --- |
 | 1 | BASS WANDER | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in BASS DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
 | 2 | BASS DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
-| 3 | BASS PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. |
+| 3 | BASS PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. In STEPS, turning it up copies the bars you have into the new ones ([BSTEP](#seq-again-bstep)). |
 | 4 | BASS FOLLOW | Where the line is at home: **ROOT**: built on each chord's root, moving with every stab. **PEDAL**: on one held note instead (BASS PEDAL, on BASS 3), whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. BASS WANDER still moves the line around its home. |
 
 BASS LEVEL is on MIXER (HOME): OFF, then up; from 10 it climbs a little faster, to its loudest at 20. FINE (hold
@@ -585,6 +585,11 @@ here turns it to STEPS. The record stops with the place under the needle, and sh
 Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS
 FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
 and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.
+
+**Copying a bar on.** Build one bar, then turn BASS PHRASE up (on BASS): the new bars start as copies. 1 BAR to 2 BARS
+copies bar 1 into bar 2; 2 BARS to 4 BARS copies bars 1 and 2 into 3 and 4. Then change only what should differ. A bar
+that already has notes (left there from a longer PHRASE) is kept as it is, and a preset loading never copies. The
+copies count towards the 32 notes a line can hold.
 
 - **A white key** puts its note at STEP: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys.
   The root's key in the lowest octave of keys is the root; keys to its left go in below it, keys to its right above.
