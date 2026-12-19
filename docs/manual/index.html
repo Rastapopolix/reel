@@ -384,10 +384,10 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p>How the line's notes are played. The arcs show here too.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>GRID</td><td><b>1/16</b>, <b>1/8</b> or <b>1/4</b>: where notes may fall. Coarser, the line steadier (a new phrase is drawn).</td></tr>
-<tr><td>2</td><td>LENGTH</td><td>How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top <b>LEGATO</b>, each note held to the next.</td></tr>
-<tr><td>3</td><td>OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
-<tr><td>4</td><td>TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
+<tr><td>1</td><td>BASS GRID</td><td><b>1/16</b>, <b>1/8</b> or <b>1/4</b>: where notes may fall. Coarser, the line steadier (a new phrase is drawn).</td></tr>
+<tr><td>2</td><td>BASS LENGTH</td><td>How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top <b>LEGATO</b>, each note held to the next.</td></tr>
+<tr><td>3</td><td>BASS OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
+<tr><td>4</td><td>BASS TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
 <h3 id="seq-again-bass-3">SEQ again: BASS 3</h3>
 <p>PEDAL's note, how the line moves between notes, and whose line it is. The arcs show here too.</p>
 <div class="tbl"><table>
@@ -461,10 +461,10 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>In short:</b> tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves. After slot 7 come ten built-in sounds to start from.</p></blockquote>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>SLOT</td><td>1 to 7, your own slots: the label lists them, each <code>USED</code> or <code>EMPTY</code>. Then <b>A to J</b>, the built-in sounds (below).</td></tr>
+<tr><td>1</td><td>PRESET</td><td>1 to 7, your own slots: the label lists them, each <code>USED</code> or <code>EMPTY</code>. Then <b>A to J</b>, the built-in sounds (below).</td></tr>
 <tr><td>2</td><td>LOAD</td><td>Turn right: the slot's preset comes in (<code>LOADED</code>).</td></tr>
 <tr><td>3</td><td>SAVE</td><td>Turn right: <code>SURE?</code>. Turn right again within 1.5 s: <code>SAVED</code>. It replaces what the slot held. On a built-in sound it reads <code>LOCKED</code>: pick a slot of your own to keep a change. While PLAY runs it reads <code>ON STOP</code>: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost.</td></tr>
-<tr><td>4</td><td>BOOT</td><td><b>LAST</b>: the preset you last loaded or saved comes up at power-on. <b>INIT</b>: the built-in sound does.</td></tr></table></div>
+<tr><td>4</td><td>POWER ON</td><td><b>LAST</b>: the preset you last loaded or saved comes up at power-on. <b>INIT</b>: the built-in sound does.</td></tr></table></div>
 <ul><li><b>The built-in sounds:</b> A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths), G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, HALO), J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.</li><li><b>What a preset holds:</b> every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.</li><li><b>FADERS links</b> are shared by all seven presets. They are stored whenever you save one, so after changing links, save a preset to keep them.</li><li><b>Back them up:</b> the <a href="../install/">install page</a>'s BACK UP PRESETS saves all seven presets and the FADERS links to a <code>.syx</code> file. RESTORE puts a file back. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.</li><li><b>While you play:</b> a load is made to leave the sound running. A save stops it for a moment, so save between songs.</li><li><b>Safety:</b> each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).</li><li>While a MIDI clock is followed, the clock's tempo wins over the preset's.</li><li><b>Older builds:</b> presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.</li></ul>
 <h2 id="performance-macros">Performance macros</h2>
 <blockquote><p><b>In short:</b> hold black key 5-9 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.</p></blockquote>
