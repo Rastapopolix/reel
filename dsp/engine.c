@@ -17,11 +17,13 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     drums_init(&e->drums);
     bass_init(&e->bass);
     pad_init(&e->pad);
-    e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f };
+    e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f, .brake = 1.0f };
+    e->brake_now = 1.0f;
 }
 
 void engine_stab(Engine *e, int root, float vel)
 {
+    e->m.brake = 1.0f;                                  /* (after a BRAKE: the dry parts back with the next stab) */
     e->throw_g = e->throw_armed ? 1.0f : 0.0f;          /* a throw lasts this stab, until the next */
     e->throw_armed = 0;
     chord_on(&e->chord, root, vel);
@@ -108,10 +110,12 @@ SW_HOT void engine_main(Engine *e, float *cl, float *cr, float *L, float *R)
     EP_ADD(EP_ECHO);
     float rvl = clampf(e->m.rv_level + 0.6f * lb->rev_lfo, 0.0f, 1.2f);
     for (int i = 0; i < BLOCK; i++) {
-        rv[i] = e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + e->m.rv_wet * 0.5f * (eb_dl[i] + eb_dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]) + eb_pv[i];
-        float a = e->m.dry * cl[i] + eb_dl[i] * e->m.wet, b = e->m.dry * cr[i] + eb_dr[i] * e->m.wet;
-        ml[i] = (a + eb_wl[i] * rvl + eb_ql[i]) * e->m.master;  /* (eb_wl, eb_wr: the reverb of the last block's send) */
-        mr[i] = (b + eb_wr[i] * rvl + eb_qr[i]) * e->m.master;
+        e->brake_now += (e->m.brake - e->brake_now) * 0.004f;   /* BRAKE: the dry parts fade as the echoes slow */
+        const float bk = e->brake_now, dry = e->m.dry * bk;
+        rv[i] = bk * (e->m.rv_dry * 0.5f * (cl[i] + cr[i]) + eb_pv[i]) + e->m.rv_wet * 0.5f * (eb_dl[i] + eb_dr[i]) + e->in_rev * 0.5f * (e->in_l[i] + e->in_r[i]);
+        float a = dry * cl[i] + eb_dl[i] * e->m.wet, b = dry * cr[i] + eb_dr[i] * e->m.wet;
+        ml[i] = (a + eb_wl[i] * rvl + bk * eb_ql[i]) * e->m.master;  /* (eb_wl, eb_wr: the reverb of the last block's send) */
+        mr[i] = (b + eb_wr[i] * rvl + bk * eb_qr[i]) * e->m.master;
         L[i] = eb_mxl[eb_cur ^ 1][i]; R[i] = eb_mxr[eb_cur ^ 1][i];     /* out: the last block's mix, through the tape */
     }
     eb_cur ^= 1;

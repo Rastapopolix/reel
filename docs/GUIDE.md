@@ -83,6 +83,12 @@ The whole screen is one record, in one ink.
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
 there.
 
+**BRAKE:** hold SAVE and press PLAY while it runs, and the record's motor is cut. Over one beat the echoes slow to a
+standstill, falling in pitch as a tape echo's do when its motor stops. The stabs, drums, bass and pad fade with them, and
+the record stops wherever the beat leaves it. Then the echoes are emptied. With CHARACTER on DIGITAL, which has no tape
+speed, the echoes fade instead. Press PLAY during the brake to catch it: the motor comes back and the echoes speed up
+again. After a brake, the next stab, key or PLAY brings the sound back.
+
 <p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
 **While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
@@ -178,7 +184,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([LFO again: BSTEP](#lfo-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
