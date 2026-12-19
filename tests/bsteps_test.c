@@ -49,8 +49,9 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(2); sw_master = 1024;
     knob[K_PATTERN] = PAT_SKANK; knob[K_BS_LEVEL] = 12; knob[K_BS_PHRASE] = 0; knob[K_SWING] = 0; frames(2);   /* one bar */
     CHECK(knob[K_BS_MODE] == BM_GEN && !bt_count(), "power-on: the made line, nothing placed");
-    for (int i = 0; i < 8 && sw_page != PG_BSTEPS; i++) press(SW_BTN_SEQ);
-    CHECK(sw_page == PG_BSTEPS, "SEQ: BSTEP, its last page");
+    press(5u); CHECK(sw_page == PG_BASS, "LFO: BASS first (the bass's own button)");
+    for (int i = 0; i < 8 && sw_page != PG_BSTEPS; i++) press(5u);
+    CHECK(sw_page == PG_BSTEPS, "LFO: BSTEP, its last page");
     int home = bs_note_of(0);
     {   /* placing: C (the root) at 1, G at 5, G again at 5: off */
         knob[K_BT_STEP] = 0; frames(2); key(key_of(48));
@@ -206,6 +207,28 @@ int main(void)
         CHECK(same && bt_count() == 32u, "loaded: the steps come back (%u)", bt_count());
         pr_pack5(s5); pr_unpack(s5, kk); frames(2);
         CHECK(!bt_count(), "a v5 slot: no steps");
+    }
+    {   /* BASS MODE on to CLEAR: asks, then empties your steps (UNDO brings them back); the made line's knobs GEN ONLY */
+        char v[16];
+        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_MODE] = BM_STEPS; frames(2);
+        bt_note[0] = BT_ROOT; bt_note[5] = BT_ROOT + 3; bt_len[5] = 2;
+        sw_val_text(K_BS_MOVE, v); CHECK(!strcmp(v, "GEN ONLY"), "STEPS: WANDER shows GEN ONLY");
+        knob[K_BS_MODE] = 2; frames(2);
+        sw_val_text(K_BS_MODE, v);
+        CHECK(knob[K_BS_MODE] == BM_STEPS && bt_count() == 2u && !strcmp(v, "CLEAR?"), "turned on to CLEAR: CLEAR?, nothing gone, back on STEPS");
+        knob[K_BS_MODE] = 2; frames(2);
+        sw_val_text(K_BS_MODE, v);
+        CHECK(knob[K_BS_MODE] == BM_STEPS && bt_count() == 0u && !strcmp(v, "CLEARED"), "again within 1.5 s: emptied, still STEPS");
+        CHECK(bt_mode_seen == BM_STEPS && bt_count() == 0u, "and nothing copied in (it stayed STEPS)");
+        un_swap(); CHECK(bt_count() == 2u && bt_note[5] == BT_ROOT + 3 && bt_len[5] == 2, "UNDO: the steps back");
+        un_swap(); CHECK(bt_count() == 0u, "REDO: empty again");
+        knob[K_BS_MODE] = 2; frames(2); fm1_ms += 2000; frames(2); knob[K_BS_MODE] = 2; frames(2);
+        CHECK(knob[K_BS_MODE] == BM_STEPS && bt_ask_ms && fm1_ms - bt_cleared_ms >= 1500u, "slower than 1.5 s: it asks again, no clear");
+        knob[K_BS_MODE] = BM_GEN; frames(2); knob[K_BS_MODE] = BM_STEPS; frames(2);
+        CHECK(bt_count() > 0u, "empty, GEN then STEPS: the line made then, copied in");
+        knob[K_BS_MODE] = BM_GEN; frames(2); sw_val_text(K_BS_MOVE, v); CHECK(strcmp(v, "GEN ONLY") != 0, "GEN: WANDER its own value");
+        knob[K_BS_MODE] = BM_STEPS; frames(2);
     }
     printf("bsteps_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;

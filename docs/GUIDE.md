@@ -14,7 +14,7 @@ power-on screen, on the ABOUT page (the last under GLO) and at the foot of the P
 newest one's. Give the number when you report something.
 
 > **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
-> page. The four black keys on the left are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
+> page. The four black keys on the left (OP1 to OP4) are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
 [The keys](#the-keys) · [Buttons and knobs](#buttons-and-knobs) · [The pages](#the-pages) ·
@@ -54,8 +54,8 @@ Your presets stay when you install a newer Soft Wax.
    offbeat, and another white key moves it.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
    up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **HOME** brings you back.
-4. **Throw.** Press the first black key (**THROW**): the next stab goes into the delay at full send.
-5. **Clear it.** Press the fourth black key (**PURGE**): the echoes fade away and the delay empties.
+4. **Throw.** Press the first black key (**THROW**, printed OP1): the next stab goes into the delay at full send.
+5. **Clear it.** Press the fourth black key (**PURGE**, printed OP4): the echoes fade away and the delay empties.
 6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
    the next time you switch on.
 
@@ -112,17 +112,17 @@ several together and that is your chord, exactly as you hold it. Let go and the 
 HAND), the groove keeps stabbing it until you play a new hand. The lowest note is the root the bass, ANSWER and the loop follow. Up to as
 many notes as the engine's NOTES allows.
 
-**Black keys**, left to right:
+**Black keys**, left to right, with the label printed on the FM-1 over each:
 
-| Key | Name | What it does |
-| --- | --- | --- |
-| 1 (F#) | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
-| 2 (G#) | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
-| 3 (A#) | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
-| 4 (C#) | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
-| 5-9 | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
-| 10 (D#) | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
-| 11 (F#) | **BASS** | The same for the bass. |
+| Key | Printed | Name | What it does |
+| --- | --- | --- | --- |
+| 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
+| 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
+| 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
+| 4 (C#) | OP4 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
+| 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
+| 11 (F#) | (none, the last) | **BASS** | The same for the bass. |
 
 **Mutes** leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
 rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once
@@ -171,12 +171,12 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
 | **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD: the notes |
 | **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
-| **ENV** | SHAPE, F.ENV: the two envelopes |
-| **LFO** | LFO, LFO 2 |
+| **ENV** | SHAPE, F.ENV, LFO, LFO 2: the envelopes and the LFOs, all the chord's movement |
+| **LFO** | BASS, BASS 2, BASS 3, BSTEP: the bass |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT |
-| **SEQ** | GROOVE, LOOP, STEPS, BASS, BASS 2, BASS 3, BSTEP: what plays in time |
+| **SEQ** | GROOVE, LOOP, STEPS: the groove and the loop |
 | **PLAY** | The groove on and off. Lit while it runs. |
-| **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([SEQ again: BSTEP](#seq-again-bstep)). |
+| **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([LFO again: BSTEP](#lfo-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
 | **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. |
 
@@ -435,7 +435,7 @@ The filter's own envelope. ENV AMOUNT on FILTER sets how far it opens the filter
 | 3 | F SUSTAIN | Where it stays while the chord is held. |
 | 4 | F RELEASE | How fast it closes after the chord ends. |
 
-### LFO: LFO
+### ENV again: LFO
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -444,7 +444,7 @@ The filter's own envelope. ENV AMOUNT on FILTER sets how far it opens the filter
 | 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); **ENV AMT** (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
 | 4 | LFO SHAPE | SINE (power-on, as it always was), TRI or S+H (sample and hold). |
 
-### LFO again: LFO 2
+### ENV again: LFO 2
 
 A second LFO, for example the cutoff on LFO and the pan here. Two LFOs on the same destination add up.
 
@@ -525,7 +525,10 @@ time to spare, the pad's notes sounding again at once if its chord still holds.
 > **Try this:** PATTERN SKANK, PAD LEVEL (MIXER) about half, PAD OCTAVE -1, PAD TONE dark: the offbeat stabs sit on a low, still bed,
 > and the echoes stay clear above it.
 
-### SEQ: BASS
+### LFO: BASS
+
+> **In short:** the bass has its own button, LFO. BASS says what the line is (made for you, or your own steps), BASS 2
+> shapes the made line, BASS 3 how either sounds, BSTEP is your own steps.
 
 A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's
 groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on
@@ -547,39 +550,40 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS WANDER | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in BASS DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
-| 2 | BASS DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
-| 3 | BASS PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats. In STEPS, turning it up copies the bars you have into the new ones ([BSTEP](#seq-again-bstep)). |
-| 4 | BASS FOLLOW | Where the line is at home: **ROOT**: built on each chord's root, moving with every stab. **PEDAL**: on one held note instead (BASS PEDAL, on BASS 3), whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. BASS WANDER still moves the line around its home. |
+| 1 | BASS MODE | **GEN** (power-on): the line made from BASS 2's knobs. **STEPS**: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line is copied in to start from; back to GEN, your steps are kept for later. Turn on past STEPS to **CLEAR**: it asks `CLEAR?`, and turned on again within 1.5 s your steps are emptied (`CLEARED`; UNDO, SAVE held + OCT-, brings them back). It stays on STEPS; turn to GEN and back to STEPS to copy the made line in again. |
+| 2 | BASS PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats, both lines. In STEPS, turning it up copies the bars you have into the new ones ([BSTEP](#lfo-again-bstep)). |
+| 3 | BASS FOLLOW | Where the line is at home: **ROOT**: built on each chord's root, moving with every stab. **PEDAL**: on one held note instead (BASS PEDAL, beside it), whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. |
+| 4 | BASS PEDAL | The note FOLLOW's PEDAL stays on. **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
 
 BASS LEVEL is on MIXER (HOME): OFF, then up; from 10 it climbs a little faster, to its loudest at 20. FINE (hold
 OCT- and turn) for small steps.
 
-### SEQ again: BASS 2
+### LFO again: BASS 2
 
-How the line's notes are played. The arcs show here too.
+The made line (GEN): how it walks and where its notes fall. On STEPS these four do nothing, and say `GEN ONLY`. The arcs
+show here too.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS GRID | **1/16**, **1/8** or **1/4**: where notes may fall. Coarser, the line steadier (a new phrase is drawn). |
-| 2 | BASS LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. |
+| 1 | BASS WANDER | How far the line wanders: at 0 (**1 NOTE**) a one-note line, the chord's root alone in BASS DENSITY's rhythm; higher it reaches for the fifth, the octave, then a third, a seventh or a fourth, always back home soon. |
+| 2 | BASS DENSITY | How many notes: low, the one and a few strong places; high, a busier line. |
+| 3 | BASS GRID | **1/16**, **1/8** or **1/4**: where notes may fall. Coarser, the line steadier (a new phrase is drawn). |
+| 4 | BASS LENGTH | How long each note holds, as a share of the grid's step: short and plucked at the left, half at power-on; at the top **LEGATO**, each note held to the next. (Your own steps each have their own, on BSTEP.) |
+
+### LFO again: BASS 3
+
+How the bass sounds, whichever line plays. The arcs show here too.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
+| 2 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 3 | BASS OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | BASS TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
 
-### SEQ again: BASS 3
+### LFO again: BSTEP
 
-PEDAL's note, how the line moves between notes, and whose line it is. The arcs show here too.
-
-| Knob | Setting | What it does |
-| --- | --- | --- |
-| 1 | BASS PEDAL | The note BASS FOLLOW's PEDAL stays on. **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
-| 2 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
-| 3 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
-| 4 | BASS MODE | **GEN** (power-on): the line made from BASS WANDER, DENSITY and PHRASE. **STEPS**: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line is copied in to start from. Back to GEN, your steps are kept for later. |
-
-### SEQ again: BSTEP
-
-Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS 3) is on STEPS, and placing a note
+Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note
 here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs.
 With PLAY on it turns with the bass, the bar playing's notes going round; turn a knob or press a key and it stops at
 STEP for 2 seconds, so you see the place you're changing, then turns on.
@@ -625,7 +629,7 @@ loop; BASS MODE goes back to GEN.
 | 3 | SWING | 50 % to 74 %. |
 | 4 | GATE | How long each stab lasts: 1/16 to 1/4. On ONE, four times as long: 1/4 to a whole bar, so the chord swells into the echoes. HAND's stabs last as long as you hold them. |
 
-SEQ's other pages: LOOP and STEPS are under [Loops](#loops), BASS, BASS 2, BASS 3 and BSTEP under [SEQ: BASS](#seq-bass).
+SEQ's other pages, LOOP and STEPS, are under [Loops](#loops). The bass has its own button, LFO: [LFO: BASS](#lfo-bass).
 
 ### ARP: DRUMS, KIT, MIX, SENDS and VARY
 
@@ -731,18 +735,18 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Performance macros
 
-> **In short:** hold black key 5-9 and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
+> **In short:** hold black key 5-9 (printed OP5, OP6, PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
 
 Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
 about 0.2 seconds. Hold two macro keys and their moves add.
 
 | Key | Macro | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- | --- |
-| 5 | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
-| 6 | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
-| 7 | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
-| 8 | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
-| 9 | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
+| 5 (OP5) | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
+| 6 (OP6) | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
+| 7 (PIT) | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
+| 8 (GLO) | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
+| 9 (MONO) | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
 
 **Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
 
