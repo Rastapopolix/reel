@@ -26,6 +26,11 @@ void reverb_init(Reverb *r)
     reverb_config(r);
 }
 
+void reverb_ready(Reverb *r)                             /* a new SIZE or TYPE set up now, on CPU0 (from flash), before CPU1 runs it */
+{
+    if (r->cfg_size != (int)(r->p.size * 100.0f) || r->cfg_type != r->p.type) reverb_config(r);
+}
+
 SW_HOT void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n)
 {
     if (r->cfg_size != (int)(r->p.size * 100.0f) || r->cfg_type != r->p.type) reverb_config(r);

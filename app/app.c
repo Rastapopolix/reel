@@ -2304,6 +2304,7 @@ static SW_HOT void sw_render(void)
     for (i = 0; i < BLOCK; i++) { sw_cl[i] = 0.0f; sw_cr[i] = 0.0f; }
     chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
     sw_held = engine_held(&E);
+    reverb_ready(&E.reverb);                            /* (so CPU1 never sets the reverb up from flash) */
     on1 = audio_worker_submit(sw_core1, 0);
     chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, 0, on1 ? 2 : 1);
     if (on1 && audio_worker_join()) {

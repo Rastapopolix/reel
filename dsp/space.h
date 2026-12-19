@@ -50,6 +50,7 @@ typedef struct {
 } Tape;
 
 void reverb_init(Reverb *r);
+void reverb_ready(Reverb *r);
 void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n);   /* mono in, adds to out */
 void chorus_init(Chorus *c);
 void chorus_block(Chorus *c, float *L, float *R, int n);                          /* in place */
