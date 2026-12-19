@@ -25,6 +25,10 @@ void *memcpy(void *d, const void *s, unsigned n);
 #else
 #include <string.h>
 #endif
+#ifndef SW_POOL                                         /* on the FM-1, the pool (not .bss, which is full): never zeroed, so
+                                                         * only for buffers written before they are read */
+#define SW_POOL
+#endif
 #ifndef SW_HOT
 #define SW_HOT
 #endif

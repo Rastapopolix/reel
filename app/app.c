@@ -122,6 +122,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_DEVICE 1
 #define SW_VOICES 10                    /* a 6-note chord and the last one's release (the PC has 16) */
 #define SW_HOT __attribute__((noinline, section(".audio_text"), aligned(16)))
+#define SW_POOL __attribute__((section(".pool")))   /* (dsp.h: buffers set before they are read, out of the full .bss) */
 #include "../dsp/chord.c"
 #include "../dsp/delay.c"
 #include "../dsp/space.c"
