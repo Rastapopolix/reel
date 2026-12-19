@@ -739,7 +739,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Performance macros
 
-> **In short:** hold black key 5-9 (printed OP5, OP6, PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back.
+> **In short:** hold black key 5-9 (printed OP5, OP6, PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back; press HOLD first to keep it.
 
 Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
 about 0.2 seconds. Hold two macro keys and their moves add.
@@ -752,8 +752,7 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 | 8 (GLO) | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
 | 9 (MONO) | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
 
-**Keep a move:** while a macro key is held, press **HOLD**. When you let go, its moves stay as the knobs' new values.
-Changed your mind? UNDO (hold SAVE, press OCT-) puts the four settings back.
+**Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
 <p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
 
