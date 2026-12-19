@@ -51,5 +51,9 @@ void engine_block(Engine *e, float *L, float *R);      /* BLOCK samples */
 /* after the chord (cl, cr: the voices' sum, GRIT done): chorus, delay, reverb, tape into L, R.
  * engine_block = chord_block + engine_post; the FM-1 splits the voices over its two cores between them. */
 void engine_post(Engine *e, float *cl, float *cr, float *L, float *R);
+int engine_held(const Engine *e);                        /* (the pad's hold: read before CPU1 takes the voices) */
+void engine_side(Engine *e, int held);                   /* drums, bass, pad, the last block's reverb and tape: CPU1's */
+void engine_side_lost(void);
+void engine_main(Engine *e, float *cl, float *cr, float *L, float *R);   /* chorus, echoes, the mix: CPU0's */
 
 #endif
