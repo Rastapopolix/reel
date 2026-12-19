@@ -1700,8 +1700,8 @@ static void sw_draw(void)
         }
         REC.k_mark = 0;
         str_cpy(REC.k_tabs[0], MACRO_NAME[mm], 8);
-        str_cpy(REC.k_tabs[1], (mc_keep >> mm) & 1u ? "KEEP" : "", 8);
-        REC.k_tab_n = (mc_keep >> mm) & 1u ? 2u : 1u; REC.k_tab_on = 0;
+        str_cpy(REC.k_tabs[1], (mc_keep >> mm) & 1u ? "KEPT" : "HOLD: KEEP", 14);   /* (Theo: say HOLD keeps the moves, where it's used) */
+        REC.k_tab_n = 2u; REC.k_tab_on = 0;
         REC.knobs_on = 1; REC.k_outline = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {
         sw_perform_dials();
