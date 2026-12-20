@@ -618,7 +618,7 @@ copies count towards the 32 notes a line can hold.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). |
+| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts. |
 | 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
 | 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
 | 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
@@ -801,13 +801,15 @@ gives that place the hand's voicing too.
 
 <p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 
-**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). The record stops, with the place under the needle.
+**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). Stopped, the record stops
+with the place under the needle. With PLAY on it turns with the loop, the bar playing's places going round; turn a
+knob or press a key and it stops at STEP for 2 seconds, so you see the place you're changing, then turns on.
 Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
 briefly (the needle drop). A quick turn plays only where it stops.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | STEP | Turns the record a 16th a click, like scratching it. |
+| 1 | STEP | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts. |
 | 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |

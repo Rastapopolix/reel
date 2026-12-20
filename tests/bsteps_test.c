@@ -230,6 +230,29 @@ int main(void)
         knob[K_BS_MODE] = BM_GEN; frames(2); sw_val_text(K_BS_MOVE, v); CHECK(strcmp(v, "GEN ONLY") != 0, "GEN: WANDER its own value");
         knob[K_BS_MODE] = BM_STEPS; frames(2);
     }
+    {   /* STEP goes round the record: past the last place to 1:1, before 1:1 to the last (one bar, then two) */
+        sw_groove = 0; frames(2);
+        knob[K_BS_PHRASE] = 0; sw_page = PG_BSTEPS; knob[K_BT_STEP] = 14; frames(2);
+        turn(1, 1); CHECK(knob[K_BT_STEP] == 15u, "BSTEP, one bar: to 1:16");
+        turn(1, 1); CHECK(knob[K_BT_STEP] == 0u, "BSTEP, one bar: past 1:16 to 1:1, not 2:1");
+        turn(1, -1); CHECK(knob[K_BT_STEP] == 15u, "BSTEP, one bar: back from 1:1 to 1:16");
+        knob[K_BS_PHRASE] = 1; knob[K_BT_STEP] = 15; frames(2);
+        turn(1, 1); CHECK(knob[K_BT_STEP] == 16u, "BSTEP, two bars: on to 2:1");
+        knob[K_BT_STEP] = 31; frames(2); turn(1, 1); CHECK(knob[K_BT_STEP] == 0u, "BSTEP, two bars: past 2:16 to 1:1");
+        knob[K_LP_BARS] = 0; sw_page = PG_STEPS; knob[K_ST_STEP] = 15; frames(2);
+        turn(1, 1); CHECK(knob[K_ST_STEP] == 0u, "STEPS, one bar: past 1:16 to 1:1");
+        turn(1, -1); CHECK(knob[K_ST_STEP] == 15u, "STEPS, one bar: back from 1:1 to 1:16");
+        turn(1, 33); CHECK(knob[K_ST_STEP] == 0u, "STEPS: a fast turn wraps too");
+        /* STEPS with PLAY: the record turns with the loop; an edit stops it at STEP for 2 s, then it turns on */
+        frames(2); CHECK(REC.view >= 0, "STEPS stopped: the record at STEP");
+        sw_groove = 1; sw_restart = 1; frames(160);
+        CHECK(REC.view < 0, "STEPS playing: the record turns");
+        turn(1, 1); CHECK(REC.view >= 0, "STEPS playing, STEP turned: it stops at STEP");
+        frames(60); CHECK(REC.view >= 0, "... for a while");
+        frames(100); CHECK(REC.view < 0, "... then turns on");
+        sw_groove = 0; frames(2); CHECK(REC.view >= 0, "STEPS stopped again: at STEP");
+        knob[K_BS_PHRASE] = 0; sw_page = PG_BASS; frames(2);
+    }
     printf("bsteps_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

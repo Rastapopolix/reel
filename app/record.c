@@ -579,6 +579,13 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     if (r->view >= 0) {                                             /* STEPS: the place under the needle, boxed */
         int k;
+        {   /* the bar's start (between 16 and 1): a short tick at the edge, turning with the record */
+            float sa = fm_sinf(ang), ca = fm_cosf(ang);
+            for (k = 107; k <= 116; k++)                    /* (on a dark edge, so it reads over the grooves) */
+                rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 2, REC_C - (int)((float)k * ca) - 2, 4, 4, bg);
+            for (k = 108; k <= 115; k++)
+                rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 2, 2, vin);
+        }
         rec_strip_box(px, y0, h, REC_C - 6, 10, 13, 1, ink); rec_strip_box(px, y0, h, REC_C - 6, 22, 13, 1, ink);
         rec_strip_box(px, y0, h, REC_C - 6, 10, 1, 13, ink); rec_strip_box(px, y0, h, REC_C + 6, 10, 1, 13, ink);
         for (k = 0; k < 8 * (int)r->cur_len; k++) {                 /* its length: dots along the edge */
