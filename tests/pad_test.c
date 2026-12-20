@@ -76,14 +76,25 @@ int main(void)
     knob[K_PD_OCT] = 4; run(0.05f); ok(fabsf(E.pad.shift - 24.0f) < 0.01f, "OCTAVE +2: two octaves up");
     sw_val_text(K_PD_OCT, v); ok(streq(v, "+2"), "OCTAVE shows +2");
     knob[K_PD_OCT] = 0; run(0.05f); ok(fabsf(E.pad.shift + 24.0f) < 0.01f, "OCTAVE -2: two octaves down");
-    /* PITCH: musical intervals only (Theo): a fifth or a fourth down or up, or none */
-    { static const float ST[5] = {-7, -5, 0, 5, 7}; static const char *const NM[5] = {"5TH DN", "4TH DN", "0", "4TH UP", "5TH UP"};
-      ok(K_MAX[K_PD_PITCH] == 4u && knob[K_PD_PITCH] == 2u, "PITCH: five steps, none at power-on");
-      knob[K_PD_OCT] = 2;
-      for (int i = 0; i < 5; i++) { knob[K_PD_PITCH] = (uint8_t)i; run(0.05f); sw_val_text(K_PD_PITCH, v);
-          ok(fabsf(E.pad.shift - ST[i]) < 0.01f && streq(v, NM[i]), "PITCH: each interval, named"); } }
-    knob[K_PD_PITCH] = 3; run(0.05f); run(0.3f); ok(fabsf(E.pad.sh - E.pad.shift) < 0.01f, "it glides there, and arrives");
-    knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 2; run(0.3f);
+    /* PITCH: musical intervals along SCALE (Theo 2026-12-20): a fifth, fourth or third down or up, or none; each pad
+     * note moved that many steps of the scale, so it stays in key */
+    { static const char *const NM[7] = {"5TH DN", "4TH DN", "3RD DN", "0", "3RD UP", "4TH UP", "5TH UP"};
+      static const int DG[7] = {-4, -3, -2, 0, 2, 3, 4};
+      ok(K_MAX[K_PD_PITCH] == 6u && knob[K_PD_PITCH] == 3u, "PITCH: seven steps, none at power-on");
+      knob[K_PD_OCT] = 2; run(0.05f);
+      ok(fabsf(E.pad.shift) < 0.01f, "OCTAVE 0: no shift (PITCH moves the notes, not the whole)");
+      float c[8]; int nc = chord_lowest((int)sw_root, c);
+      for (int i = 0; i < 7; i++) {
+          int good = 1, j;
+          knob[K_PD_PITCH] = (uint8_t)i; run(0.2f); sw_val_text(K_PD_PITCH, v);
+          for (j = 0; j < nc; j++) { int w = an_degrees((int)(c[j] + 0.5f), DG[i]), m, hit = 0; for (m = 0; m < E.pad.nwant; m++) if (fabsf(E.pad.want[m] - (float)w) < 0.01f) hit = 1; good &= hit; }   /* (as a set: the pad keeps the chord's own order) */
+          ok(good && E.pad.nwant == nc && streq(v, NM[i]), "PITCH: each interval, named, its notes moved along the scale");
+      }
+      /* in C minor (AEOLIAN), a C minor chord a third up: Eb, G, Bb (in key: Eb major, not Eb minor's Gb) */
+      knob[K_SCALE] = 1; knob[K_KEY] = 0; knob[K_PD_PITCH] = 4; run(0.2f);
+      ok(an_degrees(60, 2) == 63 && an_degrees(63, 2) == 67 && an_degrees(67, 2) == 70, "C minor: a third up along the scale is Eb, G, Bb");
+      knob[K_SCALE] = 0; }
+    knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = PD_INT0; run(0.3f);
 
     /* a new chord: it follows; ANSWER's repeats (UP the scale): it stays on the chord played */
     sw_root = 53; run(1.2f);
@@ -177,22 +188,65 @@ int main(void)
         ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
         ok(knob_f[K_PD_LEVEL] == 5 && knob_f[K_PD_TONE] == 3, "and LEVEL's and TONE's FINE");
         {   /* a slot from the semitone PITCH (ID 129, 7: none): the nearest interval */
-            static const uint8_t ST[6] = {12, 7, 0, 9, 14, 3}, WANT[6] = {3, 2, 0, 2, 4, 1};
+            static const uint8_t ST[6] = {12, 7, 0, 9, 14, 3}, WANT[6] = {5, 3, 0, 3, 6, 1};   /* (the nearest of 133's five, now: 4TH UP, 0, 5TH DN, 0, 5TH UP, 4TH DN) */
             for (int j = 0; j < 6; j++) {
                 for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == K_ID[K_PD_PITCH]) { s[240 + 2 * k] = 129u; s[241 + 2 * k] = ST[j]; }
                 for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == 129u) s[241 + 2 * k] = ST[j];
                 pr_unpack(s, 0); ok(knob[K_PD_PITCH] == WANT[j], "an old PITCH in semitones: the nearest interval");
             }
         }
-        for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
+        for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == 133u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
         knob[K_PD_LEVEL] = 9; pr_unpack(s, 0);
-        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 1 && knob[K_PD_PITCH] == 2 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
+        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 1 && knob[K_PD_PITCH] == PD_INT0 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
     }
     /* the tables line up: PAD's names, short names, ranges and power-on values where its knobs are, the last where it was */
     ok(streq(K_NAME[K_PD_LEVEL], "PAD LEVEL") && streq(K_NAME[K_PD_TONE], "PAD TONE") && streq(PR_KEY_NAME[K_PD_PITCH], "PAD PITCH"), "PAD's names in place");
     ok(streq(K_SHORT[K_PD_OCT], "POCT") && streq(K_SHORT[K_COUNT - 1], "BOOT") && streq(K_NAME[K_COUNT - 1], "POWER ON") && streq(PR_KEY_NAME[K_COUNT - 1], "POWER ON"), "short names and names end where they should");
     ok(K_MAX[K_PD_OCT] == 4 && K_MAX[K_PD_TONE] == 20 && K_MAX[K_PR_START] == 1 && K_MAX[K_BS_MOVE] == 20, "ranges in place");
     ok(streq(PAGE_NAME[PG_PAD], "PAD") && streq(PAGE_NAME[PG_BASS], "BASS") && streq(PAGE_NAME[PG_ABOUT], "ABOUT") && PG_PAD * 4u == K_PD_OCT && PG_MIXER * 4u + 3u == K_PD_LEVEL, "the PAD page where its knobs are (its LEVEL on MIXER)");
+    ok(streq(PAGE_NAME[PG_PAD2], "PAD 2") && PG_PAD2 * 4u == K_PD_MOVE && K_PD_RATE == K_PD_MOVE + 1 && K_PD_SWELL == K_PD_MOVE + 2 && K_PD_DUCK == K_PD_MOVE + 3
+       && streq(K_NAME[K_PD_MOVE], "PAD MOVE") && streq(PR_KEY_NAME[K_PD_DUCK], "PAD DUCK") && streq(K_SHORT[K_PD_SWELL], "PSWL"), "PAD 2 where its knobs are, named");
+    ok(K_ID[K_PD_PITCH] == 137 && K_ID[K_PD_MOVE] == 138 && K_ID[K_PD_RATE] == 139 && K_ID[K_PD_SWELL] == 140 && K_ID[K_PD_DUCK] == 141, "PAD 2's preset IDs (claimed 137-141)");
+
+    /* PAD 2 (Theo 2026-12-20): MOVE sweeps TONE over RATE's bars; SWELL the fade; DUCK the dip with each kick */
+    {   int i, n = 44100 / BLOCK / 8;
+        knob[K_PD_LEVEL] = 12; knob[K_PATTERN] = PAT_SKANK; knob[K_MX_DRUM] = 16; knob[K_DR_BANK] = 1; sw_groove = 1; sw_restart = 1; run(2);
+        ok(knob[K_PD_MOVE] == 0 && knob[K_PD_RATE] == 1 && knob[K_PD_SWELL] == 12 && knob[K_PD_DUCK] == 0, "power-on: still, 2 bars, the swell as before, no duck");
+        sw_val_text(K_PD_RATE, v); ok(streq(v, "2 BARS"), "RATE shows 2 BARS");
+        knob[K_PD_RATE] = 0; run(0.05f); sw_val_text(K_PD_RATE, v); ok(streq(v, "1 BAR"), "RATE shows 1 BAR");
+        sw_val_text(K_PD_SWELL, v); ok(streq(v, "1.2 S") && fabsf(E.pad.swell - 1.2f) < 0.03f, "SWELL at power-on: 1.2 s, as the pad always faded");
+        float mn = 9, mx = -9, w0 = 0; int seen = 0;
+        for (i = 0; i < 60; i++) { run(0.05f); if (E.pad.mv != 0.0f) seen = 1; }
+        ok(!seen, "MOVE 0: TONE stays put");
+        knob[K_PD_MOVE] = 20; run(0.05f);
+        while (sw_bars % 2u == 0u) run(0.01f); while (sw_bars % 2u) run(0.01f);   /* (to a bar line) */
+        w0 = E.pad.mv;
+        float bar = 16.0f * sw_step_s;
+        for (i = 0; i < 100; i++) { run(bar / 100.0f); if (E.pad.mv < mn) mn = E.pad.mv; if (E.pad.mv > mx) mx = E.pad.mv; }
+        ok(w0 < 0.05f, "MOVE: closed at the bar line");
+        ok(mn < 0.05f && mx > 0.9f && mx <= 1.0f, "MOVE 20, 1 BAR: all the way open and back within the bar");
+        knob[K_PD_RATE] = 3; run(0.05f); mx = 0;
+        while (sw_bars % 8u == 0u) run(0.01f); while (sw_bars % 8u) run(0.01f);   /* (to an eight-bar line) */
+        for (i = 0; i < 100; i++) { run(bar / 100.0f); if (E.pad.mv > mx) mx = E.pad.mv; }
+        ok(mx < 0.5f, "8 BARS: a bar in, it has hardly opened... (an eighth of the way: not past half)");
+        knob[K_PD_MOVE] = 10; run(0.05f); mx = 0;
+        for (i = 0; i < 400; i++) { run(bar / 50.0f); if (E.pad.mv > mx) mx = E.pad.mv; }
+        ok(mx > 0.45f && mx <= 0.5f, "MOVE 10: halfway open at most");
+        sw_groove = 0; run(0.5f); float a0 = E.pad.mv; run(2 * bar); ok(E.pad.mv != a0 || mx > 0, "stopped: it keeps moving at the tempo");
+        knob[K_PD_MOVE] = 0; knob[K_PD_RATE] = 1; sw_groove = 1; sw_restart = 1; run(1);
+
+        knob[K_PD_SWELL] = 0; run(0.05f); sw_val_text(K_PD_SWELL, v); ok(fabsf(E.pad.swell - 0.1f) < 0.01f && streq(v, "100 MS"), "SWELL 0: 100 ms");
+        knob[K_PD_SWELL] = 20; run(0.05f); sw_val_text(K_PD_SWELL, v); ok(fabsf(E.pad.swell - 6.4f) < 0.05f && streq(v, "6.4 S"), "SWELL 20: 6.4 s");
+        knob[K_PD_SWELL] = 12; run(0.05f);
+
+        float dmax = 0; for (i = 0; i < n * 16; i++) { run((float)BLOCK / 44100.0f); if (E.pad.sc > dmax) dmax = E.pad.sc; }
+        ok(dmax > 0.5f, "the kick reaches the pad (each hit)");
+        float dk = 0; for (i = 0; i < n * 16; i++) { run((float)BLOCK / 44100.0f); if (E.pad.dk > dk) dk = E.pad.dk; }
+        ok(E.pad.duck == 0.0f, "DUCK 0: no dip");
+        knob[K_PD_DUCK] = 20; all = cnt = 0; run(0.05f);
+        ok(fabsf(E.pad.duck - 1.0f) < 0.01f && dk > 0.5f, "DUCK 20: the whole dip, on the kick");
+        knob[K_PD_DUCK] = 0; knob[K_PD_LEVEL] = 0; knob[K_DR_BANK] = 0; run(0.5f);
+    }
     printf("pad: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

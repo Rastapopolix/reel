@@ -178,7 +178,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
-| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD: the notes |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2: the notes |
 | **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2: the envelopes and the LFOs, all the chord's movement |
 | **LFO** | BASS, BASS 2, BASS 3, BSTEP: the bass |
@@ -224,7 +224,7 @@ SETS, the help cards. **ECHO SEND** is how much of the chord goes into the delay
 echo goes round again, so how long they last.
 
 On the screen each setting shows four letters, and no two settings share them: the delay's start with **E** (ECUT,
-ERES, EDRV, ESND, ETYP), LFO 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS DENSITY is BDNS, and PAD's start with **P** (POCT, PTCH, PTON).
+ERES, EDRV, ESND, ETYP), LFO 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS DENSITY is BDNS, and PAD's start with **P** (POCT, PTCH, PTON, PMOV, PSWL).
 
 ### HOME: DUB (the riding page)
 
@@ -501,7 +501,7 @@ from older builds, with the old call-and-response ANSWER, load with ANSWER OFF.
 ### SEL: PAD
 
 A held chord under the stabs. The pad takes the chord you play (up to four of its notes, see PAD NOTES) and holds it, each note
-two slightly detuned saws through one gentle low-pass, swelling in over about a second. When the next chord comes, the
+two slightly detuned saws through one gentle low-pass, swelling in over about a second (PAD SWELL, on PAD 2). When the next chord comes, the
 notes it shares go on sounding, the others fade and the new ones swell in. It follows the chords you play, from the
 keys, the groove, the LOOP or MIDI in, but not ANSWER's repeats. Two bars after the last stab (or after you let go of a
 held key) it swells out. It is dry with a little reverb, and stays out of the echoes, so they stay the stab's. It is
@@ -510,11 +510,23 @@ off at power-on: turn PAD LEVEL (on MIXER) to start it.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **-1** at power-on: an octave under the stabs. |
-| 2 | PAD PITCH | Musical intervals only: **5TH DN**, **4TH DN**, **0** (at power-on), **4TH UP**, **5TH UP**. A fourth or a fifth sits with almost any chord. Presets from the semitone PITCH load as the nearest of these. |
+| 2 | PAD PITCH | Musical intervals along SCALE: **5TH DN**, **4TH DN**, **3RD DN**, **0** (at power-on), **3RD UP**, **4TH UP**, **5TH UP**. Each pad note moves that many steps of the scale, so the pad stays in key: in C minor, a C minor chord a third up is Eb, G, Bb (Eb major), the third chosen by the scale, not fixed. Presets from the earlier PITCH load as the same interval. |
 | 3 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
 | 4 | PAD NOTES | How many of the chord's notes it holds: **1** (the root), **2** (the root and its fifth, the classic dub bed), **3** or **4** (at power-on: then the next lowest). If the chord has no fifth, 2 is the root and the next note up. |
 
-PAD LEVEL is on MIXER (HOME), with the other parts' levels.
+PAD LEVEL is on MIXER (HOME), with the other parts' levels. Its top sits just under the stabs at their power-on level
+(about 5.5 dB quieter than before PAD 2 came, so a preset saved with a loud pad comes back quieter).
+
+### SEL: PAD 2
+
+Movement for the pad, all off at power-on.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PAD MOVE | Sweeps PAD TONE open and back in one smooth cycle, from wherever TONE is set. **0** at power-on: still. **20**: all the way open. FINE for small steps. |
+| 2 | MOVE RATE | How long one sweep takes: **1 BAR**, **2 BARS** (at power-on), **4 BARS** or **8 BARS**. While the groove plays it starts closed at the bar line; stopped, it keeps going at the tempo. |
+| 3 | PAD SWELL | How slowly the pad fades in and out: **100 MS** to **6.4 S**. **1.2 S** at power-on, as it always was. |
+| 4 | PAD DUCK | The pad dips each time the kick hits and swells back, the pumping of a sidechained pad. **0** at power-on. Needs the drums playing. |
 
 **What it costs, and when it thins.** Each pad note is two saws, so four pad notes cost about as much as the drums.
 With drums, bass, a full stab and long echoes all going, the FM-1 can run out of time. When it does (the load over
@@ -528,12 +540,13 @@ the pad thins or fades while everything plays:
 - Fewer stab notes (a smaller CHORD type), a shorter ECHO TIME or less FEEDBACK also make room.
 - When the load runs high the top left of the screen shows it (for example `91%` over `LOAD`): under about 85 % with everything playing, the pad keeps its notes.
 
-OCTAVE and PITCH move the whole pad, gliding, even while it holds a chord. If the FM-1 runs short of time, the pad's
+OCTAVE moves the whole pad, gliding, even while it holds a chord; PITCH moves it to the new notes as a new chord would. If the FM-1 runs short of time, the pad's
 notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with
 time to spare, the pad's notes sounding again at once if its chord still holds.
 
 > **Try this:** PATTERN SKANK, PAD LEVEL (MIXER) about half, PAD OCTAVE -1, PAD TONE dark: the offbeat stabs sit on a low, still bed,
-> and the echoes stay clear above it.
+> and the echoes stay clear above it. Then on PAD 2, PAD MOVE about 8 at 4 BARS and a little PAD DUCK: the bed breathes
+> with the bar and the kick.
 
 ### LFO: BASS
 

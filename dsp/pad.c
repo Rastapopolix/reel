@@ -150,8 +150,9 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         if (v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;   /* (too high for half rate: silent) */
     }
     const float ka = tc(p->swell, DR), kr = tc(1.5f * p->swell, DR);
-    const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(p->tone, 0.0f, 1.0f)), DR);
-    const float g = 0.03f * p->lvl;
+    const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(p->tone + p->mv, 0.0f, 1.0f)), DR);   /* (MOVE: TONE swept up) */
+    const float g = PAD_GAIN * p->lvl;
+    const float sc = clampf(p->sc, 0.0f, 1.0f), dr = tc(0.12f, DR);   /* DUCK: the dip falls with the kick, back over ~0.1 s */
     for (i = 0; i + 1 < n; i += 2) {
         float a = 0.0f, b = 0.0f;
         for (k = 0; k < PAD_V; k++) {
@@ -168,7 +169,9 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         }
         p->lp[0][0] += (a - p->lp[0][0]) * kl; p->lp[0][1] += (p->lp[0][0] - p->lp[0][1]) * kl;
         p->lp[1][0] += (b - p->lp[1][0]) * kl; p->lp[1][1] += (p->lp[1][0] - p->lp[1][1]) * kl;
-        float yl = p->lp[0][1] * g, yr = p->lp[1][1] * g;
+        if (sc > p->dk) p->dk += (sc - p->dk) * 0.5f; else p->dk += (sc - p->dk) * dr;
+        float gd = g * (1.0f - 0.9f * p->duck * p->dk);
+        float yl = p->lp[0][1] * gd, yr = p->lp[1][1] * gd;
         float ml = 0.5f * (p->y[0] + yl), mr = 0.5f * (p->y[1] + yr);   /* back to the full rate: halfway, then the sample */
         L[i] += ml; R[i] += mr; L[i + 1] += yl; R[i + 1] += yr;
         rv[i] += p->send * 0.5f * (ml + mr); rv[i + 1] += p->send * 0.5f * (yl + yr);

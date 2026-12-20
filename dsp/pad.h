@@ -10,6 +10,7 @@
 #include "dsp.h"
 
 #define PAD_NOTES 4                                       /* the chord's notes it plays, the lowest */
+#define PAD_GAIN 0.016f   /* each note's level at LEVEL 20 (was 0.03: Theo 2026-12-20, its top far over the other parts; now 5.5 dB down, just under the stabs) */
 #define PAD_V (2 * PAD_NOTES)                             /* each, and one fading out as a chord moves on */
 
 typedef struct {
@@ -24,6 +25,8 @@ typedef struct {
     float shift;                                          /* OCTAVE and PITCH, semitones: where it glides to */
     float swell;                                          /* the swell in, seconds (out: half as long again) */
     float send;                                           /* into the reverb, 0..1 */
+    float move, mv;                                       /* PAD MOVE 0..1; the sweep now, added to tone (the app's, a block at a time) */
+    float duck, sc, dk;                                   /* PAD DUCK 0..1; the kick's level (engine_side); the dip now */
     int room;                                             /* the notes it may sound (an overload takes them first) */
     int max, max_was;                                     /* PAD NOTES: 1 .. PAD_NOTES (picked: the root, its fifth, then the lowest) */
     float want[PAD_NOTES]; int nwant;                     /* the chord's notes it was given: room back, they come back */

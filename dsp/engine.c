@@ -60,6 +60,10 @@ SW_HOT void engine_side(Engine *e, int held)
     bass_block(&e->bass, eb_ql, eb_qr, BLOCK);
     EP_ADD(EP_BASS);
     if (held) pad_hold(&e->pad);
+    {   /* PAD DUCK's sidechain: the kick's level now, as a share of its hit's (0 when no kick sounds) */
+        const DrumVoice *k = &e->drums.v[DR_KICK];
+        e->pad.sc = k->on && k->vel > 0.0f ? k->amp / k->vel : 0.0f;
+    }
     pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
     EP_ADD(EP_PAD);
     reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
