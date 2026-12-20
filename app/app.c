@@ -242,7 +242,7 @@ static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
 static const char *const GATE_ONE_NAME[4] = {"1/4", "1/2", "3/4", "1 BAR"};   /* (ONE: GATE x 4, the chord let swell) */
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
-enum { TH_STAB, TH_BOTH, TH_SNARE, TH_COUNT };
+enum { TH_STAB, TH_BOTH, TH_SNARE, TH_SPRING, TH_COUNT };   /* (SPRING: the next snare into the spring alone) */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
 /* MIDI OUT's places (kept by number). CHORDS OUT: OFF, ALL (every device, or the computer), DEV 1 .. 4 (the USB host's
  * ports). A part (PARTS, LANES): SOFT WAX (its own sound only), MIDI (to the device alone: Soft Wax's own silent, its
@@ -255,7 +255,7 @@ static uint8_t sw_dev_hash[4];                          /* DEV 1 .. 4: a hash of
 static uint32_t mp_dev(uint32_t v) { return v == MP_SW ? 0u : (v - 1u) % 5u; }   /* a part's device: 0 ALL, 1 .. 4 */
 static int mp_out(uint32_t v) { return v != MP_SW; }  /* its MIDI goes out */
 static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
-static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE"};
+static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
@@ -284,7 +284,7 @@ enum {
     K_L2_RATE, K_L2_DEPTH, K_L2_DEST, K_L2_SHAPE,        /* LFO 2: a second LFO (LFO again) */
     K_REVERB, K_REV_DECAY, K_CHORUS, K_SATURATE,         /* SPACE: the whole mix's: reverb, chorus, SATURATE's tape */
     K_WOBBLE, K_FLUTTER, K_AGE, K_DROPOUT,               /* TAPE: the delay's (WOBBLE, FLUTTER: every CHARACTER) */
-    K_CRUSH, K_FOLD, K_HALO, K_CL_SPARE,                 /* COLOUR: the echoes' feedback path */
+    K_CRUSH, K_FOLD, K_HALO, K_SPRING,                   /* COLOUR: the echoes' feedback path; SPRING: a thrown snare's spring */
     K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
     K_LP_BARS, K_LP_QUANT, K_LP_SHIFT, K_LP_CLEAR,       /* LOOP: what REC records into, how */
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
@@ -330,7 +330,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "LFO2 RATE", "LFO2 DEPTH", "LFO2 DEST", "LFO2 SHAPE",
     "REVERB", "REV DECAY", "CHORUS", "SATURATE",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT",
-    "CRUSH", "FOLD", "HALO", "SPARE COLOUR",
+    "CRUSH", "FOLD", "HALO", "SPRING",
     "TEMPO", "PATTERN", "SWING", "GATE",
     "BARS", "QUANTISE", "TRANSPOSE", "CLEAR",
     "STEP", "ROOT", "LENGTH", "VELOCITY",
@@ -371,7 +371,7 @@ static const char *const K_NAME[K_COUNT] = {
     "LFO 2 RATE", "LFO 2 DEPTH", "LFO 2 DEST", "LFO 2 SHAPE",
     "REVERB", "REVERB DECAY", "CHORUS", "SATURATE",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT",
-    "CRUSH", "FOLD", "HALO", "",
+    "CRUSH", "FOLD", "HALO", "SPRING",
     "TEMPO", "PATTERN", "SWING", "GATE",
     "BARS", "QUANTISE", "LOOP SHIFT", "CLEAR",
     "STEP", "ROOT", "LENGTH", "VELOCITY",
@@ -412,7 +412,7 @@ static uint8_t K_MAX[K_COUNT] = {
     SW_LFO_FREE + SW_LFO_SYNCS, 20, LD_COUNT - 1, 2,
     20, 40, 20, 20,
     20, 20, 20, 20,
-    20, 20, 20, 0,
+    20, 20, 20, 20,
     200, PATTERNS - 1, 12, 3,
     2, 2, 24, 1,
     LP_MAX - 1, 48, 15, 20,
@@ -453,7 +453,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     12, 0, LD_PAN, 0,
     10, 28, 7, 10,
     12, 12, 0, 0,
-    0, 0, 0, 0,
+    0, 0, 0, 14,
     BPM - 40u, PAT_HAND, 0, 0,
     0, 0, 12, 0,
     0, 0, 1, 16,
@@ -538,7 +538,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "RAT2", "DPT2", "DST2", "SHP2",
     "REVB", "DCAY", "CHRS", "SAT",
     "WOW", "FLUT", "AGE", "DROP",
-    "CRSH", "FOLD", "HALO", "",
+    "CRSH", "FOLD", "HALO", "SPRG",
     "TMPO", "PATT", "SWNG", "GATE",
     "BARS", "QUAN", "SHFT", "CLR",
     "STEP", "ROOT", "LEN", "VEL",
@@ -633,7 +633,7 @@ static int sw_is_fine(uint32_t k)
     case K_CUTOFF: case K_RESO: case K_ENV_AMT: case K_FATTACK: case K_FDECAY: case K_FSUSTAIN: case K_FRELEASE: case K_ATTACK: case K_DECAY: case K_SUSTAIN: case K_RELEASE:
     case K_LFO_DEPTH: case K_L2_DEPTH: case K_DRIVE: case K_REVERB: case K_REV_DECAY: case K_CHORUS: case K_GRIT:
     case K_PD_MOVE: case K_PD_SWELL: case K_PD_DUCK:
-    case K_WOBBLE: case K_FLUTTER: case K_AGE: case K_DROPOUT: case K_CRUSH: case K_FOLD: case K_HALO: case K_SATURATE: case K_SF_CRACKLE: case K_SF_HISS: case K_SF_WARP: case K_SF_JITTER: case K_BS_LEVEL: case K_BS_LEN: case K_BS_TONE: case K_BS_SLIDE: case K_BS_ACCENT: case K_PD_LEVEL: case K_PD_TONE: case K_MX_STAB: case K_MX_DRUM:
+    case K_WOBBLE: case K_FLUTTER: case K_AGE: case K_DROPOUT: case K_CRUSH: case K_FOLD: case K_HALO: case K_SPRING: case K_SATURATE: case K_SF_CRACKLE: case K_SF_HISS: case K_SF_WARP: case K_SF_JITTER: case K_BS_LEVEL: case K_BS_LEN: case K_BS_TONE: case K_BS_SLIDE: case K_BS_ACCENT: case K_PD_LEVEL: case K_PD_TONE: case K_MX_STAB: case K_MX_DRUM:
     case K_IN_SEND: case K_IN_REV: case K_IN_DRY:
         return 1;
     case K_V1: return knob[K_ENGINE] == ENG_ORGAN || knob[K_ENGINE] == ENG_RESON;      /* (VA's wave and FM's ratio are lists) */
@@ -736,7 +736,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_CL_SPARE || k == K_MD_SPARE1 || k == K_MD_SPARE2;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE1 || k == K_MD_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -897,6 +897,7 @@ static void sw_apply(void)
     d->fmode = kv[K_FB_FILTER]; d->reso = sw_k20(K_FB_RESO); d->drive = sw_k20(K_FB_DRIVE);
     d->character = kv[K_CHARACTER];
     d->crush = sw_k20(K_CRUSH); d->fold = sw_k20(K_FOLD); d->halo = sw_k20(K_HALO);
+    E.spring.amt = sw_k20(K_SPRING);                    /* SPRING: how big THROW TO SPRING's splash is (0: none) */
     d->tape = sw_k20(K_WOBBLE); d->flutter = sw_k20(K_FLUTTER); d->age = sw_k20(K_AGE); d->dropout = sw_k20(K_DROPOUT);
     E.tape.p.drive = sw_k20(K_SATURATE);                /* (the whole mix's tape: 0.5 as it always was, at 10) */
     E.tape.p.crackle = sw_k20(K_SF_CRACKLE); E.tape.p.hiss = sw_k20(K_SF_HISS);   /* SURFACE: over everything */
@@ -985,6 +986,7 @@ static void sw_apply(void)
     E.m.rv_level = 0.06f * sw_kf[K_REVERB];
     E.fb_top = 0.02f * (float)K_MAX[K_FEEDBACK];        /* (an LFO on FEEDBACK: no further than the knob goes) */
     E.reverb.p.decay = 0.5f * fm_exp2f(0.1f * sw_kf[K_REV_DECAY]);
+    E.spring.decay = clampf(1.25f * E.reverb.p.decay, 1.0f, 8.0f);   /* SPRING rings a little longer than the reverb */
     E.chorus.p.mix = sw_k20(K_CHORUS); c->grit = sw_k20(K_GRIT);
 }
 
@@ -2421,7 +2423,7 @@ static void app_frame(uint32_t m)
     for (i = 0; i < MV_COUNT + MACROS + 2u; i++) {      /* HOLD and REVERSE light their keys while on; a macro */
         uint32_t k, p = 0, on;                          /* key while its moves are in; DRUMS and BASS while muted */
         if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
-                             (i == MV_THROW && (E.throw_armed || E.drums.throw_armed));   /* (THROW: while a throw waits) */
+                             (i == MV_THROW && (E.throw_armed || E.drums.throw_armed || E.drums.spring_armed));   /* (THROW: while a throw waits) */
         else if (i >= MV_COUNT + MACROS) {
             uint32_t b = i == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS;
             on = mu_pend && ((mu_want ^ mu_on) & b) ? (fm1_ms >> 6) & 1u : (mu_on & b) != 0u;
@@ -2771,6 +2773,7 @@ static SW_HOT void mo_pulses(uint32_t f, uint32_t q)    /* the clock's pulses du
 static void sw_throw(void)
 {
     uint32_t t = (sw_kv[K_DR_BANK] & 3u) && !(mu_on & MU_DRUMS) ? sw_kv[K_DR_THROW] : TH_STAB;   /* (no drums playing: the stab) */
+    if (t == TH_SPRING) { drums_spring(&E.drums); return; }   /* (Theo 2026-12-20: the spring on its own, not with the echoes) */
     if (t != TH_SNARE) engine_throw(&E);
     if (t != TH_STAB) drums_throw(&E.drums);
 }

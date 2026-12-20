@@ -30,6 +30,7 @@ typedef struct {
     Chorus chorus;
     Delay delay;
     Reverb reverb;
+    Spring spring;          /* SPRING: a thrown snare splash, dry, and a little into the reverb */
     Tape tape;
     Drums drums;            /* dry, beside the chord: into the tape stage; their sends into the delay, not the reverb */
     Bass bass;              /* dry too: the sub under the chords */

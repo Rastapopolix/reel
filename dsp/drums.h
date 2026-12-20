@@ -28,6 +28,7 @@ typedef struct {
     float hp1, hp2, lp, lp2;                              /* filter states */
     float drv, dn, kl;                                    /* KICK: drive in, its level back; the low-pass's coefficient (0: none) */
     float sg;                                             /* this hit's send: < 0 follows send[] (a throw: 1) */
+    int spr;                                              /* this hit thrown into the spring (THROW TO SPRING) */
 } DrumVoice;
 
 typedef struct {
@@ -37,13 +38,16 @@ typedef struct {
     int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
     float send[DR_N];                                     /* into the echoes, 0..1 */
     int throw_armed;                                      /* THROW on the snare: its next hit at full send */
+    int spring_armed;                                     /* THROW TO SPRING: its next hit into the spring (not the echoes) */
     int kick_hit;                                         /* a kick since the last block (the bass ducks: engine_post) */
+    float *thrown;                                        /* when set: a sprung hit's sound, mono, added in (SPRING's input) */
     Rng rng;
 } Drums;
 
 void drums_init(Drums *d);
 void drums_hit(Drums *d, int voice, float vel);           /* between blocks */
 void drums_throw(Drums *d);                               /* the next snare hit: at full send */
+void drums_spring(Drums *d);                              /* the next snare hit: into the spring */
 /* adds into L, R (dry) and, when XL is given, the sends into XL, XR (the echoes' input) */
 void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int n);
 #endif

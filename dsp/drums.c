@@ -53,6 +53,8 @@ void drums_hit(Drums *d, int k, float vel)
     if (k == DR_KICK && v->vel > 0.0f) d->kick_hit = 1;
     v->sg = -1.0f;
     if (k == DR_SNARE && d->throw_armed) { v->sg = 1.0f; d->throw_armed = 0; }   /* a throw: this hit alone */
+    v->spr = k == DR_SNARE && d->spring_armed;
+    if (v->spr) d->spring_armed = 0;                     /* THROW TO SPRING: this hit alone into the spring */
     v->amp = 1.0f;
     v->ka = fm_expf(-6.9f / (dec * SR));                   /* -60 dB in DECAY */
     v->dp = hz / SR;
@@ -108,6 +110,7 @@ SW_INLINE float dr_sin(float ph)
 }
 
 void drums_throw(Drums *d) { d->throw_armed = 1; }
+void drums_spring(Drums *d) { d->spring_armed = 1; }
 
 SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int n)
 {
@@ -167,6 +170,7 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int 
             y *= g;
             L[i] += y * pl; R[i] += y * pr;
             if (s > 0.0f) { XL[i] += y * sl; XR[i] += y * sr; }
+            if (v->spr && d->thrown) d->thrown[i] += y;   /* (THROW TO SPRING: into the spring) */
         }
         /* the falls that never end by themselves (the click, the pitch's drop) go to 0 under -120 dB: left to fall they
          * reach denormals, each sample of which costs the FPU many times a normal one (the kick: 20 x, for most of its
