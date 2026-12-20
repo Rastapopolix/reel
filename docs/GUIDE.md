@@ -123,7 +123,7 @@ many notes as the engine's NOTES allows.
 | Key | Printed | Name | What it does |
 | --- | --- | --- | --- |
 | 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
-| 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
+| 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | OP4 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
@@ -284,6 +284,10 @@ Each line can be held on its own, while the others go on taking new sound.
   comes up.
 - **Keep HOLD down and turn KNOB 1-4:** turning right holds that line (A-D), turning left lets it go. If nothing was
   held, turning left first holds all but that line.
+- **Keep HOLD down a moment** (a third of a second, or turn a knob with it): the TIME page opens, wherever you were, so
+  you see the four lines and which are held. Let go and TIME stays, with LINE on the last line you held or let go, so
+  KNOB 2 sets that line's SPEED straight away (KNOB 1 picks another; a page button takes you back). A quick tap stays
+  where you are.
 - **HOLD/REV** on the TIME page does the same for the line KNOB 1 points at.
 - MIDI CCs 24-27 hold lines A-D, CC 21 all four ([MIDI](#midi)).
 
