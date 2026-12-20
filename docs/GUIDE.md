@@ -110,8 +110,8 @@ The FM-1's 27 keys run from F to G.
 
 **White keys** play a chord on that root, sounding while you hold the key: with PLAY off, and with PLAY on while
 PATTERN is HAND (as at power-on). With PLAY on and any other pattern, the key sets the groove's chord and the groove
-stabs it. **OCT-** and **OCT+** move every note an octave down or up as the button comes up, the chord already sounding
-included (their LEDs show it). Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help. OCT- moves the octave only for a quick tap (under 0.4 s), so holding it never drops the octave.
+stabs it. **OCT-** and **OCT+** move the stabs an octave down or up as the button comes up, the chord already sounding
+included (their LEDs show it). The pad stays where it is: PAD OCTAVE moves it. Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help. OCT- moves the octave only for a quick tap (under 0.4 s), so holding it never drops the octave.
 
 **NOTES mode** (KEYS page, KEYS MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
 several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but
@@ -540,7 +540,7 @@ the pad thins or fades while everything plays:
 - Fewer stab notes (a smaller CHORD type), a shorter ECHO TIME or less FEEDBACK also make room.
 - When the load runs high the top left of the screen shows it (for example `91%` over `LOAD`): under about 85 % with everything playing, the pad keeps its notes.
 
-OCTAVE moves the whole pad, gliding, even while it holds a chord; PITCH moves it to the new notes as a new chord would. If the FM-1 runs short of time, the pad's
+OCTAVE moves the whole pad, gliding, even while it holds a chord; PITCH moves it to the new notes as a new chord would. The OCT- and OCT+ buttons leave it alone, so a quick octave jump on the stabs doesn't move the bed; TRANSPOSE does move it, with the key. If the FM-1 runs short of time, the pad's
 notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with
 time to spare, the pad's notes sounding again at once if its chord still holds.
 
