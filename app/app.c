@@ -361,7 +361,7 @@ static const char *const K_NAME[K_COUNT] = {
     "BASS MODE", "BASS PHRASE", "BASS FOLLOW", "BASS PEDAL",
     "BASS WANDER", "BASS DENSITY", "BASS GRID", "BASS LENGTH",
     "BASS ACCENT", "BASS SLIDE", "BASS OCTAVE", "BASS TONE",
-    "BASS STEP", "BASS NOTE", "NOTE LENGTH", "FEEL",
+    "BASS PLACE", "BASS NOTE", "NOTE LENGTH", "FEEL",      /* (BASS PLACE: not BSTEP BASS STEP at the foot; names are each one setting's) */
     "", "", "", "",
     "CUTOFF", "RESO", "ENV AMOUNT", "FILTER TYPE",
     "DRIVE", "GRIT", "", "",
@@ -374,7 +374,7 @@ static const char *const K_NAME[K_COUNT] = {
     "CRUSH", "FOLD", "HALO", "SPRING",
     "TEMPO", "PATTERN", "SWING", "GATE",
     "BARS", "QUANTISE", "LOOP SHIFT", "CLEAR",
-    "STEP", "ROOT", "LENGTH", "VELOCITY",
+    "PLACE", "ROOT", "LENGTH", "VELOCITY",                /* (PLACE: "STEPS PLACE" at the foot, not STEPS STEP) */
     "DRUM BANK", "DRUM X", "DRUM Y", "DRUM DENSITY",
     "KICK", "SNARE", "HATS", "PERC",
     "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
@@ -2044,7 +2044,7 @@ static void app_frame(uint32_t m)
     }
     if (knob[K_BS_MODE] != bt_mode_seen) {              /* MODE turned to STEPS, nothing placed: the made line, to start from */
         bt_mode_seen = knob[K_BS_MODE];
-        if (bt_mode_seen == BM_STEPS && !bt_count()) { bt_from_gen(); bt_shown = 999u; }
+        if (bt_mode_seen == BM_STEPS && !bt_count()) { bt_from_gen(); knob[K_BS_PHRASE] = 0; bt_shown = 999u; }   /* (one bar: Theo 2026-12-20) */
     }
     {   /* BASS PHRASE turned up in STEPS (on BASS, not a preset loading): the bars it adds start as copies of the ones there
          * were, 1 bar into the 2nd, 2 into the 3rd and 4th (Theo: bar one's notes onto the next). A bar that already has
@@ -2972,9 +2972,10 @@ static int bt_still(void)
     return !bt_arm && bt_edit_ms && fm1_ms - bt_edit_ms < 2000u;
 }
 static uint32_t bs_want(void) { return sw_kv[K_BS_MOVE] | sw_kv[K_BS_DENS] << 8 | sw_kv[K_BS_PHRASE] << 16 | sw_kv[K_BS_GRID] << 24; }
-static void bt_from_gen(void)                           /* STEPS turned to, nothing placed: the made line, to start from */
+static void bt_from_gen(void)                           /* STEPS turned to, nothing placed: the made line's first bar, to start
+                                                         * from (PHRASE to 1 BAR: build one bar, turn PHRASE up to copy it on) */
 {
-    uint32_t i, n = bs_steps(), c = 0;
+    uint32_t i, n = 16u, c = 0;
     int home = bs_note_of(0);
     if (bs_want() != bs_made) { bs_made = bs_want(); bs_make(); }
     for (i = 0; i < BS_MAX; i++) bt_note[i] = 0;

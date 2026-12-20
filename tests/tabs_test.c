@@ -39,7 +39,7 @@ int main(void)
             }
         }
         fm1_in.buttons &= ~(1u << PB_ID[b]); fm1_in.released |= 1u << PB_ID[b]; frames(4);
-        if (PB_LIST[b][n - 1u] == PG_STEPS) ok(REC.k_tab_n == 2u && !strcmp(REC.k_tabs[1], "STEP"), "let go on STEPS: its STEP at the foot, as ever");
+        if (PB_LIST[b][n - 1u] == PG_STEPS) ok(REC.k_tab_n == 2u && !strcmp(REC.k_tabs[1], "PLACE"), "let go on STEPS: its PLACE at the foot, as ever");
         sw_turned = 0; frames(2);
     }
     {   /* KIT, alone (the page whose fourth knob is number 99): not marked */
