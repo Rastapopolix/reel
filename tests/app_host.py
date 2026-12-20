@@ -4,7 +4,7 @@
 taken out, the flash chip simulated behind the driver's own range checks, the screen kept in memory.
 
   python3 tests/app_host.py tests/presets_test.c build/presets_test     (needs clang, gcc)
-  python3 tests/app_host.py --wasm web/sim/sim.c build/sim/softwax.wasm  (needs clang, Emscripten's emcc: the browser's)
+  python3 tests/app_host.py --wasm web/sim/sim.c build/sim/reel.wasm  (needs clang, Emscripten's emcc: the browser's)
 
 The test is compiled after the firmware in one unit, so it sees every static. It needs the platform's generated tables
 (tessera/tools/build.py's generate step: run here)."""

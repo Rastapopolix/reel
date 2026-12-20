@@ -1,5 +1,5 @@
 #!/bin/sh
-# Soft Wax's FM-1 package, with Tessera's platform (the tessera/ submodule): tessera/build/softwax.fwsc.
+# Reel's FM-1 package, with Tessera's platform (the tessera/ submodule): tessera/build/reel.fwsc.
 #   JIELI_TOOLCHAIN  JieLi Linux toolchain (default: ~/.jieli/toolchain)
 #   AC79_SDK         JieLi AC79 SDK checkout (default: ~/fw-AC79_AIoT_SDK)
 set -e

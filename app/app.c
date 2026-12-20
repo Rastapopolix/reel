@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the FM-1 firmware's unity build, on Tessera's platform (the tessera/ submodule).
- *   python3 tessera/tools/build.py --app .        (app.json: identity FM-1_382, package softwax)
+ * Reel: the FM-1 firmware's unity build, on Tessera's platform (the tessera/ submodule). Started from Soft Wax
+ * (github.com/Rastapopolix/soft-wax, 2026-12-20): much below is still Soft Wax's, and says so.
+ *   python3 tessera/tools/build.py --app .        (app.json: identity FM-1_382, package reel)
  *
  * The platform's files come from Tessera (boot, the audio interrupt, USB and TRS MIDI, the update entry, flash, the
  * LCD and the 5 x 7 face); this file defines the app_* hooks they call.
@@ -40,10 +41,10 @@
 #endif
 /* USB: its own names (usb.c), "FM-1" kept so that every FM-1 installer finds it; its own bcdDevice so that computers
  * that knew Tessera on this FM-1 read them again */
-#define APP_USB_BCD 0x0409
-#define APP_USB_STR2 {28, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0}
-#define APP_USB_STR3 {24, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'I', 0, 'n', 0}
-#define APP_USB_STR4 {26, 3, 'S', 0, 'o', 0, 'f', 0, 't', 0, ' ', 0, 'W', 0, 'a', 0, 'x', 0, ' ', 0, 'O', 0, 'u', 0, 't', 0}
+#define APP_USB_BCD 0x0501                       /* (Reel's own: Soft Wax is 0x0409) */
+#define APP_USB_STR2 {20, 3, 'R', 0, 'e', 0, 'e', 0, 'l', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0}
+#define APP_USB_STR3 {16, 3, 'R', 0, 'e', 0, 'e', 0, 'l', 0, ' ', 0, 'I', 0, 'n', 0}
+#define APP_USB_STR4 {18, 3, 'R', 0, 'e', 0, 'e', 0, 'l', 0, ' ', 0, 'O', 0, 'u', 0, 't', 0}
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
 /* the presets' flash sector (presets.c), and with it what the flash driver may write. Before the HAL: its files are
@@ -1274,7 +1275,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CH: case K_MP_BCH: case K_MP_PCH: fmt_int(v, (int32_t)k + 1); return;
     case K_MO_LCC: if (!k) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_MP_BASS: case K_MP_PAD: case K_MD_DRUMS:
-        if (k == MP_SW) n = "SOFT WAX"; else if (k == MP_MIDI) n = "MIDI ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
+        if (k == MP_SW) n = "REEL"; else if (k == MP_MIDI) n = "MIDI ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
     case K_MD_LANES:
         if (k < ML_LANES) { str_cpy(v, "GM CH ", 7); fmt_int(v + 6, (int32_t)k + 1); }
         else { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)(k - ML_LANES) + 1); str_cpy(v + str_len(v), "-", 2); fmt_int(v + str_len(v), (int32_t)(k - ML_LANES) + 4); }
@@ -1524,7 +1525,7 @@ static void sw_about(void)                              /* the name, the build, 
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
         return;
     }
-    str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
+    str_cpy(REC.h_title, "REEL", sizeof REC.h_title);
     str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);

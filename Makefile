@@ -1,4 +1,4 @@
-# Soft Wax: host builds (the sound prototype). The FM-1 build is ./build.sh (Tessera's platform, the tessera/ submodule).
+# Reel: host builds (the sound prototype). The FM-1 build is ./build.sh (Tessera's platform, the tessera/ submodule).
 # The DSP's maths is Tessera's fastmath.h, so the submodule is needed here too (git submodule update --init).
 # -ffp-contract=off: the FM-1 has no fused multiply-add, so the PC computes the same samples.
 CFLAGS ?= -O2 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -std=c11 -ffp-contract=off

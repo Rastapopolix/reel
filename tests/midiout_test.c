@@ -229,7 +229,7 @@ int main(void)
         frame(); sw_val_text(K_MO_CHORDS, v); ok(!strcmp(v, "DEV 2"), "shown DEV 2 with no device there");
         knob[K_MP_BASS] = MP_BOTH + 3; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "+DEV 3"), "BASS OUT BOTH to DEV 3: +DEV 3");
         knob[K_MP_BASS] = MP_MIDI; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "MIDI ALL"), "MIDI ALL");
-        knob[K_MP_BASS] = MP_SW; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "SOFT WAX"), "SOFT WAX");
+        knob[K_MP_BASS] = MP_SW; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "REEL"), "REEL (the firmware's own sound)");
         /* a device back to the port it had: the hash kept for DEV 2, the device found in port 0 */
         uh_mid[0] = 0x1935000Cu; sw_dev_hash[1] = (uint8_t)sw_dev_h(0x1935000Cu); sw_dev_hash[0] = 0;
         uh_d[0].addr = 1; uh_d[0].lp = 0; sw_devs();

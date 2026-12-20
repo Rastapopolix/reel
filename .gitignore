@@ -5,5 +5,5 @@ out/
 __pycache__/
 *.vis
 app/build_number.h
-docs/manual/softwax-manual.pdf
-docs/cheatsheet/softwax-cheatsheet.pdf
+docs/manual/reel-manual.pdf
+docs/cheatsheet/reel-cheatsheet.pdf

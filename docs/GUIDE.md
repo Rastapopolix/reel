@@ -1,3 +1,6 @@
+> **Reel is being built from Soft Wax.** Until its own pages are written, this guide still describes Soft Wax, whose
+> controls the test builds still mostly have.
+
 # Soft Wax user guide
 
 <p align="center"><img src="img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soft Wax: dub chords and a four-line delay for the FM-1</title>
-<meta name="description" content="Soft Wax is a dub chord firmware for the M-VAVE FM-1: one chord voice for the offbeat stab, a four-line delay you play, and a screen that is a turning record.">
+<title>Reel: ambient tape loops for the FM-1 (in development)</title>
+<meta name="description" content="Reel: ambient tape loops for the M-VAVE FM-1, in development.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="Soft Wax">
+<meta property="og:title" content="Reel">
 <meta property="og:description" content="Dub chords and a four-line delay for the M-VAVE FM-1.">
-<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/logo.png">
-<script>try { if (localStorage.getItem("softwax-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
+<meta property="og:image" content="https://rastapopolix.github.io/reel/img/logo.png">
+<script>try { if (localStorage.getItem("reel-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
 :root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
@@ -112,215 +112,35 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 <div class="wrap">
 
 <header class="top">
-  <span class="px">SOFT WAX</span>
-  <nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/soft-wax">SOURCE</a></nav>
+  <span class="px">REEL</span>
+  <nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
 </header>
 
 <div class="hero">
-  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Soft Wax: a worn record drawn in one brush stroke">
+  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Reel's power-on picture (for now, Soft Wax's record with Reel's name)">
   <div>
-    <span class="etch" id="side">SW-382 A</span>
-    <h1 class="px">SOFT<br>WAX</h1>
-    <p class="lede">Dub chords and a four-line delay for the M-VAVE FM-1.</p>
-    <div class="btns">
-      <a class="btn solid" href="install/">INSTALL</a>
-      <a class="btn" href="sim/">TRY IN THE BROWSER</a>
-      <a class="btn" href="manual/">MANUAL</a>
-    </div>
-    <p class="note">Test build, v0.1-dev. Installs from the browser over USB.</p>
+    <span class="etch" id="side">RL-382 A</span>
+    <h1 class="px">REEL</h1>
+    <p class="lede">Ambient tape loops for the M-VAVE FM-1. In development: the builds here are tests, not yet an instrument.</p>
   </div>
 </div>
 
-<section aria-labelledby="what">
-  <h2 id="what" class="px"><span class="no">01</span>WHAT IT IS</h2>
-  <div class="three">
-    <div><h3>ONE CHORD</h3><p>One voice, made for the offbeat stab. VA, FM, organ, phase distortion, struck strings and bells or a wavetable, minor sevenths to quartal stacks, played from the keys or from a groove.</p></div>
-    <div><h3>FOUR LINES</h3><p>A delay with four lines you can route into each other, after Xaoc Devices' Samarkanda. Ride the feedback, darken the echoes, throw a stab in. Hold one line on its own and play its loop back an octave or a fifth away.</p></div>
-    <div><h3>ONE RECORD</h3><p>The screen is a record. It turns once a bar, and every echo cuts a mark into its groove, then wears away.</p></div>
-  </div>
-</section>
+<p>You play a phrase on the keys and it becomes a loop on the next free reel, playing on by itself. Each loop has its
+own length, lengths that never line up, so the phrases meet in ever-changing combinations (as Brian Eno's <i>Music for
+Airports</i> was made). Loops slowly wear out as they play, unless you freeze them; a loop can be twinned and run a
+little faster than its copy (as Steve Reich's <i>Piano Phase</i>).</p>
 
-<section aria-labelledby="screen">
-  <h2 id="screen" class="px"><span class="no">02</span>THE SCREEN</h2>
-  <p>These are the FM-1's own screens, drawn by the firmware as it plays. The marks in the grooves are the echoes you hear.</p>
-  <div class="screens">
-    <figure><img class="pix" src="img/screen-record.png" alt="The record: four rings of echo marks under a needle, the chord on the label" width="240" height="240" loading="lazy">
-      <figcaption><b>THE RECORD</b>The needle is now. The four grooves are the delay's lines, A outermost.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-knobs.png" alt="Four dials in the corners while FEEDBACK turns" width="240" height="240" loading="lazy">
-      <figcaption><b>A PAGE</b>Turn a knob and its page shows in the corners, then fades back to the record. A small map of the page stays at the top and bottom.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-loop-rec.png" alt="Loop hits cut into the record's rim with root letters" width="240" height="240" loading="lazy">
-      <figcaption><b>RECORDING</b>Roots you play are cut into the rim, quantised, with their letters.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-steps.png" alt="The record stopped at one step for editing" width="240" height="240" loading="lazy">
-      <figcaption><b>STEPS</b>The record stops. Scratch it a 16th at a time to edit the loop.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-sounds.png" alt="The PRESETS page: slot 7 empty, then the built-in sounds A DUB STAB, B DEEP and C GLASS" width="240" height="240" loading="lazy">
-      <figcaption><b>PRESETS</b>Seven of your own, then ten built-in sounds to start from. The last one comes back when you switch on.</figcaption></figure>
-  </div>
-  <h3 class="px" style="margin-top:56px">FIVE PRESSINGS</h3>
-  <p>Hold SAVE and press GLO to change the look: night, day, then the record pressed in coloured vinyl. The label and the writing stay paper white; only the grooves take the colour. The last one you picked comes back at power-on.</p>
-  <div class="screens">
-    <figure><img class="pix" src="img/screen-record.png" alt="The record at night: paper-white grooves on black" width="240" height="240" loading="lazy">
-      <figcaption><b>NIGHT</b>Paper on black, as it starts.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-day.png" alt="The record by day: black grooves on paper" width="240" height="240" loading="lazy">
-      <figcaption><b>DAY</b>Black on paper, for a sunny room.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-vinyl.png" alt="The record pressed in oxblood red vinyl, the label paper white" width="240" height="240" loading="lazy">
-      <figcaption><b>OXBLOOD</b>A deep red pressing.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-vinyl-bottle.png" alt="The record pressed in bottle green vinyl, the label paper white" width="240" height="240" loading="lazy">
-      <figcaption><b>BOTTLE</b>Bottle green.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-vinyl-dubblue.png" alt="The record pressed in dub blue vinyl, the label paper white" width="240" height="240" loading="lazy">
-      <figcaption><b>DUB BLUE</b>A dubplate blue.</figcaption></figure>
-  </div>
-</section>
-
-<section aria-labelledby="start">
-  <h2 id="start" class="px"><span class="no">03</span>FIRST FIVE MINUTES</h2>
-  <ol class="steps">
-    <li><span>Install: connect the FM-1 by USB, open the <a href="install/">install page</a> in Chrome or Edge and press Install.</span></li>
-    <li><span>Press a white key. A dark minor seventh, and its echoes.</span></li>
-    <li><span>Press PLAY. The record turns and each white key is a stab, in time. Turn PATTERN on SEQ to SKANK and the groove stabs the offbeat by itself.</span></li>
-    <li><span>Turn KNOB 1 (FEEDBACK) up and KNOB 2 (ECHO CUTOFF) down. The echoes go on longer, each one darker.</span></li>
-    <li><span>Press THROW for one stab at full send. PURGE empties the delay.</span></li>
-    <li><span>Keep HOLD down and turn KNOB 1 right: line A loops what it has while the others go on. HOLD again lets it go.</span></li>
-    <li><span>Tap SAVE, then turn KNOB 3 right twice. The sound is kept.</span></li>
-  </ol>
-</section>
-
-<section aria-labelledby="hands">
-  <h2 id="hands" class="px"><span class="no">04</span>UNDER YOUR HANDS</h2>
-  <p>White keys are chords. The first four black keys are the dub moves. Hold one of the next five and turn the knobs: the move glides back when you let go. The last two mute the drums and the bass on the next bar.</p>
-  <div class="keysbox"><div class="keys" id="keys" role="img" aria-label="The FM-1's keys: white keys play chords; black keys from the left are THROW, HOLD, REVERSE, PURGE, then the macros SPIRAL, FILTER, SPACE, DIRT, DARK, then the DRUMS and BASS mutes"></div></div>
-  <div class="legend"><span class="l1">a dub move or a mute: press</span><span class="l2">a macro: hold and turn KNOB 1-4</span></div>
-  <table style="margin-top:48px">
-    <tr><th>FX</th><td>ECHO, TIME, LINES, TAPE, COLOUR (crush, fold, halo in the echoes), SPACE (reverb, chorus, the mix's tape saturation), and SURFACE: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's wow over everything.</td></tr>
-    <tr><th>HOME</th><td>DUB, the riding page: feedback, echo cutoff, resonance and drive in the loop. Where Soft Wax starts. Again: MIXER, the stabs', drums', bass's and pad's levels, all on one page.</td></tr>
-    <tr><th>SEQ</th><td>GROOVE: tempo, pattern (HAND: your keys play every stab, or LOOP: your own recorded; SKANK, SPARSE and ONE to start from), swing, gate. LOOP and STEPS: your own loop. Then BASS, a sub-bass line from the root, its phrase locked until you ask for a new one. BASS 2: its grid (1/16, 1/8, 1/4), note length, octave and tone. BASS 3: a pedal note under the chords, slide, accent.</td></tr>
-    <tr><th>ARP</th><td>The drums. DRUMS: light kick, snare, hats and percussion on ATLAS maps (techno, dub, reggae), dry at first. KIT: six kicks from a low-passed thump to a driven dub techno hit, short clicky snares from wood block to rimshot, and percussion from tick to tom or a shaker. MIX: their levels. SENDS: the snare, hats and percussion into the echoes, and THROW on the next snare hit, the dub engineer's rim shot into the tape. VARY: hats and percussion spread evenly (Euclidean) and turned along the bar, and a fill at the end of every fourth bar, to loosen the loop.</td></tr>
-    <tr><th>LFO</th><td>LFO and LFO 2: two LFOs, each smooth, straight or random, free or locked to the bar, on the synth (cutoff, pitch, pan, level, resonance ...) or on the echoes' send, feedback, cutoff and resonance and the reverb, for slow throws by themselves.</td></tr>
-    <tr><th>SEL</th><td>The notes. CHORD: engine, chord, spread, inversion. SCALE: build a chord from a scale, 2 to 8 notes. KEYS: transpose, glide, choke, and KEYS MODE: in NOTES the white keys play the scale and the keys you hold are your own voicing, which a recorded loop keeps. ANSWER: a delay for the notes, each stab played again in time, a few times, up or down the scale or an octave, softer each time. PAD: the chord you play held under the stabs, swelling in (its level on MIXER), with its own octave (two down to two up), pitch (a fifth either way) and tone.</td></tr>
-    <tr><th>GLO</th><td>PERFORM: set the macros. FADERS: link a 16n or any MIDI controller. USB IN: a computer's audio into the echoes and the reverb. MIDI OUT: Soft Wax's clock and notes to the computer, so it can lead.</td></tr>
-    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: TAP tempo with REC, the look with GLO (night, day, coloured vinyl), MIDI LEARN, INIT with PURGE, and UNDO with OCT- to take back the last INIT or loop clear.</td></tr>
-    <tr><th>HELP</th><td>Hold OCT+ and turn any knob: what it does, in large type, its value left alone. Hold OCT- and turn: fine steps. Hold a page button: its pages, any knob picks one.</td></tr>
-  </table>
-  <p style="margin-top:32px">Every page and setting is in the <a href="manual/">manual</a>. For beside the FM-1, every button and knob on two printed pages: the <a href="cheatsheet/">cheat sheet</a> (<a href="cheatsheet/softwax-cheatsheet.pdf">PDF</a>, A4).</p>
-</section>
-
-<section aria-labelledby="midi">
-  <h2 id="midi" class="px"><span class="no">05</span>MIDI</h2>
-  <p>Soft Wax follows a MIDI clock over USB or the TRS input, plays incoming chords (the lowest note is the root), and takes CCs for the delay, the chord and the four dub moves. A 16n's faders work out of the box on CCs 32-47.</p>
-  <p>It can lead as well: MIDI OUT sends its clock, Start and Stop over USB, and the stabs, the bass line, the drums and the pad's held chord as notes, each on its own channel, so a DAW can follow and record it.</p>
-</section>
-
-<section aria-labelledby="state">
-  <h2 id="state" class="px"><span class="no">06</span>STATE</h2>
-  <div class="status">
-    <span class="px">V0.1-DEV / A TEST BUILD</span>
-    It plays on the FM-1 and every change goes straight into the download. Seven presets keep your
-    sounds when you switch off. Tessera installs back over it at any time. If an install is cut off, hold OCT- alone at
-    power-on for the update mode.
-  </div>
-</section>
-
-<footer>
-  <div class="credit"><img class="rider" src="img/about-oxherder.png" width="172" height="172" alt="Theo Dainis: a herder playing a flute on the back of an ox, drawn in dither">
-    <div><span class="etch"><span id="side2">SW-382 A</span> · CUT ON TESSERA</span>
-    Made by Theo Dainis and Claude.<br>Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0.
-    <p style="max-width:44ch;margin:16px 0 0">The four routable lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it. The soft is for software.</p></div></div>
-</footer>
+<p>Reel starts from <a href="https://github.com/Rastapopolix/soft-wax">Soft Wax</a>, built on
+<a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0. M-VAVE and FM-1 are
+trademarks of their respective owners; this project is not affiliated with or endorsed by them.</p>
 
 </div>
 <script>
-(() => {
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const root = document.documentElement;
-
-  /* a seeded noise, so the dust is the same every visit */
-  let s = 382;
-  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-
-  /* the logo drawn once round, as the FM-1 does at power-on: the picture shown through a wedge that opens clockwise
-   * from where the brush lands, in rings that run a little ahead or behind, like bristles. Click: again */
-  const logo = document.getElementById("logo");
-  const paper = () => (root.className === "night" ? "#080808" : "#e8e0cc");   /* the logo's ground: NIGHT's is inverted, as on the FM-1 */
-  const stroke = () => {
-    const cv = document.createElement("canvas"), cx = cv.getContext("2d");
-    cv.width = cv.height = 480; cv.className = "pix logo"; cv.setAttribute("aria-hidden", "true");
-    cx.imageSmoothingEnabled = false;
-    const C = 240, LAND = 0.555 * Math.PI * 2 - Math.PI / 2, lag = [];
-    for (let r = 0; r < 40; r++) lag.push(rnd() * 0.10);
-    const t0 = performance.now() + 250;
-    logo.style.display = "none"; logo.before(cv);
-    const tick = (now) => {
-      const ms = Math.max(0, now - t0), u = Math.min(1, ms / 1150);
-      const head = Math.PI * 2 * (0.30 * u + 0.70 * (1 - Math.pow(1 - u, 1.7)));
-      cx.fillStyle = paper(); cx.fillRect(0, 0, 480, 480);
-      cx.save(); cx.beginPath();
-      if (u >= 1) cx.rect(0, 0, 480, 480);
-      else for (let r = 0; r < 40; r++) {
-        const a = Math.max(0, head - lag[r]), r0 = 82 + r * 3.8;
-        if (a > 0) { cx.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); cx.arc(C, C, r0 + 3.8, LAND, LAND + a); cx.arc(C, C, r0, LAND + a, LAND, true); cx.closePath(); }
-      }
-      cx.clip(); cx.drawImage(logo, 0, 0, 480, 480); cx.restore();
-      if (ms < 1290) { cx.fillStyle = paper(); cx.beginPath(); cx.arc(C, C, 81, 0, Math.PI * 2); cx.fill(); requestAnimationFrame(tick); }
-      else { cv.remove(); logo.style.display = ""; }
-    };
-    requestAnimationFrame(tick);
-  };
-  if (!still) { logo.addEventListener("click", stroke); logo.complete && logo.naturalWidth ? stroke() : logo.addEventListener("load", stroke, { once: true }); }
-
-  /* day and night, as on the FM-1 */
-  const sw = document.getElementById("theme");
-  const named = () => {
-    sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
-    const src = root.className === "night" ? "img/oxherder-night.png" : "img/logo.svg";
-    if (!logo.src.endsWith(src)) logo.src = src;
-    /* day shows side A, night turns the record over to side B */
-    for (const id of ["side", "side2"]) document.getElementById(id).textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";
-    logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
-  };
-  named();
-  /* fetch the other side once the page is in, so turning the record over is instant */
-  addEventListener("load", () => { for (const src of ["img/logo.svg", "img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });
-  sw.addEventListener("click", () => {
-    root.className = root.className === "night" ? "" : "night";
-    try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
-    named(); paint(0);
-  });
-
-  /* dust: single pixels on the page, a 2 x 2 screen pixel each, a few that flicker */
-  const dust = document.getElementById("dust"), dx = dust.getContext("2d");
-  let specks = [];
-  const lay = () => {
-    const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
-    dust.width = w; dust.height = h;
-    specks = [];
-    const n = Math.floor(w * h / 1400);
-    for (let i = 0; i < n; i++) specks.push([Math.floor(rnd() * w), Math.floor(rnd() * h), rnd() < 0.12, rnd() < 0.08 ? 2 : 1]);
-    paint(0);
-  };
-  const paint = (f) => {
-    dx.clearRect(0, 0, dust.width, dust.height);
-    dx.fillStyle = root.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
-    for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
-  };
-
-  lay();
-  addEventListener("resize", lay);
-  if (!still) { let f = 0; setInterval(() => paint(f += 16), 260); }
-
-  /* the keys */
-  const K = document.getElementById("keys");
-  const roots = ["F", "G", "A", "B", "C", "D", "E", "F", "G", "A", "B", "C", "D", "E", "F", "G"];
-  const after = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
-  const names = ["THROW", "HOLD", "REVERSE", "PURGE", "SPIRAL", "FILTER", "SPACE", "DIRT", "DARK", "DRUMS", "BASS"];
-  const w = 100 / roots.length;
-  roots.forEach((r, i) => {
-    const d = document.createElement("div"); d.className = "w"; d.style.left = (i * w) + "%"; d.style.width = w + "%";
-    const t = document.createElement("span"); t.className = "root"; t.textContent = r; d.appendChild(t); K.appendChild(d);
-  });
-  after.forEach((i, n) => {
-    const d = document.createElement("div"); d.className = "b" + (n < 4 || n > 8 ? " move" : ""); d.style.left = ((i + 1) * w) + "%";
-    d.textContent = names[n]; K.appendChild(d);
-  });
-})();
+const root = document.documentElement, btn = document.getElementById("theme");
+function shown() { btn.textContent = root.className === "night" ? "DAY" : "NIGHT"; }
+btn.onclick = () => { root.className = root.className === "night" ? "" : "night"; shown();
+  try { localStorage.setItem("reel-theme", root.className || "day"); } catch (e) {} };
+shown();
 </script>
 </body>
 </html>

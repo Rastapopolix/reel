@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Soft Wax: a sketch of the main screen, drawn from the engine (host only; not the firmware's UI code).
+"""Reel: a sketch of the main screen, drawn from the engine (host only; not the firmware's UI code).
 
   SW_VIS=1 build/render out SCENE              writes out/SCENE.vis beside out/SCENE.wav
   python3 tools/screen.py out/SCENE OUT.mp4 [--font PATH/mo_font.h] [--ink RRGGBB]
@@ -180,7 +180,7 @@ def main():
         for i, (r, w) in enumerate(GROOVES):
             tag = "ABCD"[i] + ("H" if holds[i] else "R" if revs[i] else "")
             text(img, font, tag, CX + 4, CY - r - 3, 1.0)
-        text(img, font, "SOFT WAX", 4, W - 10, 1.0)
+        text(img, font, "REEL", 4, W - 10, 1.0)
         if purge:
             text(img, font, "PURGE", W - text_w("PURGE") - 4, W - 10, 1.0)
         # 1-bit: grain, then ordered dither
