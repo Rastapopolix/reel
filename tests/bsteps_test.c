@@ -160,12 +160,24 @@ int main(void)
         knob[K_BS_PHRASE] = 0; frames(4);
     }
     {   /* MODE turned to STEPS with nothing placed: the made line, to start from */
+        /* (Theo 2026-12-20: its first bar alone, and PHRASE to 1 BAR: build one bar, then turn PHRASE up to copy it on) */
+        uint8_t hit0[16];
         for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
-        knob[K_BS_MODE] = BM_GEN; frames(2); bs_made = 0xFFFFFFFFu;
+        knob[K_BS_MODE] = BM_GEN; knob[K_BS_PHRASE] = 1; frames(2); bs_made = 0xFFFFFFFFu; frames(2);
+        if (bs_want() != bs_made) { bs_made = bs_want(); bs_make(); }
+        for (int i = 0; i < 16; i++) hit0[i] = bs_hit[i];
         knob[K_BS_MODE] = BM_STEPS; frames(2);
-        uint32_t n = bt_count(), same = 1;
-        for (uint32_t i = 0; i < bs_steps(); i++) if (!!bs_hit[i] != !!bt_note[i]) same = 0;
-        CHECK(n > 0u && same && bt_note[0] == BT_ROOT, "STEPS: the made line copied in (%u notes)", n);
+        uint32_t n = bt_count(), same = 1, past = 0;
+        for (uint32_t i = 0; i < 16u; i++) if (!!hit0[i] != !!bt_note[i]) same = 0;
+        for (uint32_t i = 16u; i < BS_MAX; i++) if (bt_note[i]) past++;
+        CHECK(n > 0u && same && bt_note[0] == BT_ROOT, "STEPS: the made line's first bar copied in (%u notes)", n);
+        CHECK(!past && knob[K_BS_PHRASE] == 0u, "and nothing past it: PHRASE 1 BAR (%u past, PHRASE %u)", past, knob[K_BS_PHRASE]);
+        {   char v[16]; sw_val_text(K_BS_PHRASE, v); CHECK(!strcmp(v, "1 BAR"), "PHRASE shows 1 BAR"); }
+        knob[K_BS_MODE] = BM_GEN; frames(2); knob[K_BS_PHRASE] = 1; knob[K_BS_MODE] = BM_STEPS; frames(2);
+        CHECK(knob[K_BS_PHRASE] == 1u && bt_count() == n, "notes already placed: back to STEPS leaves PHRASE as it is");
+        knob[K_BS_PHRASE] = 0; frames(2);
+        CHECK(!strcmp(K_NAME[K_BT_STEP], "BASS PLACE") && !strcmp(K_NAME[K_ST_STEP], "PLACE") && !strcmp(PR_KEY_NAME[K_BT_STEP], "BASS STEP") && !strcmp(PR_KEY_NAME[K_ST_STEP], "STEP"),
+              "STEPS' KNOB 1: PLACE, BSTEP's: BASS PLACE (no STEPS STEP at the foot); the frozen key names kept");
     }
     {   /* PHRASE turned up on BASS, in STEPS: the new bars start as copies; a bar with notes kept; not from a preset */
         for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;

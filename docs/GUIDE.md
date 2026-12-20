@@ -578,7 +578,7 @@ the further out, the further from home (fifth, octave, colour notes). The main r
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS MODE | **GEN** (power-on): the line made from BASS 2's knobs. **STEPS**: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line is copied in to start from; back to GEN, your steps are kept for later. Turn on past STEPS to **CLEAR**: it asks `CLEAR?`, and turned on again within 1.5 s your steps are emptied (`CLEARED`; UNDO, SAVE held + OCT-, brings them back). It stays on STEPS; turn to GEN and back to STEPS to copy the made line in again. |
+| 1 | BASS MODE | **GEN** (power-on): the line made from BASS 2's knobs. **STEPS**: your own line, from BSTEP. Turned to STEPS with nothing placed yet, the made line's first bar is copied in to start from, and BASS PHRASE goes to 1 BAR (build the bar, then turn PHRASE up to copy it on); back to GEN, your steps are kept for later. Turn on past STEPS to **CLEAR**: it asks `CLEAR?`, and turned on again within 1.5 s your steps are emptied (`CLEARED`; UNDO, SAVE held + OCT-, brings them back). It stays on STEPS; turn to GEN and back to STEPS to copy the made line in again. |
 | 2 | BASS PHRASE | 1 BAR, 2 BARS or 4 BARS before it repeats, both lines. In STEPS, turning it up copies the bars you have into the new ones ([BSTEP](#lfo-again-bstep)). |
 | 3 | BASS FOLLOW | Where the line is at home: **ROOT**: built on each chord's root, moving with every stab. **PEDAL**: on one held note instead (BASS PEDAL, beside it), whatever the chord, so the chords move over a still bass. **BAR**: on the root of the bar's first stab, kept for the whole bar, so stabs of other pitches later in the bar don't drag the bass about; a stab just before the one counts for the new bar, and a bar with no stab keeps the last root. |
 | 4 | BASS PEDAL | The note FOLLOW's PEDAL stays on. **KEY** (power-on): the KEY's tonic. Or any note, C to B. |
@@ -613,10 +613,10 @@ How the bass sounds, whichever line plays. The arcs show here too.
 
 Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note
 here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs.
-Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's note plays
+Turning BASS PLACE stopped, the needle ticks over each place it passes, and where it comes to rest the place's note plays
 briefly (the needle drop), so you hear what is there.
 With PLAY on it turns with the bass, the bar playing's notes going round; turn a knob or press a key and it stops at
-STEP for 2 seconds, so you see the place you're changing, then turns on.
+BASS PLACE for 2 seconds, so you see the place you're changing, then turns on.
 
 Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS
 FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
@@ -627,7 +627,7 @@ copies bar 1 into bar 2; 2 BARS to 4 BARS copies bars 1 and 2 into 3 and 4. Then
 that already has notes (left there from a longer PHRASE) is kept as it is, and a preset loading never copies. The
 copies count towards the 32 notes a line can hold.
 
-- **A white key** puts its note at STEP: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys.
+- **A white key** puts its note at BASS PLACE: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys.
   The root's key in the lowest octave of keys is the root; keys to its left go in below it, keys to its right above.
   With a C chord, the low C is the root, the F to B below it are a fifth to a semitone under, and the next C is an
   octave up. The chord's root doesn't change, and when stopped you hear the note.
@@ -636,7 +636,7 @@ copies count towards the 32 notes a line can hold.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
+| 1 | BASS PLACE | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
 | 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
 | 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
 | 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
@@ -821,8 +821,8 @@ gives that place the hand's voicing too.
 
 **SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). Stopped, the record stops
 with the place under the needle. With PLAY on it turns with the loop, the bar playing's places going round; turn a
-knob or press a key and it stops at STEP for 2 seconds, so you see the place you're changing, then turns on.
-Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
+knob or press a key and it stops at PLACE for 2 seconds, so you see the place you're changing, then turns on.
+Turning PLACE stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
 briefly (the needle drop). A quick turn plays only where it stops.
 
 Placing a stab here sets PATTERN (GROOVE) to LOOP, so PLAY plays what you placed.
@@ -832,7 +832,7 @@ The bar across the edge, in white on coloured vinyl and dark on plain, is where 
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | STEP | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
+| 1 | PLACE | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
 | 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |
