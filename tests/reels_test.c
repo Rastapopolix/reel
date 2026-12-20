@@ -68,7 +68,7 @@ int main(void)
     ok(step_max < 0.25f, "a note taken (VOICES full) does not click");
     printf("  six reels of four, PAD, 16 voices: most %d sounding, peak %.2f\n", most, peak);
     sw_page = PG_RTEST; sw_turned = 0; run(0.2f);
-    ok(!strncmp(REC.k_tabs[0], "LOAD ", 5) && strstr(REC.k_tabs[1], "NOTES"), "the foot: LOAD n% and the notes sounding");
+    ok(!strncmp(REC.k_tabs[0], "LOAD ", 5) && !strncmp(REC.k_tabs[1], "NOTES ", 6), "the foot: LOAD n% and the notes sounding");
     printf("  foot: %s / %s\n", REC.k_tabs[0], REC.k_tabs[1]);
     knob[K_RT_VOICES] = 10; frame(); most = 0; run(20.0f);
     ok(most > 16 && held_n() <= 48, "VOICES 48: more of them sound together");

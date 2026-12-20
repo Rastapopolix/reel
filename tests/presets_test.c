@@ -98,7 +98,7 @@ static void scramble(uint32_t seed)                     /* every knob turned som
     uint32_t i, k, l;
     sr = seed * 2654435761u | 1u;
     for (k = 0; k < K_FD_SLOT; k++) {
-        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL) || (k >= K_BT_STEP && k <= K_BT_FEEL)) continue;
+        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL) || (k >= K_BT_STEP && k <= K_BT_FEEL) || (k >= K_RT_REELS && k <= K_RT_VOICES)) continue;   /* (LOAD TEST: not saved) */
         knob[k] = (uint8_t)(rnd() % (K_MAX[k] + 1u)); knob_f[k] = sw_is_fine(k) ? rnd() & 7u : 0;
         if (k == K_ENGINE || k == K_ROUTE || k == K_LINE) frames(1);
     }
@@ -150,7 +150,7 @@ int main(int argc, char **argv)
         for (i = 0; i < K_COUNT; i++) {
             if (K_ID[i] && !pr_extra(i)) n++;              /* (PR_EXTRA's: past the list, PS3_EXTRA) */
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
-            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_BT_STEP && i <= K_BT_FEEL) && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_BT_STEP && i <= K_BT_FEEL) && !(i >= K_RT_REELS && i <= K_RT_VOICES) && !sw_spare(i))   /* (an empty place: no setting; LOAD TEST's: not saved) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
         }
         printf("presets: %u settings kept, room for %u (v6)\n", n + PS3_EXTRA_N, PS6_N);
         {   /* v5: every setting kept has its place in PR5_ORDER, once; every FINE one its eighths (PR5_FINE) */

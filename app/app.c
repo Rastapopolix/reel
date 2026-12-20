@@ -749,7 +749,7 @@ static int sw_spare(uint32_t k)                         /* an empty place on a p
 static int sw_no_macro(uint32_t k)
 {
     return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_PD_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
-           (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k == K_BS_MODE || (k >= K_BT_STEP && k <= K_BT_FEEL) || k >= K_FD_SLOT || sw_spare(k);   /* (an empty place: no setting) */
+           (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k == K_BS_MODE || (k >= K_BT_STEP && k <= K_BT_FEEL) || (k >= K_RT_REELS && k <= K_RT_VOICES) || k >= K_FD_SLOT || sw_spare(k);   /* (an empty place: no setting) */
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
@@ -1644,7 +1644,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     if (pg == PG_RTEST && !REC.k_mark && !pb_down) {   /* LOAD TEST: the load and the notes sounding, at the foot */
         char *a = REC.k_tabs[0], *b = REC.k_tabs[1];
         str_cpy(a, "LOAD ", 9); fmt_int(a + str_len(a), (int32_t)(sw_cpu_peak_q8 * 100u >> 8)); str_cpy(a + str_len(a), "%", 2);
-        fmt_int(b, (int32_t)E.reels->sounding); str_cpy(b + str_len(b), " NOTES", 8);
+        str_cpy(b, "NOTES ", 9); fmt_int(b + str_len(b), (int32_t)E.reels->sounding);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     }
     REC.knobs_on = 1; REC.k_outline = 1;
