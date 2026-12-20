@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Reel: the voice-load test (app_host.py; make test). The LOAD page (SEL's last): REELS reels play on PLAY, each its
+ * own length, STACK notes each, in SOUND, with at most VOICES notes held (one more takes the quietest, so no click);
+ * the foot shows the load and the notes sounding; STOP lets them all go. Not saved. It also prints what each sound
+ * costs here on the PC against the rest of the engine, a guide only: the FM-1 is the measure. */
+#include <stdio.h>
+#include <math.h>
+#include <time.h>
+#include <sys/mman.h>
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+static int fails, checks;
+static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
+
+static float peak, step_max, last;
+static int most;
+static void block(void)
+{
+    static int32_t o[2 * BLOCK];
+    app_audio_block(o, BLOCK, 0);
+    for (int i = 0; i < 2 * BLOCK; i++) {
+        float s = (float)o[i] / 32767.0f, d = fabsf(s - last);
+        if (fabsf(s) > peak) peak = fabsf(s);
+        if (i & 1) { if (d > step_max) step_max = d; last = s; }
+    }
+    if (E.reels->sounding > most) most = E.reels->sounding;
+}
+static uint32_t blocks;
+static void frame(void) { fm1_ms += 17; app_frame(fm1_ms); }
+static void run(float sec) { int b = (int)(sec * 44100 / BLOCK); for (int i = 0; i < b; i++) { if (blocks++ % 23u == 0u) frame(); block(); } }
+static int held_n(void) { int n = 0; for (int k = 0; k < RL_V; k++) if (E.reels->v[k].gate > 0.0f) n++; return n; }
+static double cost(int sound, int voices)               /* the reels' share of a block, here */
+{
+    Reels R; float l[BLOCK], r[BLOCK], v[BLOCK]; clock_t t; int i;
+    reels_init(&R); R.sound = sound; R.cap = voices;
+    for (i = 0; i < voices; i++) reels_note(&R, 40.0f + (float)(i * 5 % 36), 0.7f, 100.0f);
+    t = clock();
+    for (i = 0; i < 20000; i++) { for (int j = 0; j < BLOCK; j++) l[j] = r[j] = v[j] = 0.0f; reels_block(&R, l, r, v, BLOCK); }
+    return (double)(clock() - t) / CLOCKS_PER_SEC / 20000.0;
+}
+
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(3, PG_RTEST) == 7u, "LOAD: a page of its own, SEL's seventh");
+    ok(!K_ID[K_RT_REELS] && !K_ID[K_RT_STACK] && !K_ID[K_RT_SOUND] && !K_ID[K_RT_VOICES], "not saved");
+    ok(knob[K_RT_REELS] == 0 && K_MAX[K_RT_REELS] == 6 && K_MAX[K_RT_VOICES] == 10 && HELP[K_RT_VOICES][0], "power-on: no reels (Soft Wax as it was); six at most; 8 to 48 voices; help");
+    {   char v[16];
+        sw_val_text(K_RT_REELS, v); ok(!strcmp(v, "OFF"), "REELS 0: OFF");
+        knob[K_RT_SOUND] = RS_FILTER; frame(); sw_val_text(K_RT_SOUND, v); ok(!strcmp(v, "FILTER"), "SOUND shows its name");
+        knob[K_RT_VOICES] = 10; frame(); sw_val_text(K_RT_VOICES, v); ok(!strcmp(v, "48"), "VOICES 10: 48");
+        knob[K_RT_STACK] = 2; frame(); sw_val_text(K_RT_STACK, v); ok(!strcmp(v, "3 NOTES"), "STACK 2: 3 NOTES");
+    }
+    /* the groove's own parts off: the reels alone */
+    knob[K_MX_DRUM] = 0; knob[K_BS_LEVEL] = 0; knob[K_PD_LEVEL] = 0; knob[K_DR_BANK] = 0;
+    knob[K_RT_SOUND] = RS_PAD; knob[K_RT_STACK] = 3; knob[K_RT_VOICES] = 2; knob[K_RT_REELS] = 6; frame();
+    ok(E.reels->cap == 16 && E.reels->sound == RS_PAD, "VOICES and SOUND reach the reels");
+    sw_groove = 1; sw_restart = 1; most = 0; peak = 0; run(20.0f);
+    ok(most > 0, "PLAY: the reels sound");
+    ok(held_n() <= 16 && most <= 16 + 8, "VOICES caps the notes sounding, tails too (a few taken ones fading)");
+    ok(peak > 0.05f && peak < 0.99f, "six reels of four notes do not clip");
+    ok(step_max < 0.25f, "a note taken (VOICES full) does not click");
+    printf("  six reels of four, PAD, 16 voices: most %d sounding, peak %.2f\n", most, peak);
+    sw_page = PG_RTEST; sw_turned = 0; run(0.2f);
+    ok(!strncmp(REC.k_tabs[0], "LOAD ", 5) && !strncmp(REC.k_tabs[1], "NOTES ", 6), "the foot: LOAD n% and the notes sounding");
+    printf("  foot: %s / %s\n", REC.k_tabs[0], REC.k_tabs[1]);
+    knob[K_RT_VOICES] = 10; frame(); most = 0; run(20.0f);
+    ok(most > 16 && held_n() <= 48, "VOICES 48: more of them sound together");
+    sw_groove = 0; run(0.2f);
+    ok(held_n() == 0, "STOP: every note let go");
+    run(15.0f);
+    ok(E.reels->sounding == 0, "and then silent: nothing to make");
+    {   double b0 = cost(RS_PAD, 1) / 1.0;
+        static const char *const N[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER"};
+        printf("  here on the PC, a block's reels (one note = 1):\n");
+        for (int s = 0; s < RS_COUNT; s++) printf("    %-6s  8: %5.1f  16: %5.1f  24: %5.1f  48: %5.1f\n", N[s],
+            cost(s, 8) / b0, cost(s, 16) / b0, cost(s, 24) / b0, cost(s, 48) / b0);
+    }
+    printf("reels_test: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}

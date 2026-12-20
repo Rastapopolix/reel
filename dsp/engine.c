@@ -6,6 +6,7 @@
 #define EP_ADD(k) ((void)0)
 #endif
 
+static Reels eb_reels SW_POOL;                          /* (the reels' voices: 3 KB, too many for the main RAM) */
 void engine_init(Engine *e, int16_t *pool, int pool_samples)
 {
     memset(e, 0, sizeof *e);
@@ -18,6 +19,7 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     drums_init(&e->drums);
     bass_init(&e->bass);
     pad_init(&e->pad);
+    e->reels = &eb_reels; reels_init(e->reels);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f, .brake = 1.0f };
     e->brake_now = 1.0f;
 }
@@ -69,6 +71,8 @@ SW_HOT void engine_side(Engine *e, int held)
         e->pad.sc = k->on && k->vel > 0.0f ? k->amp / k->vel : 0.0f;
     }
     pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
+    EP_ADD(EP_PAD);
+    reels_block(e->reels, eb_ql, eb_qr, eb_pv, BLOCK);             /* Reel: the reels' notes (nothing when none sound) */
     EP_ADD(EP_PAD);
     spring_block(&e->spring, eb_sp, eb_ql, eb_qr, eb_pv, BLOCK);   /* SPRING: the thrown snare (nothing once rung out) */
     reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
