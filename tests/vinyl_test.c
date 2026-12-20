@@ -89,6 +89,8 @@ int main(void)
     ok((uint32_t)E.chord.chord_id == id, "a quick turn: nothing played yet");
     frames(10);
     ok((uint32_t)E.chord.chord_id == id + 1u, "come to rest on a stab: it plays, once");
+    { int held = 0; for (int j = 0; j < 10; j++) if (E.chord.v[j].on && (E.chord.v[j].amp.stage == 1 || E.chord.v[j].amp.stage == 2)) held = 1;
+      ok(held, "the drop's chord held a moment (not let go as it starts)"); }
     frames(20);
     { int rel = 1; for (int j = 0; j < 10; j++) if (E.chord.v[j].on && E.chord.v[j].amp.stage && E.chord.v[j].amp.stage != 3) rel = 0;
       ok(rel, "briefly: let go"); }
@@ -121,6 +123,32 @@ int main(void)
     knob[K_BT_STEP] = 6; frames(15);
     ok(!bass_on(), "an empty place: nothing");
 
+    /* STEPS as Theo uses it: chords placed with ROOT and keys, then PLAY plays them; ROOT turned stopped: heard */
+    sw_groove = 0; frames(300);
+    for (int i = 0; i < LP_MAX; i++) lp_root[i] = 0;
+    knob[K_PATTERN] = PAT_SKANK; knob[K_LP_BARS] = 0;
+    sw_page = PG_STEPS; knob[K_ST_STEP] = 0; frames(20);
+    uint32_t id0 = (uint32_t)E.chord.chord_id;
+    fm1_in.enc_steps[3] += 13; frames(3);               /* KNOB 2, ROOT: a stab on 1:1 */
+    ok(lp_root[0] != 0, "ROOT turned on an empty place: a stab placed");
+    ok(knob[K_PATTERN] == PAT_LOOP, "a stab placed: PATTERN to LOOP, so PLAY plays it");
+    frames(12);
+    ok((uint32_t)E.chord.chord_id == id0 + 1u, "ROOT turned, stopped: the chord heard once it rests");
+    id0 = (uint32_t)E.chord.chord_id;
+    for (int t = 0; t < 3; t++) { fm1_in.enc_steps[3] += 1; frames(1); }
+    ok((uint32_t)E.chord.chord_id == id0, "turning on: not yet");
+    frames(12);
+    ok((uint32_t)E.chord.chord_id == id0 + 1u, "re-pitched: the new chord heard, once");
+    knob[K_ST_STEP] = 8; frames(20); id0 = (uint32_t)E.chord.chord_id;
+    fm1_in.notes |= 1u << 4; fm1_in.notes_pressed |= 1u << 4; frames(2); fm1_in.notes &= ~(1u << 4); frames(20);
+    ok(lp_root[8] != 0, "a key on 1:9: a stab placed");
+    ok((uint32_t)E.chord.chord_id == id0 + 1u, "a key: heard once (as pressed), not again");
+    frames(30); id0 = (uint32_t)E.chord.chord_id;
+    sw_groove = 1; sw_restart = 1;
+    { int got0 = 0, got8 = 0; uint32_t last = id0;
+      for (int f = 0; f < 200; f++) { frame(); if ((uint32_t)E.chord.chord_id != last) { last = (uint32_t)E.chord.chord_id; if ((uint32_t)E.chord.root == lp_root[0]) got0 = 1; if ((uint32_t)E.chord.root == lp_root[8]) got8 = 1; } }
+      ok(got0 && got8, "PLAY: the placed stabs play"); }
+    sw_groove = 0; frames(300);
     printf("vinyl_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

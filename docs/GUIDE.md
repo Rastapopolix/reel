@@ -807,10 +807,12 @@ knob or press a key and it stops at STEP for 2 seconds, so you see the place you
 Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
 briefly (the needle drop). A quick turn plays only where it stops.
 
+Placing a stab here sets PATTERN (GROOVE) to LOOP, so PLAY plays what you placed.
+
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | STEP | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts. |
-| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. |
+| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |
 

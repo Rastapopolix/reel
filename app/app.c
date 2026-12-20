@@ -552,6 +552,8 @@ static uint32_t bs_steps(void);
 static uint32_t bt_count(void);
 static uint32_t bt_edit_ms;                             /* BSTEP: the last edit (STEP, NOTE, LENGTH, FEEL turned, a key) */
 static uint32_t st_edit_ms;                             /* STEPS: the same (STEP, ROOT, LENGTH, VEL turned, a key) */
+static uint32_t st_hear;                                /* STEPS: ROOT turned stopped: the chord heard once it rests */
+static uint32_t st_keyed;                               /* STEPS: ROOT set by a key (already heard as it was pressed) */
 static int bt_still(void);
 static void bt_from_gen(void);
 static int sw_is_list(uint32_t k)
@@ -1983,10 +1985,14 @@ static void app_frame(uint32_t m)
         at = knob[K_ST_STEP];
         if (knob[K_ST_ROOT] != kr || knob[K_ST_LEN] != kl || knob[K_ST_VEL] != kvl) {
             if (at == st_shown) {                       /* turned: written */
+                uint32_t was = lp_root[at];
                 lp_len[at] = (uint8_t)(knob[K_ST_LEN] + 1u);
                 lp_vel[at] = (uint8_t)(knob[K_ST_VEL] * 127u / 20u);
                 lp_root[at] = knob[K_ST_ROOT] ? (uint8_t)(knob[K_ST_ROOT] + 35u) : 0u;
+                if (lp_root[at] && !was) knob[K_PATTERN] = PAT_LOOP;   /* (a stab placed: PLAY plays the loop) */
+                if (lp_root[at] && lp_root[at] != was && knob[K_ST_ROOT] != kr && !st_keyed) st_hear = 1;   /* (ROOT turned: heard) */
             }
+            st_keyed = 0;
             kr = knob[K_ST_ROOT]; kl = knob[K_ST_LEN]; kvl = knob[K_ST_VEL];
         }
         if (at != st_shown || (lp_root[at] ? lp_root[at] - 35u : 0u) != kr) {   /* another place, or REC wrote it */
@@ -2022,11 +2028,12 @@ static void app_frame(uint32_t m)
     {   /* NEEDLE DROP: stopped on STEPS or BSTEP, the needle ticks over each place STEP passes, and where it comes to
          * rest (0.12 s still) the place's stab or bass note plays, briefly: what is there, heard (a quick turn: only
          * where it stops) */
-        static uint32_t nd_page, nd_at, nd_ms, nd_pend, nd_rel;
+        static uint32_t nd_page, nd_at, nd_ms, nd_pend, nd_rel, nd_rel_ms;
         uint32_t pg = !sw_groove && (sw_page == PG_STEPS || sw_page == PG_BSTEPS) ? sw_page + 1u : 0u;
         uint32_t at = sw_page == PG_STEPS ? knob[K_ST_STEP] % LP_MAX : knob[K_BT_STEP];
         if (pg != nd_page) { nd_page = pg; nd_at = at; nd_pend = 0; }   /* (a page come to, or PLAY: no drop) */
         else if (pg && at != nd_at) { nd_at = at; nd_ms = fm1_ms; nd_pend = 1; E.tape.p.tick++; }
+        if (st_hear) { if (pg == PG_STEPS + 1u) { nd_ms = fm1_ms; nd_pend = 1; } st_hear = 0; }   /* (ROOT turned: heard too) */
         if (nd_pend && fm1_ms - nd_ms >= 120u) {
             nd_pend = 0;
             if (pg == PG_STEPS + 1u && lp_root[at]) {
@@ -2036,10 +2043,10 @@ static void app_frame(uint32_t m)
                     sw_own = lp_vmask[(lp_vox[at] - 1u) % 3u];
                     E.chord.p.own = sw_own; E.chord.p.own_shift = (int)rt - (int)lp_root[at];
                 }
-                ev_put(EV_STAB, rt); nd_rel = fm1_ms | 1u;
+                ev_put(EV_STAB, rt); nd_rel = 1; nd_rel_ms = fm1_ms;
             } else if (pg == PG_BSTEPS + 1u && bt_note[at]) ev_put(EV_BASS, (uint32_t)bt_play_note_v(bt_note[at]));
         }
-        if (nd_rel && fm1_ms - nd_rel >= 250u) { nd_rel = 0; if (!notes && !sw_groove) ev_put(EV_RELEASE, 0); }
+        if (nd_rel && fm1_ms - nd_rel_ms >= 250u) { nd_rel = 0; if (!notes && !sw_groove) ev_put(EV_RELEASE, 0); }
     }
     {   /* BSTEP: the place STEP points at; NOTE, LENGTH, FEEL show it, and turned (or a key there), write it */
         static uint8_t kn, kl, kf;                      /* the knobs as last shown or written */
@@ -2213,6 +2220,7 @@ static void app_frame(uint32_t m)
             sw_key_down = i + 1u;
             if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
                 st_edit_ms = fm1_ms;                    /* (playing: the record stops at STEP a while) */
+                st_keyed = 1;
                 knob[K_ST_ROOT] = (uint8_t)(sw_root - 35u);
                 if (!lp_root[knob[K_ST_STEP] % LP_MAX]) { knob[K_ST_LEN] = 1u; knob[K_ST_VEL] = 16u; }
                 lp_vox[knob[K_ST_STEP] % LP_MAX] = knob[K_KMODE] ? lp_vox_of(sw_own) : 0u;   /* (NOTES: the hand, its voicing) */
