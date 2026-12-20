@@ -15,14 +15,18 @@ void reels_init(Reels *r)
 
 void reels_note(Reels *r, float note, float vel, float hold_s)
 {
-    int k, held = 0, free_k = -1, quiet = -1, tail = -1;
-    for (k = 0; k < RL_V; k++) {
+    int k, on = 0, free_k = -1, quiet = -1, tail = -1;
+    for (k = 0; k < RL_V; k++) {                          /* (a note taken quickly counts no more: it is going) */
         RlVoice *v = &r->v[k];
-        if (v->gate > 0.0f) { held++; if (quiet < 0 || v->env * v->vel < r->v[quiet].env * r->v[quiet].vel) quiet = k; }
+        if (v->gate > 0.0f) { on++; if (quiet < 0 || v->env * v->vel < r->v[quiet].env * r->v[quiet].vel) quiet = k; }
         else if (v->env <= 0.0f) { if (free_k < 0) free_k = k; }
-        else if (tail < 0 || v->env < r->v[tail].env) tail = k;
+        else if (v->rel >= 0.5f) { on++; if (tail < 0 || v->env * v->vel < r->v[tail].env * r->v[tail].vel) tail = k; }
     }
-    if (held >= r->cap && quiet >= 0) { r->v[quiet].gate = 0.0f; r->v[quiet].rel = 0.08f; }   /* over VOICES: the quietest let go, quickly */
+    if (on >= r->cap) {                                   /* over VOICES (tails count: they cost the same): the quietest tail
+                                                           * goes, quickly, else the quietest held note */
+        int t = tail >= 0 ? tail : quiet;
+        if (t >= 0) { r->v[t].gate = 0.0f; r->v[t].hold = 0; r->v[t].rel = 0.08f; }
+    }
     if (free_k < 0) free_k = tail >= 0 ? tail : quiet;    /* (no room left at all: the quietest tail's place) */
     if (free_k < 0) return;
     RlVoice *v = &r->v[free_k];
@@ -32,7 +36,7 @@ void reels_note(Reels *r, float note, float vel, float hold_s)
     if (v->env <= 0.0f) { v->env = 0.0f; v->f[0] = v->f[1] = 0.0f; }
 }
 
-void reels_off(Reels *r) { for (int k = 0; k < RL_V; k++) r->v[k].gate = 0.0f; }
+void reels_off(Reels *r) { for (int k = 0; k < RL_V; k++) { r->v[k].gate = 0.0f; r->v[k].hold = 0; } }
 
 SW_INLINE float rl_saw(float ph, float dt)               /* a saw, its jump smoothed (polyBLEP) */
 {
@@ -69,8 +73,7 @@ SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
     const float ka = tc(r->att, DR), kidx = tc(1.2f, DR);
     const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(r->tone, 0.0f, 1.0f)), DR);
     const float g = RL_GAIN * r->level;
-    float kr[RL_V];
-    for (k = 0; k < RL_V; k++) kr[k] = tc(r->v[k].rel, DR);
+    const float kr_slow = tc(r->rel, DR), kr_fast = tc(0.08f, DR);   /* (two releases: a note's own, a taken note's quick one) */
     for (i = 0; i + 1 < n; i += 2) {
         float a = 0.0f, b = 0.0f;
         for (k = 0; k < RL_V; k++) {
@@ -78,7 +81,7 @@ SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
             if (v->gate <= 0.0f && v->env <= 0.0f) continue;
             if (v->gate > 0.0f && --v->hold <= 0) v->gate = 0.0f;
             if (v->gate > v->env) v->env += (v->gate - v->env) * ka;
-            else v->env += (v->gate - 0.02f - v->env) * kr[k];
+            else v->env += (v->gate - 0.02f - v->env) * (v->rel < 0.5f ? kr_fast : kr_slow);
             if (v->env <= 0.0f) { v->env = 0.0f; continue; }
             float e = v->env * v->vel, s0, s1;
             switch (snd) {
