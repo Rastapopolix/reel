@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Reel's pictures for the site and the README: six tape spools round a capstan (the screen's layout D), in the
-leader colours. Writes docs/img/reels.svg (the hero, on the site's blue), docs/img/icon.svg and three mock-ups of the
+leader colours. Writes docs/img/reels.svg (the hero, on the site's blue), docs/img/reel-icon.svg, docs/img/og.png (the link preview, drawn from reels.svg with cairosvg) and three mock-ups of the
 FM-1's screen (black). Run: python3 tools/gen_reels_art.py"""
 import math, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -56,7 +56,7 @@ def main():
     img = ROOT / "docs/img"
     out = {
         "reels.svg": reel_svg(WHITE, NAVY, "hero", 480, label="Reel: six coloured tape spools round a capstan"),
-        "icon.svg": reel_svg(WHITE, NAVY, "icon", 64, ticks=False, label="Reel"),
+        "reel-icon.svg": reel_svg(WHITE, NAVY, "icon", 64, ticks=False, label="Reel"),
         "screen-reels.svg": reel_svg(SCR, "#000000", "a", 240, label="The screen: six reels round the capstan"),
         "screen-choose.svg": reel_svg(SCR, "#000000", "b", 240, off=-120, sel=2, pointer=True, label="Choosing a reel: the ring turned, the green reel under the pointer"),
         "screen-place.svg": reel_svg(SCR, "#000000", "c", 240, off=-120, sel=2, pointer=True, label="Placing: the chosen reel's tape turned under the pointer"),
@@ -64,6 +64,14 @@ def main():
     for name, svg in out.items():
         (img / name).write_text(svg + "\n")
         print("wrote", "docs/img/" + name)
+    try:                                                  # the link preview (1200 x 630), if cairosvg is here
+        import cairosvg, io
+        from PIL import Image
+        png = cairosvg.svg2png(url=str(img / "reels.svg"), output_width=600, output_height=600)
+        can = Image.new("RGB", (1200, 630), (0x16, 0x29, 0x5A)); can.paste(Image.open(io.BytesIO(png)).convert("RGB"), (300, 15))
+        can.save(img / "og.png"); print("wrote docs/img/og.png")
+    except ImportError:
+        print("(og.png not redrawn: pip install cairosvg pillow)")
 
 if __name__ == "__main__":
     main()
