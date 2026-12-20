@@ -29,7 +29,7 @@ static const char *const HELP[K_COUNT] = {
     /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "",
     /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.", "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.", "How long each stab lasts.",
     /* LOOP */ "How many bars the loop has.", "The loop's grid: where a key you record lands, and the loop played on it. 1/16 puts it back as played.", "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
-    /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none.", "How long this place's stab lasts.", "How hard this place's stab plays.",
+    /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",
     /* DRUMS */ "The family of drum patterns, or OFF.", "Moves across the map of patterns.", "Moves up and down the map of patterns.", "How many drum hits play.",
     /* KIT */ "The kick's sound, soft to hard.", "The snare's sound, wood block to snare.", "The hats, from short and high to long and deep.", "The percussion's sound.",
     /* MIX */ "How loud the kick is.", "How loud the snare is.", "How loud the hats are.", "How loud the percussion is.",

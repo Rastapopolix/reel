@@ -405,7 +405,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <ul><li><b>A white key</b> puts its note at STEP: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys. The root's key in the lowest octave of keys is the root; keys to its left go in below it, keys to its right above. With a C chord, the low C is the root, the F to B below it are a fifth to a semitone under, and the next C is an octave up. The chord's root doesn't change, and when stopped you hear the note.</li><li><b>The same key again</b> takes the note off. Another key on a placed note replaces it.</li><li><b>BASS NOTE</b> moves it chromatically, an octave below the root to two above; fully left, none.</li></ul>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>BASS STEP</td><td>The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts.</td></tr>
+<tr><td>1</td><td>BASS STEP</td><td>The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1.</td></tr>
 <tr><td>2</td><td>BASS NOTE</td><td>The place's note, as it plays now. Fully left: none.</td></tr>
 <tr><td>3</td><td>NOTE LENGTH</td><td>How long it lasts, 1 to 16 16ths.</td></tr>
 <tr><td>4</td><td>FEEL</td><td><b>PLAIN</b>; <b>ACCENT</b>: as loud as the bar's one; <b>SLIDE</b>: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; <b>BOTH</b>.</td></tr></table></div>
@@ -497,10 +497,12 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>4</td><td>CLEAR</td><td>Turn right: <code>SURE?</code>. Turn right again within 1.5 s: cleared. UNDO (hold SAVE, press OCT-) brings it back.</td></tr></table></div>
 <p class="shot"><img class="pix" src="../img/screen-steps.png" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
 <p><b>SEQ: STEPS</b> edits the loop a place at a time, as you played it (not moved by QUANTISE). Stopped, the record stops with the place under the needle. With PLAY on it turns with the loop, the bar playing's places going round; turn a knob or press a key and it stops at STEP for 2 seconds, so you see the place you're changing, then turns on. Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays briefly (the needle drop). A quick turn plays only where it stops.</p>
+<p>Placing a stab here sets PATTERN (GROOVE) to LOOP, so PLAY plays what you placed.</p>
+<p>The place's start is under the needle, so at 1:1 the label is upright. A stab sounds as its notch reaches the needle. The bar across the edge, in white on coloured vinyl and dark on plain, is where the bar starts.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>STEP</td><td>Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts.</td></tr>
-<tr><td>2</td><td>ROOT</td><td>The place's root. Turn fully left for none. A white key sets it too.</td></tr>
+<tr><td>1</td><td>STEP</td><td>Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1.</td></tr>
+<tr><td>2</td><td>ROOT</td><td>The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch.</td></tr>
 <tr><td>3</td><td>LENGTH</td><td>How long the stab lasts.</td></tr>
 <tr><td>4</td><td>VELOCITY</td><td>How hard.</td></tr></table></div>
 <h2 id="midi">MIDI</h2>

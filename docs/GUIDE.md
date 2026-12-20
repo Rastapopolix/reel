@@ -618,7 +618,7 @@ copies count towards the 32 notes a line can hold.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts. |
+| 1 | BASS STEP | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
 | 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
 | 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
 | 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
@@ -807,10 +807,15 @@ knob or press a key and it stops at STEP for 2 seconds, so you see the place you
 Turning STEP stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
 briefly (the needle drop). A quick turn plays only where it stops.
 
+Placing a stab here sets PATTERN (GROOVE) to LOOP, so PLAY plays what you placed.
+
+The place's start is under the needle, so at 1:1 the label is upright. A stab sounds as its notch reaches the needle.
+The bar across the edge, in white on coloured vinyl and dark on plain, is where the bar starts.
+
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | STEP | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A short tick at the record's edge marks where the bar starts. |
-| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. |
+| 1 | STEP | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
+| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |
 
