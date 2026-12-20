@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-// Soft Wax in an AudioWorklet: Tessera's web/sim/worklet.js (Felucca's web/emu/worklet.js, hugelton/Felucca), the
+// Reel in an AudioWorklet: Tessera's web/sim/worklet.js (Felucca's web/emu/worklet.js, hugelton/Felucca), the
 // Tessera-only messages (the screen reader, project files, the ink, the demo) and the MIDI CC knobs left out: Soft
-// Wax reads those CCs itself. softwax.wasm is the whole FM-1 firmware against a simulated FM-1 (web/sim/sim.c, which
+// Wax reads those CCs itself. reel.wasm is the whole FM-1 firmware against a simulated FM-1 (web/sim/sim.c, which
 // exports Felucca's web_* interface). Each render quantum asks it for 128 frames, which runs the device's clock
 // forward; between quanta the page's input goes in and, about 30 times a second (4 when the page is hidden), the
 // screen, the lights and any changed flash go out. After X0X's web/emu/worklet.js (charlesvestal/fm1-x0x, GPL-3.0).
@@ -31,7 +31,7 @@ export const HOLD_MS = 24;
 
 if (typeof registerProcessor === "function") {
   const clock = globalThis.performance ? () => globalThis.performance.now() : () => Date.now();
-  class SoftWax extends AudioWorkletProcessor {
+  class Reel extends AudioWorkletProcessor {
     constructor() {
       super();
       this.ex = null;
@@ -137,5 +137,5 @@ if (typeof registerProcessor === "function") {
       return true;
     }
   }
-  registerProcessor("soft-wax", SoftWax);
+  registerProcessor("reel", Reel);
 }

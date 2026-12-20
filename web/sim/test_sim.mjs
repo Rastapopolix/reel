@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The web simulator in Node (no browser): softwax.wasm needs no imports, switches on, draws the record, sounds when a
+// The web simulator in Node (no browser): reel.wasm needs no imports, switches on, draws the record, sounds when a
 // key is played and when PLAY runs the groove, lights PLAY, keeps a preset in the flash the page keeps and boots
-// with it again, and plays a MIDI note.   node web/sim/test_sim.mjs [build/sim/softwax.wasm]
+// with it again, and plays a MIDI note.   node web/sim/test_sim.mjs [build/sim/reel.wasm]
 import fs from "fs";
 import { storeSectors, restoreSectors } from "./worklet.js";
-const file = process.argv[2] || "build/sim/softwax.wasm";
+const file = process.argv[2] || "build/sim/reel.wasm";
 const mod = await WebAssembly.compile(fs.readFileSync(file));
 let fails = 0, checks = 0;
 const ok = (c, what) => { checks++; if (!c) { fails++; console.log("FAIL " + what); } };

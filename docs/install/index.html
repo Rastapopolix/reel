@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install Soft Wax on the FM-1</title>
-<meta name="description" content="Install Soft Wax, the dub chord firmware, on the M-VAVE FM-1 from the browser over USB.">
+<title>Install Reel on the FM-1</title>
+<meta name="description" content="Install Reel, the dub chord firmware, on the M-VAVE FM-1 from the browser over USB.">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="Install Soft Wax">
-<meta property="og:description" content="Soft Wax on the M-VAVE FM-1, from the browser over USB.">
-<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/logo.png">
-<script>try { if (localStorage.getItem("softwax-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
+<meta property="og:title" content="Install Reel">
+<meta property="og:description" content="Reel on the M-VAVE FM-1, from the browser over USB.">
+<meta property="og:image" content="https://rastapopolix.github.io/reel/img/logo.png">
+<script>try { if (localStorage.getItem("reel-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
 :root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
@@ -66,14 +66,14 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <body>
 <canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
+<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
-  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Soft Wax logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
+  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Reel logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
   <div>
     <span class="etch"><span id="side">SW-382 A</span> · CUT TO ORDER</span>
     <h1>INSTALL</h1>
-    <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
+    <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Reel goes on over
     Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
   </div>
 </div>
@@ -81,16 +81,16 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <section aria-labelledby="dev">
   <h2 id="dev"><span>01</span>THE NEWEST BUILD</h2>
   <p>The newest build from <code>main</code>, replaced at every change. It is a test build, not a release.</p>
-  <button class="btn" id="go" disabled>INSTALL SOFT WAX</button>
+  <button class="btn" id="go" disabled>INSTALL REEL</button>
   <p class="build" id="build">Looking for the build...</p>
 </section>
 
 <section aria-labelledby="file">
   <h2 id="file"><span>02</span>A FILE FROM THIS COMPUTER</h2>
-  <p>A <code>softwax.fwsc</code> you downloaded, for example from the
-    <a href="https://github.com/Rastapopolix/soft-wax/releases/tag/dev">dev release</a>. The browser checks it here and sends it
+  <p>A <code>reel.fwsc</code> you downloaded, for example from the
+    <a href="https://github.com/Rastapopolix/reel/releases/tag/dev">dev release</a>. The browser checks it here and sends it
     nowhere else.</p>
-  <p><input id="local" type="file" accept=".fwsc" aria-label="Soft Wax package (.fwsc)"></p>
+  <p><input id="local" type="file" accept=".fwsc" aria-label="Reel package (.fwsc)"></p>
   <button class="btn" id="local-go" disabled>INSTALL THIS FILE</button>
 </section>
 
@@ -105,7 +105,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
     over what the FM-1 has now. The FM-1 checks the file first and writes nothing if it isn't whole. Installing a new build
     keeps your presets anyway.</p>
   <button class="btn" id="bk-go">BACK UP PRESETS</button>
-  <p><input id="bk-file" type="file" accept=".syx" aria-label="Soft Wax presets (.syx)"></p>
+  <p><input id="bk-file" type="file" accept=".syx" aria-label="Reel presets (.syx)"></p>
   <button class="btn" id="rs-go" disabled>RESTORE THIS FILE</button>
   <p class="build" id="pr-status" role="status" aria-live="polite"></p>
 </section>
@@ -115,12 +115,12 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
-    <li>Still stuck, or Soft Wax doesn't start: hold <b>OCT-</b> alone while you switch on. The update mode starts (three short flashes of the key lights); then press Install.</li>
+    <li>Still stuck, or Reel doesn't start: hold <b>OCT-</b> alone while you switch on. The update mode starts (three short flashes of the key lights); then press Install.</li>
     <li>Back to Tessera: Tessera's <a href="https://rastapopolix.github.io/tessera/webapp/installer/">web installer</a>, as usual.</li>
   </ol>
 </section>
 
-<footer>Soft Wax is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
+<footer>Reel is GPL-3.0, built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. This
 page uses Tessera installer's update code (fm1ota.js, fm1pkg.js).</footer>
 </div>
 
@@ -178,7 +178,7 @@ const named = () => {
 named();
 sw.addEventListener("click", () => {
   root.className = root.className === "night" ? "" : "night";
-  try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
+  try { localStorage.setItem("reel-theme", root.className || "day"); } catch (e) {}
   named(); paint(0);
 });
 addEventListener("load", () => { for (const src of ["../img/logo.svg", "../img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });   /* both sides fetched, so a turn shows at once */
@@ -200,11 +200,11 @@ function lay() {
 lay(); addEventListener("resize", lay);
 if (!still) { let f = 0; setInterval(() => paint(f += 16), 260); }
 
-/* a package is Soft Wax's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
+/* a package is Reel's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
 function check(raw) {
   new Package(raw);
   const id = productOf(raw);
-  if (id !== SOFT_WAX) throw new Error(`this file is ${JSON.stringify(id)}, not Soft Wax (${SOFT_WAX})`);
+  if (id !== SOFT_WAX) throw new Error(`this file is ${JSON.stringify(id)}, not Reel (${SOFT_WAX})`);
   let ok = false;
   for (let i = raw.indexOf(LOADER_MARK[0]); i >= 0 && !ok; i = raw.indexOf(LOADER_MARK[0], i + 1))
     ok = LOADER_MARK.every((b, j) => raw[i + j] === b);
@@ -212,17 +212,17 @@ function check(raw) {
   return logicalImage(raw);
 }
 
-/* the newest build: softwax.fwsc beside this site (CI puts it there with build.json at every merge to main) */
+/* the newest build: reel.fwsc beside this site (CI puts it there with build.json at every merge to main) */
 (async () => {
   try {
-    const r = await fetch("../softwax.fwsc", { cache: "no-cache" });
+    const r = await fetch("../reel.fwsc", { cache: "no-cache" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     dev = check(new Uint8Array(await r.arrayBuffer()));
-    let info = "", name = "softwax.fwsc";
+    let info = "", name = "reel.fwsc";
     try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
     $("build").textContent = `${name}${info}`;
   } catch (e) {
-    $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 02.';
+    $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/reel/releases/download/dev/reel.fwsc">reel.fwsc</a> and pick it under 02.';
     log(`newest build: ${e.message}`);
   }
   lock(false);
@@ -232,14 +232,14 @@ $("local").addEventListener("change", async () => {
   local = null; lock(false);
   const f = $("local").files[0];
   if (!f) return;
-  try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Soft Wax, ready to install.`); }
+  try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Reel, ready to install.`); }
   catch (e) { say(`${f.name}: ${e.message}`); }
   lock(false);
 });
 
 const WORDS = {
   start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...",
-  write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Soft Wax.",
+  write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Reel.",
 };
 const ERR = {
   notfound: "No FM-1 found. Connect it by USB, switch it on and press Install again.",
@@ -255,7 +255,7 @@ const refuse = (id) => say(id === STOCK_LOADER
 async function flash(image) {
   if (writing) return;
   if (!navigator.requestMIDIAccess) { say("This browser has no Web MIDI. Use Chrome or Edge."); return; }
-  if (!confirm("Install Soft Wax on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.")) return;
+  if (!confirm("Install Reel on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.")) return;
   lock(true); $("log").textContent = ""; bar(0.001);
   let midi, done = false;
   try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
@@ -300,7 +300,7 @@ async function softWax() {
   const up = new Updater(midi, log), d = await up.find((id) => id.text === SOFT_WAX);
   if (d) return d;
   const busy = (up.scan && up.scan.busy) || [];
-  throw new Error(busy.length ? ERR.busy : "No FM-1 running Soft Wax found. Connect it by USB, switch it on and try again.");
+  throw new Error(busy.length ? ERR.busy : "No FM-1 running Reel found. Connect it by USB, switch it on and try again.");
 }
 async function answer(link, cmd, ms = 2000) {
   const end = Date.now() + ms;
@@ -313,7 +313,7 @@ $("bk-go").addEventListener("click", async () => {
   busy = true; $("log").textContent = "";
   let d = null;
   try {
-    sayP("Looking for Soft Wax..."); d = await softWax();
+    sayP("Looking for Reel..."); d = await softWax();
     d.link.drain(); d.link.send([...HDR, 0x01, 0xF7]);
     const head = await answer(d.link, 0x10);
     if (!head) throw new Error("The FM-1 didn't answer. Is it on the newest build?");
@@ -329,8 +329,8 @@ $("bk-go").addEventListener("click", async () => {
     const out = chunks.flatMap((m) => [...HDR, 0x02, ...m.slice(5)]).concat([...HDR, 0x03, 0xF7]);
     const a = document.createElement("a"), day = new Date().toISOString().slice(0, 10);
     a.href = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/octet-stream" }));
-    a.download = `soft-wax-presets-${day}.syx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    sayP(`Backed up: soft-wax-presets-${day}.syx, in your downloads.`);
+    a.download = `reel-presets-${day}.syx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    sayP(`Backed up: reel-presets-${day}.syx, in your downloads.`);
   } catch (e) { sayP(e.message); log(String(e && e.stack || e)); }
   if (d) d.link.close();
   bar(null); busy = false;
@@ -343,7 +343,7 @@ $("bk-file").addEventListener("change", async () => {
   const b = new Uint8Array(await f.arrayBuffer()), msgs = [];
   for (let i = 0; i < b.length; i++) if (b[i] === 0xF0) { const j = b.indexOf(0xF7, i); if (j < 0) break; msgs.push(Array.from(b.slice(i, j + 1))); i = j; }
   const parts = msgs.filter((m) => ours(m, 0x02));
-  if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => m[5] !== i || m.length !== 71)) { sayP(`${f.name}: not a Soft Wax presets backup.`); return; }
+  if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => m[5] !== i || m.length !== 71)) { sayP(`${f.name}: not a Reel presets backup.`); return; }
   backup = msgs; $("rs-go").disabled = false;
   sayP(`${f.name}: a presets backup, ready to restore.`);
 });
@@ -353,7 +353,7 @@ $("rs-go").addEventListener("click", async () => {
   busy = true; $("log").textContent = "";
   let d = null;
   try {
-    sayP("Looking for Soft Wax..."); d = await softWax();
+    sayP("Looking for Reel..."); d = await softWax();
     d.link.drain();
     const parts = backup.length - 1;
     for (let i = 0; i < parts; i++) {

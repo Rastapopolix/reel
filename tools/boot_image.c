@@ -31,8 +31,8 @@ int main(int c,char**v){
   int ms=atoi(v[1]),dark=atoi(v[2]);
   float u=clampf((ms-200)/1150.0f,0,1),head=ms<200?-1:SPAN*1.05f*(0.30f*u+0.70f*(1-powf(1-u,1.7f)));
   float flood=ms>2100?(ms-2100)/260.0f:0;
-  static uint8_t T[240][240]; text2(97,95,"SOFT",2,1); text2(103,131,"WAX",2,1); memcpy(T,px,sizeof T);
-  etchtext("SW-382 A",0.90f,51,6.6f); etchtext("SOFT IN THE GROOVE",0.40f,51,6.4f);
+  static uint8_t T[240][240]; text2(97,113,"REEL",2,1); memcpy(T,px,sizeof T);
+  etchtext("RL-382 A",0.90f,51,6.6f); etchtext("ROUND AND ROUND",0.40f,51,6.4f);   /* (placeholders: Theo to choose) */
   for(int y=0;y<240;y++)for(int x=0;x<240;x++){
     float dx=x+.5f-120,dy=y+.5f-120,r=hypotf(dx,dy),th=atan2f(dx,-dy)/6.2831853f; if(th<0)th+=1;
     float s=th-START; if(s<0)s+=1; float d=0;                                   /* d: toner, 0..1 */

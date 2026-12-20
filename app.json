@@ -1,5 +1,5 @@
 {
-  "name": "softwax",
+  "name": "reel",
   "source": "app/app.c",
   "include": ["app", "dsp", "tessera/firmware/src/x0x"],
   "generate": [["tools/gen_ui_palettes.py", "{gen}/ui_palettes.h"],
@@ -7,5 +7,5 @@
                ["tools/gen_tables.py", "{gen}/melodee_tables.h"]],
   "identity": "FM-1_382",
   "release_identity": "FM-1_382",
-  "package": "softwax"
+  "package": "reel"
 }

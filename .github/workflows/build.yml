@@ -1,6 +1,6 @@
 name: Device build
 
-# Builds Soft Wax's FM-1 package with Tessera's platform (the tessera/ submodule: its toolchain step, build.py and
+# Builds Reel's FM-1 package with Tessera's platform (the tessera/ submodule: its toolchain step, build.py and
 # packager), as Tessera's own CI does, and keeps the package as an artifact; builds the web simulator (web/sim/).
 # On main, the pages job publishes the project page with the package and the simulator at /sim/.
 on:
@@ -55,7 +55,7 @@ jobs:
           if [ ! -d "$AC79_SDK/.git" ]; then
             git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$AC79_SDK"
           fi
-      - name: Build Soft Wax (dual core)
+      - name: Build Reel (dual core)
         env:
           MELODEE_DUAL_CORE: '1'
         run: |
@@ -75,13 +75,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: softwax
+          name: reel
           path: |
-            tessera/build/softwax*.fwsc
+            tessera/build/reel*.fwsc
             build.log
 
   # Every merge to main: the package on a pre-release named "dev" (one link for the newest build, replaced each
-  # time): https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc
+  # time): https://github.com/Rastapopolix/reel/releases/download/dev/reel.fwsc
   # A pre-release is never the repository's latest release, so the Firmware Hub and other lists don't take it.
   publish-dev:
     needs: build
@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: softwax
+          name: reel
       - name: Publish the dev pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,20 +101,20 @@ jobs:
           NUMBER: ${{ needs.build.outputs.number }}
         run: |
           set -e
-          f=$(find . -name 'softwax*.fwsc' | head -1)
+          f=$(find . -name 'reel*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
-          cp "$f" softwax.fwsc
-          notes="Build $NUMBER, the newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc with the web installer's local file option."
+          cp "$f" reel.fwsc
+          notes="Build $NUMBER, the newest Reel build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install reel.fwsc with the web installer's local file option."
           if gh release view dev >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-            gh release edit dev --prerelease --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
-            gh release upload dev softwax.fwsc --clobber
+            gh release edit dev --prerelease --title "Reel build $NUMBER (dev)" --notes "$notes"
+            gh release upload dev reel.fwsc --clobber
           else
-            gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
+            gh release create dev reel.fwsc --prerelease --target "$GITHUB_SHA" --title "Reel build $NUMBER (dev)" --notes "$notes"
           fi
 
   # Every merge to main: the site (docs/) with the newest package beside it, so the install page
-  # (https://rastapopolix.github.io/soft-wax/install/) can load it from its own address (GitHub's release downloads
+  # (https://rastapopolix.github.io/reel/install/) can load it from its own address (GitHub's release downloads
   # can't be read by a page on another site). Needs Settings > Pages > Source: GitHub Actions.
   sim:
     runs-on: ubuntu-22.04
@@ -135,7 +135,7 @@ jobs:
       - name: Build the web simulator
         run: web/sim/build.sh
       - name: Web simulator test (Node, no browser)
-        run: node web/sim/test_sim.mjs build/sim/softwax.wasm
+        run: node web/sim/test_sim.mjs build/sim/reel.wasm
       - uses: actions/upload-artifact@v4
         with:
           name: sim
@@ -165,7 +165,7 @@ jobs:
       - if: steps.newest.outputs.go == '1'
         uses: actions/download-artifact@v4
         with:
-          name: softwax
+          name: reel
           path: pkg
       - if: steps.newest.outputs.go == '1'
         uses: actions/download-artifact@v4
@@ -192,9 +192,9 @@ jobs:
           set -e
           mkdir -p site
           cp -r docs/. site/
-          f=$(find pkg -name 'softwax*.fwsc' | head -1)
+          f=$(find pkg -name 'reel*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
-          cp "$f" site/softwax.fwsc
+          cp "$f" site/reel.fwsc
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       - if: steps.newest.outputs.go == '1'
         uses: actions/upload-pages-artifact@v3
