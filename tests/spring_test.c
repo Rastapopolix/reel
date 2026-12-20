@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: SPRING (app_host.py; make test). COLOUR's KNOB 4: a spring splash on a thrown snare (Theo 2026-12-20). Off
- * at power-on; only a thrown hit feeds it (SNARE SEND's hits don't); it rings about REV DECAY x 1.25 and then costs
- * nothing; a preset keeps it (ID 142). */
+ * Soft Wax: SPRING (app_host.py; make test). THROW TO SPRING: THROW, and the next snare hit alone goes into a spring tank,
+ * not the echoes; COLOUR's KNOB 4, SPRING, its size (Theo 2026-12-20). Only that hit feeds it (SNARE SEND's hits and
+ * THROW TO SNARE's don't); it rings about REV DECAY x 1.25 and then costs nothing; a preset keeps it (ID 142). */
 #include <stdio.h>
 #include <math.h>
 #include <sys/mman.h>
@@ -70,36 +70,45 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;
 
-    ok(knob[K_SPRING] == 0 && K_MAX[K_SPRING] == 20 && !sw_spare(K_SPRING), "power-on: SPRING 0, 0 to 20, a setting (no longer COLOUR's spare)");
+    ok(knob[K_SPRING] == 14 && knob[K_CRUSH] == 0 && knob[K_HALO] == 0 && K_MAX[K_SPRING] == 20 && !sw_spare(K_SPRING), "power-on: SPRING 14 (COLOUR's others off), 0 to 20, a setting");
     ok(PG_COLOUR * 4u + 3u == K_SPRING && !strcmp(K_NAME[K_SPRING], "SPRING") && !strcmp(K_SHORT[K_SPRING], "SPRG") && HELP[K_SPRING][0], "COLOUR's KNOB 4, named, with help");
-    ok(K_ID[K_SPRING] == 142u, "its preset ID: 142 (claimed)");
+    ok(K_ID[K_SPRING] == 142u && K_MAX[K_DR_THROW] == TH_SPRING, "its preset ID: 142 (claimed); THROW TO's fourth: SPRING");
+    { char v[16]; knob[K_DR_THROW] = TH_SPRING; frame(); sw_val_text(K_DR_THROW, v); ok(!strcmp(v, "SPRING"), "THROW TO shows SPRING"); }
 
-    knob[K_SEND] = 0; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_DR_THROW] = TH_SNARE; knob[K_SN_SEND] = 20;
+    knob[K_SEND] = 0; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_SN_SEND] = 20; knob[K_FEEDBACK] = 40;
     sw_groove = 1; sw_restart = 1; run(0.5f); quiet();
 
-    /* SPRING 0: a throw is as before */
+    /* THROW TO SNARE: the echoes, no spring */
+    knob[K_DR_THROW] = TH_SNARE; run(0.05f);
     snares = 0; tap(0); watch(2);
-    ok(snares > 0 && !E.spring.on, "SPRING 0: a thrown snare, no spring");
+    ok(snares > 0 && !E.spring.on, "THROW TO SNARE: a thrown snare into the echoes, no spring");
 
-    /* SPRING 20: SNARE SEND's hits never reach it, a throw does */
-    knob[K_SPRING] = 20; run(0.05f);
-    ok(fabsf(E.spring.amt - 1.0f) < 1e-6f, "SPRING 20: all of it");
+    /* SNARE SEND's everyday hits never reach it */
     snares = 0; pk_max = 0; watch(2);
     ok(snares > 1 && !E.spring.on && pk_max == 0.0f, "the snare's own hits (SNARE SEND 20): no spring");
-    sn_sg = -1.0f; snares = 0; pk_max = 0; tap(0);
+
+    /* THROW TO SPRING: the next snare alone, into the spring and not the echoes */
+    knob[K_SN_SEND] = 0; knob[K_DR_THROW] = TH_SPRING; knob[K_SPRING] = 20; run(0.05f); quiet();
+    ok(fabsf(E.spring.amt - 1.0f) < 1e-6f, "SPRING 20: all of it");
+    sn_sg = 0.0f; snares = 0; pk_max = 0; tap(0); run(0.02f);
+    ok(E.drums.spring_armed && !E.drums.throw_armed && !E.throw_armed && lit(0) == 1, "THROW: the next snare armed for the spring (the key lit), no echo throw");
     while (!snares) run(0.01f);
-    ok(sn_sg >= 0.0f, "THROW: the next snare thrown");
+    uint32_t t_hit = blocks;
+    ok(sn_sg < 0.0f && !E.drums.spring_armed && E.drums.v[DR_SNARE].spr, "the next snare: into the spring, not thrown into the echoes");
     watch(0.3f);
     float sp = snare_peak();
     printf("a snare hit peaks at %.3f, its spring at %.3f\n", sp, pk_max);
-    ok(E.spring.on && pk_max > 0.25f * sp && pk_max < 1.5f * sp, "the thrown hit rings in the spring, about as loud as the hit");
+    ok(E.spring.on && pk_max > 0.4f * sp && pk_max < 1.5f * sp, "it rings in the spring, about as loud as the hit");
+    ok(pool() < 0.5, "and the echoes stay empty");
+    {   uint32_t n0 = snares; watch(1.5f);
+        ok(snares > n0 && !E.drums.v[DR_SNARE].spr, "one press, one hit: the next snare plays dry"); }
 
     /* it rings about REV DECAY x 1.25, then stops costing anything */
-    {   uint32_t t0 = blocks, t1 = 0;
+    {   uint32_t t0 = t_hit, t1 = 0;
         float dec = E.spring.decay;
         while (E.spring.on && blocks - t0 < 12u * 44100u / BLOCK) { run((float)BLOCK / 44100.0f); }
         t1 = blocks - t0;
-        printf("SPRING's decay %.2f s: rang %.2f s more\n", dec, (double)t1 * BLOCK / 44100.0);
+        printf("SPRING's decay %.2f s: rang %.2f s after the hit\n", dec, (double)t1 * BLOCK / 44100.0);
         ok(!E.spring.on, "rung out: idle");
         ok(t1 * (float)BLOCK / 44100.0f > 0.3f * dec && t1 * (float)BLOCK / 44100.0f < 1.6f * dec, "it rings for about its decay");
     }

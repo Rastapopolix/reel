@@ -48,7 +48,7 @@ SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *
         sp_line[s->w] = (int16_t)clampf(u * SP_ONE, -32767.0f, 32767.0f);
         s->w = (s->w + 1) & (SP_MAX - 1);
         float yl = u, yr = (float)sp_line[t] * (1.0f / SP_ONE);
-        L[i] += yl; R[i] += yr; rv[i] += 0.15f * (yl + yr);
+        L[i] += 1.5f * yl; R[i] += 1.5f * yr; rv[i] += 0.2f * (yl + yr);
         float m = fm_fabsf(yl); if (m > pk) pk = m;
     }
     s->pk = pk;

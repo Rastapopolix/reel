@@ -331,14 +331,14 @@ WOBBLE and FLUTTER start at 60 %, as TAPE has always sounded; AGE and DROPOUT st
 ### FX: COLOUR
 
 Three colours for the feedback path, and a spring. CRUSH, FOLD and HALO go into the delay, so they build up repeat
-after repeat; SPRING splashes a thrown snare. All start off.
+after repeat; they start off. SPRING sets the size of a spring splash on the snare.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
 | 2 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
 | 3 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
-| 4 | SPRING | A spring tank's splash on a thrown snare: the hit comes back with a spring's chirp and drip, and a little of it goes into the reverb. It rings a little longer than REVERB DECAY (1.25 times, 1 to 8 s). Only a throw feeds it: set **THROW TO** (SENDS, under ARP) to **SNARE** or **+SNARE** and press THROW. SNARE SEND's everyday hits stay dry of it. **0** at power-on: off. FINE for small steps. |
+| 4 | SPRING | How big the spring splash is: set **THROW TO** (SENDS, under ARP) to **SPRING**, press THROW, and the next snare hit goes into a small spring tank, coming back with a spring's chirp and drip (and a little into the reverb). One press, one hit: the hits after it stay dry. It rings a little longer than REVERB DECAY (1.25 times, 1 to 8 s). **14** at power-on; **0**: no splash. FINE for small steps. |
 
 ### FX: SPACE
 
@@ -694,7 +694,7 @@ its part's level on MIX. The kick has none: it stays dry and keeps the low end c
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | THROW TO | What the THROW key (and CC 20) catches: **STAB**, the next stab, as at power-on; **+SNARE**, the next stab and the next snare hit; **SNARE**, only the next snare hit. A thrown snare goes into the echoes at full send, that one hit alone, and into the spring when SPRING (COLOUR) is up. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab. |
+| 1 | THROW TO | What the THROW key (and CC 20) catches: **STAB**, the next stab, as at power-on; **+SNARE**, the next stab and the next snare hit; **SNARE**, only the next snare hit; **SPRING**, the next snare hit into a spring tank instead of the echoes (its size: SPRING, on COLOUR). A thrown snare goes into the echoes at full send, that one hit alone. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab. |
 | 2 | SNARE SEND | How much of every snare hit goes into the echoes. |
 | 3 | HATS SEND | How much of the hats. |
 | 4 | PERC SEND | How much of the percussion. |
