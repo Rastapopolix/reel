@@ -197,7 +197,7 @@ int main(void)
     hold_down(); hold_up(); CHECK(!ln_held(), "a tap lets go of the rest");
     hold_down(); turn(3, -1); hold_up(); CHECK(ln_held() == 11u, "from nothing, KNOB 3 left: all but C (%u)", ln_held());
     hold_down(); hold_up();
-    sw_page = PG_TIME; turn(1, 1); uint8_t div = ln_div[1];
+    sw_page = PG_TIME; knob[K_LINE] = 0; frames(1); turn(1, 1); uint8_t div = ln_div[1];   /* (LINE from A: HOLD + a knob moves it) */
     turn(4, 2); CHECK(ln_held() == 2u && !strcmp(val(K_LREV), "HOLD"), "TIME's KNOB 4 holds B (%u, %s)", ln_held(), val(K_LREV));
     CHECK(!strcmp(val(K_LTIME), "0 ST") && !strcmp(sw_knob_name(K_LTIME), "SPEED"), "its TIME is its SPEED (%s)", val(K_LTIME));
     turn(2, 2); CHECK(!strcmp(val(K_LTIME), "+7 ST") && fabsf(E.delay.p.l[1].speed - 1.4983f) < 1e-3f && E.delay.p.l[0].speed == 1.0f, "up a fifth, B alone (%s)", val(K_LTIME));
@@ -268,6 +268,26 @@ int main(void)
     ln_hold_all(0); frames(1);
     knob[K_SF_CRACKLE] = 10; knob[K_SF_HISS] = 20; knob[K_SF_JITTER] = 20; knob[K_SATURATE] = 3; sw_init(); frames(2);
     CHECK(knob[K_SF_CRACKLE] == 10 && knob[K_SF_HISS] == 20 && knob[K_SF_JITTER] == 20 && knob[K_SATURATE] == 10, "INIT leaves SURFACE (the device's), sets SATURATE back");
+    /* OP2 kept down: TIME (Theo 2026-12-20), to hold lines and set a held line's SPEED; a tap stays where it is */
+    sw_groove = 0; knob[K_CHARACTER] = DC_TAPE; ln_hold_all(0); hold_key = HK_UP; sw_page = PG_DUB; frames(2);
+    hold_down(); hold_up(); CHECK(sw_page == PG_DUB && ln_held() == 15u, "a tap: all four held, the page stays");
+    hold_down(); hold_up(); CHECK(sw_page == PG_DUB && !ln_held(), "a tap again: let go, the page stays");
+    { uint32_t t0 = fm1_ms; hold_down(); while (fm1_ms - t0 < 200u) frames(1); CHECK(sw_page == PG_DUB, "down 0.2 s: not yet"); }
+    frames(6); CHECK(sw_page == PG_TIME && ln_held() == 15u, "kept down: TIME, all four held");
+    hold_up(); CHECK(sw_page == PG_TIME, "let go: TIME stays");
+    ln_hold_all(0); sw_page = PG_CHORD; knob[K_LINE] = 0; frames(2);
+    hold_down(); turn(3, 1); CHECK(sw_page == PG_TIME && ln_held() == 4u && knob[K_LINE] == 2u, "HOLD + KNOB 3 right, at once: TIME, C alone held, LINE on C (%u, %u)", ln_held(), knob[K_LINE]);
+    turn(2, 1); CHECK(ln_held() == 6u && knob[K_LINE] == 1u, "and KNOB 2: B too, LINE on B, the last touched");
+    hold_up(); frames(2);
+    {   uint8_t sp = ln_speed[1];
+        CHECK(sw_page == PG_TIME && ln_held() == 6u, "let go: TIME, B and C held");
+        turn(2, 2); frames(2);
+        CHECK(ln_speed[1] != sp && ln_speed[2] == SPEED_1, "then KNOB 2: B's SPEED (%u to %u), C's left", sp, ln_speed[1]);
+    }
+    ln_hold_all(0); ln_speed[1] = SPEED_1; sw_page = PG_DUB; frames(2);
+    { uint32_t bit = 0, k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == MV_THROW) bit = 1u << k;
+      fm1_in.notes |= bit; fm1_in.notes_pressed |= bit; frames(1); fm1_in.notes &= ~bit; frames(30);
+      CHECK(sw_page == PG_DUB, "another key down long: no TIME"); }
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }

@@ -1859,6 +1859,14 @@ static void mu_to(uint32_t w)                           /* the mutes to w: on th
 static uint32_t mu_wants(void) { return mu_pend ? mu_want : mu_on; }
 enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
 static uint32_t hold_key;
+static uint32_t hk_ms, hk_time;                         /* OP2 (HOLD) went down then; it has opened TIME since */
+#define HK_TIME_MS 300u                                 /* kept down this long: to TIME (Theo 2026-12-20) */
+static void hk_to_time(void)                            /* OP2 kept down (or a knob turned with it): TIME, to hold lines and set SPEED */
+{
+    hk_time = 1;
+    if (sw_page != PG_TIME) { sw_page = PG_TIME; sw_turned = 0; }
+    sw_turned_ms = fm1_ms;
+}
 static void sw_init(void)
 {
     uint32_t i;
@@ -2122,6 +2130,7 @@ static void app_frame(uint32_t m)
         sw_theme();
         sw_look_ms = fm1_ms;
     }
+    if (hold_key != HK_UP && !hk_time && fm1_ms - hk_ms >= HK_TIME_MS) hk_to_time();   /* OP2 kept down: TIME (a tap: no) */
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
@@ -2230,6 +2239,7 @@ static void app_frame(uint32_t m)
             else if (mv == MV_HOLD) {
                 if (ln_want()) hold_key = HK_LET;
                 else { ln_hold_to(15u); hold_key = HK_CAUGHT; }
+                hk_ms = fm1_ms; hk_time = 0;
             }
             else sw_rev = !sw_rev;
         } else if ((down & bit) && (sw_page == PG_BSTEPS || (bt_arm && sw_groove))) {   /* a bass note */
@@ -2358,6 +2368,8 @@ static void app_frame(uint32_t m)
                 uint32_t w = hold_key == HK_CAUGHT && st > 0 ? 0u : ln_want();   /* (left: all but this one) */
                 hold_key = HK_KNOBS;
                 ln_hold_to(st > 0 ? w | 1u << i : w & ~(1u << i));
+                knob[K_LINE] = (uint8_t)i;                      /* (LINE on it: let go, KNOB 2 is its SPEED) */
+                hk_to_time();
                 sw_turned = 0;
                 continue;
             }
