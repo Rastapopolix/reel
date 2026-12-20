@@ -176,7 +176,7 @@ int main(int argc, char **argv)
              pr_pack1(old, kk); scramble(i + 400u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v1 slot loads"));
     for (i = 0; i < 6u; i++)                            /* a v4 slot (2026-12-18 .. v5) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 500u);
-             for (uint32_t k = 0, n = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && ++n > PS4_N) knob[k] = knob0[k], knob_f[k] = 0;   /* (past its list) */
+             for (uint32_t k = 0, n = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && (++n > PS4_N || K_ID[k] >= 138u)) knob[k] = knob0[k], knob_f[k] = 0;   /* (past its list; PAD 2, newer than v4) */
              memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap(); pr_pack4(old); ok(old[0] == PS4_TAG, "a v4 slot made");
              scramble(i + 600u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v4 slot loads"));
