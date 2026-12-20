@@ -68,7 +68,7 @@ int main(void)
     /* ABOUT: KNOB 1 left the mark, right the code */
     frames(200);                                        /* (the power-on over) */
     sw_page = PG_ABOUT; sw_turned = 0; frames(4);
-    ok(REC.help == 1u && !strcmp(REC.h_foot, "KNOB 1: < MARK  MANUAL >"), "ABOUT: the words, the knob's way to the mark and the manual");
+    ok(REC.help == 1u && !strcmp(REC.h_foot, "< MARK  MANUAL >"), "ABOUT: the words, the knob's way to the mark and the manual");
     ok(rec_text_w(REC.h_foot, 1) <= 144, "the foot fits the card");
     for (int day = 0; day < 2; day++) {
         sw_day = (uint8_t)day; sw_theme(); frames(2);
@@ -108,10 +108,10 @@ int main(void)
                 static uint16_t ring[240 * 240];
                 int in = 0, out = 0, lo = 999, hi = 0;
                 memset(ring, 0, sizeof ring);
-                rec_strip_arc(ring, 0, 240, NAME[k], REC_ARC_RB, 1, 1);   /* (with its halo: the widest it draws) */
+                rec_strip_arc(ring, 0, 240, NAME[k], REC_ARC_RB, 1, 1, REC_RIM_SEMI);   /* (with its halo: the widest it draws) */
                 for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (ring[y * 240 + x]) {
                     int d2 = (2 * x - 239) * (2 * x - 239) + (2 * y - 239) * (2 * y - 239), d = (int)fm_sqrtf((float)d2) / 2;
-                    if (d > 92 && d < 112) in++; else out++;
+                    if (d > 88 && d < 108) in++; else out++;
                     if (y < lo) lo = y;
                     if (y > hi) hi = y;
                 }

@@ -1447,7 +1447,7 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_title[0] = 0;
     for (j = 0; j < 5u; j++) str_cpy(REC.b_line[j], top + j < n ? PAGE_NAME[PB_LIST[pb_down - 1u][top + j]] : "", 12);
     REC.b_sel = (uint8_t)(at - top);
-    str_cpy(REC.b_foot, "KNOBS: PAGE", 16);   /* (short enough to show bold: rec_strip_foot) */
+    str_cpy(REC.b_foot, "KNOBS: PAGE", 16);
 }
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code,
                                                          * then 2 .. 11 the ten ox-herding pictures (an easter egg: past the manual's code, KNOB 1
@@ -1469,7 +1469,7 @@ static uint32_t ox_unpack(uint32_t i)                   /* picture i (0 ..) into
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
     char t[96];
-    REC.h_pic = 0;
+    REC.h_pic = 0; REC.h_name = (uint8_t)(ab_view > 1);
     if (ab_view > 1) {                                  /* an ox-herding picture: its number and name under it */
         uint32_t i = (uint32_t)ab_view - 2u;
         if (i != 5u) { if (ox_have != (int32_t)i) (void)ox_unpack(i); REC.h_pic = ox_buf; }   /* (the sixth: the mark) */
@@ -1495,7 +1495,7 @@ static void sw_about(void)                              /* the name, the build, 
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
     help_wrap(t);
-    str_cpy(REC.h_foot, "KNOB 1: < MARK  MANUAL >", sizeof REC.h_foot);
+    str_cpy(REC.h_foot, "< MARK  MANUAL >", sizeof REC.h_foot);   /* (KNOB 1 either way; short enough for the foot) */
 }
 #include "sounds.c"
 static void sw_big_label(void)
