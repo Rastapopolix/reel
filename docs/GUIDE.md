@@ -3,7 +3,7 @@
 **Reel is being built from Soft Wax.** Until its own pages are written, this guide still describes Soft Wax, whose
 controls the test builds still mostly have.
 
-<p align="center"><img src="img/logo.svg" width="240" alt="Soft Wax: a worn record drawn in one brush stroke, black on paper"></p>
+<p align="center"><img src="img/reels.svg" width="240" alt="Reel: six coloured tape spools round a capstan"></p>
 
 Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, made for the offbeat stab, into a
 four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
