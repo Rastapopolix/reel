@@ -7,6 +7,55 @@
 static const int AP_LEN[RV_AP] = {223, 167, 557, 379};
 static const int LN_LEN[RV_LINES] = {1201, 1433, 1699, 1951};
 
+/* ---- SPRING ---- */
+
+#define SP_MAX 2048                                     /* the loop's memory (a power of two) */
+#define SP_LEN 1543                                     /* the loop: 35 ms */
+#define SP_TAP 611                                      /* the right channel's tap, earlier in the loop */
+#define SP_AP 12                                        /* the chain's all-passes ... */
+#define SP_K 3                                          /* ... each stretched over 3 samples: the chirp */
+#define SP_ONE 8192.0f
+static int16_t sp_line[SP_MAX] SW_POOL;
+static float sp_ap[SP_AP][SP_K] SW_POOL;
+
+static void spring_clear(Spring *s)
+{
+    for (int i = 0; i < SP_MAX; i++) sp_line[i] = 0;
+    for (int k = 0; k < SP_AP; k++) for (int j = 0; j < SP_K; j++) sp_ap[k][j] = 0.0f;
+    s->hp = s->lp = s->pk = 0.0f; s->w = s->apw = s->on = s->quiet = 0;
+}
+void spring_init(Spring *s) { spring_clear(s); s->amt = 0.0f; s->decay = 3.0f; }
+
+SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *rv, int n)
+{
+    int fed = 0;
+    for (int i = 0; i < n; i++) if (in[i] != 0.0f) { fed = 1; break; }
+    if (!s->on) { if (!fed || s->amt <= 0.0f) return; s->on = 1; s->quiet = 0; }
+    const float fb = fm_powf(10.0f, -3.0f * (float)SP_LEN / (SR * fm_maxf(s->decay, 0.5f)));
+    const float hk = onepole(300.0f, SR), lk = onepole(3800.0f, SR), a = 0.6f, amt = s->amt;
+    float pk = 0.0f;
+    for (int i = 0; i < n; i++) {
+        float x = in[i] * amt;
+        s->hp += hk * (x - s->hp); x -= s->hp;
+        int r = (s->w - SP_LEN) & (SP_MAX - 1), t = (s->w - SP_TAP) & (SP_MAX - 1);
+        s->lp += lk * ((float)sp_line[r] * (1.0f / SP_ONE) - s->lp);
+        float u = x + fb * s->lp;
+        for (int k = 0; k < SP_AP; k++) {               /* the dispersion: each pass smeared a little more */
+            float d = sp_ap[k][s->apw], v = u + a * d;
+            sp_ap[k][s->apw] = v; u = d - a * v;
+        }
+        if (++s->apw >= SP_K) s->apw = 0;
+        sp_line[s->w] = (int16_t)clampf(u * SP_ONE, -32767.0f, 32767.0f);
+        s->w = (s->w + 1) & (SP_MAX - 1);
+        float yl = u, yr = (float)sp_line[t] * (1.0f / SP_ONE);
+        L[i] += yl; R[i] += yr; rv[i] += 0.15f * (yl + yr);
+        float m = fm_fabsf(yl); if (m > pk) pk = m;
+    }
+    s->pk = pk;
+    if (fed || pk > 2e-4f) s->quiet = 0;
+    else if (++s->quiet > 40) spring_clear(s);           /* (rung out: -74 dB for 40 blocks) idle, cleared for the next */
+}
+
 static void reverb_config(Reverb *r)
 {
     float s = 0.45f + 1.15f * clampf(r->p.size, 0.0f, 1.0f);

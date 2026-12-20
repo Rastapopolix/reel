@@ -38,6 +38,7 @@ typedef struct {
     float send[DR_N];                                     /* into the echoes, 0..1 */
     int throw_armed;                                      /* THROW on the snare: its next hit at full send */
     int kick_hit;                                         /* a kick since the last block (the bass ducks: engine_post) */
+    float *thrown;                                        /* when set: a thrown hit's sound, mono, added in (SPRING's input) */
     Rng rng;
 } Drums;
 

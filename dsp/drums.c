@@ -167,6 +167,7 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int 
             y *= g;
             L[i] += y * pl; R[i] += y * pr;
             if (s > 0.0f) { XL[i] += y * sl; XR[i] += y * sr; }
+            if (v->sg >= 0.0f && d->thrown) d->thrown[i] += y;   /* (a throw: into the spring too) */
         }
         /* the falls that never end by themselves (the click, the pitch's drop) go to 0 under -120 dB: left to fall they
          * reach denormals, each sample of which costs the FPU many times a normal one (the kick: 20 x, for most of its

@@ -27,7 +27,7 @@ static const char *const HELP[K_COUNT] = {
     /* LFO 2 */ "How fast the second LFO moves. Far right, it locks to the bar.", "How much the second LFO moves its DEST.", "What the second LFO moves. E: something in the echoes.", "Smooth, straight or random steps.",
     /* SPACE */ "How much reverb.", "How long the reverb lasts.", "Widens the sound with a slow shimmer.", "The whole mix through tape: more pushes it warmer and thicker.",
     /* TAPE */ "Slow pitch drift in the echoes.", "Fast pitch shake in the echoes.", "Each repeat loses a little top and a little level.", "Short dips, as on worn tape.",
-    /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "",
+    /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "A spring splash on a thrown snare (SENDS: THROW TO SNARE or +SNARE). 0: off.",
     /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.", "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.", "How long each stab lasts.",
     /* LOOP */ "How many bars the loop has.", "The loop's grid: where a key you record lands, and the loop played on it. 1/16 puts it back as played.", "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
     /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",

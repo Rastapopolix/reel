@@ -58,6 +58,19 @@ typedef struct {
 void reverb_init(Reverb *r);
 void reverb_ready(Reverb *r);
 void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n);   /* mono in, adds to out */
+/* SPRING: a small spring tank for a thrown snare (Theo 2026-12-20). The hit goes round a short loop (about 35 ms, a
+ * spring's length) through a chain of stretched all-passes, which smear each pass into the chirp and drip of a spring;
+ * damped, it dies away over decay seconds. Only a throw feeds it, and it costs nothing once it has rung out. Its memory
+ * is the pool's (one spring: space.c's), its state here. */
+typedef struct {
+    float amt, decay;       /* 0..1 (SPRING), seconds */
+    float hp, lp, pk;       /* the input's low cut, the loop's damping, the loudest this block */
+    int w, apw, on, quiet;  /* the loop's and the all-passes' places; ringing; blocks under the floor */
+} Spring;
+void spring_init(Spring *s);
+/* in: the thrown hit (mono); adds the spring to L, R and a little to rv (the reverb's send) */
+void spring_block(Spring *s, const float *in, float *L, float *R, float *rv, int n);
+
 void chorus_init(Chorus *c);
 void chorus_block(Chorus *c, float *L, float *R, int n);                          /* in place */
 void tape_init(Tape *t);
