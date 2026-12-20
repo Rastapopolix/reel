@@ -69,6 +69,22 @@ SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
         if (v->inc[1] > 0.45f || v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;
     }
     r->sounding = on;
+    {   /* over VOICES (turned down while full): the quietest go quickly, tails first, till no more than VOICES are left */
+        int over = 0;
+        for (k = 0; k < RL_V; k++) { RlVoice *v = &r->v[k]; if ((v->gate > 0.0f || v->env > 0.0f) && (v->gate > 0.0f || v->rel >= 0.5f)) over++; }
+        over -= r->cap;
+        while (over-- > 0) {
+            int t = -1, t_held = 1;
+            for (k = 0; k < RL_V; k++) {
+                RlVoice *v = &r->v[k];
+                int held = v->gate > 0.0f;
+                if (!held && (v->env <= 0.0f || v->rel < 0.5f)) continue;
+                if (t < 0 || held < t_held || (held == t_held && v->env * v->vel < r->v[t].env * r->v[t].vel)) { t = k; t_held = held; }
+            }
+            if (t < 0) break;
+            r->v[t].gate = 0.0f; r->v[t].hold = 0; r->v[t].rel = 0.08f;
+        }
+    }
     if (!on) { r->y[0] = r->y[1] = 0.0f; r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; return; }
     const float ka = tc(r->att, DR), kidx = tc(1.2f, DR);
     const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(r->tone, 0.0f, 1.0f)), DR);
