@@ -23,12 +23,12 @@ static void turn1(int by) { fm1_in.enc_steps[2] += by; frames(3); }
 static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; frames(1); }
 static void let(uint32_t b) { fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; frames(1); }
 static void save_oct_up(void) { press(SW_BTN_SAVE); press(SW_BTN_OCTUP); let(SW_BTN_OCTUP); let(SW_BTN_SAVE); frames(2); }
-static int tex_is_mark(int day)                         /* the label's print, pixel for pixel the mark (DAY: inverted in the ring) */
+static int tex_is_mark(int day)                         /* the label's print, pixel for pixel the mark (DAY too: its dark label shows him light) */
 {
     for (int i = 0; i < MARK_LABEL_N * MARK_LABEL_N; i++) {
         int x = i % MARK_LABEL_N, y = i / MARK_LABEL_N, dx = 2 * x - MARK_LABEL_N + 1, dy = 2 * y - MARK_LABEL_N + 1, d2 = dx * dx + dy * dy;
         int b = (MARK_LABEL[y * ((MARK_LABEL_N + 7) / 8) + (x >> 3)] >> (x & 7)) & 1;
-        if (day && d2 <= 4 * 40 * 40 && d2 > 4 * 5 * 5) b = !b;
+        (void)day; (void)d2;   /* (before 2026-12-20, DAY printed him the other way in the ring: dark on light) */
         if ((rec_tex[i] == 0) != b) return 0;          /* (made, then: print 0, paper its grain) */
     }
     return 1;
@@ -144,7 +144,7 @@ int main(void)
       ok(sw_octv == oct, "with SAVE, OCT+ leaves the octave");
       ok(sw_page == pg0 && sw_page != PG_PRESETS, "and SAVE doesn't open PRESETS");
       sw_day = 1; sw_theme(); frames(3);
-      ok(tex_is_mark(1), "DAY: the mark printed again for the dark label");
+      ok(tex_is_mark(1), "DAY: the mark printed as made, so the dark label shows him light on dark (Theo 2026-12-20)");
       sw_day = 0; sw_theme(); frames(3);
       save_oct_up();
       ok(!REC.mark && !tex_is_mark(0), "again: the chord back");

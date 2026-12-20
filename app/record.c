@@ -202,12 +202,12 @@ static void rec_make_label(const Record *r)
 {
     int i;
     for (i = 0; i < REC_LT * REC_LT; i++) rec_tex[i] = 0;
-    if (r->mark) {                                      /* the herdboy: printed as he is (DAY's dark label: the other way) */
+    if (r->mark) {                                      /* the herdboy as printed: on DAY's dark label, light lines on dark, as the chord's
+                                                         * label is (Theo 2026-12-20; it was dark on light there, and the label disappeared) */
         _Static_assert(REC_LT == MARK_LABEL_N, "the mark is the label's size");
         for (i = 0; i < REC_LT * REC_LT; i++) {
-            int x = i % REC_LT, y = i / REC_LT, dx = 2 * x - REC_LT + 1, dy = 2 * y - REC_LT + 1, d2 = dx * dx + dy * dy;
-            uint8_t b = (uint8_t)((MARK_LABEL[y * ((REC_LT + 7) / 8) + (x >> 3)] >> (x & 7)) & 1u);
-            rec_tex[i] = r->h_day && d2 <= 4 * 40 * 40 && d2 > 4 * 5 * 5 ? (uint8_t)!b : b;
+            int x = i % REC_LT, y = i / REC_LT;
+            rec_tex[i] = (uint8_t)((MARK_LABEL[y * ((REC_LT + 7) / 8) + (x >> 3)] >> (x & 7)) & 1u);
         }
         return;
     }
