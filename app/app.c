@@ -1250,6 +1250,12 @@ static void mo_to_text(char *v, uint32_t dev, const char *pre)
 #endif
     str_cpy(v + str_len(v), "DEV ", 5); fmt_int(v + str_len(v), (int32_t)dev);
 }
+static void fmt_secs(char *v, float t)                  /* a time: "540 MS" under a second, then tenths, "2.4 S" */
+{
+    int32_t ms = (int32_t)(t * 1000.0f + 0.5f), d = (ms + 50) / 100;
+    if (ms < 1000) { fmt_int(v, ms); str_cpy(v + str_len(v), " MS", 4); return; }
+    fmt_int(v, d / 10); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), d % 10); str_cpy(v + str_len(v), " S", 3);
+}
 static void sw_val_text(uint32_t i, char *v)            /* a knob's value as shown */
 {
     if ((i == K_BS_MOVE || i == K_BS_DENS || i == K_BS_GRID || i == K_BS_LEN) && knob[K_BS_MODE] == BM_STEPS) {
@@ -1325,10 +1331,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_PD_OCT: { static const char *const PO[5] = {"-2", "-1", "0", "+1", "+2"}; n = PO[k > 4u ? 4u : k]; } break;
     case K_PD_PITCH: n = PD_INT_NAME[k < PD_INTS ? k : PD_INT0]; break;   /* (a fifth, fourth or third either way, or none) */
     case K_PD_RATE: { static const char *const PR[PD_RATES] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}; n = PR[k < PD_RATES ? k : 1u]; } break;
-    case K_PD_SWELL: { float t = pd_swell_s(k); int32_t ms = (int32_t)(t * 1000.0f + 0.5f);
-        if (ms < 1000) { fmt_int(v, ms); str_cpy(v + str_len(v), " MS", 4); }
-        else { fmt_int(v, ms / 1000); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), (ms % 1000) / 100); str_cpy(v + str_len(v), " S", 3); }
-        return; }
+    case K_PD_SWELL: fmt_secs(v, pd_swell_s(k)); return;
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
     case K_KICK: n = KK_NAME[k < KK_TYPES ? k : KK_DUB]; break;
@@ -1383,7 +1386,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         uint32_t ms = (uint32_t)(sw_time(sw_kf[i]) * 1000.0f + 0.5f);
         fmt_int(v, (int32_t)ms); str_cpy(v + str_len(v), "MS", 3); return;
     }
-    case K_REV_DECAY: fmt_int(v, (int32_t)(E.reverb.p.decay * 10.0f + 0.5f) / 10); str_cpy(v + str_len(v), " S", 3); return;
+    case K_REV_DECAY: fmt_secs(v, E.reverb.p.decay); return;   /* (was whole seconds: several clicks looked the same, Theo 2026-12-20) */
     case K_LFO_RATE: case K_L2_RATE: {
         if (k > SW_LFO_FREE) { str_cpy(v, LFO_SYNC_NAME[k - SW_LFO_FREE - 1u], 8); return; }
         uint32_t c = (uint32_t)((i == K_L2_RATE ? E.chord.p.lfo2_rate : E.chord.p.lfo_rate) * 100.0f + 0.5f);

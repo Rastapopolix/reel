@@ -262,6 +262,16 @@ int main(void)
         ok(fabsf(E.pad.duck - 1.0f) < 0.01f && dk > 0.5f, "DUCK 20: the whole dip, on the kick");
         knob[K_PD_DUCK] = 0; knob[K_PD_LEVEL] = 0; knob[K_DR_BANK] = 0; run(0.5f);
     }
+    {   /* REV DECAY shown as SWELL is (Theo 2026-12-20: in whole seconds, several clicks showed the same) */
+        char w[16]; int k, rep = 0; uint8_t r0 = knob[K_REV_DECAY], f0 = knob_f[K_REV_DECAY];
+        knob_f[K_REV_DECAY] = 0;
+        knob[K_REV_DECAY] = 0; run(0.02f); sw_val_text(K_REV_DECAY, v); ok(streq(v, "500 MS"), "REV DECAY 0: 500 MS");
+        knob[K_REV_DECAY] = 10; run(0.02f); sw_val_text(K_REV_DECAY, v); ok(streq(v, "1.0 S"), "REV DECAY 10: 1.0 S");
+        knob[K_REV_DECAY] = 40; run(0.02f); sw_val_text(K_REV_DECAY, v); ok(streq(v, "8.0 S"), "REV DECAY 40: 8.0 S");
+        for (k = 0; k <= 40; k++) { knob[K_REV_DECAY] = (uint8_t)k; run(0.02f); sw_val_text(K_REV_DECAY, v); if (k && streq(v, w)) rep++; for (int c = 0; c < 16; c++) w[c] = v[c]; }
+        ok(rep <= 1, "REV DECAY: each click shows a new time (one pair near 1.1 S at most)");
+        knob[K_REV_DECAY] = r0; knob_f[K_REV_DECAY] = f0; run(0.02f);
+    }
     printf("pad: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

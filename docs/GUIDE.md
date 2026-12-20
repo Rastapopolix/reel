@@ -346,7 +346,7 @@ The whole mix's finish: the reverb, the chorus and the tape at the very end.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | REVERB | How much reverb. |
-| 2 | REVERB DECAY | How long it lasts. |
+| 2 | REVERB DECAY | How long it lasts: **500 MS** to **8.0 S**, each click about 7 % longer. |
 | 3 | CHORUS | Stereo chorus. |
 | 4 | SATURATE | The whole mix through tape at the very end, before the limiter: 50 % at power-on, as Soft Wax has always sounded; more is warmer and thicker, less is cleaner. |
 
