@@ -96,6 +96,21 @@ int main(void)
       knob[K_SCALE] = 0; }
     knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = PD_INT0; run(0.3f);
 
+    /* OCT- / OCT+ (Theo 2026-12-20): the stabs an octave down or up, the pad where it was; TRANSPOSE still moves it */
+    {   float p0[PAD_V], s0 = E.chord.p.transpose; int n0, n1, j, m, same = 1;
+        run(1.2f); n0 = notes_now(p0);
+        sw_octv = 1; run(1.2f); n1 = notes_now(a);
+        for (j = 0; j < n0; j++) { int hit = 0; for (m = 0; m < n1; m++) if (fabsf(a[m] - p0[j]) < 0.01f) hit = 1; same &= hit; }
+        ok(E.chord.p.transpose == s0 + 12 && n0 == n1 && n0 > 0 && same, "OCT+: the stabs up an octave, the pad where it was");
+        sw_octv = -1; run(1.2f); n1 = notes_now(a); same = 1;
+        for (j = 0; j < n0; j++) { int hit = 0; for (m = 0; m < n1; m++) if (fabsf(a[m] - p0[j]) < 0.01f) hit = 1; same &= hit; }
+        ok(E.chord.p.transpose == s0 - 12 && n0 == n1 && same, "OCT-: the same");
+        sw_octv = 0; knob[K_TRANSPOSE] += 2; run(1.2f); n1 = notes_now(a); same = 1;
+        for (j = 0; j < n0; j++) { int hit = 0; for (m = 0; m < n1; m++) if (fabsf(a[m] - p0[j] - 2.0f) < 0.01f) hit = 1; same &= hit; }
+        ok(same, "TRANSPOSE still moves it");
+        knob[K_TRANSPOSE] -= 2; run(1.2f);
+    }
+
     /* a new chord: it follows; ANSWER's repeats (UP the scale): it stays on the chord played */
     sw_root = 53; run(1.2f);
     na = notes_now(a); nb = chord_lowest(53, b); ok(same_notes(a, na, b, nb), "a new root: the pad follows it");

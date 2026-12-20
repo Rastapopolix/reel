@@ -779,6 +779,7 @@ static const char *const SN_NAME[SN_TYPES] = {"BLOCK", "WOOD", "CLAVE", "STICK",
 static const char *const KK_NAME[KK_TYPES] = {"THUMP", "SOFT", "DUB", "PUNCH", "DRIVEN", "HARD"};   /* KICK's */
 static const char *const PC_NAME[PC_TYPES] = {"TICK", "WOOD", "LOW", "TOM", "SHAKER"};               /* PERC's */
 static int8_t sw_octv;                                 /* OCT- / OCT+: every note -1 .. +1 octave (not kept in presets) */
+static int8_t pd_octv;                                 /* (sw_octv as the chord last took it: the pad leaves it out) */
 static volatile uint32_t sw_own;                        /* KEYS MODE NOTES: white keys held (bit j = white key j) */
 static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)sw_octv; }
 
@@ -907,6 +908,7 @@ static void sw_apply(void)
     c->scale = kv[K_SCALE]; c->key = kv[K_KEY]; c->notes = 1 + (int)(kv[K_NOTES] > K_MAX[K_NOTES] ? K_MAX[K_NOTES] : kv[K_NOTES]);
     c->stack = 2 + kv[K_STACK];
     c->transpose = sw_transpose();                      /* KEYS: TRANSPOSE and OCTAVE (OCT- / OCT+) on every note */
+    pd_octv = sw_octv;                                  /* (the OCT buttons' part of it, taken off the pad's notes again) */
     c->glide = 0.01f * fm_exp2f(0.25f * sw_kf[K_GLIDE]) * 0.5f;   /* 5 ms .. 320 ms (power-on 4: 10 ms, as before) */
     c->choke = kv[K_CHOKE];
     E.bass.level = 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
@@ -2612,10 +2614,11 @@ static void mo_chord_off(void)
     mo_cn_n = 0;
 }
 static int an_degrees(int note, int d);                 /* (answer.c: a note moved d steps along SCALE) */
-static int pd_notes(float *f, int n)                    /* the pad's notes: PITCH's steps along SCALE (0: as they are) */
-{
+static int pd_notes(float *f, int n)                    /* the pad's notes: PITCH's steps along SCALE (0: as they are); OCT- / OCT+ */
+{                                                       /* move the stabs only, the pad stays put (Theo 2026-12-20) */
     int d = PD_DEG[sw_kv[K_PD_PITCH] < PD_INTS ? sw_kv[K_PD_PITCH] : PD_INT0], i;
-    if (d) for (i = 0; i < n; i++) f[i] = (float)an_degrees((int)(f[i] + 0.5f), d);
+    float o = 12.0f * (float)pd_octv;
+    for (i = 0; i < n; i++) f[i] = d ? (float)an_degrees((int)(f[i] - o + 0.5f), d) : f[i] - o;
     return n;
 }
 static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
