@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: its USB names (app_host.py; make test): "Soft Wax FM-1", "Soft Wax In", "Soft Wax Out", bcdDevice 4.09 */
+ * Reel: its USB names (app_host.py; make test): "Reel FM-1", "Reel In", "Reel Out", bcdDevice 5.01 (Soft Wax: 4.09) */
 #include <stdio.h>
 uint32_t sim_room = 0x40000u;
 int sim_erase(uint32_t o) { return 0; }
@@ -16,8 +16,8 @@ static void is(const uint8_t *d, unsigned n, const char *s)
 }
 int main(void)
 {
-    is(STR2, sizeof STR2, "Soft Wax FM-1"); is(STR3, sizeof STR3, "Soft Wax In"); is(STR4, sizeof STR4, "Soft Wax Out");
-    if (DEV_DESC[12] != 0x09 || DEV_DESC[13] != 0x04) { fails++; printf("FAIL bcdDevice\n"); }
+    is(STR2, sizeof STR2, "Reel FM-1"); is(STR3, sizeof STR3, "Reel In"); is(STR4, sizeof STR4, "Reel Out");
+    if (DEV_DESC[12] != 0x01 || DEV_DESC[13] != 0x05) { fails++; printf("FAIL bcdDevice\n"); }
     printf("usbname_test: 4 checks, %d failed\n", fails);
     return fails != 0;
 }
