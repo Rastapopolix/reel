@@ -551,6 +551,7 @@ static int bs_note_of(uint32_t deg);                    /* (with the bass, below
 static uint32_t bs_steps(void);
 static uint32_t bt_count(void);
 static uint32_t bt_edit_ms;                             /* BSTEP: the last edit (STEP, NOTE, LENGTH, FEEL turned, a key) */
+static uint32_t st_edit_ms;                             /* STEPS: the same (STEP, ROOT, LENGTH, VEL turned, a key) */
 static int bt_still(void);
 static void bt_from_gen(void);
 static int sw_is_list(uint32_t k)
@@ -1657,8 +1658,15 @@ static void sw_draw(void)
         if (n <= 3u) str_cpy(REC.corner[2] + n, "BPM", 4);
     }
     {   /* LOOP: the shown bar's places cut into the rim, a root's letter where it changes; STEPS: the record stops
-         * at STEP (under the needle), its length along the edge */
-        uint32_t n = lp_places(), st = sw_page == PG_STEPS, b = st ? knob[K_ST_STEP] / 16u : sw_step_now() / 16u, j;
+         * at STEP (under the needle), its length along the edge. With PLAY it turns with the loop, as BSTEP's does,
+         * and an edit stops it at STEP for 2 s */
+        uint32_t ed = sw_page == PG_STEPS, still;
+        {   static uint8_t was[4] = {0xFF};
+            if (ed && was[0] != 0xFF && (knob[K_ST_STEP] != was[0] || knob[K_ST_ROOT] != was[1] || knob[K_ST_LEN] != was[2] || knob[K_ST_VEL] != was[3])) st_edit_ms = now;
+            was[0] = ed ? knob[K_ST_STEP] : 0xFF; was[1] = knob[K_ST_ROOT]; was[2] = knob[K_ST_LEN]; was[3] = knob[K_ST_VEL];
+        }
+        still = ed && (!sw_groove || (st_edit_ms && now - st_edit_ms < 2000u));
+        uint32_t n = lp_places(), st = ed, b = still ? knob[K_ST_STEP] / 16u : (sw_step_now() / 16u) % (n / 16u), j;
         uint32_t prev = 0;
 #define LP_SHOWN(i) (st ? (uint32_t)lp_root[i] : lp_root_at(i))   /* (STEPS: as played; elsewhere: as QUANTISE plays it) */
         for (j = n; j-- > 0;) if (LP_SHOWN(j)) { prev = LP_SHOWN(j); break; }   /* (the last root before the loop's top) */
@@ -1671,8 +1679,8 @@ static void sw_draw(void)
             if (rt) prev = rt;
         }
 #undef LP_SHOWN
-        REC.view = st ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u + 2048u) : -1;
-        REC.cur_len = st ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
+        REC.view = still ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u + 2048u) : -1;
+        REC.cur_len = still ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
         if (bt_still()) {                               /* BSTEP: the same, at the bass's STEP (playing: it turns, bt_still) */
             uint32_t at = knob[K_BT_STEP] % BS_MAX;
@@ -2204,6 +2212,7 @@ static void app_frame(uint32_t m)
             }
             sw_key_down = i + 1u;
             if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
+                st_edit_ms = fm1_ms;                    /* (playing: the record stops at STEP a while) */
                 knob[K_ST_ROOT] = (uint8_t)(sw_root - 35u);
                 if (!lp_root[knob[K_ST_STEP] % LP_MAX]) { knob[K_ST_LEN] = 1u; knob[K_ST_VEL] = 16u; }
                 lp_vox[knob[K_ST_STEP] % LP_MAX] = knob[K_KMODE] ? lp_vox_of(sw_own) : 0u;   /* (NOTES: the hand, its voicing) */
@@ -2344,6 +2353,10 @@ static void app_frame(uint32_t m)
             } else if (k == K_DR_BANK) {               /* (TECHNO first after OFF) */
                 v = (int32_t)DR_BANK_AT[knob[k] & 3u] + st;
                 knob[k] = DR_BANK_OF[v < 0 ? 0 : v > 3 ? 3 : v];
+            } else if (k == K_ST_STEP || k == K_BT_STEP) {   /* STEP: round the record, past the last place to 1:1 */
+                int32_t n = (int32_t)(k == K_ST_STEP ? lp_places() : bs_steps());
+                v = ((int32_t)knob[k] % n + st % n + n) % n;
+                knob[k] = (uint8_t)v;
             } else {
                 v = (int32_t)knob[k] + st;
                 v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
