@@ -43,6 +43,7 @@ typedef struct {
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
     int32_t view;                       /* STEPS: the turn shown (the record stopped there); -1: pos */
     uint8_t cur_len;                    /* STEPS: the place's length in 16ths (0: empty) */
+    uint8_t bar_mark;                   /* STEPS, BSTEP: the bar's start marked across the edge */
     uint8_t corner_inv;                 /* the bottom right word inverted (REC) */                      /* LINES: bit s, line s muted (its letter faded) */
     char label[8], tempo[12];           /* printed on the label */
     uint8_t mark;                       /* the label: the maker's mark instead (mark.h; SAVE + OCT+, app.c) */
@@ -525,7 +526,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     /* the steps on the rim: a dot each, a square where a stab was */
     for (s = 0; s < 16; s++) {
-        float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f);
+        float a = ang - (float)s * (6.2831853f / 16.0f);
         int sx = REC_C + (int)(REC_RIM * fm_sinf(a)), sy = REC_C - (int)(REC_RIM * fm_cosf(a));
         int big = r->steps[s] > 76u, k = big ? 2 : 1;
         rec_strip_box(px, y0, h, sx - k, sy - k, 2 * k + 1, 2 * k + 1, vin);
@@ -533,7 +534,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     if (r->drums_on) {                                              /* the drums: a spoke a hit, turning with the record */
         static const uint8_t R0[4] = {54, 70, 78, 46}, R1[4] = {68, 76, 83, 52};   /* KICK, SNARE, HATS, PERC */
         for (s = 0; s < 16; s++) {
-            float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
+            float a = ang - (float)s * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
             int k, q;
             for (q = 0; q < 4; q++) {
                 if (!((r->dhit[s] >> q) & 1u)) continue;
@@ -566,7 +567,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     /* LOOP: a notch cut at each place it stabs, and the root's letter where it changes */
     for (s = 0; s < 16; s++) {
-        float a = ang - ((float)s + 0.5f) * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
+        float a = ang - (float)s * (6.2831853f / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
         int k;
         if (!r->hit[s] || r->big + 2 > 99) continue;              /* (a label grown over them: none, nor their letters) */
         for (k = 99; k <= 106; k++)
@@ -577,15 +578,18 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             rec_strip_text(px, y0, h, lx - lw / 2, ly - 3, r->hroot[s], ink);
         }
     }
+    if (r->bar_mark) {   /* STEPS, BSTEP: the bar's start (1:1's start), a bar across the edge, turning with the record: in
+                          * the ink on coloured vinyl, dark on plain (so it is never a groove's colour) */
+        float sa = fm_sinf(ang), ca = fm_cosf(ang);
+        uint16_t mk = r->vin ? ink : bg, edge = r->vin ? bg : ink;
+        int k;
+        for (k = 95; k <= 118; k++)
+            rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 2, REC_C - (int)((float)k * ca) - 2, 4, 4, edge);
+        for (k = 96; k <= 117; k++)
+            rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 2, 2, mk);
+    }
     if (r->view >= 0) {                                             /* STEPS: the place under the needle, boxed */
         int k;
-        {   /* the bar's start (between 16 and 1): a short tick at the edge, turning with the record */
-            float sa = fm_sinf(ang), ca = fm_cosf(ang);
-            for (k = 107; k <= 116; k++)                    /* (on a dark edge, so it reads over the grooves) */
-                rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 2, REC_C - (int)((float)k * ca) - 2, 4, 4, bg);
-            for (k = 108; k <= 115; k++)
-                rec_strip_box(px, y0, h, REC_C + (int)((float)k * sa) - 1, REC_C - (int)((float)k * ca) - 1, 2, 2, vin);
-        }
         rec_strip_box(px, y0, h, REC_C - 6, 10, 13, 1, ink); rec_strip_box(px, y0, h, REC_C - 6, 22, 13, 1, ink);
         rec_strip_box(px, y0, h, REC_C - 6, 10, 1, 13, ink); rec_strip_box(px, y0, h, REC_C + 6, 10, 1, 13, ink);
         for (k = 0; k < 8 * (int)r->cur_len; k++) {                 /* its length: dots along the edge */

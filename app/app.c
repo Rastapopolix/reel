@@ -1681,12 +1681,13 @@ static void sw_draw(void)
             if (rt) prev = rt;
         }
 #undef LP_SHOWN
-        REC.view = still ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u + 2048u) : -1;
+        REC.view = still ? (int32_t)((knob[K_ST_STEP] % 16u) * 4096u) : -1;   /* (the place's start under the needle: 1:1, the label upright) */
+        REC.bar_mark = (uint8_t)(sw_page == PG_STEPS || sw_page == PG_BSTEPS);   /* (the editors: where the bar starts) */
         REC.cur_len = still ? (uint8_t)(lp_root[knob[K_ST_STEP]] ? lp_len[knob[K_ST_STEP]] : 0u) : 0u;
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
         if (bt_still()) {                               /* BSTEP: the same, at the bass's STEP (playing: it turns, bt_still) */
             uint32_t at = knob[K_BT_STEP] % BS_MAX;
-            REC.view = (int32_t)((at % 16u) * 4096u + 2048u);
+            REC.view = (int32_t)((at % 16u) * 4096u);
             REC.cur_len = (uint8_t)(bt_note[at] ? bt_len[at] : 0u);
             sw_turned_ms = now; if (!sw_turned) sw_turned = K_BT_STEP + 1u;
         }
