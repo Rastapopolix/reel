@@ -207,8 +207,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
     [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76, [K_SATURATE] = 118,
-    [K_TEMPO] = 65, [K_PATTERN] = 117, [K_SWING] = 67, [K_GATE] = 68,
-    [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
+    [K_TEMPO] = 65, [K_PATTERN] = 117, [K_SWING] = 67,     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
                 [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
               /* (2026-12-19: BASS MODE) */

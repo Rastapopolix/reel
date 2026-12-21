@@ -165,24 +165,15 @@ static const float DIV16[DIVS] = {0.5f, 2.0f / 3.0f, 1, 4.0f / 3.0f, 1.5f, 2, 8.
 static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
                                            "5/16", "1/2T", "1/4D", "7/16", "1/2", "1/2D", "1 BAR"};
 
-/* GROOVE's PATTERN: the 16ths PLAY stabs on (bit n: the bar's 16th n) and the one it leans on. Your own first, to
- * play your own rhythms in: HAND (no stabs of its own, your keys play them; the power-on one) and LOOP (the loop REC
- * records and STEPS writes); then three to start from: SKANK the offbeat eighths, SPARSE the and of 4, ONE the bar's
- * one (GATE x 4). Kept in a preset under its own ID (presets.c: 117); a preset from before (ID 66, eleven patterns)
- * comes in through PAT_OLD, each retired pattern as the nearest kept one */
-#define PATTERNS 5
+/* GROOVE's PATTERN: HAND (no stabs of its own, your keys play them; the power-on one) or LOOP (the loop REC records and
+ * STEPS writes). Reel (2026-12-22): Soft Wax's three stab grooves (SKANK, SPARSE, ONE) and their GATE are gone; a
+ * preset with one of them (ID 117, or ID 66's eleven through PAT_OLD) comes in as HAND */
+#define PATTERNS 2
 #define PAT_HAND 0u
 #define PAT_LOOP 1u
-#define PAT_SKANK 2u
-#define PAT_SPARSE 3u
-#define PAT_ONE 4u
-static const uint16_t PAT_MASK[PATTERNS] = {0, 0, 0x4444, 0x4000, 0x0001};
-static const uint8_t PAT_ACCENT[PATTERNS] = {16, 10, 10, 14, 0};   /* the 16th accented (16: none) */
-static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE", "ONE"};
-/* the eleven before: SKANK, 1 DROP, DOUBLE, BUBBLE (the offbeat's kin: SKANK), HALF, SPARSE (one late hit: SPARSE),
- * LOOP, HAND, DOTTED, PUSH (off the beat: SKANK), ONE */
-static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
-                                    PAT_SKANK, PAT_SKANK, PAT_ONE};
+static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP"};
+static const uint8_t PAT_OLD[11] = {PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_LOOP, PAT_HAND,
+                                    PAT_HAND, PAT_HAND, PAT_HAND};
 /* PAD's PITCH: musical intervals along SCALE (Theo 2026-12-20): each pad note moved that many steps of the scale, so
  * the pad stays in key (in C minor, a Cm7 a third up is Ebmaj7). Kept by number (preset ID 137); ID 133's five (a
  * fifth or a fourth either way, or none, in semitones) and 129's semitones before it load as the nearest of these */
@@ -215,9 +206,6 @@ static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number;
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
-static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PATTERNS ? p : 0u]; }
-static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
-static const char *const GATE_ONE_NAME[4] = {"1/4", "1/2", "3/4", "1 BAR"};   /* (ONE: GATE x 4, the chord let swell) */
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
@@ -250,7 +238,7 @@ enum {
     K_REVERB, K_REV_DECAY, K_CHORUS, K_SATURATE,         /* SPACE: the whole mix's: reverb, chorus, SATURATE's tape */
     K_WOBBLE, K_FLUTTER, K_AGE, K_DROPOUT,               /* TAPE: the delay's (WOBBLE, FLUTTER: every CHARACTER) */
     K_CRUSH, K_FOLD, K_HALO, K_CL_SPARE,                 /* COLOUR: the echoes' feedback path */
-    K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
+    K_TEMPO, K_PATTERN, K_SWING, K_GR_SPARE,             /* GROOVE: PLAY's part (Reel: GATE went with the grooves) */
     K_LP_BARS, K_LP_QUANT, K_LP_SHIFT, K_LP_CLEAR,       /* LOOP: what REC records into, how */
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
@@ -283,7 +271,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "REVERB", "REV DECAY", "CHORUS", "SATURATE",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT",
     "CRUSH", "FOLD", "HALO", "SPARE COLOUR",
-    "TEMPO", "PATTERN", "SWING", "GATE",
+    "TEMPO", "PATTERN", "SWING", "SPARE GROOVE",
     "BARS", "QUANTISE", "TRANSPOSE", "CLEAR",
     "STEP", "ROOT", "LENGTH", "VELOCITY",
     "USB SEND", "USB REVERB", "USB DRY", "USB IN LOW CUT",
@@ -311,7 +299,7 @@ static const char *const K_NAME[K_COUNT] = {
     "REVERB", "REVERB DECAY", "CHORUS", "SATURATE",
     "WOBBLE", "FLUTTER", "AGE", "DROPOUT",
     "CRUSH", "FOLD", "HALO", "",
-    "TEMPO", "PATTERN", "SWING", "GATE",
+    "TEMPO", "PATTERN", "SWING", "",
     "BARS", "QUANTISE", "LOOP SHIFT", "CLEAR",
     "PLACE", "ROOT", "LENGTH", "VELOCITY",                /* (PLACE: "STEPS PLACE" at the foot, not STEPS STEP) */
     "USB SEND", "USB REVERB", "USB DRY", "USB LOW CUT",
@@ -339,7 +327,7 @@ static uint8_t K_MAX[K_COUNT] = {
     20, 40, 20, 20,
     20, 20, 20, 20,
     20, 20, 20, 0,
-    200, PATTERNS - 1, 12, 3,
+    200, PATTERNS - 1, 12, 0,
     2, 2, 24, 1,
     LP_MAX - 1, 48, 15, 20,
     20, 20, 20, 20,
@@ -439,7 +427,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "REVB", "DCAY", "CHRS", "SAT",
     "WOW", "FLUT", "AGE", "DROP",
     "CRSH", "FOLD", "HALO", "",
-    "TMPO", "PATT", "SWNG", "GATE",
+    "TMPO", "PATT", "SWNG", "",
     "BARS", "QUAN", "SHFT", "CLR",
     "STEP", "ROOT", "LEN", "VEL",
     "USND", "UREV", "UDRY", "UCUT",
@@ -459,7 +447,7 @@ static int sw_is_list(uint32_t k)
     case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_LON_A: case K_LON_B: case K_LON_C:
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE:
-    case K_RT_SOUND: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
+    case K_RT_SOUND: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_PATTERN: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_LCC:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
@@ -617,7 +605,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MX_SPARE1 || k == K_MX_SPARE2 || k == K_MX_SPARE3 || k == K_CL_SPARE;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MX_SPARE1 || k == K_MX_SPARE2 || k == K_MX_SPARE3 || k == K_CL_SPARE || k == K_GR_SPARE;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -1148,7 +1136,6 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_TEMPO: fmt_int(v, (int32_t)k + 40); str_cpy(v + str_len(v), " BPM", 5); return;
     case K_PATTERN: n = PAT_NAME[k < PATTERNS ? k : 0u]; break;
     case K_SWING: fmt_int(v, 50 + 2 * (int32_t)k); str_cpy(v + str_len(v), "%", 2); return;
-    case K_GATE: n = (knob[K_PATTERN] == PAT_ONE ? GATE_ONE_NAME : GATE_NAME)[k & 3u]; break;
     case K_LINE: v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
     case K_LSYNC: n = k == LS_A ? "LINE A" : k ? "SYNCED" : "FREE"; break;
     case K_LREV: n = k == 5u ? "BURN+R" : k == 4u ? "BURN" : k == 3u ? "HOLD+R" : k == 2u ? "HOLD" : k ? "REVERSE" : "NORMAL"; break;
@@ -2443,15 +2430,9 @@ static void sw_groove_stab(uint32_t accent)
 {
     sw_stab((int)sw_root, sw_loop_vel ? 0.3f + 0.7f * (float)sw_loop_vel / 127.0f : accent ? 0.9f : 0.75f);
     rec_stab(&REC, sw_vpos16());
-    sw_gate_left = sw_loop_gate ? sw_loop_gate : (1u + (sw_kv[K_GATE] & 3u)) * (knob[K_PATTERN] == PAT_ONE ? 4u : 1u);   /* (ONE: x 4) */
+    sw_gate_left = sw_loop_gate ? sw_loop_gate : 1u;
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
-/* DRUMS: Tessera's ATLAS maps (gen_atlas_banks.h: 25 kick / snare / hat patterns a genre, Grids' layout; read from
- * flash, nothing unpacked), blended at MAP X, Y as Grids does; a part hits where its chance passes DENSITY's line
- * (over 192: an accent). PERC: where the kick or the snare just misses it (Grids' and ATLAS's tom). Each 16th */
-#define GEN_AB_N 14
-#define GEN_ATLAS_UNPACKED 0
-#include "gen_atlas_banks.h"
 static void sw_stab_step(uint32_t pat);
 /* LOAD TEST: the reels' clock. Each reel its own length in beats, a note (or a stack) twice a pass, each held to the
  * next, so the notes overlap as a tape loop's would; the lengths prime, so they never line up (the load at its worst
@@ -2491,7 +2472,6 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
 }
 static void sw_stab_step(uint32_t pat)                  /* this 16th's groove or loop stab */
 {
-    uint32_t acc;
     if (pat == PAT_LOOP) {                              /* LOOP: its place now */
         uint32_t at = sw_step_now(), src = lp_src(at), rt = src < LP_MAX ? lp_root[src] : 0u;
         if (at == lp_skip) { lp_skip = 0xFFu; return; }
@@ -2511,13 +2491,7 @@ static void sw_stab_step(uint32_t pat)                  /* this 16th's groove or
         } else sw_groove_stab(0);
         return;
     }
-    sw_loop_gate = 0; sw_loop_vel = 0;
-    if (!((pat_mask(pat) >> sw_step) & 1u)) return;
-    acc = sw_step == PAT_ACCENT[pat];
-    if ((sw_step & 1u) && sw_kv[K_SWING]) {
-        sw_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);   /* frames, Q8 */
-        sw_pend_vel = acc;
-    } else sw_groove_stab(acc);
+    sw_loop_gate = 0; sw_loop_vel = 0;                  /* (HAND: no stabs of its own) */
 }
 static uint32_t mf_lowest(void)
 {

@@ -110,7 +110,7 @@ int main(void)
     /* STEPS as Theo uses it: chords placed with ROOT and keys, then PLAY plays them; ROOT turned stopped: heard */
     sw_groove = 0; frames(300);
     for (int i = 0; i < LP_MAX; i++) lp_root[i] = 0;
-    knob[K_PATTERN] = PAT_SKANK; knob[K_LP_BARS] = 0;
+    knob[K_PATTERN] = PAT_HAND; knob[K_LP_BARS] = 0;
     sw_page = PG_STEPS; knob[K_ST_STEP] = 0; frames(20);
     uint32_t id0 = (uint32_t)E.chord.chord_id;
     fm1_in.enc_steps[3] += 13; frames(3);               /* KNOB 2, ROOT: a stab on 1:1 */

@@ -10,6 +10,8 @@ int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static int fails, checks;
 static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
+/* (Reel: Soft Wax's SKANK groove is gone; the same offbeat stabs from a one-bar loop) */
+static void skank(void) { for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; } knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0; }
 static void frames(uint32_t n) { while (n--) { app_frame(fm1_ms); fm1_ms += 16u; } }
 static void down(uint32_t k) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; frames(1); }
 static void up(uint32_t k) { fm1_in.notes &= ~(1u << k); frames(1); }
@@ -58,7 +60,7 @@ int main(void)
     for (uint32_t k = 0; k < 27u; k++) up(k);
 
     /* over the groove: the keys set the voicing, the groove stabs it */
-    knob[K_ENGINE] = 0; knob[K_PATTERN] = PAT_SKANK; frames(2);   /* (SKANK: the groove stabs) */
+    knob[K_ENGINE] = 0; skank(); frames(2);   /* (SKANK: the groove stabs) */
     sw_groove = 1; sw_restart = 1; play(0.5f);
     down(7); down(11); up(7); up(11);
     ok(E.chord.p.own == ((1u << 4) | (1u << 6)), "NOTES over the groove: the voicing changes");
@@ -89,7 +91,7 @@ int main(void)
     }
     ok(lp_vox_of(0x5u) == lp_vox_of(0x5u), "a voicing already kept: the same number");
     lp_vox_of(0x100u); ok(lp_vox_of(0x200u) != 0, "past three, the least used is replaced");
-    sw_groove = 0; knob[K_PATTERN] = PAT_SKANK; play(0.5f);
+    sw_groove = 0; skank(); play(0.5f);
 
     /* back to CHORDS: no own voicing */
     knob[K_KMODE] = 0; frames(2); play(0.05f);
