@@ -35,7 +35,8 @@ int main(void)
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
-    knob[K_PATTERN] = 2;                                /* (a pattern that stabs: SKANK) */
+    for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; }
+    knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0;    /* (stabs: Soft Wax's SKANK, now from a one-bar loop) */
     uint32_t page0 = sw_page;
 
     /* plain STOP as before: the record rests on the bar line */
