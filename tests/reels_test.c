@@ -72,6 +72,9 @@ int main(void)
     printf("  foot: %s / %s\n", REC.k_tabs[0], REC.k_tabs[1]);
     knob[K_RT_VOICES] = 10; frame(); most = 0; run(20.0f);
     ok(most > 16 && held_n() <= 48, "VOICES 48: more of them sound together");
+    knob[K_RT_VOICES] = 0; frame(); run(1.0f); most = 0; run(4.0f);
+    ok(most <= 8 + 8, "VOICES turned down while full: the extra notes go at once");
+    printf("  VOICES 48 then 8: most %d sounding after a second\n", most);
     sw_groove = 0; run(0.2f);
     ok(held_n() == 0, "STOP: every note let go");
     run(15.0f);
