@@ -136,6 +136,8 @@ jobs:
         run: web/sim/build.sh
       - name: Web simulator test (Node, no browser)
         run: node web/sim/test_sim.mjs build/sim/reel.wasm
+      - name: A take plays again exactly (RECORD, tools/replay.mjs)
+        run: node tools/take_test.mjs build/sim/reel.wasm
       - uses: actions/upload-artifact@v4
         with:
           name: sim

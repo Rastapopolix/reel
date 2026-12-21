@@ -159,7 +159,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
     Hold FX + GLO on the FM-1 for a second to take it back</label><br>
     <b id="fm1state" hidden></b></p>
   <p><button type="button" id="rec">RECORD</button> <span id="recstate">The screen at four times its size and the sound,
-    as a video file, with a log of the FM-1's panel. Switch on first.</span></p>
+    as a video file, and a take: the simulator as it was and every input since, to render it again exactly. Switch on first.</span></p>
 </section>
 <section aria-labelledby="not">
   <h2 id="not">NOT HERE</h2>
@@ -274,7 +274,7 @@ function label(parent, x, y, s, size, font = SANS, ink = "var(--label)") {
 const KEYNAMES = ["F", "F♯", "G", "G♯", "A", "A♯", "B", "C", "C♯", "D", "D♯", "E"];
 const keyName = (k) => KEYNAMES[k % 12] + (3 + Math.floor((k + 5) / 12));
 
-let actx = null, recDest = null;                                // (RECORD: the sound, panel.js)
+let actx = null, recDest = null, wasmSha = "", wasmBytes = null;  // (RECORD: the sound, and which wasm: panel.js)
 let node = null, btnMask = 0, keyMask = 0, latched = 0, masterValue = 700, lastLeds = [0, 0, 0, 0, 0], layout = null;
 const angle = Object.fromEntries(KNOBS.map((n) => [n, 0]));
 angle.MASTER = -135 + 270 * masterValue / 1023;
@@ -627,7 +627,7 @@ async function midiOn() {
 
 // ------------------------------------------------------------------ an FM-1's own panel, and RECORD (panel.js)
 const fm1 = fm1Panel({ store: "reel-sim-fm1", name: "reel", btnBy, keyBy, syncButtons, syncKeys, knobs, turn,
-  setMaster, drawKnob, ringKnob, canvas, node: () => node, audio: () => recDest });
+  setMaster, drawKnob, ringKnob, canvas, node: () => node, audio: () => recDest, send, wasmSha: () => wasmSha, wasm: () => wasmBytes });
 
 // ------------------------------------------------------------------ switching on
 const status = document.getElementById("status");
@@ -641,6 +641,8 @@ async function switchOn() {
     const [wasm] = await Promise.all([
       fetch("reel.wasm").then((r) => { if (!r.ok) throw new Error(`reel.wasm: ${r.status}`); return r.arrayBuffer(); }),
       ac.audioWorklet.addModule("worklet.js")]);
+    wasmBytes = wasm.slice(0);                                  // (a take carries the wasm it plays on: panel.js)
+    try { wasmSha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", wasm))].map((b) => b.toString(16).padStart(2, "0")).join(""); } catch {}
     node = new AudioWorkletNode(ac, "reel", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     node.connect(ac.destination);
     actx = ac; recDest = ac.createMediaStreamDestination(); node.connect(recDest);
@@ -650,6 +652,7 @@ async function switchOn() {
         const m = e.data;
         if (m.type === "ready") res();
         else if (m.type === "error") rej(new Error(m.message));
+        else if (m.type === "take") fm1.take(m);                  // (RECORD's take: panel.js)
         else if (m.type === "frame") {
           if (m.fb) drawScreen(m.fb);
           if (m.leds) drawLights(lastLeds = m.leds, m.anim);
