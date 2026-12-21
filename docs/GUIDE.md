@@ -760,7 +760,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
   SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
   a preset to keep them.
-- **Back them up:** the [install page](https://rastapopolix.github.io/soft-wax/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.
+- **Back them up:** the [install page](https://rastapopolix.github.io/reel/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back, and the simulator's LOAD PRESETS takes the same file. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
 - **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
@@ -951,6 +951,12 @@ answers).
   take, not the video.
 
 The sound is the simulator's (Reel's own code, in the browser), not the FM-1's output.
+
+**Presets** move both ways. The simulator keeps its presets in the browser, like the FM-1's flash: a reload or a new
+simulator keeps them, but clearing the site's data, a private window or another browser doesn't have them.
+**SAVE PRESETS** downloads all seven and the FADERS links as a `.syx` file, the same file as the install page's
+BACK UP PRESETS, so its RESTORE puts them on the FM-1. **LOAD PRESETS** takes a file from either, after asking, and
+replaces all seven in the simulator. A damaged file changes nothing.
 
 ## Tips
 

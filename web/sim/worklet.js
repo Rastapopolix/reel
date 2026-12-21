@@ -71,6 +71,12 @@ if (typeof registerProcessor === "function") {
       if (!ex) return;
       if (m.type === "take_start") { this.takeStart(); return; }
       if (m.type === "take_stop") { this.takeStop(); return; }
+      if (m.type === "sysex") {                      // SAVE / LOAD PRESETS: a message to the firmware (not in a take)
+        if (!ex.web_sysex) { this.port.postMessage({ type: "sysex_ack", ok: false }); return; }
+        new Uint8Array(ex.memory.buffer, ex.web_sx_in(), m.data.length).set(m.data);
+        this.port.postMessage({ type: "sysex_ack", ok: !!ex.web_sysex(m.data.length) });
+        return;
+      }
       if (this.take) this.take.events.push([this.total - this.take.t0, m.type,
         m.type === "enc" ? [m.role, m.n | 0] : m.type === "midi" ? Array.from(m.data) : m.mask ?? m.value]);
       if (m.type === "buttons" || m.type === "keys") this.queue.push(m);
@@ -151,6 +157,8 @@ if (typeof registerProcessor === "function") {
       this.busy += clock() - t0;
       this.frames += n;
       this.total += n;
+      const sx = ex.web_sysex_out ? ex.web_sysex_out() : 0;   // the firmware's answers (the presets file)
+      if (sx) this.port.postMessage({ type: "sysex", data: new Uint8Array(ex.memory.buffer, ex.web_sx_out(), sx).slice() });
       out[0].set(new Float32Array(ex.memory.buffer, ex.web_out_l(), n));
       if (out[1]) out[1].set(new Float32Array(ex.memory.buffer, ex.web_out_r(), n));
       if (currentTime - this.lastFrame >= this.period) {
