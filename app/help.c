@@ -4,7 +4,7 @@
  * (tests/help_test.c checks every one). In K_ order; "" where VOICE's or no knob is. */
 static const char *const HELP[K_COUNT] = {
     /* DUB */ "How much of each echo goes round again. More: the echoes last longer.", "Darkens each repeat. The filter inside the echoes, not the chord's.", "Makes the echoes ring at ECHO CUTOFF. Sweep the two together.", "Dirt in the echoes. Each repeat gets rougher.",
-    /* MIXER */ "The chord stabs' level, their echoes and reverb with them. 16: as ever.", "The drums' level, their sends with them. 16: as ever.", "The bass, off to loud.", "",
+    /* MIXER */ "The chord stabs' level, their echoes and reverb with them. 16: as ever.", "The drums' level, their sends with them. 16: as ever.", "", "",
     /* TIME */ "Which echo line, A to D, the other three knobs set.", "This line's echo time. On a held line: how fast its loop plays.", "The line's time follows the tempo, runs free in ms, or follows line A.", "Play this line backwards, hold it as a loop, or BURN the loop so it wears.",
     /* LINES */ "Line A heard or muted. Muted, it runs on in silence.", "Line B heard or muted. Muted, it runs on in silence.", "Line C heard or muted. Muted, it runs on in silence.", "Line D heard or muted. Muted, it runs on in silence.",
     /* ECHO */ "How much of the chord goes into the echoes.", "How the four lines feed each other. It also sets their times.", "The echo filter: low pass, band pass or high pass.", "How time changes sound. RESAMP and TAPE bend the pitch, DIGITAL fades.",
@@ -12,10 +12,6 @@ static const char *const HELP[K_COUNT] = {
     /* SCALE */ "The scale that SCALE chords, NOTES keys and ANSWER use.", "The note the scale starts on.", "How many notes are in a SCALE chord.", "Build the chord in thirds, fourths or fifths along the scale.",
     /* KEYS */ "Moves every note up or down, in semitones.", "CHORDS: a key plays a chord. NOTES: the keys you hold are the chord.", "How slowly a sounding chord slides to new notes.", "ON: a new chord cuts the last one off. OFF: they ring together.",
     /* LOAD */ "LOAD TEST: how many reels play on PLAY, each its own length. OFF: none.", "How many notes each reel plays at once.", "The reels' sound: PAD, SINE, FM or FILTER (the dearest).", "How many notes may sound at once. One more takes the quietest.",
-    /* BASS */ "GEN: the line made for you. STEPS: your own, on BSTEP.", "How many bars before the bass line repeats.", "ROOT: each chord's. PEDAL: one note. BAR: the bar's first chord, kept.", "The note PEDAL stays on. KEY uses the scale's.",
-    /* BASS 2 */ "How far the bass wanders from its home note. At 0 it stays there.", "How many notes the bass plays.", "Where bass notes may fall. Coarser is steadier.", "How long each bass note lasts.",
-    /* BASS 3 */ "How much louder the first note of the bar is.", "How slowly one bass note slides to the next.", "The whole bass line down or up an octave.", "The bass from dark to bright.",
-    /* BSTEP */ "Turns the record a 16th a click; stopped, the note plays where it rests. A key puts a bass note here; the same key again takes it off.", "The note, from the chord's root. Fully left: none.", "How long the note lasts, in 16ths.", "ACCENT: louder. SLIDE: glides in from the note before.",
     /* VOICE */ "", "", "", "",
     /* FILTER */ "How bright the chord is. The echoes have their own, ECHO CUTOFF.", "Makes the chord ring at CUTOFF.", "How far each stab opens the filter.", "Low pass (two slopes), band pass or high pass.",
     /* DIRT */ "Dirt on the chord itself, before its filter.", "An old sampler's rough, low quality sound.", "", "",

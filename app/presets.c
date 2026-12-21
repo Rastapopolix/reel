@@ -104,7 +104,7 @@ static uint32_t pr5_fine_at(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR
 #define PS6_FINE 64u
 #define PS6_BASS (PS6_FINE_AT + (3u * PS6_FINE + 7u) / 8u)
 #define PS6_BASS_LEN (BT_NOTES * 18u / 8u)
-_Static_assert(PS6_BASS + PS6_BASS_LEN <= PS_MORE && sizeof PR5_ORDER <= PS6_N && sizeof PR5_FINE <= PS6_FINE && BS_MAX <= 64u, "a v6 slot's settings, eighths and bass steps");
+_Static_assert(PS6_BASS + PS6_BASS_LEN <= PS_MORE && sizeof PR5_ORDER <= PS6_N && sizeof PR5_FINE <= PS6_FINE, "a v6 slot's settings and eighths (Reel: the bass steps' bytes after them unused)");
 static int pr_tag_ok(uint32_t t) { return t == PS_TAG || t == PS2_TAG || t == PS3_TAG || t == PS4_TAG || t == PS5_TAG || t == PS6_TAG; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
 /* MIDI OUT (the device's, as the look): its four in the header after the links, each the value + 1 (0: an image from
@@ -178,7 +178,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 {
     uint32_t i;
     for (i = 0; i < K_FD_SLOT; i++) if (key[i] == k) return i;
-    if (k == pr_key_of("MIX BASS")) return K_BS_LEVEL;  /* (MIXER's BASS and PAD were mirrors until 2026-12-19: a FADERS */
+    if (k == pr_key_of("MIX BASS")) return K_COUNT;  /* (MIXER's BASS and PAD were mirrors until 2026-12-19: a FADERS */
     if (k == pr_key_of("MIX PAD")) return K_COUNT;   /* link to one goes to the LEVEL itself) */
     return K_COUNT;
 }
@@ -213,9 +213,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_KICK] = 111, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 112,
     [K_KICK_LVL] = 85, [K_SN_LVL] = 86, [K_HAT_LVL] = 87, [K_PC_LVL] = 88,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
-    [K_BS_MOVE] = 93, [K_BS_DENS] = 94, [K_BS_PHRASE] = 95, [K_BS_LEVEL] = 96,
-    [K_BS_GRID] = 102, [K_BS_LEN] = 103, [K_BS_OCT] = 104, [K_BS_TONE] = 105,
-    [K_BS_FOLLOW] = 107, [K_BS_PEDAL] = 108, [K_BS_SLIDE] = 109, [K_BS_ACCENT] = 110, [K_BS_MODE] = 135,   /* (2026-12-19: BASS MODE) */
+              /* (2026-12-19: BASS MODE) */
     [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
         [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
@@ -277,8 +275,7 @@ __attribute__((unused)) static void pr_pack5(uint8_t *s)   /* a v5 slot (no long
 }
 static void pr_pack(uint8_t *s)                         /* a v6 slot */
 {
-    uint32_t i, k, n = 0, acc = 0, bits = 0;
-    uint8_t *q = s + PS6_BASS;
+    uint32_t i, k;
     pr_pack_base(s);
     s[0] = PS6_TAG;
     for (i = 0; i < sizeof PR5_ORDER; i++) {
@@ -292,14 +289,6 @@ static void pr_pack(uint8_t *s)                         /* a v6 slot */
     }
     s[1] = (uint8_t)sizeof PR5_ORDER;
     s[PS5_FINE_N] = (uint8_t)sizeof PR5_FINE;
-    for (i = 0; i < BS_MAX && n < BT_NOTES; i++) {      /* BASS STEPS: the places with a note */
-        uint32_t nt = bt_note[i] > 37u ? 37u : bt_note[i], len = bt_len[i] ? bt_len[i] - 1u : 0u;
-        if (!nt) continue;
-        acc |= (i | nt << 6 | (len & 15u) << 12 | (bt_feel[i] & 3u) << 16) << bits;
-        for (bits += 18u; bits >= 8u; bits -= 8u) { *q++ = (uint8_t)acc; acc >>= 8; }
-        n++;
-    }
-    if (bits) *q = (uint8_t)acc;
 }
 __attribute__((unused)) static void pr_pack4(uint8_t *s)   /* a v4 slot (no longer written: the tests make old slots with it) */
 {
@@ -427,20 +416,6 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     for (i = 0; i < 3u; i++) lp_vmask[i] = v3 ? pr_r16(s + PS3_VOX + 2u * i) : 0u;
     for (i = 0; v3 && !v5 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
-    for (i = 0; i < BS_MAX; i++) { bt_note[i] = 0; bt_len[i] = 1u; bt_feel[i] = 0; }   /* BASS STEPS: a v6 slot's (older: none) */
-    if (v6) {
-        uint32_t last = 0;
-        acc = 0; bits = 0; q = s + PS6_BASS;
-        for (i = 0; i < BT_NOTES; i++) {
-            uint32_t at, nt;
-            for (; bits < 18u; bits += 8u) acc |= (uint32_t)*q++ << bits;
-            at = acc & 63u; nt = acc >> 6 & 63u;
-            if (!nt || (i && at <= last)) break;        /* (the list's end; in order, or it's not a list) */
-            if (nt <= 37u) { bt_note[at] = (uint8_t)nt; bt_len[at] = (uint8_t)((acc >> 12 & 15u) + 1u); bt_feel[at] = (uint8_t)(acc >> 16 & 3u); }
-            last = at; acc >>= 18; bits -= 18u;
-        }
-    }
-    bt_arm = 0; bt_key = 0; bt_key_at = BS_MAX; bt_shown = 999u; bt_skip = 0xFFu; bt_mode_seen = knob[K_BS_MODE];
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
 }
 

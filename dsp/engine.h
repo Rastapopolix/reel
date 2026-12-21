@@ -12,7 +12,6 @@
 #include "delay.h"
 #include "space.h"
 #include "drums.h"
-#include "bass.h"
 #include "reels.h"
 
 typedef struct {
@@ -33,7 +32,6 @@ typedef struct {
     Spring spring;          /* SPRING: a thrown snare splash, dry, and a little into the reverb */
     Tape tape;
     Drums drums;            /* dry, beside the chord: into the tape stage; their sends into the delay, not the reverb */
-    Bass bass;              /* dry too: the sub under the chords */
     Reels *reels;           /* Reel: the reels' voices (in the pool: engine.c's) */
     MixParams m;
     int throw_armed;        /* THROW pressed: the next stab goes in at full send */
