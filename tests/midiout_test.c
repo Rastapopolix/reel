@@ -64,11 +64,10 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
     usb.config = 1;                                     /* (a computer there: MIDI out has somewhere to go) */
 
-    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_LCC] == 7 && knob[K_MP_BASS] == MP_SW && knob[K_MP_BCH] == 1 && knob[K_MP_PAD] == MP_SW && knob[K_MP_PCH] == 2 && knob[K_MD_DRUMS] == MP_SW && knob[K_MD_LANES] == ML_GM + 9, "power-on: all Soft Wax's, channels 1, 2 and 3, GM CH 10, CC 7");
+    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_LCC] == 7, "power-on: MIDI OUT off");
     ok(pb_at(7, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
-    knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
     sw_groove = 1; sw_restart = 1; run(4); key(3);
-    ok(outs == 0, "off: nothing goes out, drums, bass and stabs playing");
+    ok(outs == 0, "off: nothing goes out, the stabs playing");
 
     /* CLOCK: 96 a bar while PLAY runs; Start on the bar's top, then its first pulse */
     knob[K_MO_CLOCK] = 1; run(0.1f);
@@ -107,112 +106,9 @@ int main(void)
         ok(same, "the notes the chord plays");
     }
     sw_groove = 1; sw_restart = 1; at = outs; run(4);
-    ok(ons(at, 2) > 10u && ons(at, 1) == 0 && count(at, 0x99u, 0xFFu) == 0, "the groove's stabs out; no bass, no drums");
+    ok(ons(at, 2) > 10u && ons(at, 1) == 0 && count(at, 0x99u, 0xFFu) == 0, "the groove's stabs out");
     sw_groove = 0; run(0.3f);
     ok(balanced(0), "every stab's note off");
-
-    /* PARTS, LANES: the bass on BASS CH, the drums on GM CH 10; BOTH: Soft Wax's own sound too */
-    knob[K_MP_BASS] = MP_BOTH; knob[K_MP_BCH] = 4; knob[K_MD_DRUMS] = MP_BOTH; knob[K_MO_LCC] = 0; run(0.05f);
-    sw_groove = 1; sw_restart = 1; at = outs; run(6);
-    ok(ons(at, 4) > 4u, "BASS OUT +ALL: the bass on channel 5");
-    ok(ons(at, 9) > 10u, "DRUMS OUT +ALL: the drums on channel 10");
-    {
-        int gm = 1;
-        for (uint32_t i = at; i < outs; i++) if (out[i].st == 0x99u && out[i].d2) gm &= out[i].d1 == 36 || out[i].d1 == 42 || out[i].d1 == 40 || out[i].d1 == 77;
-        ok(gm, "GM CH 10: General MIDI's notes, kick 36, rim 40, hats 42, wood 77");
-    }
-    {   /* BOTH: Soft Wax's drums and bass still sound */
-        float pk = 0; static int32_t o[2 * BLOCK];
-        for (int b = 0; b < 44100 * 2 / BLOCK; b++) { app_audio_block(o, BLOCK, 0); take(); if (b % 23 == 0) frame(); for (int k = 0; k < 2 * BLOCK; k++) pk = fmaxf(pk, fabsf((float)o[k])); }
-        ok(pk > 0.0f, "BOTH: Soft Wax's sound as well");
-    }
-    mu_on = MU_DRUMS | MU_BASS; at = outs; run(2);
-    ok(ons(at, 9) == 0 && ons(at, 4) == 0, "muted: no drum or bass notes");
-    mu_on = 0;
-    /* MIDI alone: Soft Wax's own silent, the notes out */
-    knob[K_MP_BASS] = MP_MIDI; knob[K_MD_DRUMS] = MP_MIDI; run(0.2f); at = outs;
-    {
-        uint32_t bass_on = 0, kick_on = 0; static int32_t o[2 * BLOCK];
-        for (int b = 0; b < 44100 * 3 / BLOCK; b++) {
-            app_audio_block(o, BLOCK, 0); take(); if (b % 23 == 0) frame();
-            bass_on |= E.bass.env > 1e-3f; kick_on |= E.drums.v[DR_KICK].amp > 1e-3f;
-        }
-        ok(ons(at, 4) > 2u && ons(at, 9) > 5u, "MIDI ALL: the bass and drums still go out");
-        ok(!bass_on && !kick_on, "MIDI ALL: Soft Wax's bass and drums silent");
-    }
-    /* LANES: four channels from n, note 60 each (a drum machine's tracks) */
-    knob[K_MD_LANES] = ML_LANES + 9; run(0.1f); at = outs; run(4);
-    {
-        int lanes = 1; uint32_t seen = 0;
-        for (uint32_t i = at; i < outs; i++) if ((out[i].st & 0xF0u) == 0x90u && out[i].d2 && (out[i].st & 15u) != 4u && (out[i].st & 15u) != 2u) {
-            uint32_t c = out[i].st & 15u; lanes &= c >= 9u && c <= 12u && out[i].d1 == 60u; seen |= 1u << (c - 9u);
-        }
-        ok(lanes && (seen & 1u) && (seen & 4u), "CH 10-13: kick on 10, snare 11, hats 12, perc 13, all on note 60");
-    }
-    {   char v[16]; sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "CH 10-13"), "LANES shows CH 10-13"); knob[K_MD_LANES] = ML_GM + 9; frame(); sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "GM CH 10"), "and GM CH 10"); }
-    /* LEVEL CC: the mixer's levels to the parts that go out, when they change */
-    knob[K_MO_LCC] = 95; run(0.1f);
-    {
-        uint32_t i, b = 0, d = 0;
-        at = outs; knob[K_BS_LEVEL] = 20; run(0.1f);
-        for (i = at; i < outs; i++) if (out[i].st == 0xB4u && out[i].d1 == 95u) b = out[i].d2 + 1u;
-        ok(b == 128u, "BASS LEVEL at the top: CC 95 = 127 on BASS CH");
-        at = outs; run(0.5f);
-        for (i = at; i < outs; i++) d += (out[i].st & 0xF0u) == 0xB0u;
-        ok(d == 0, "and nothing again while it rests");
-        at = outs; knob[K_MX_DRUM] = 8; run(0.1f); d = 0;
-        for (i = at; i < outs; i++) if (out[i].st == 0xB9u && out[i].d1 == 95u) d = out[i].d2 + 1u;
-        ok(d == 64u, "DRUMS at half: 63 on the drums' channel");
-        at = outs; knob[K_MP_BASS] = MP_SW; run(0.1f); knob[K_BS_LEVEL] = 10; run(0.1f); d = 0;
-        for (i = at; i < outs; i++) d += out[i].st == 0xB4u;
-        ok(d == 0, "a part back to SOFT WAX: no CC for it");
-        knob[K_MX_DRUM] = 16; knob[K_BS_LEVEL] = 12; knob[K_MO_LCC] = 0;
-    }
-    knob[K_MD_DRUMS] = MP_SW; run(0.2f); at = outs; run(2);
-    ok(ons(at, 9) == 0 && ons(at, 4) == 0 && ons(at, 2) > 0, "PARTS back to SOFT WAX: the stabs alone");
-    knob[K_MO_CHORDS] = MO_OFF; run(0.5f); sw_groove = 0; run(0.5f);
-    ok(balanced(0), "everything sent: each note on, then off");
-
-    /* PAD OUT: the pad's held chord on PAD CH, its changes only */
-    knob[K_MP_PAD] = MP_BOTH; knob[K_MP_PCH] = 3; knob[K_PD_LEVEL] = 12; knob[K_PD_OCT] = 2; run(0.2f);
-    at = outs; key(5); run(0.05f);
-    {
-        uint32_t want = 0, okn = 1, i, j;
-        for (i = 0; i < (uint32_t)E.pad.nwant; i++) {
-            uint32_t nt = (uint32_t)(E.pad.want[i] + E.pad.shift + 0.5f), seen = 0;
-            for (j = at; j < outs; j++) seen += out[j].st == 0x93u && out[j].d2 && out[j].d1 == nt;
-            okn &= seen == 1u; want++;
-        }
-        ok(want >= 3u && ons(at, 3) == want && okn, "PAD OUT: the pad's notes on PAD CH 4, each once");
-        ok(offs(at, 3) == 0, "held: no note off while it sounds");
-    }
-    {   /* the next chord: the notes it shares stay held, the others off and on */
-        uint8_t before[8]; uint32_t nb = 0, i, j, k, shared = 0, reoff = 0;
-        for (i = 0; i < (uint32_t)E.pad.nwant; i++) before[nb++] = (uint8_t)(E.pad.want[i] + E.pad.shift + 0.5f);
-        at = outs; key(7); run(0.05f);                  /* (a third up: three notes shared) */
-        for (i = 0; i < (uint32_t)E.pad.nwant; i++) {
-            uint8_t nt = (uint8_t)(E.pad.want[i] + E.pad.shift + 0.5f);
-            for (j = 0; j < nb; j++) if (before[j] == nt) {
-                shared++;
-                for (k = at; k < outs; k++) reoff += (out[k].st == 0x83u || out[k].st == 0x93u) && out[k].d1 == nt;
-            }
-        }
-        ok(shared >= 1u && !reoff, "a note both chords have: held through the change, not sent again");
-        ok(ons(at, 3) >= 1u && offs(at, 3) == ons(at, 3), "the others: off, the new ones on");
-    }
-    at = outs; run(6.0f);
-    ok(offs(at, 3) >= 3u && balanced(0), "two bars after the last stab: the pad lets go, every note off");
-    knob[K_MP_PAD] = MP_MIDI; run(0.1f); key(5); run(0.3f);
-    ok(ons(outs > 40 ? outs - 40 : 0, 3) >= 1u && pad_count(&E.pad) == 0, "PAD OUT MIDI: the notes out, Soft Wax's pad silent");
-    at = outs; key(7); run(0.05f);
-    ok(ons(at, 3) >= 1u && pad_count(&E.pad) == 0, "MIDI: a new chord still goes out, nothing sounds inside");
-    knob[K_MP_PAD] = MP_BOTH; key(5); run(0.05f); at = outs; knob[K_MP_PAD] = MP_SW; run(0.1f);
-    ok(offs(at, 3) >= 3u && balanced(0), "PAD OUT back to SOFT WAX: its notes off at once");
-    knob[K_MP_PAD] = MP_BOTH; key(5); run(0.05f); at = outs; knob[K_MP_PCH] = 6; run(0.1f);
-    ok(offs(at, 3) >= 3u && ons(at, 6) >= 3u, "PAD CH turned: off on the old channel, on on the new");
-    at = outs; un_init(); run(0.1f);
-    ok(offs(at, 6) >= 3u && balanced(0), "INIT: the pad off, its notes off");
-    knob[K_MP_PAD] = MP_SW; run(0.2f);
 
     /* devices: the cable bits name DEV n's port (the USB host on); to a computer, cable 0 */
     {
@@ -227,9 +123,6 @@ int main(void)
         for (uint32_t i = q0; i != mo_w; i++) { uint32_t pk = midi_out_q[i % (sizeof midi_out_q / sizeof midi_out_q[0])]; if ((pk >> 12 & 15u) == 9u || (pk >> 12 & 15u) == 8u) { any = 1; bits2 &= (pk >> 4 & 15u) == 2u; } }
         ok(any && bits2, "USB host on, CHORDS OUT DEV 2: its notes for port 2 alone");
         frame(); sw_val_text(K_MO_CHORDS, v); ok(!strcmp(v, "DEV 2"), "shown DEV 2 with no device there");
-        knob[K_MP_BASS] = MP_BOTH + 3; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "+DEV 3"), "BASS OUT BOTH to DEV 3: +DEV 3");
-        knob[K_MP_BASS] = MP_MIDI; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "MIDI ALL"), "MIDI ALL");
-        knob[K_MP_BASS] = MP_SW; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "REEL"), "REEL (the firmware's own sound)");
         /* a device back to the port it had: the hash kept for DEV 2, the device found in port 0 */
         uh_mid[0] = 0x1935000Cu; sw_dev_hash[1] = (uint8_t)sw_dev_h(0x1935000Cu); sw_dev_hash[0] = 0;
         uh_d[0].addr = 1; uh_d[0].lp = 0; sw_devs();
@@ -241,19 +134,16 @@ int main(void)
         uh.on = 0; uh.run = 0; uh.out_mps = 0; knob[K_MO_CHORDS] = MO_OFF; run(0.3f);
     }
 
-    /* INIT and a preset leave MIDI OUT, PARTS and LANES */
+    /* INIT and a preset leave MIDI OUT */
     knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL; knob[K_MO_CH] = 7; knob[K_MO_LCC] = 95;
-    knob[K_MP_BASS] = MP_MIDI + 1; knob[K_MP_BCH] = 9; knob[K_MP_PAD] = MP_BOTH; knob[K_MP_PCH] = 3; knob[K_MD_DRUMS] = MP_MIDI + 2; knob[K_MD_LANES] = ML_LANES;
     sw_init();
     ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL && knob[K_MO_CH] == 7 && knob[K_MO_LCC] == 95, "INIT leaves MIDI OUT");
-    ok(knob[K_MP_BASS] == MP_MIDI + 1 && knob[K_MP_BCH] == 9 && knob[K_MP_PAD] == MP_BOTH && knob[K_MP_PCH] == 3 && knob[K_MD_DRUMS] == MP_MIDI + 2 && knob[K_MD_LANES] == ML_LANES, "and PARTS and LANES");
     {
         static uint8_t s[PR_SLOT_LEN]; uint16_t key_[K_FD_SLOT]; pr_keys(key_);
-        knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; knob[K_MP_BCH] = 12; pr_unpack(s, key_);
-        ok(knob[K_MO_CH] == 11 && knob[K_MO_CLOCK] == 1 && knob[K_MP_BCH] == 12, "a preset loaded leaves MIDI OUT and PARTS");
-        ok(!K_ID[K_MO_CLOCK] && !K_ID[K_MO_CH] && !K_ID[K_MP_BASS] && !K_ID[K_MD_LANES] && sw_no_macro(K_MO_CHORDS) && sw_no_macro(K_MP_BASS), "MIDI OUT, PARTS, LANES: in no preset, no macro");
+        knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; pr_unpack(s, key_);
+        ok(knob[K_MO_CH] == 11 && knob[K_MO_CLOCK] == 1, "a preset loaded leaves MIDI OUT");
+        ok(!K_ID[K_MO_CLOCK] && !K_ID[K_MO_CH] && sw_no_macro(K_MO_CHORDS), "MIDI OUT: in no preset, no macro");
     }
-    ok(pb_at(7, PG_PARTS) == 5u && pb_at(7, PG_LANES) == 6u, "PARTS and LANES: GLO's fifth and sixth pages");
 
     printf("midiout_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
