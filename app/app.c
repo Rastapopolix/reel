@@ -1183,7 +1183,7 @@ static void app_usb_audio_switched(void) {}
 static void app_battery(int32_t b) { (void)b; }
 static void app_power(uint8_t a, uint8_t c, uint8_t e) { (void)a; (void)c; (void)e; }
 static uint32_t sw_master = 1024u;
-static void app_master(uint32_t k10) { sw_master = k10; }
+static void app_master(uint32_t k10) { sw_master = k10; pn.master = (uint16_t)k10; }   /* (PANEL's MASTER: panel_link.c) */
 static uint32_t app_uboot_buttons(void) { return 3u; }          /* OCT- and OCT+ (their raw bits) */
 static void app_uboot_countdown(uint32_t left) { (void)left; }
 static void app_uboot_screen(const char *what, uint32_t wake)
@@ -1748,13 +1748,18 @@ static void sw_draw(void)
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
         if (pb_list) sw_list_label(); else if (want) sw_big_label();
         uint32_t ab = sw_page == PG_ABOUT && !pb_list && !(REC.panel_on && sw_turned) && !mc_held;   /* (CHORD, ENGINE turned: their dials) */
-        REC.help = (uint8_t)(pb_help != 0 || sv_card || ab);
+        REC.help = (uint8_t)(pb_help != 0 || sv_card || ab || pn.sim.on);
         {   static uint32_t hp_was;                     /* another card (or none): from its first */
-            uint32_t id = pb_help ? pb_help : sv_card ? 1000u : ab ? 1001u : 0u;   /* (a knob: 1 .. K_COUNT + 1) */
+            uint32_t id = pn.sim.on ? 1002u : pb_help ? pb_help : sv_card ? 1000u : ab ? 1001u : 0u;   /* (a knob: 1 .. K_COUNT + 1) */
             if (id != hp_was) { hp_was = id; hp_card = 0; }
         }
         REC.h_foot[0] = 0; REC.h_day = sw_day;
-        if (pb_help >= 2001u) help_key(pb_help - 2001u);   /* (a black key: 2001 ..) */
+        if (pn.sim.on) {                                /* SIM CONTROL (sw_sim): how to take the panel back */
+            str_cpy(REC.h_title, "SIM CONTROL", sizeof REC.h_title);
+            help_wrap("THE PANEL PLAYS THE SIMULATOR. HOLD FX + GLO TO TAKE IT BACK");
+            str_cpy(REC.h_foot, pn.sim.on == 2u ? "LET GO: BACK" : pn.sim.t0 ? "HOLD ON" : "", sizeof REC.h_foot);
+        }
+        else if (pb_help >= 2001u) help_key(pb_help - 2001u);   /* (a black key: 2001 ..) */
         else if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
         else if (ab) { sw_about(); if (ab_view) REC.help = ab_view == 1 ? 2u : 3u; }
@@ -1972,9 +1977,39 @@ static void un_swap(void)                               /* UNDO, or REDO after o
     sw_init_ms = 0;
 }
 #include "dice.c"                                       /* DICE: SAVE + THROW the lines' times, SAVE + REVERSE the synth */
+/* PANEL and SIM CONTROL (the platform's: panel_link.c in usb.c). While a web simulator listens, PANEL streams this
+ * panel to it (pn_service, every frame), so Reel plays in the simulator as on the FM-1, for demos filmed from the
+ * page. SIM CONTROL: the simulator asks for it (its box "only the simulator": PANEL 3); then the FM-1 stops its groove,
+ * takes none of its own panel (the simulator plays), shows how to take it back, FX and GLO lit. FX + GLO held 1 s and
+ * let go, or the simulator gone, ends it. Not saved: every start without it. Returns 1 while it is on (the frame is the
+ * simulator's) */
+static uint32_t sw_sim(void)
+{
+    uint32_t labels = pn_labels(fm1_in.buttons, PN_BTN_DEF), e, k, lit;
+    pn_service(fm1_ms, labels, fm1_in.notes);
+    if (pn.sim_req) {
+        pn.sim_req = 0;
+        if (!pn.sim.on && pn.on) { pn_sim_start(); app_quiet(); }
+    }
+    if (!pn.sim.on) return 0;
+    for (e = 0; e < 7u; e++) (void)pn_take(e, fm1_enc_take(e));   /* (the turns go on to the simulator) */
+    (void)fm1_input_edges(0); (void)fm1_input_note_edges();          /* (and nothing waits for the panel's return) */
+    if (pn_sim_poll(labels, fm1_ms) == 2u) {
+        pn.sim.on = 0;
+        gfx_forget();                                   /* (the whole screen again; sw_draw puts the card away) */
+        return 0;
+    }
+    lit = (fm1_ms / 500u) & 1u;                         /* FX and GLO blink, the rest dark */
+    for (k = 0; k < 14u; k++) fm1_led_key(k, k == PN_BTN_DEF[PN_FX] || k == PN_BTN_DEF[PN_GLO] ? (int)lit : 0);
+    for (k = 0; k < 27u; k++) fm1_led_key(14u + k, 0);
+    sw_draw();
+    return 1;
+}
+
 static void app_frame(uint32_t m)
 {
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
+    if (sw_sim()) return;                               /* SIM CONTROL: the simulator plays (PANEL) */
     static uint32_t load_ms;
     uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
     static uint32_t mc_ms;                              /* (the glide's clock) */
@@ -2337,7 +2372,7 @@ static void app_frame(uint32_t m)
     }
     {   /* SELECT: the page; KNOB 1-4 (encoders 2..5): its four, or with a macro key held, its four moves;
          * ALGORITHM: CHORD, PRESETS: ENGINE (encoders as Tessera's panel maps them by default). One step a detent */
-        int32_t pg = fm1_enc_take(0);
+        int32_t pg = pn_take(0, fm1_enc_take(0));       /* (pn_take: PANEL sends the turn on, panel_link.c) */
         if (pg && sv_card) {                            /* SAVE's card up: SELECT moves through its cards (the card stays) */
             int32_t c = (int32_t)hp_card + pg;
             hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
@@ -2357,7 +2392,8 @@ static void app_frame(uint32_t m)
             sw_turned = 0; sw_turned_ms = fm1_ms;
         }
         for (i = 0; i < 6u; i++) {
-            int32_t st = fm1_enc_take(i < 4u ? 2u + i : i == 4u ? 1u : 6u), v;
+            uint32_t e = i < 4u ? 2u + i : i == 4u ? 1u : 6u;
+            int32_t st = pn_take(e, fm1_enc_take(e)), v;
             uint32_t k;
             if (!st) continue;
             sv_tap = 0;

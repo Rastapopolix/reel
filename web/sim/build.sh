@@ -12,5 +12,5 @@ command -v emcc >/dev/null 2>&1 || { echo "emcc not found: install Emscripten (e
 OUT=build/sim
 mkdir -p "$OUT"
 python3 tests/app_host.py --wasm web/sim/sim.c "$OUT/reel.wasm"
-cp web/sim/index.html web/sim/worklet.js "$OUT/"
+cp web/sim/index.html web/sim/worklet.js web/sim/panel.js "$OUT/"
 echo "sim      $OUT/reel.wasm  $(wc -c < "$OUT/reel.wasm") B"

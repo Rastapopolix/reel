@@ -935,6 +935,20 @@ device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot rea
 - **No computer meanwhile:** USB IN, Soft Wax Out and USB CLOCK need the computer and are off while the port is a host.
   A computer is a host too: with USB HOST on, don't plug the FM-1 into one.
 
+## Filming it: the simulator and your FM-1
+
+The [simulator](https://rastapopolix.github.io/reel/sim/) runs the whole of Reel in the browser, and your FM-1 can
+play it. Plug the FM-1 into the computer, switch the simulator on and tick **AN FM-1 ON USB**: its knobs, buttons and
+keys play the page as well as the FM-1 itself (PANEL, Tessera's platform; the page asks once a second and the FM-1
+answers).
+
+- **ONLY THE SIMULATOR** (SIM CONTROL): the FM-1 stops and plays only the page. Its screen says so. To take it back,
+  hold FX + GLO for a second and let go; closing the page or unplugging does it too. Never kept: every start without it.
+- **RECORD** films the page: the screen at four times its size, pixel for pixel, and the sound, as a video file. A log of
+  the FM-1's panel (each press, turn and key, with its time) is saved beside it.
+
+The sound is the simulator's (Reel's own code, in the browser), not the FM-1's output.
+
 ## Tips
 
 - **Watch the load.** ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it
