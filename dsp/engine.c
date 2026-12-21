@@ -72,8 +72,6 @@ SW_HOT void engine_side(Engine *e, int held)
     }
     pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
     EP_ADD(EP_PAD);
-    reels_block(e->reels, eb_ql, eb_qr, eb_pv, BLOCK);             /* Reel: the reels' notes (nothing when none sound) */
-    EP_ADD(EP_PAD);
     spring_block(&e->spring, eb_sp, eb_ql, eb_qr, eb_pv, BLOCK);   /* SPRING: the thrown snare (nothing once rung out) */
     reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
     EP_ADD(EP_REVERB);
@@ -91,6 +89,7 @@ SW_HOT void engine_main(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     EP_AT();
     float *rv = eb_rvb[eb_cur], *ml = eb_mxl[eb_cur], *mr = eb_mxr[eb_cur];
+    reels_mix(e->reels, eb_ql, eb_qr, eb_pv, BLOCK);    /* Reel: the reels' notes, both cores' voices (reels_voices) summed */
     chorus_block(&e->chorus, cl, cr, BLOCK);
     EP_ADD(EP_CHORUS);
     const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
@@ -136,6 +135,7 @@ SW_HOT void engine_main(Engine *e, float *cl, float *cr, float *L, float *R)
 
 SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
+    reels_prep(e->reels); reels_voices(e->reels, 0, 1);   /* (one core: the reels' voices all here) */
     engine_side(e, engine_held(e));
     engine_main(e, cl, cr, L, R);
 }

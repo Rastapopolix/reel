@@ -4,12 +4,18 @@
  * quietest held note (let go quickly, its tail kept), so an overload never clicks. Made at half the rate (the pad's
  * way: dark sounds, half the cost), then interpolated. Four sounds to measure the load with (the voice-load test,
  * 2026-12-21): PAD (two detuned saws, one low-pass on the sum), SINE, FM (a bell or electric piano: two sines, the
- * brightness falling) and FILTER (PAD's saws, each note through its own low-pass: the dearest). */
+ * brightness falling) and FILTER (PAD's saws, each note through its own low-pass: the dearest).
+ * The cost (2026-12-21, the FM-1's LOAD readings): each sounding voice is made a whole block at a time with its state
+ * in registers (walking all 48 places each sample was most of the cost), and the voices are shared between the two
+ * cores: reels_prep on CPU0 before CPU1 starts, then reels_voices(r, 0, 2) on CPU0 and (r, 1, 2) on CPU1 at once (a
+ * voice is only ever one core's: k % 2), then reels_mix on CPU0 once both are done. reels_block does all three, on one
+ * core (the PC, the tests). */
 #ifndef REEL_REELS_H
 #define REEL_REELS_H
 #include "dsp.h"
 
 #define RL_V 48                                           /* notes sounding at most, tails included */
+#define RL_HALF (BLOCK / 2)                               /* a block at half rate */
 enum { RS_PAD, RS_SINE, RS_FM, RS_FILTER, RS_COUNT };
 
 typedef struct {
@@ -30,10 +36,18 @@ typedef struct {
     int sounding;                                         /* the notes sounding now, tails too (the app shows it) */
     RlVoice v[RL_V];
     float lp[2][2], y[2];
+    /* a block's: reels_prep's, for the two cores */
+    float ka, kidx, kl, kr_slow, kr_fast;
+    int act[RL_V], n_act;                                 /* the voices sounding this block */
+    float a[2][RL_HALF], b[2][RL_HALF];                   /* each core's sum, half rate, left and right */
+    int done[2];                                          /* a core's sum made this block (a stalled CPU1: not) */
 } Reels;
 
 void reels_init(Reels *r);
 void reels_note(Reels *r, float note, float vel, float hold_s);   /* a reel's note: held hold_s, then let go */
 void reels_off(Reels *r);                                 /* every note let go (STOP) */
-void reels_block(Reels *r, float *L, float *R, float *rv, int n);
+void reels_prep(Reels *r);                                /* CPU0, before CPU1 starts: who sounds, VOICES, the block's constants */
+void reels_voices(Reels *r, int part, int parts);         /* the voices k % parts == part, into r->a[part], r->b[part] */
+void reels_mix(Reels *r, float *L, float *R, float *rv, int n);   /* CPU0, both done: the tone, into L, R and the reverb's send */
+void reels_block(Reels *r, float *L, float *R, float *rv, int n); /* all three on one core */
 #endif

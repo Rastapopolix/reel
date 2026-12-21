@@ -2615,6 +2615,7 @@ static SW_HOT void sw_core1(void *ctx)                  /* CPU1: its half of the
     (void)ctx;
     for (int i = 0; i < BLOCK; i++) { sw_L1[i] = 0.0f; sw_R1[i] = 0.0f; }
     chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, 1, 2);
+    reels_voices(E.reels, 1, 2);                        /* (Reel: the odd voices here, the even on CPU0) */
     engine_side(&E, sw_held);
 }
 static SW_HOT void sw_render(void)
@@ -2624,14 +2625,16 @@ static SW_HOT void sw_render(void)
     chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
     sw_held = engine_held(&E);
     reverb_ready(&E.reverb);                            /* (so CPU1 never sets the reverb up from flash) */
+    reels_prep(E.reels);                                /* (Reel: who sounds, before CPU1 reads it) */
     on1 = audio_worker_submit(sw_core1, 0);
     chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, 0, on1 ? 2 : 1);
+    reels_voices(E.reels, 0, 2);
     if (on1 && audio_worker_join()) {
         for (i = 0; i < BLOCK; i++) { sw_cl[i] += sw_L1[i]; sw_cr[i] += sw_R1[i]; }
         sw_cores = 2;
     } else {
         if (on1) engine_side_lost();                    /* (a stalled CPU1: its half block dropped, once; then CPU0 alone) */
-        else engine_side(&E, sw_held);                  /* (one core: CPU0 does CPU1's part too) */
+        else { reels_voices(E.reels, 1, 2); engine_side(&E, sw_held); }   /* (one core: CPU0 does CPU1's part too) */
         sw_cores = 1;
     }
     chord_grit(&E.chord, sw_cl, sw_cr, BLOCK);
