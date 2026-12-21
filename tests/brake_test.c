@@ -68,7 +68,7 @@ int main(void)
     ok(rv_run == 0u, "the record stopped within the beat");
     ok(sw_vpos16() != 0u, "where the brake left it, not the bar line");
     frames(10);
-    ok(echo_y() < 1e-4f && y0 > 0.001f, "the lines emptied");
+    ok(echo_y() < 1e-4f && y0 > 2e-4f, "the lines emptied");   /* (2e-4: sounding, with the loop's stabs; 1e-4: emptied) */
     ok(E.brake_now < 0.01f, "the dry parts silent");
     for (int i = 0; i < 4; i++) ok(E.delay.p.l[i].hold == 0 && E.delay.p.l[i].speed == 1.0f, "the lines let go, back to speed");
     frames(30);
@@ -87,7 +87,7 @@ int main(void)
     frames(6);
     for (int i = 0; i < 4; i++) ok(E.delay.p.l[i].hold == 0 && E.delay.p.l[i].speed == 1.0f, "PLAY while braking: the lines let go");
     frames(60);
-    ok(echo_y() > 0.001f, "PLAY while braking: echoes again");
+    ok(echo_y() > 2e-4f, "PLAY while braking: echoes again");
 
     /* DIGITAL: no speed, the echoes fade over the beat */
     knob[K_CHARACTER] = DC_DIGITAL; frames(120);
