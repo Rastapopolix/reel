@@ -44,6 +44,8 @@ if (typeof registerProcessor === "function") {
       this.frames = 0;
       this.queue = [];                                // button / key changes, each held >= HOLD_MS of device time
       this.nextOk = 0;
+      this.total = 0;                                 // frames rendered since the device switched on
+      this.take = null;                               // RECORD: the device as it was, and every input since (a take)
       this.port.onmessage = (e) => this.onMessage(e.data);
     }
 
@@ -67,11 +69,31 @@ if (typeof registerProcessor === "function") {
       }
       const ex = this.ex;
       if (!ex) return;
+      if (m.type === "take_start") { this.takeStart(); return; }
+      if (m.type === "take_stop") { this.takeStop(); return; }
+      if (this.take) this.take.events.push([this.total - this.take.t0, m.type,
+        m.type === "enc" ? [m.role, m.n | 0] : m.type === "midi" ? Array.from(m.data) : m.mask ?? m.value]);
       if (m.type === "buttons" || m.type === "keys") this.queue.push(m);
       else if (m.type === "enc") ex.web_enc(m.role, m.n | 0);
       else if (m.type === "master") ex.web_master(m.value | 0);
       else if (m.type === "midi") ex.web_midi(m.data[0] | 0, m.data[1] | 0, m.data[2] | 0);
       else if (m.type === "visible") this.period = m.on ? 1 / 30 : 1 / 4;
+    }
+
+    // A take (RECORD; tools/replay.mjs plays it again): the whole device (the wasm's memory: every setting, the generators'
+    // dice, the transport, the echoes in the lines) when RECORD is pressed, and each input as it arrives, at the frame
+    // count it arrives at (applied from the next render quantum, as here). Same wasm + same inputs = the same frames.
+    takeStart() {
+      const ex = this.ex;
+      this.take = { t0: this.total, memory: new Uint8Array(ex.memory.buffer).slice(), events: [],
+        queue: this.queue.map((m) => [m.type, m.mask >>> 0]), hold: Math.max(0, this.nextOk - ex.web_now_ms()) };
+    }
+    takeStop() {
+      const t = this.take;
+      if (!t) return;
+      this.take = null;
+      this.port.postMessage({ type: "take", frames: this.total - t.t0, memory: t.memory, events: t.events, queue: t.queue,
+        hold: t.hold, holdMs: HOLD_MS }, [t.memory.buffer]);
     }
 
     publish() {
@@ -128,6 +150,7 @@ if (typeof registerProcessor === "function") {
       ex.web_render(n);
       this.busy += clock() - t0;
       this.frames += n;
+      this.total += n;
       out[0].set(new Float32Array(ex.memory.buffer, ex.web_out_l(), n));
       if (out[1]) out[1].set(new Float32Array(ex.memory.buffer, ex.web_out_r(), n));
       if (currentTime - this.lastFrame >= this.period) {

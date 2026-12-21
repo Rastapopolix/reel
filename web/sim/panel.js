@@ -8,9 +8,10 @@
 // on channel 16 its buttons (CC 80..93 by printed label), keys (notes 0..26), knobs (CC 20..26, relative, sign bit)
 // and MASTER (CC 27), which press, turn and set this panel. Its other messages are left out, so a key plays once.
 //
-// RECORD: the screen, enlarged pixel for pixel, and this page's sound as one video file (WebM), with a log of the
-// FM-1's panel (each message and when, from the recording's start) beside it: what a demo needs, and what replaying
-// a performance through the firmware on a computer needs.
+// RECORD: the screen, enlarged pixel for pixel, and this page's sound as one video file (WebM), and beside it a take
+// (.take.gz): the whole device as it was when RECORD was pressed (the wasm's memory) and every input since, from the
+// FM-1, this page and MIDI IN, at the frame it arrived. tools/replay.mjs plays a take again through the same wasm, so
+// a performance renders again exactly, at any size and frame rate, from a file of a few MB.
 const RE_FM1_PORT = /(^|[^a-z0-9])fm-?1($|[^a-z0-9])|tessera|melodee/i;
 const PANEL = 75;
 
@@ -18,7 +19,7 @@ export function fm1Panel(api) {
   const { store, btnBy, keyBy, syncButtons, syncKeys, knobs, turn, setMaster, drawKnob, ringKnob, canvas, name } = api;
   const box = document.getElementById("fm1on"), only = document.getElementById("fm1only");
   const state = document.getElementById("fm1state");
-  let wanted = false, access = null, timer = 0, port = null, asked = 0, log = null;
+  let wanted = false, access = null, timer = 0, port = null, asked = 0;
   const say = (t) => { state.hidden = !t; state.textContent = t; };
   // The one input that answered PANEL plays the panel (Windows can list an FM-1 twice under one id: the object itself)
   const is = (input) => !!port && input === port;
@@ -42,7 +43,6 @@ export function fm1Panel(api) {
     }
     if (!is(input) || d.length < 3) return;
     const st = d[0], a = d[1], v = d[2];
-    if (log && (st & 15) === 15) log.push([Math.round(performance.now() - log.t0), st, a, v]);
     if (st === 0xBF && a >= 80 && a < 94) {
       if (v) btnBy.set("m" + (a - 80), a - 80); else btnBy.delete("m" + (a - 80));
       syncButtons();
@@ -128,6 +128,22 @@ export function fm1Panel(api) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
+  let pending = null;                                             // the take's name while the worklet sends it
+  async function saveTake(m) {                                    // (the worklet's "take")
+    if (!pending) return;
+    const t = pending;
+    pending = null;
+    // gzip( "FM1TAKE1", u32 header length, the header (JSON), u32 wasm length, the wasm, the wasm's memory ): a take
+    // plays again on its own, whatever the site serves later (tools/replay.mjs)
+    const wasm = api.wasm(), u32 = (n) => new Uint8Array(new Uint32Array([n]).buffer);
+    const head = new TextEncoder().encode(JSON.stringify({ format: "fm1-take/1", firmware: name, started: t,
+      wasm_sha256: api.wasmSha(), sample_rate: 44100, frames: m.frames, hold_ms: m.holdMs, hold: m.hold, queue: m.queue,
+      fm1: !!port, note: "events: [frames from the start, type, value], applied before the 128-frame block at that count",
+      events: m.events }));
+    const parts = [new TextEncoder().encode("FM1TAKE1"), u32(head.length), head, u32(wasm.byteLength), new Uint8Array(wasm), m.memory];
+    const gz = new Blob(parts).stream().pipeThrough(new CompressionStream("gzip"));
+    save(await new Response(gz).blob(), `${name}-${t}.take.gz`);
+  }
   function start() {
     const audio = api.audio();
     if (!audio || !window.MediaRecorder) { recState.textContent = "This browser can't record the page."; return; }
@@ -144,24 +160,21 @@ export function fm1Panel(api) {
     recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6, audioBitsPerSecond: 256e3 });
     recorder.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
     const t = stamp();
-    log = [];
-    log.t0 = performance.now();
+    api.send({ type: "take_start" });
     recorder.onstop = () => {
       cancelAnimationFrame(raf);
       save(new Blob(parts, { type: "video/webm" }), `${name}-${t}.webm`);
-      save(new Blob([JSON.stringify({ firmware: name, started: t, fm1: !!port,
-        note: "the FM-1's panel on channel 16 (PANEL): [ms from the start, status, data 1, data 2]", events: log })],
-        { type: "application/json" }), `${name}-${t}-panel.json`);
-      log = null;
       recorder = null;
       rec.textContent = "RECORD";
-      recState.textContent = "Saved to your downloads.";
+      recState.textContent = "Saved to your downloads: the video, and the take (.take.gz) to render it again.";
     };
+    pending = t;
     recorder.start(1000);
     rec.textContent = "STOP";
     recState.textContent = "Recording the screen and the sound...";
   }
-  rec.addEventListener("click", () => { if (recorder) recorder.stop(); else start(); });
+  function stop() { api.send({ type: "take_stop" }); recorder.stop(); }
+  rec.addEventListener("click", () => { if (recorder) stop(); else start(); });
 
-  return { on, mirrors };                                         // on: after switching on; mirrors: for MIDI IN
+  return { on, mirrors, take: saveTake };                         // on: after switching on; mirrors: for MIDI IN; take: the worklet's
 }

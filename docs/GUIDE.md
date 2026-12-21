@@ -944,8 +944,11 @@ answers).
 
 - **ONLY THE SIMULATOR** (SIM CONTROL): the FM-1 stops and plays only the page. Its screen says so. To take it back,
   hold FX + GLO for a second and let go; closing the page or unplugging does it too. Never kept: every start without it.
-- **RECORD** films the page: the screen at four times its size, pixel for pixel, and the sound, as a video file. A log of
-  the FM-1's panel (each press, turn and key, with its time) is saved beside it.
+- **RECORD** films the page: the screen at four times its size, pixel for pixel, and the sound, as a video file. Beside it
+  comes a **take** (`.take.gz`, under a MB): the simulator exactly as it was when you pressed RECORD, and everything
+  played since, from the FM-1, the page or MIDI IN. `node tools/replay.mjs TAKE.take.gz OUT.mp4` (in this repository)
+  plays it again through the same code: the same screens and sound, to the bit, at any size or frame rate. Send the
+  take, not the video.
 
 The sound is the simulator's (Reel's own code, in the browser), not the FM-1's output.
 
