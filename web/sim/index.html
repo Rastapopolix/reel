@@ -151,6 +151,16 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   <p id="midiin" hidden><label><input type="checkbox" id="midion">MIDI IN: a keyboard or controller plays the simulator
     (notes, CCs 12-27 as on the FM-1, MIDI clock)</label></p>
 </section>
+<section aria-labelledby="fm1">
+  <h2 id="fm1">YOUR FM-1, AND FILMING</h2>
+  <p id="fm1panel" hidden><label><input type="checkbox" id="fm1on">AN FM-1 ON USB plays the simulator: its knobs, buttons
+    and keys (Reel with PANEL on the FM-1)</label><br>
+    <label><input type="checkbox" id="fm1only">ONLY THE SIMULATOR: the FM-1 stops and plays this page alone (SIM CONTROL).
+    Hold FX + GLO on the FM-1 for a second to take it back</label><br>
+    <b id="fm1state" hidden></b></p>
+  <p><button type="button" id="rec">RECORD</button> <span id="recstate">The screen at four times its size and the sound,
+    as a video file, with a log of the FM-1's panel. Switch on first.</span></p>
+</section>
 <section aria-labelledby="not">
   <h2 id="not">NOT HERE</h2>
   <p>The browser has no FM-1 timing: the load in the corner reads 0 % and one core. USB and TRS MIDI are the page's MIDI in.
@@ -165,6 +175,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   endorsed by them. <a href="https://github.com/Rastapopolix/reel">Source</a>.</footer>
 </div>
 <script type="module">
+import { fm1Panel } from "./panel.js";
 const NS = "http://www.w3.org/2000/svg";
 // panel.c's labels (bit = label) and encoder roles
 const B = { FX: 0, SCL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, "OCT-": 12, "OCT+": 13 };
@@ -263,6 +274,7 @@ function label(parent, x, y, s, size, font = SANS, ink = "var(--label)") {
 const KEYNAMES = ["F", "F♯", "G", "G♯", "A", "A♯", "B", "C", "C♯", "D", "D♯", "E"];
 const keyName = (k) => KEYNAMES[k % 12] + (3 + Math.floor((k + 5) / 12));
 
+let actx = null, recDest = null;                                // (RECORD: the sound, panel.js)
 let node = null, btnMask = 0, keyMask = 0, latched = 0, masterValue = 700, lastLeds = [0, 0, 0, 0, 0], layout = null;
 const angle = Object.fromEntries(KNOBS.map((n) => [n, 0]));
 angle.MASTER = -135 + 270 * masterValue / 1023;
@@ -602,6 +614,7 @@ async function midiOn() {
     const bind = () => {
       for (const input of access.inputs.values())
         input.onmidimessage = (e) => {
+          if (fm1.mirrors(input)) return;                       // (the FM-1 playing the panel: panel.js)
           const d = e.data;
           if (!d.length || d[0] < 0x80 || d[0] === 0xF0 || d[0] === 0xF7) return;   // (no SysEx)
           send({ type: "midi", data: [d[0], d[1] || 0, d[2] || 0] });
@@ -611,6 +624,10 @@ async function midiOn() {
     bind();
   } catch { /* no permission: the panel only */ }
 }
+
+// ------------------------------------------------------------------ an FM-1's own panel, and RECORD (panel.js)
+const fm1 = fm1Panel({ store: "reel-sim-fm1", name: "reel", btnBy, keyBy, syncButtons, syncKeys, knobs, turn,
+  setMaster, drawKnob, ringKnob, canvas, node: () => node, audio: () => recDest });
 
 // ------------------------------------------------------------------ switching on
 const status = document.getElementById("status");
@@ -626,6 +643,7 @@ async function switchOn() {
       ac.audioWorklet.addModule("worklet.js")]);
     node = new AudioWorkletNode(ac, "reel", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     node.connect(ac.destination);
+    actx = ac; recDest = ac.createMediaStreamDestination(); node.connect(recDest);
     let warned = false;
     await new Promise((res, rej) => {
       node.port.onmessage = (e) => {
@@ -650,6 +668,7 @@ async function switchOn() {
     syncKeys();
     send({ type: "visible", on: !document.hidden });
     midiOn();
+    fm1.on();
   } catch (err) {
     node = null;
     go.disabled = false;

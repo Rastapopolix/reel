@@ -54,6 +54,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/menus_test
 	python3 tests/app_host.py tests/mute_test.c build/mute_test
 	./build/mute_test
+	python3 tests/app_host.py tests/sim_test.c build/sim_test
+	./build/sim_test
 	python3 tests/app_host.py tests/brake_test.c build/brake_test
 	./build/brake_test
 	python3 tests/app_host.py tests/vinyl_test.c build/vinyl_test
