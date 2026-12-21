@@ -18,7 +18,6 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     tape_init(&e->tape);
     drums_init(&e->drums);
     bass_init(&e->bass);
-    pad_init(&e->pad);
     e->reels = &eb_reels; reels_init(e->reels);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f, .brake = 1.0f };
     e->brake_now = 1.0f;
@@ -65,13 +64,7 @@ SW_HOT void engine_side(Engine *e, int held)
     if (e->drums.kick_hit) { e->drums.kick_hit = 0; e->bass.duck_to = 1.0f; }   /* the bass dips under each kick (bass_duck) */
     bass_block(&e->bass, eb_ql, eb_qr, BLOCK);
     EP_ADD(EP_BASS);
-    if (held) pad_hold(&e->pad);
-    {   /* PAD DUCK's sidechain: the kick's level now, as a share of its hit's (0 when no kick sounds) */
-        const DrumVoice *k = &e->drums.v[DR_KICK];
-        e->pad.sc = k->on && k->vel > 0.0f ? k->amp / k->vel : 0.0f;
-    }
-    pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
-    EP_ADD(EP_PAD);
+    (void)held;
     spring_block(&e->spring, eb_sp, eb_ql, eb_qr, eb_pv, BLOCK);   /* SPRING: the thrown snare (nothing once rung out) */
     reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
     EP_ADD(EP_REVERB);

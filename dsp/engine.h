@@ -13,7 +13,6 @@
 #include "space.h"
 #include "drums.h"
 #include "bass.h"
-#include "pad.h"
 #include "reels.h"
 
 typedef struct {
@@ -35,7 +34,6 @@ typedef struct {
     Tape tape;
     Drums drums;            /* dry, beside the chord: into the tape stage; their sends into the delay, not the reverb */
     Bass bass;              /* dry too: the sub under the chords */
-    Pad pad;                /* dry, and into the reverb: the chord held under the stabs */
     Reels *reels;           /* Reel: the reels' voices (in the pool: engine.c's) */
     MixParams m;
     int throw_armed;        /* THROW pressed: the next stab goes in at full send */
