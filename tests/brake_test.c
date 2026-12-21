@@ -36,7 +36,6 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
     knob[K_PATTERN] = 2;                                /* (a pattern that stabs: SKANK) */
-    knob[K_DR_BANK] = 1; knob[K_BS_LEVEL] = 12;
     uint32_t page0 = sw_page;
 
     /* plain STOP as before: the record rests on the bar line */

@@ -21,19 +21,18 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
     settle();
     ok(pb_at(2, PG_MIXER) == 2u && pb_at(2, PG_DUB) == 1u, "HOME: DUB, then MIXER");
-    float c0 = E.chord.p.level, d0 = E.drums.level;
-    ok(knob[K_MX_STAB] == 16 && knob[K_MX_DRUM] == 16 && fabsf(d0 - 0.4f) < 1e-5f, "power-on: 16, as ever");
-    knob[K_MX_STAB] = 8; knob[K_MX_DRUM] = 0; settle();
+    float c0 = E.chord.p.level;
+    ok(knob[K_MX_STAB] == 16, "power-on: 16, as ever");
+    knob[K_MX_STAB] = 8; settle();
     ok(fabsf(E.chord.p.level - 0.25f * c0) < 1e-4f, "STABS 8: a quarter (-12 dB)");
-    ok(E.drums.level == 0.0f, "DRUMS 0: silent");
-    knob[K_MX_STAB] = 20; knob[K_MX_DRUM] = 20; settle();
-    ok(fabsf(E.chord.p.level - 1.5625f * c0) < 1e-4f && fabsf(E.drums.level - 0.625f) < 1e-4f, "20: about +4 dB");
-    ok(PG_MIXER * 4u + 2u == K_BS_LEVEL && PG_MIXER * 4u + 3u == K_PD_LEVEL, "MIXER: BASS LEVEL and PAD LEVEL themselves (no mirrors)");
-    ok(!sw_no_macro(K_BS_LEVEL) && !sw_no_macro(K_PD_LEVEL) && !sw_no_macro(K_MX_STAB), "the macros aim at all four");
-    {   /* a FADERS link kept to the old mirrors ("MIX BASS", "MIX PAD"): to the LEVELs */
+    knob[K_MX_STAB] = 20; settle();
+    ok(fabsf(E.chord.p.level - 1.5625f * c0) < 1e-4f, "20: about +4 dB");
+    ok(sw_spare(K_MX_SPARE1) && sw_spare(K_MX_SPARE2) && sw_spare(K_MX_SPARE3) && sw_no_macro(K_MX_SPARE1) && !sw_no_macro(K_MX_STAB),
+       "Reel: MIXER's other three places spare (the drums, bass and pad went), no macro aims there");
+    {   /* a FADERS link kept to the old mirrors ("MIX BASS", "MIX PAD"): to nothing now */
         uint16_t kk[K_FD_SLOT]; pr_keys(kk);
-        ok(pr_knob_of(kk, pr_key_of("MIX BASS")) == K_BS_LEVEL && pr_knob_of(kk, pr_key_of("MIX PAD")) == K_PD_LEVEL, "an old link to MIXER's BASS or PAD: the LEVEL");
-        ok(pr_key_of("BASS LEVEL") == kk[K_BS_LEVEL] && pr_key_of("FEEDBACK") == kk[K_FEEDBACK], "pr_key_of: the keys pr_keys makes");
+        ok(pr_knob_of(kk, pr_key_of("MIX BASS")) == K_COUNT && pr_knob_of(kk, pr_key_of("MIX PAD")) == K_COUNT, "an old link to MIXER's BASS or PAD: none");
+        ok(pr_key_of("FEEDBACK") == kk[K_FEEDBACK], "pr_key_of: the keys pr_keys makes");
     }
     printf("mixer_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;

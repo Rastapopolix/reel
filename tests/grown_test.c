@@ -29,7 +29,6 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
     knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0;
     for (int i = 0; i < 16; i += 3) { lp_root[i] = (uint8_t)(48 + i); lp_len[i] = 1; lp_vel[i] = 100; }
-    knob[K_DR_BANK] = 1; knob[K_BS_LEVEL] = 14;
     for (int i = 0; i < 8 && sw_page != PG_ABOUT; i++) { down(7); up(7); frames(30); }   /* (GLO, to its last page) */
     frames(200); draw(busy);
     int under = 0;                                      /* (the loop and the rest are drawn, under the label) */
@@ -37,7 +36,6 @@ int main(void)
     for (int i = 0; i < 16; i++) under += REC.hit[i] && REC.hroot[i][0];
     CHECK(under, "a loop with its roots, to hide (%d)", under);
     for (int i = 0; i < 16; i++) lp_root[i] = 0;
-    knob[K_DR_BANK] = 0; knob[K_BS_LEVEL] = 0;
     draw(bare);
     int diff = 0;
     for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) {
