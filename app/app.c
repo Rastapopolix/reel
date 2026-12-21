@@ -1633,7 +1633,7 @@ static void ln_hold_to(uint32_t w)                      /* HOLD's lines to w: on
 }
 static void mu_to(uint32_t w)                           /* the mutes to w: on the next bar line while PLAY runs */
 {
-    w &= MU_DRUMS | MU_BASS;
+    w = 0;                                              /* (Reel: no drums or bass to mute; the two keys free for now) */
     if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { mu_pend = 0; mu_on = (uint8_t)w; }
     else if (w == mu_on) mu_pend = 0;
     else { mu_want = (uint8_t)w; mu_pend = 1; }
