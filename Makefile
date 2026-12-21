@@ -30,8 +30,6 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sound_test
 	python3 tests/app_host.py tests/hold_test.c build/hold_test
 	./build/hold_test
-	python3 tests/app_host.py tests/answer_test.c build/answer_test
-	./build/answer_test
 	python3 tests/app_host.py tests/loopq_test.c build/loopq_test
 	./build/loopq_test
 	python3 tests/app_host.py tests/grown_test.c build/grown_test
