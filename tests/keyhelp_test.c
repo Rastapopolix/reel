@@ -41,8 +41,8 @@ int main(void)
     CHECK(same(REC.h_title, "OP6: FILTER") && card_has("CUTOFF") && card_has("RESO"), "FILTER's card: its settings (%s)", REC.h_title);
 
     {   int ov = sw_octv; uint32_t mu = mu_wants();
-        down(SW_BTN_OCTUP); key_down(MV_COUNT + MACROS);    /* the DRUMS key, OCT+ held */
-        CHECK(REC.help && same(REC.h_title, "POLY: DRUMS"), "OCT+ held, POLY: the DRUMS card (%s)", REC.h_title);
+        down(SW_BTN_OCTUP); key_down(MV_COUNT + MACROS);    /* the key that was DRUMS, OCT+ held */
+        CHECK(REC.help && same(REC.h_title, "POLY: FREE"), "OCT+ held, POLY: its card, free in Reel (%s)", REC.h_title);
         CHECK(mu_wants() == mu, "and the drums not muted");
         key_up(MV_COUNT + MACROS);
         key_down(MV_COUNT + 1u);
