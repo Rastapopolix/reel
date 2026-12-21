@@ -3,144 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reel: ambient tape loops for the FM-1 (in development)</title>
-<meta name="description" content="Reel: ambient tape loops for the M-VAVE FM-1, in development.">
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<title>Reel: tape loops for the FM-1 (in development)</title>
+<meta name="description" content="Reel: tape loops of notes for the M-VAVE FM-1. Six reels, each its own length, never coming round the same way twice. In development.">
+<link rel="icon" href="img/reel-icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#16295A">
 <meta property="og:title" content="Reel">
-<meta property="og:description" content="Dub chords and a four-line delay for the M-VAVE FM-1.">
-<meta property="og:image" content="https://rastapopolix.github.io/reel/img/logo.png">
-<script>try { if (localStorage.getItem("reel-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
+<meta property="og:description" content="Tape loops for the M-VAVE FM-1: six reels, each its own length. In development.">
+<meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
-:root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
-        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
-:root.night { --bg: #080808; --ink: #e8e0cc; color-scheme: dark; }
+/* Reel's look: a tape box's deep blue, white pixel type, and the six leader colours of the reels as the structure */
+:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA;
+        --amber: #F2C14E; --red: #E8603C; --green: #5FBF8F; --blue: #4FA3D9; --cream: #E9E4D4; --violet: #C77DD9;
+        --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
-body { margin: 0; color: var(--ink); background: transparent; font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
-#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
-a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
-a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
-::selection { background: var(--ink); color: var(--bg); }
+body { margin: 0; color: var(--soft); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover, a:focus-visible { background: var(--amber); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--amber); color: var(--bg); }
 .px { font-family: var(--px); font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
-img.pix, canvas.pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+h1, h2, h3, b, strong { color: var(--ink); }
 
-.wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
-header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
-header.top nav { display: flex; gap: 24px; }
-header.top nav a, header.top button { padding: 2px 3px; text-decoration: none; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+/* the leader strip: the six reels' colours, across the top and the foot */
+.strip { display: flex; height: 8px; }
+.strip i { flex: 1; }
+.strip i:nth-child(1) { background: var(--amber); } .strip i:nth-child(2) { background: var(--red); }
+.strip i:nth-child(3) { background: var(--green); } .strip i:nth-child(4) { background: var(--blue); }
+.strip i:nth-child(5) { background: var(--cream); } .strip i:nth-child(6) { background: var(--violet); }
 
-/* the hero: the logo, drawn in one stroke as at power-on, and the name */
-.hero { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; padding: 72px 0 96px; }
-.hero .logo { width: 480px; height: auto; aspect-ratio: 1; max-width: 100%; justify-self: start; }
-.hero h1 { font: 48px/1 var(--px); margin: 0 0 24px; }
-.hero .lede { max-width: 30ch; margin: 0 0 32px; font-size: 16px; }
-.etch { font: 16px/1 var(--px); opacity: 1; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 0; font: 16px/1 var(--px); color: var(--ink); }
+header.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+header.top a { text-decoration: none; padding: 2px 3px; }
+
+.hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 88px; }
+.hero .reels { flex: 0 1 420px; max-width: 100%; }
+.hero .reels img { width: 100%; height: auto; display: block; }
+.hero .text { flex: 1 1 300px; }
+.etch { font: 16px/1 var(--px); color: var(--amber); }
+.hero h1 { font: 72px/1 var(--px); margin: 16px 0 24px; }
+.hero .lede { max-width: 32ch; margin: 0 0 32px; font-size: 17px; color: var(--ink); }
 .btns { display: flex; flex-wrap: wrap; gap: 16px; }
-.btn { display: inline-block; font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--ink); text-decoration: none; }
-.btn.solid { background: var(--ink); color: var(--bg); }
-.btn.solid:hover { background: var(--bg); color: var(--ink); }
+.btn { display: inline-block; font: 16px/1 var(--px); padding: 10px 14px 8px; border: 2px solid var(--ink); color: var(--ink); text-decoration: none; }
+.btn.solid { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+.btn:hover, .btn:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .note { font-size: 13px; margin-top: 16px; }
 
-/* sections: a dotted rule, a small etched number, a heading, then air */
-section { padding: 72px 0; border-top: 2px dotted var(--ink); }
-section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: baseline; }
-section h2 .no { font-size: 16px; }
+/* sections: each its own reel's colour, a rule and a number tab */
+section { padding: 64px 0 72px; border-top: 4px solid var(--c); }
+section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: center; }
+section h2 .no { font-size: 16px; background: var(--c); color: var(--bg); padding: 5px 8px 3px; }
 section p { max-width: 62ch; }
+.c1 { --c: var(--amber); } .c2 { --c: var(--red); } .c3 { --c: var(--green); } .c4 { --c: var(--blue); } .c5 { --c: var(--violet); }
 
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; }
 .three h3 { font: 16px/1 var(--px); margin: 0 0 12px; }
 .three p { margin: 0; }
 
-.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 40px 32px; }
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(244px, 1fr)); gap: 40px 32px; }
 .screens figure { margin: 0; }
-.screens img { width: 240px; height: 240px; border: 2px solid var(--ink); }
+.screens img { width: 240px; height: 240px; display: block; border: 2px solid var(--ink); background: #000; }
 .screens figcaption { font-size: 13px; margin-top: 12px; max-width: 240px; }
-.screens figcaption b { font: 16px/1.4 var(--px); font-weight: 400; display: block; }
+.screens figcaption b { font: 16px/1.4 var(--px); display: block; }
 
-ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; max-width: 62ch; }
-ol.steps li { counter-increment: s; display: grid; grid-template-columns: 48px 1fr; padding: 12px 0; }
-ol.steps li::before { content: counter(s); font: 24px/1 var(--px); }
+.status { border: 2px solid var(--c); padding: 24px; max-width: 62ch; }
+.status .px { font-size: 16px; display: block; margin-bottom: 8px; color: var(--ink); }
 
-/* the keys: 27 of them, F to G, one-ink boxes */
-.keysbox { overflow-x: auto; padding-bottom: 8px; }
-.keys { position: relative; height: 200px; min-width: 672px; }
-.keys .w { position: absolute; top: 0; height: 200px; border: 2px solid var(--ink); border-right-width: 0; }
-.keys .w:last-child { border-right-width: 2px; }
-.keys .b { position: absolute; top: 0; width: 28px; height: 128px; margin-left: -14px; background: var(--ink); color: var(--bg);
-           font: 16px/1 var(--px); writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; padding: 8px 6px; }
-.keys .b.move { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); }
-.keys .root { position: absolute; bottom: 10px; width: 100%; text-align: center; font: 16px/1 var(--px); }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 24px; font-size: 13px; }
-.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
-.legend .l1::before { border: 2px solid var(--ink); }
-.legend .l2::before { background: var(--ink); }
+footer { padding: 48px 0 72px; border-top: 4px solid var(--violet); font-size: 13px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+footer img { width: 172px; height: 172px; display: block; border: 2px solid var(--ink); }
+footer .credit { flex: 1 1 320px; }
+footer .credit .px { font-size: 16px; display: block; margin-bottom: 8px; }
+footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 
-table { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 14px; }
-th, td { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 2px dotted var(--ink); }
-th { font: 16px/1.2 var(--px); font-weight: 400; white-space: nowrap; }
-
-.status { border: 2px solid var(--ink); padding: 24px; max-width: 62ch; }
-.status .px { font-size: 16px; display: block; margin-bottom: 8px; }
-
-footer { padding: 48px 0 72px; border-top: 2px dotted var(--ink); font-size: 13px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-footer .etch { display: block; margin-bottom: 8px; }
-footer .credit { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-footer .credit img { width: 160px; max-width: 100%; height: auto; image-rendering: auto; }   /* (1200 px shown small: smooth, the face a hint, the grooves an even dark) */
-
-@media (max-width: 760px) {
-  .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 72px; }
-  .hero .logo { width: 240px; }
-  .hero h1 { font-size: 32px; }
-  .three { grid-template-columns: 1fr; }
-  header.top nav { gap: 12px; }
+@media (max-width: 640px) {
+  .hero { gap: 32px; padding: 32px 0 64px; }
+  .hero h1 { font-size: 48px; }
 }
-@media (max-width: 520px) {   /* phones: the links wrap under the name, nothing wider than the screen */
-  header.top { flex-wrap: wrap; gap: 12px; }
-  header.top nav { flex-wrap: wrap; gap: 4px 12px; }
-}
-@media (prefers-reduced-motion: reduce) { .btn, a { transition: none; } }
-footer .credit { align-items: stretch; flex-wrap: nowrap; }
-footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspect-ratio: 1; max-width: none; flex: none;
-  image-rendering: pixelated; border: 2px solid var(--ink); }
-@media (max-width: 520px) { footer .credit { flex-wrap: wrap; } footer .credit img.rider { width: 172px; } }
 </style>
 </head>
 <body>
-<canvas id="dust" aria-hidden="true"></canvas>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
 <header class="top">
   <span class="px">REEL</span>
-  <nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
+  <nav aria-label="Pages"><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
 </header>
 
 <div class="hero">
-  <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Reel's power-on picture (for now, Soft Wax's record with Reel's name)">
-  <div>
-    <span class="etch" id="side">RL-382 A</span>
+  <div class="reels"><img src="img/reels.svg" width="420" height="420" alt="Reel: six coloured tape spools round a capstan, each loop a belt of leader tape"></div>
+  <div class="text">
+    <span class="etch">RL-382 A</span>
     <h1 class="px">REEL</h1>
-    <p class="lede">Ambient tape loops for the M-VAVE FM-1. In development: the builds here are tests, not yet an instrument.</p>
+    <p class="lede">Tape loops for the M-VAVE FM-1. Play a phrase; it becomes a loop that never comes round the same way twice.</p>
+    <div class="btns"><a class="btn solid" href="install/">INSTALL</a><a class="btn" href="sim/">TRY IN THE BROWSER</a><a class="btn" href="manual/">MANUAL</a></div>
+    <p class="note">In development: test builds only, not yet an instrument.</p>
   </div>
 </div>
 
-<p>You play a phrase on the keys and it becomes a loop on the next free reel, playing on by itself. Each loop has its
-own length, lengths that never line up, so the phrases meet in ever-changing combinations (as Brian Eno's <i>Music for
-Airports</i> was made). Loops slowly wear out as they play, unless you freeze them; a loop can be twinned and run a
-little faster than its copy (as Steve Reich's <i>Piano Phase</i>).</p>
+<section class="c1" aria-labelledby="what">
+  <h2 id="what"><span class="no">01</span>WHAT IT IS</h2>
+  <div class="three">
+    <div><h3>SIX REELS</h3><p>Play a phrase on the keys and it is threaded onto the next free reel, playing on by itself while you play the next.</p></div>
+    <div><h3>NEVER THE SAME</h3><p>Each reel runs its own length, 13, 17, 19, 23, 29 or 31 beats, so the phrases meet in combinations that do not come round again, the way Brian Eno made <i>Music for Airports</i>.</p></div>
+    <div><h3>WEAR</h3><p>Loops wear as they play. Notes drop away and the tape thins until the reel is empty, as in William Basinski's <i>Disintegration Loops</i>. Freeze one to keep it.</p></div>
+  </div>
+</section>
 
-<p>Reel starts from <a href="https://github.com/Rastapopolix/soft-wax">Soft Wax</a>, built on
-<a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0. M-VAVE and FM-1 are
-trademarks of their respective owners; this project is not affiliated with or endorsed by them.</p>
+<section class="c2" aria-labelledby="screen">
+  <h2 id="screen"><span class="no">02</span>THE SCREEN</h2>
+  <p>The screen is the tape deck: six spools turning round one capstan, each loop a belt of coloured leader tape. A
+  longer loop means a bigger spool, turning slower. These are mock-ups; the firmware will draw them as it plays.</p>
+  <div class="screens">
+    <figure><img src="img/screen-reels.svg" alt="Six reels round the capstan, the counter in the middle"><figcaption><b>SIX REELS</b>Each loop a belt of tape from its spool to the capstan. Its notes are the white ticks on the tape.</figcaption></figure>
+    <figure><img src="img/screen-choose.svg" alt="The ring turned: the green reel under the pointer, the others dimmed"><figcaption><b>CHOOSING</b>KNOB 1 turns the ring. The reel under the pointer at the top is the one you play into and edit.</figcaption></figure>
+    <figure><img src="img/screen-place.svg" alt="The chosen reel, its tape turned under the pointer"><figcaption><b>PLACING</b>KNOB 2 turns the tape on its spool, a note at a time, past the pointer. While it plays, it slips the loop.</figcaption></figure>
+  </div>
+</section>
+
+<section class="c3" aria-labelledby="turn">
+  <h2 id="turn"><span class="no">03</span>TWO WAYS TO TURN</h2>
+  <div class="three">
+    <div><h3>THE RING</h3><p>Turn the six spools round the capstan to bring a reel to the pointer at the top. That is the one you record onto, edit and play.</p></div>
+    <div><h3>THE TAPE</h3><p>Turn the chosen loop on its spool to bring a note under the pointer and change it: its pitch on KNOB 3, its length on KNOB 4.</p></div>
+    <div><h3>BY HAND</h3><p>While it plays, the same turn slips a loop earlier or later against the others: Steve Reich's phasing, by hand.</p></div>
+  </div>
+</section>
+
+<section class="c4" aria-labelledby="state">
+  <h2 id="state"><span class="no">04</span>STATE</h2>
+  <div class="status"><span class="px">IN DEVELOPMENT</span>Reel is being built from <a href="https://github.com/Rastapopolix/soft-wax">Soft Wax</a>,
+  and the builds here are still Soft Wax underneath. The first test measures how many long notes the FM-1 can hold at
+  once (the LOAD page, SEL's last). The manual still describes Soft Wax.</div>
+</section>
+
+<footer>
+  <img src="img/mark.png" width="172" height="172" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, as a screen print in Reel's colours">
+  <div class="credit">
+    <span class="px">BY THEO DAINIS</span>
+    Built from <a href="https://github.com/Rastapopolix/soft-wax">Soft Wax</a>, on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform and <a href="https://github.com/keremimo/melodee">Melodee</a>. GPL-3.0.
+    <p>For Brian Eno, William Basinski and Steve Reich, and with a nod to TheGrizard's <a href="https://github.com/TheGrizard/Wavers">Wavers</a>. M-VAVE and FM-1 are trademarks of their respective owners; this project is not affiliated with or endorsed by them.</p>
+  </div>
+</footer>
 
 </div>
-<script>
-const root = document.documentElement, btn = document.getElementById("theme");
-function shown() { btn.textContent = root.className === "night" ? "DAY" : "NIGHT"; }
-btn.onclick = () => { root.className = root.className === "night" ? "" : "night"; shown();
-  try { localStorage.setItem("reel-theme", root.className || "day"); } catch (e) {} };
-shown();
-</script>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </body>
 </html>

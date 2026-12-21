@@ -5,24 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install Reel on the FM-1</title>
 <meta name="description" content="Install Reel, the dub chord firmware, on the M-VAVE FM-1 from the browser over USB.">
-<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/reel-icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Install Reel">
 <meta property="og:description" content="Reel on the M-VAVE FM-1, from the browser over USB.">
-<meta property="og:image" content="https://rastapopolix.github.io/reel/img/logo.png">
-<script>try { if (localStorage.getItem("reel-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
+<meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
+<meta name="theme-color" content="#16295A">
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
-:root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace;
-        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
-:root.night { --bg: #080808; --ink: #e8e0cc; color-scheme: dark; }
+:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA; --amber: #F2C14E; --red: #E8603C; --green: #5FBF8F; --blue: #4FA3D9; --cream: #E9E4D4; --violet: #C77DD9; --px: "Tessera Mono", ui-monospace, monospace;
+        --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); background: transparent; font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
-#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+.strip { display: flex; height: 8px; } .strip i { flex: 1; }
+.strip i:nth-child(1) { background: var(--amber); } .strip i:nth-child(2) { background: var(--red); } .strip i:nth-child(3) { background: var(--green); }
+.strip i:nth-child(4) { background: var(--blue); } .strip i:nth-child(5) { background: var(--cream); } .strip i:nth-child(6) { background: var(--violet); }
 .pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
-a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
-::selection { background: var(--ink); color: var(--bg); }
+a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover, a:focus-visible { background: var(--amber); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--amber); color: var(--bg); }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
 header.top a { text-decoration: none; padding: 2px 3px; }
@@ -38,13 +39,16 @@ header.top button:hover, header.top button:focus-visible { background: var(--ink
 .hero .etch { font: 16px/1 var(--px); }
 h1 { font: 32px/1 var(--px); margin: 16px 0 16px; }
 @media (max-width: 640px) { .hero { grid-template-columns: 1fr; gap: 24px; } .hero .disc { width: 160px; height: 160px; } }
-h2 { font: 16px/1 var(--px); margin: 0 0 16px; display: flex; gap: 16px; }
+h2 { font: 16px/1 var(--px); margin: 0 0 16px; display: flex; gap: 16px; align-items: center; color: var(--ink); }
 .lede { margin: 0; max-width: 52ch; }
-section { border-top: 2px dotted var(--ink); padding: 40px 0; }
+section { border-top: 4px solid var(--amber); padding: 40px 0; }
+section + section { border-top-color: var(--red); }
+section h2 > span:first-child { background: var(--c, var(--amber)); color: var(--bg); padding: 5px 8px 3px; }
+section + section h2 > span:first-child { --c: var(--red); }
 p { max-width: 60ch; }
-.btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
-.btn:hover:not(:disabled), .btn:focus-visible { background: var(--bg); color: var(--ink); outline: none; }
-.btn:disabled { background: var(--bg); color: var(--ink); border-style: dotted; cursor: default; }
+.btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--amber); background: var(--amber); color: var(--bg); cursor: pointer; }
+.btn:hover:not(:disabled), .btn:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--bg); outline: none; }
+.btn:disabled { background: var(--bg); color: var(--soft); border-color: var(--soft); border-style: dashed; cursor: default; }
 .btn.line { background: var(--bg); color: var(--ink); }
 .build { font-size: 13px; margin: 12px 0 0; }
 .status { border: 2px solid var(--ink); padding: 16px; margin: 24px 0 0; min-height: 3.4em; white-space: pre-wrap; }
@@ -55,23 +59,23 @@ input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 7px 10
 ol { padding-left: 1.4em; max-width: 60ch; }
 li { margin: 4px 0; }
 .bar { height: 16px; border: 2px solid var(--ink); margin-top: 16px; position: relative; }
-.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--ink); width: 0; }
+.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--amber); width: 0; }
 .bar[hidden] { display: none; }
 details { margin-top: 16px; font-size: 13px; }
 summary { font: 16px/1 var(--px); cursor: pointer; }
-pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px dotted var(--ink); padding-left: 12px; }
-footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13px; }
+pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px solid var(--blue); padding-left: 12px; }
+footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 13px; }
 </style>
 </head>
 <body>
-<canvas id="dust" aria-hidden="true"></canvas>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
+<header class="top"><a class="brand" href="../"><img class="pix" src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
-  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Reel logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
+  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="Reel: six tape spools round a capstan. While installing they are drawn round as the install goes."></canvas>
   <div>
-    <span class="etch"><span id="side">SW-382 A</span> · CUT TO ORDER</span>
+    <span class="etch"><span id="side">RL-382 A</span> · CUT TO ORDER</span>
     <h1>INSTALL</h1>
     <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Reel goes on over
     Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
@@ -152,53 +156,20 @@ function cut(pct) {
   if (!logo.complete || !logo.naturalWidth) return;
   const C = 120, LAND = 0.555 * Math.PI * 2 - Math.PI / 2;
   dc.imageSmoothingEnabled = false;
-  dc.fillStyle = root.className === "night" ? "#080808" : "#e8e0cc"; dc.fillRect(0, 0, 240, 240);   /* (NIGHT: inverted, as on the FM-1) */
+  dc.fillStyle = "#16295A"; dc.fillRect(0, 0, 240, 240);
   dc.save(); dc.beginPath();
   if (pct === null || pct >= 100) dc.rect(0, 0, 240, 240);
   else {
     const head = Math.PI * 2 * pct / 100;
     for (let r = 0; r < 40; r++) {
-      const a = Math.max(0, head - lag[r] * (pct < 98 ? 1 : 0)), r0 = 41 + r * 1.9;
-      if (a > 0) { dc.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); dc.arc(C, C, r0 + 1.9, LAND, LAND + a); dc.arc(C, C, r0, LAND + a, LAND, true); dc.closePath(); }
+      const a = Math.max(0, head - lag[r] * (pct < 98 ? 1 : 0)), r0 = 22 + r * 2.4;
+      if (a > 0) { dc.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); dc.arc(C, C, r0 + 2.4, LAND, LAND + a); dc.arc(C, C, r0, LAND + a, LAND, true); dc.closePath(); }
     }
   }
   dc.clip(); dc.drawImage(logo, 0, 0, 240, 240); dc.restore();
 }
 logo.onload = () => cut(shown);
-logo.src = "../img/logo.svg";
-
-/* day and night, as on the project page (the same choice): night turns the record over to side B, the oxherder */
-const sw = $("theme");
-const named = () => {
-  sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
-  const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
-  if (!logo.src.endsWith(src.slice(2))) logo.src = src;
-  $("side").textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";   /* day side A, night side B, as the project page */
-};
-named();
-sw.addEventListener("click", () => {
-  root.className = root.className === "night" ? "" : "night";
-  try { localStorage.setItem("reel-theme", root.className || "day"); } catch (e) {}
-  named(); paint(0);
-});
-addEventListener("load", () => { for (const src of ["../img/logo.svg", "../img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });   /* both sides fetched, so a turn shows at once */
-
-/* dust, as on the project page */
-const dust = $("dust"), dx = dust.getContext("2d");
-let specks = [];
-function paint(f) {
-  dx.clearRect(0, 0, dust.width, dust.height);
-  dx.fillStyle = root.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
-  for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
-}
-function lay() {
-  const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
-  dust.width = w; dust.height = h; specks = [];
-  for (let i = 0, n = Math.floor(w * h / 1400); i < n; i++) specks.push([Math.floor(rnd() * w), Math.floor(rnd() * h), rnd() < 0.12, rnd() < 0.08 ? 2 : 1]);
-  paint(0);
-}
-lay(); addEventListener("resize", lay);
-if (!still) { let f = 0; setInterval(() => paint(f += 16), 260); }
+logo.src = "../img/reels.svg";
 
 /* a package is Reel's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
 function check(raw) {
@@ -376,5 +347,6 @@ $("rs-go").addEventListener("click", async () => {
 });
 $("local-go").addEventListener("click", () => local && flash(local));
 </script>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </body>
 </html>
