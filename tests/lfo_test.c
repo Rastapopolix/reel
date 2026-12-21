@@ -11,6 +11,8 @@ int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static int fails, checks;
 static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
+/* (Reel: Soft Wax's SKANK groove is gone; the same offbeat stabs from a one-bar loop) */
+static void skank(void) { for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; } knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0; }
 static double lo_db, hi_db, all; static int bad;
 static void run(float sec)   /* the level in 50 ms windows: its lowest and highest */
 {
@@ -27,7 +29,7 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; skank();   /* SKANK: the groove's stabs (power-on: HAND) */
     static const char *const N[] = {"E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO"};
     knob[K_REVERB] = 8; knob[K_LFO_RATE] = 18; sw_groove = 1; sw_restart = 1;
     knob[K_LFO_DEPTH] = 0; run(6); double base = hi_db - lo_db;

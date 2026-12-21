@@ -35,8 +35,8 @@ int main(void)
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
-    knob[K_PATTERN] = 2;                                /* (a pattern that stabs: SKANK) */
-    knob[K_DR_BANK] = 1; knob[K_BS_LEVEL] = 12;
+    for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; }
+    knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0;    /* (stabs: Soft Wax's SKANK, now from a one-bar loop) */
     uint32_t page0 = sw_page;
 
     /* plain STOP as before: the record rests on the bar line */
@@ -68,7 +68,7 @@ int main(void)
     ok(rv_run == 0u, "the record stopped within the beat");
     ok(sw_vpos16() != 0u, "where the brake left it, not the bar line");
     frames(10);
-    ok(echo_y() < 1e-4f && y0 > 0.001f, "the lines emptied");
+    ok(echo_y() < 1e-4f && y0 > 2e-4f, "the lines emptied");   /* (2e-4: sounding, with the loop's stabs; 1e-4: emptied) */
     ok(E.brake_now < 0.01f, "the dry parts silent");
     for (int i = 0; i < 4; i++) ok(E.delay.p.l[i].hold == 0 && E.delay.p.l[i].speed == 1.0f, "the lines let go, back to speed");
     frames(30);
@@ -87,7 +87,7 @@ int main(void)
     frames(6);
     for (int i = 0; i < 4; i++) ok(E.delay.p.l[i].hold == 0 && E.delay.p.l[i].speed == 1.0f, "PLAY while braking: the lines let go");
     frames(60);
-    ok(echo_y() > 0.001f, "PLAY while braking: echoes again");
+    ok(echo_y() > 2e-4f, "PLAY while braking: echoes again");
 
     /* DIGITAL: no speed, the echoes fade over the beat */
     knob[K_CHARACTER] = DC_DIGITAL; frames(120);

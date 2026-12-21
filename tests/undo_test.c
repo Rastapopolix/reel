@@ -50,7 +50,7 @@ int main(void)
     { Snd a = snd(); ok(!memcmp(&a, &power, sizeof a), "and the sound left"); }
 
     /* a sound of one's own, and a loop */
-    knob[K_FEEDBACK] = 44; knob[K_ENGINE] = ENG_FM; knob[K_ROUTE] = DM_CASCADE; knob[K_DR_BANK] = 2; knob[K_BS_LEVEL] = 9;
+    knob[K_FEEDBACK] = 44; knob[K_ENGINE] = ENG_FM; knob[K_ROUTE] = DM_CASCADE;
     vknob[ENG_FM][1] = 23; edrive[ENG_FM] = 17; mc_depth[2][1] = -77; ln_div[2] = 5; knob[K_TEMPO] = 90;
     for (uint32_t i = 0; i < 8u; i++) { lp_root[4u * i] = (uint8_t)(48u + i); lp_len[4u * i] = 2u; lp_vel[4u * i] = 100u; }
     frames(3);

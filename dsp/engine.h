@@ -3,17 +3,13 @@
  *   chord voice -> chorus -> dry
  *                         -> delay send (+ THROW: the next stab at full send) -> four-line delay
  *   dry + delay -> reverb send -> reverb
- *   drums, bass -> dry (not into the reverb); the drums' SENDS (snare, hats, perc; a THROW on the snare) -> the delay
  *   pad (the stab's chord, held) -> dry, and its own send into the reverb (not the delay)
- *   dry + delay + reverb + drums -> tape (wow, flutter, saturation, hiss) -> limiter -> out */
+ *   dry + delay + reverb -> tape (wow, flutter, saturation, hiss) -> limiter -> out */
 #ifndef SOFTWAX_ENGINE_H
 #define SOFTWAX_ENGINE_H
 #include "chord.h"
 #include "delay.h"
 #include "space.h"
-#include "drums.h"
-#include "bass.h"
-#include "pad.h"
 #include "reels.h"
 
 typedef struct {
@@ -31,11 +27,7 @@ typedef struct {
     Chorus chorus;
     Delay delay;
     Reverb reverb;
-    Spring spring;          /* SPRING: a thrown snare splash, dry, and a little into the reverb */
     Tape tape;
-    Drums drums;            /* dry, beside the chord: into the tape stage; their sends into the delay, not the reverb */
-    Bass bass;              /* dry too: the sub under the chords */
-    Pad pad;                /* dry, and into the reverb: the chord held under the stabs */
     Reels *reels;           /* Reel: the reels' voices (in the pool: engine.c's) */
     MixParams m;
     int throw_armed;        /* THROW pressed: the next stab goes in at full send */
@@ -57,7 +49,7 @@ void engine_block(Engine *e, float *L, float *R);      /* BLOCK samples */
  * engine_block = chord_block + engine_post; the FM-1 splits the voices over its two cores between them. */
 void engine_post(Engine *e, float *cl, float *cr, float *L, float *R);
 int engine_held(const Engine *e);                        /* (the pad's hold: read before CPU1 takes the voices) */
-void engine_side(Engine *e, int held);                   /* drums, bass, pad, the last block's reverb and tape: CPU1's */
+void engine_side(Engine *e, int held);                   /* the last block's reverb and tape: CPU1's */
 void engine_side_lost(void);
 void engine_main(Engine *e, float *cl, float *cr, float *L, float *R);   /* chorus, echoes, the mix: CPU0's */
 

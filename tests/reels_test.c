@@ -48,7 +48,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
-    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(3, PG_RTEST) == 7u, "LOAD: a page of its own, SEL's seventh");
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_RTEST) == 1u, "LOAD: a page of its own, ARP's (Reel: the reels' button)");
     ok(!K_ID[K_RT_REELS] && !K_ID[K_RT_STACK] && !K_ID[K_RT_SOUND] && !K_ID[K_RT_VOICES], "not saved");
     ok(knob[K_RT_REELS] == 0 && K_MAX[K_RT_REELS] == 6 && K_MAX[K_RT_VOICES] == 10 && HELP[K_RT_VOICES][0], "power-on: no reels (Soft Wax as it was); six at most; 8 to 48 voices; help");
     {   char v[16];
@@ -58,7 +58,6 @@ int main(void)
         knob[K_RT_STACK] = 2; frame(); sw_val_text(K_RT_STACK, v); ok(!strcmp(v, "3 NOTES"), "STACK 2: 3 NOTES");
     }
     /* the groove's own parts off: the reels alone */
-    knob[K_MX_DRUM] = 0; knob[K_BS_LEVEL] = 0; knob[K_PD_LEVEL] = 0; knob[K_DR_BANK] = 0;
     knob[K_RT_SOUND] = RS_PAD; knob[K_RT_STACK] = 3; knob[K_RT_VOICES] = 2; knob[K_RT_REELS] = 6; frame();
     ok(E.reels->cap == 16 && E.reels->sound == RS_PAD, "VOICES and SOUND reach the reels");
     sw_groove = 1; sw_restart = 1; most = 0; peak = 0; run(20.0f);

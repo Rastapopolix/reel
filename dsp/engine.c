@@ -14,11 +14,7 @@ void engine_init(Engine *e, int16_t *pool, int pool_samples)
     chorus_init(&e->chorus);
     delay_init(&e->delay, pool, pool_samples);
     reverb_init(&e->reverb);
-    spring_init(&e->spring);
     tape_init(&e->tape);
-    drums_init(&e->drums);
-    bass_init(&e->bass);
-    pad_init(&e->pad);
     e->reels = &eb_reels; reels_init(e->reels);
     e->m = (MixParams){ .dry = 0.8f, .send = 0.5f, .wet = 2.4f, .rv_dry = 0.15f, .rv_wet = 0.35f, .rv_level = 0.6f, .master = 3.5f, .brake = 1.0f };
     e->brake_now = 1.0f;
@@ -37,13 +33,12 @@ void engine_throw(Engine *e) { e->throw_armed = 1; }
 
 /* The signal path a block, in two parts, so the FM-1's second core can take one (Theo: past 100 % with the echoes held
  * and CRUSH, DROP, HALO or FOLD up, while CPU1 sat nearly idle):
- *   engine_side: what needs nothing from this block's stab: the drums, the bass, the pad; the reverb of the LAST block's
+ *   engine_side: what needs nothing from this block's stab: the reverb of the LAST block's
  *     send, and the tape and limiter over the LAST block's mix. On CPU1, beside its share of the voices.
  *   engine_main: the chorus, the echoes, this block's reverb send and mix. On CPU0, after the voices are summed.
  * So the reverb comes a block late (0.7 ms, inside its own build-up) and the whole output a block later (0.7 ms more
  * latency; MIDI to sound was 5.8 ms). engine_post runs the two in turn: the PC's path, and the FM-1's without CPU1. */
 static float eb_sl[BLOCK], eb_sr[BLOCK], eb_dl[BLOCK], eb_dr[BLOCK], eb_pv[BLOCK], eb_wl[BLOCK], eb_wr[BLOCK], eb_ql[BLOCK], eb_qr[BLOCK], eb_xl[BLOCK], eb_xr[BLOCK];
-static float eb_sp[BLOCK] SW_POOL;                       /* (a thrown hit, for SPRING: zeroed each block) */
 static float eb_rvb[2][BLOCK], eb_mxl[2][BLOCK], eb_mxr[2][BLOCK];   /* the reverb's send and the mix: this block's, the last's */
 static int eb_cur;                                          /* (which of them is this block's) */
 
@@ -58,21 +53,7 @@ SW_HOT void engine_side(Engine *e, int held)
 {
     EP_AT();
     for (int i = 0; i < BLOCK; i++) { eb_wl[i] = 0.0f; eb_wr[i] = 0.0f; eb_ql[i] = 0.0f; eb_qr[i] = 0.0f; eb_xl[i] = 0.0f; eb_xr[i] = 0.0f; eb_pv[i] = 0.0f; }
-    for (int i = 0; i < BLOCK; i++) eb_sp[i] = 0.0f;
-    e->drums.thrown = eb_sp;
-    drums_block(&e->drums, eb_ql, eb_qr, eb_xl, eb_xr, BLOCK);     /* (eb_xl, eb_xr: the drums' sends, into the echoes) */
-    EP_ADD(EP_DRUMS);
-    if (e->drums.kick_hit) { e->drums.kick_hit = 0; e->bass.duck_to = 1.0f; }   /* the bass dips under each kick (bass_duck) */
-    bass_block(&e->bass, eb_ql, eb_qr, BLOCK);
-    EP_ADD(EP_BASS);
-    if (held) pad_hold(&e->pad);
-    {   /* PAD DUCK's sidechain: the kick's level now, as a share of its hit's (0 when no kick sounds) */
-        const DrumVoice *k = &e->drums.v[DR_KICK];
-        e->pad.sc = k->on && k->vel > 0.0f ? k->amp / k->vel : 0.0f;
-    }
-    pad_block(&e->pad, eb_ql, eb_qr, eb_pv, BLOCK);             /* (eb_pv: its send into the reverb) */
-    EP_ADD(EP_PAD);
-    spring_block(&e->spring, eb_sp, eb_ql, eb_qr, eb_pv, BLOCK);   /* SPRING: the thrown snare (nothing once rung out) */
+    (void)held;
     reverb_block(&e->reverb, eb_rvb[eb_cur ^ 1], eb_wl, eb_wr, BLOCK);   /* the last block's send */
     EP_ADD(EP_REVERB);
     tape_block(&e->tape, eb_mxl[eb_cur ^ 1], eb_mxr[eb_cur ^ 1], BLOCK); /* the last block's mix, in place */

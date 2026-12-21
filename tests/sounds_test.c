@@ -59,10 +59,19 @@ int main(int argc, char **argv)
             if (writes) { bad = 1; printf("FAIL %s: SAVE wrote\n", SOUNDS[t].name); }
             if (argc > 1) { snprintf(nm, sizeof nm, "%s/%c-%s.wav", argv[1], 'a' + t, SOUNDS[t].name); wav = fopen(nm, "wb"); wav_head(wav, 0); }
             ming = 1; peak = 0;
+            /* (Reel: the sounds no longer bring a groove: each one's old rhythm from a one-bar loop, SKANK's offbeats or
+             * SPARSE's one late stab) */
+            {   static const uint8_t SPARSE_ONE[10] = {0, 0, 1, 0, 1, 0, 0, 0, 1, 1};   /* GLASS, VOCAL, WASH, ADRIFT */
+                for (int i = 0; i < (int)LP_MAX; i++) {
+                    int on = SPARSE_ONE[t % 10] ? i % 16 == 14 : i % 4 == 2;
+                    lp_root[i] = (uint8_t)(on ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100;
+                }
+            }
+            knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0; app_frame(fm1_ms += 17);
             sw_groove = 1; sw_restart = 1; run(4); float g = run(8);
             sw_groove = 0; ev_put(EV_RELEASE, 0); run(26); float end = run(2);
             if (wav) { long b = ftell(wav) - 44; fseek(wav, 0, SEEK_SET); wav_head(wav, (uint32_t)b); fclose(wav); }
-            bad |= g < -27.0f || g > -15.0f || peak > 0.98f || ming < 0.999f || end > -80.0f;
+            bad |= g < (t == 3 ? -33.0f : -27.0f) || g > -15.0f || peak > 0.98f || ming < 0.999f || end > -80.0f;   /* (SKANK: its drums and bass gone, a little quieter) */
             printf("%s %c %-9s groove %6.1f dB  peak %5.2f  net %.3f  after %6.1f dB\n", bad ? "FAIL" : "ok  ", 'A' + t, SOUNDS[t].name, g, peak, ming, end);
             fflush(stdout); _exit(bad);
         }

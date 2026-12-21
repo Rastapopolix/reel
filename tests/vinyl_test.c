@@ -39,7 +39,6 @@ static double tape_energy(float crackle, float hiss, float turn, uint32_t ticks)
     }
     return e;
 }
-static int bass_on(void) { return E.bass.gate > 0.0f; }
 
 int main(void)
 {
@@ -108,25 +107,10 @@ int main(void)
     ok(E.tape.p.tick == tk, "PLAY: no tick");
     play(); frames(300);
 
-    /* NEEDLE DROP on BSTEP */
-    sw_page = PG_BSTEPS; knob[K_BS_LEVEL] = 12; knob[K_BS_MODE] = BM_STEPS;
-    for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
-    knob[K_BT_STEP] = 0; frames(30);
-    bt_note[5] = 13; bt_len[5] = 2; frames(30);
-    ok(!bass_on(), "BSTEP: quiet");
-    tk = E.tape.p.tick;
-    knob[K_BT_STEP] = 2; frame(); knob[K_BT_STEP] = 5; frames(10);
-    ok(E.tape.p.tick == tk + 2u, "BSTEP: a tick for each place passed");
-    ok(bass_on(), "come to rest on a bass note: it plays");
-    frames(40);
-    ok(!bass_on(), "briefly");
-    knob[K_BT_STEP] = 6; frames(15);
-    ok(!bass_on(), "an empty place: nothing");
-
     /* STEPS as Theo uses it: chords placed with ROOT and keys, then PLAY plays them; ROOT turned stopped: heard */
     sw_groove = 0; frames(300);
     for (int i = 0; i < LP_MAX; i++) lp_root[i] = 0;
-    knob[K_PATTERN] = PAT_SKANK; knob[K_LP_BARS] = 0;
+    knob[K_PATTERN] = PAT_HAND; knob[K_LP_BARS] = 0;
     sw_page = PG_STEPS; knob[K_ST_STEP] = 0; frames(20);
     uint32_t id0 = (uint32_t)E.chord.chord_id;
     fm1_in.enc_steps[3] += 13; frames(3);               /* KNOB 2, ROOT: a stab on 1:1 */

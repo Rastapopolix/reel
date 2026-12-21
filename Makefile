@@ -3,7 +3,7 @@
 # -ffp-contract=off: the FM-1 has no fused multiply-add, so the PC computes the same samples.
 CFLAGS ?= -O2 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -std=c11 -ffp-contract=off
 CFLAGS += -Itessera/firmware/src/x0x
-SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/drums.c dsp/bass.c dsp/pad.c dsp/reels.c dsp/engine.c
+SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/reels.c dsp/engine.c
 
 build/render: host/render.c $(SRC) dsp/*.h
 	@mkdir -p build
@@ -30,8 +30,6 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sound_test
 	python3 tests/app_host.py tests/hold_test.c build/hold_test
 	./build/hold_test
-	python3 tests/app_host.py tests/answer_test.c build/answer_test
-	./build/answer_test
 	python3 tests/app_host.py tests/loopq_test.c build/loopq_test
 	./build/loopq_test
 	python3 tests/app_host.py tests/grown_test.c build/grown_test
@@ -40,20 +38,10 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/surface_test
 	python3 tests/app_host.py tests/pages_test.c build/pages_test
 	./build/pages_test
-	python3 tests/app_host.py tests/drums_test.c build/drums_test
-	./build/drums_test
-	python3 tests/app_host.py tests/bass_test.c build/bass_test
-	./build/bass_test
-	python3 tests/app_host.py tests/bsteps_test.c build/bsteps_test
-	./build/bsteps_test
-	python3 tests/app_host.py tests/pad_test.c build/pad_test
-	./build/pad_test
 	python3 tests/app_host.py tests/tabs_test.c build/tabs_test
 	./build/tabs_test
 	python3 tests/app_host.py tests/menus_test.c build/menus_test
 	./build/menus_test
-	python3 tests/app_host.py tests/mute_test.c build/mute_test
-	./build/mute_test
 	python3 tests/app_host.py tests/sim_test.c build/sim_test
 	./build/sim_test
 	python3 tests/app_host.py tests/brake_test.c build/brake_test
@@ -62,8 +50,6 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/vinyl_test
 	python3 tests/app_host.py tests/throw_test.c build/throw_test
 	./build/throw_test
-	python3 tests/app_host.py tests/spring_test.c build/spring_test
-	./build/spring_test
 	python3 tests/app_host.py tests/reels_test.c build/reels_test
 	./build/reels_test
 	python3 tests/app_host.py tests/midiout_test.c build/midiout_test
@@ -72,8 +58,6 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/undo_test
 	python3 tests/app_host.py tests/dice_test.c build/dice_test
 	./build/dice_test
-	python3 tests/app_host.py tests/grooves_test.c build/grooves_test
-	./build/grooves_test
 	python3 tests/app_host.py tests/mark_test.c build/mark_test
 	./build/mark_test
 	python3 tests/app_host.py tests/record_test.c build/record_test

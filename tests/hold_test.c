@@ -12,6 +12,8 @@ int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static int fails, n_checks;
 #define CHECK(c, ...) do { n_checks++; if (!(c)) { fails++; printf("FAIL "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+/* (Reel: Soft Wax's SKANK groove is gone; the same offbeat stabs from a one-bar loop) */
+static void skank(void) { for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; } knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0; }
 
 static Delay D;
 static int16_t pool[153600];
@@ -248,7 +250,7 @@ int main(void)
     for (uint32_t l = 0; l < 4; l++) CHECK(strlen(REC.b_line[l]) <= 10 && (!l || !strcmp(REC.b_line[l], "B HR A 8:1\0C HR A 8:1\0D HR A 8:1" + 11 * (l - 1))), "line %u, the widest (%s)", l, REC.b_line[l]);
     /* HOLD on the beat: while PLAY runs, caught and let go on the next beat; SAVE held: now */
     knob[K_CHARACTER] = DC_TAPE; sw_rev = 0; ln_hold_all(0); hold_key = HK_UP; frames(2);
-    knob[K_PATTERN] = PAT_SKANK; sw_groove = 1; sw_restart = 1; frames(3);
+    skank(); sw_groove = 1; sw_restart = 1; frames(3);
     { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
     hold_down(); CHECK(!ln_held() && hq_pend && !E.delay.p.l[0].hold, "PLAY running: HOLD waits for the beat (step %u)", sw_step);
     hold_up(); CHECK(hq_pend, "still waiting after the key is up");
