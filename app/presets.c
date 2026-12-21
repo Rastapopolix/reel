@@ -103,7 +103,7 @@ static uint32_t pr5_fine_at(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR
 #define PS6_FINE_AT (PS5_KNOB + PS6_N)
 #define PS6_FINE 64u
 #define PS6_BASS (PS6_FINE_AT + (3u * PS6_FINE + 7u) / 8u)
-#define PS6_BASS_LEN (BT_NOTES * 18u / 8u)
+#define PS6_BASS_LEN (32u * 18u / 8u)                  /* (Reel: the bass steps' bytes, kept unused) */
 _Static_assert(PS6_BASS + PS6_BASS_LEN <= PS_MORE && sizeof PR5_ORDER <= PS6_N && sizeof PR5_FINE <= PS6_FINE, "a v6 slot's settings and eighths (Reel: the bass steps' bytes after them unused)");
 static int pr_tag_ok(uint32_t t) { return t == PS_TAG || t == PS2_TAG || t == PS3_TAG || t == PS4_TAG || t == PS5_TAG || t == PS6_TAG; }
 _Static_assert(16u + 3u * FD_SLOTS <= PR_SLOT0, "the FADERS' links fit");
@@ -123,8 +123,9 @@ _Static_assert(PR_SF >= PR_MO + 4u && PR_SF + 4u <= PR_SLOT0 && K_SF_CRACKLE == 
  * 1.5 s goes into the log as three bytes, 0x22 + which (PR_MK's ten, then the four devices), then the value's two
  * nibbles as 0x70 | n: bytes an older build reads past */
 #define PR_MP 120u
-_Static_assert(PR_MP >= PR_SF + 4u && PR_MP + 8u <= PR_SLOT0 && MP_N * MP_N < 255u, "PARTS and LANES fit the header");
-static const uint8_t PR_MK[10] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC, K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH, K_MD_DRUMS, K_MD_LANES};
+_Static_assert(PR_MP >= PR_SF + 4u && PR_MP + 8u <= PR_SLOT0, "PARTS and LANES fit the header (Reel: the bytes kept, unused)");
+#define PR_MKN 4u                                       /* (Reel: MIDI OUT's four; PARTS and LANES' six went with the bass, pad and drums) */
+static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC};
 static uint8_t pr_mk[10], pr_dh[4];                     /* MIDI OUT, PARTS, LANES and the devices as kept */
 static uint32_t pr_mo_ms;
 static uint8_t pr_sf[4] = {0, 0, 8, 6};                 /* SURFACE as kept; power-on: knob's */
@@ -189,7 +190,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
  * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 143 (142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
-    [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
+    [K_MX_STAB] = 131,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
     [K_LINE] = 5, [K_LTIME] = 6, [K_LSYNC] = 7, [K_LREV] = 8,
     [K_LON_A] = 9, [K_LON_B] = 10, [K_LON_C] = 11, [K_LON_D] = 12,
     [K_SEND] = 13, [K_ROUTE] = 14, [K_FB_FILTER] = 15, [K_CHARACTER] = 16,
@@ -205,22 +206,18 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_L2_RATE] = 53, [K_L2_DEPTH] = 54, [K_L2_DEST] = 55, [K_L2_SHAPE] = 56,
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
-    [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76, [K_SPRING] = 142, [K_SATURATE] = 118,
+    [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76, [K_SATURATE] = 118,
     [K_TEMPO] = 65, [K_PATTERN] = 117, [K_SWING] = 67, [K_GATE] = 68,
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
-    [K_DR_BANK] = 77, [K_DR_X] = 78, [K_DR_Y] = 79, [K_DR_DENS] = 80,
-    [K_KICK] = 111, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 112,
-    [K_KICK_LVL] = 85, [K_SN_LVL] = 86, [K_HAT_LVL] = 87, [K_PC_LVL] = 88,
-    [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
+                [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
               /* (2026-12-19: BASS MODE) */
-    [K_DR_THROW] = 113, [K_SN_SEND] = 114, [K_HAT_SEND] = 115, [K_PC_SEND] = 116,   /* (kept in PS3_EXTRA: see below) */
-    [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
-        [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
+      /* (kept in PS3_EXTRA: see below) */
+            [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
  * hasn't it, as a slot from before them: power-on). Their IDs above are for the macros' targets */
-static const uint8_t PR_EXTRA[PS3_EXTRA_N] = {K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND};
+static const uint8_t PR_EXTRA[PS3_EXTRA_N] = {K_COUNT, K_COUNT, K_COUNT, K_COUNT};   /* (Reel: THROW TO and the drums' sends, gone) */
 static uint32_t pr_extra(uint32_t k) { uint32_t i; for (i = 0; i < PS3_EXTRA_N; i++) if (PR_EXTRA[i] == k) return 1; return 0; }
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
@@ -298,7 +295,7 @@ __attribute__((unused)) static void pr_pack4(uint8_t *s)   /* a v4 slot (no long
     s[0] = PS4_TAG;
     for (i = n = 0; i < K_COUNT && n < PS4_N; i++) if (K_ID[i] && !pr_extra(i)) { s[PS2_KNOB + 2u * n] = K_ID[i]; s[PS2_KNOB + 2u * n + 1u] = knob[i]; n++; }
     s[1] = (uint8_t)n;
-    for (i = 0; i < PS3_EXTRA_N; i++) s[PS3_EXTRA + i] = (uint8_t)(knob[PR_EXTRA[i]] + 1u);
+    for (i = 0; i < PS3_EXTRA_N; i++) s[PS3_EXTRA + i] = PR_EXTRA[i] < K_COUNT ? (uint8_t)(knob[PR_EXTRA[i]] + 1u) : 0u;
     for (i = j = 0, acc = 0, bits = 0, q = s + PS2_KNOB + 2u * PS4_N; i < K_COUNT && j < n; i++)     /* FINE: 3 bits each, in order, the FINE ones' */
         if (K_ID[i] && !pr_extra(i)) {
             j++;
@@ -414,7 +411,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         acc >>= 18; bits -= 18u;
     }
     for (i = 0; i < 3u; i++) lp_vmask[i] = v3 ? pr_r16(s + PS3_VOX + 2u * i) : 0u;
-    for (i = 0; v3 && !v5 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
+    for (i = 0; v3 && !v5 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i] && PR_EXTRA[i] < K_COUNT) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
     sw_init_ms = 0;                                     /* (not "INIT" in the corner) */
 }
@@ -452,10 +449,8 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
     im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
-    { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
-    im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
-    im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
-    im[PR_MP + 2u] = (uint8_t)(knob[K_MD_DRUMS] + 1u); im[PR_MP + 3u] = (uint8_t)(knob[K_MD_LANES] + 1u);
+    { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); for (i = 0; i < PR_MKN; i++) pr_mk[i] = knob[PR_MK[i]]; }
+    im[PR_MP] = 1u; im[PR_MP + 1u] = 0u; im[PR_MP + 2u] = 0u; im[PR_MP + 3u] = 0u;   /* (Reel: no PARTS or LANES) */
     memcpy(im + PR_MP + 4u, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_SF + i] = (uint8_t)(knob[K_SF_CRACKLE + i] + 1u); memcpy(pr_sf, knob + K_SF_CRACKLE, 4); }
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
@@ -494,9 +489,6 @@ static void pr_migrate(const uint8_t *im)
     if (im[PR_MO + 2u]) knob[K_MO_CH] = (uint8_t)((im[PR_MO + 2u] - 1u) & 15u);
     knob[K_MO_CHORDS] = (uint8_t)(notes >= 1u ? MO_ALL : MO_OFF);
     knob[K_MO_LCC] = 7;
-    knob[K_MP_BASS] = (uint8_t)(notes >= 2u ? MP_BOTH : MP_SW); knob[K_MP_BCH] = (uint8_t)bch;
-    knob[K_MD_DRUMS] = (uint8_t)(notes >= 3u ? MP_BOTH : MP_SW); knob[K_MD_LANES] = ML_GM + 9u;
-    knob[K_MP_PAD] = (uint8_t)(notes >= 4u ? MP_BOTH : MP_SW); knob[K_MP_PCH] = (uint8_t)((knob[K_MO_CH] + 1u) & 15u);
 }
 static void pr_rec(uint32_t which, uint32_t v)          /* a PARTS record into the log (no room: kept at the next save) */
 {
@@ -511,7 +503,7 @@ static void pr_boot(void)
     uint8_t *im = cv_work();                            /* (the screen's canvas, free between two drawings) */
     uint16_t key[K_FD_SLOT];
     uint32_t i;
-    for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]];   /* (as kept: power-on's, till the sector says otherwise) */
+    for (i = 0; i < PR_MKN; i++) pr_mk[i] = knob[PR_MK[i]];   /* (as kept: power-on's, till the sector says otherwise) */
     memcpy(pr_dh, sw_dev_hash, 4);
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
@@ -546,15 +538,11 @@ static void pr_boot(void)
     else {
         for (i = 0; i < 4u; i++)
             if (im[PR_MO + i]) knob[K_MO_CLOCK + i] = (uint8_t)(im[PR_MO + i] - 1u > K_MAX[K_MO_CLOCK + i] ? K_MAX[K_MO_CLOCK + i] : im[PR_MO + i] - 1u);
-        knob[K_MP_BASS] = (uint8_t)(((im[PR_MP] - 1u) / MP_N) % MP_N); knob[K_MP_PAD] = (uint8_t)((im[PR_MP] - 1u) % MP_N);
-        knob[K_MP_BCH] = (uint8_t)(im[PR_MP + 1u] & 15u); knob[K_MP_PCH] = (uint8_t)(im[PR_MP + 1u] >> 4);
-        if (im[PR_MP + 2u]) knob[K_MD_DRUMS] = (uint8_t)((im[PR_MP + 2u] - 1u) % MP_N);
-        if (im[PR_MP + 3u]) knob[K_MD_LANES] = (uint8_t)((im[PR_MP + 3u] - 1u) % ML_N);
         memcpy(sw_dev_hash, im + PR_MP + 4u, 4);
     }
-    for (i = 0; i < 10u; i++) if (rec[i] >= 0) knob[PR_MK[i]] = (uint8_t)(rec[i] > K_MAX[PR_MK[i]] ? K_MAX[PR_MK[i]] : rec[i]);
+    for (i = 0; i < PR_MKN; i++) if (rec[i] >= 0) knob[PR_MK[i]] = (uint8_t)(rec[i] > K_MAX[PR_MK[i]] ? K_MAX[PR_MK[i]] : rec[i]);
     for (i = 0; i < 4u; i++) if (rec[10u + i] >= 0) sw_dev_hash[i] = (uint8_t)rec[10u + i];
-    for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]];
+    for (i = 0; i < PR_MKN; i++) pr_mk[i] = knob[PR_MK[i]];
     memcpy(pr_dh, sw_dev_hash, 4);
     for (i = 0; i < 4u; i++)
         if (im[PR_SF + i]) knob[K_SF_CRACKLE + i] = (uint8_t)(im[PR_SF + i] - 1u > K_MAX[K_SF_CRACKLE + i] ? K_MAX[K_SF_CRACKLE + i] : im[PR_SF + i] - 1u);
@@ -744,13 +732,13 @@ static void pr_frame(void)
     if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
     {   /* MIDI OUT, PARTS, LANES: kept once a change has rested 1.5 s (a channel turned through: one record, not sixteen);
          * the devices' numbers at once */
-        static uint8_t seen[10] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-        uint8_t cur[10];
+        static uint8_t seen[PR_MKN] = {0xFF, 0xFF, 0xFF, 0xFF};
+        uint8_t cur[PR_MKN];
         uint32_t i;
-        for (i = 0; i < 10u; i++) cur[i] = knob[PR_MK[i]];
-        if (memcmp(seen, cur, 10)) { memcpy(seen, cur, 10); pr_mo_ms = fm1_ms; }
-        else if (memcmp(pr_mk, seen, 10) && fm1_ms - pr_mo_ms >= 1500u)
-            for (i = 0; i < 10u; i++) if (pr_mk[i] != seen[i]) { pr_mk[i] = seen[i]; pr_rec(i, seen[i]); }
+        for (i = 0; i < PR_MKN; i++) cur[i] = knob[PR_MK[i]];
+        if (memcmp(seen, cur, PR_MKN)) { memcpy(seen, cur, PR_MKN); pr_mo_ms = fm1_ms; }
+        else if (memcmp(pr_mk, seen, PR_MKN) && fm1_ms - pr_mo_ms >= 1500u)
+            for (i = 0; i < PR_MKN; i++) if (pr_mk[i] != seen[i]) { pr_mk[i] = seen[i]; pr_rec(i, seen[i]); }
         for (i = 0; i < 4u; i++) if (pr_dh[i] != sw_dev_hash[i]) { pr_dh[i] = sw_dev_hash[i]; pr_rec(10u + i, sw_dev_hash[i]); }
     }
     {   /* SURFACE: the same, 0x80 + 32 a knob | its value */

@@ -4,7 +4,7 @@
  * (tests/help_test.c checks every one). In K_ order; "" where VOICE's or no knob is. */
 static const char *const HELP[K_COUNT] = {
     /* DUB */ "How much of each echo goes round again. More: the echoes last longer.", "Darkens each repeat. The filter inside the echoes, not the chord's.", "Makes the echoes ring at ECHO CUTOFF. Sweep the two together.", "Dirt in the echoes. Each repeat gets rougher.",
-    /* MIXER */ "The chord stabs' level, their echoes and reverb with them. 16: as ever.", "The drums' level, their sends with them. 16: as ever.", "", "",
+    /* MIXER */ "The chord stabs' level, their echoes and reverb with them. 16: as ever.", "", "", "",
     /* TIME */ "Which echo line, A to D, the other three knobs set.", "This line's echo time. On a held line: how fast its loop plays.", "The line's time follows the tempo, runs free in ms, or follows line A.", "Play this line backwards, hold it as a loop, or BURN the loop so it wears.",
     /* LINES */ "Line A heard or muted. Muted, it runs on in silence.", "Line B heard or muted. Muted, it runs on in silence.", "Line C heard or muted. Muted, it runs on in silence.", "Line D heard or muted. Muted, it runs on in silence.",
     /* ECHO */ "How much of the chord goes into the echoes.", "How the four lines feed each other. It also sets their times.", "The echo filter: low pass, band pass or high pass.", "How time changes sound. RESAMP and TAPE bend the pitch, DIGITAL fades.",
@@ -21,21 +21,14 @@ static const char *const HELP[K_COUNT] = {
     /* LFO 2 */ "How fast the second LFO moves. Far right, it locks to the bar.", "How much the second LFO moves its DEST.", "What the second LFO moves. E: something in the echoes.", "Smooth, straight or random steps.",
     /* SPACE */ "How much reverb.", "How long the reverb lasts.", "Widens the sound with a slow shimmer.", "The whole mix through tape: more pushes it warmer and thicker.",
     /* TAPE */ "Slow pitch drift in the echoes.", "Fast pitch shake in the echoes.", "Each repeat loses a little top and a little level.", "Short dips, as on worn tape.",
-    /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "How big the spring splash is when THROW TO (SENDS) is SPRING: THROW, and the next snare hit goes into the spring.",
+    /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "",
     /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.", "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.", "How long each stab lasts.",
     /* LOOP */ "How many bars the loop has.", "The loop's grid: where a key you record lands, and the loop played on it. 1/16 puts it back as played.", "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
     /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",
-    /* DRUMS */ "The family of drum patterns, or OFF.", "Moves across the map of patterns.", "Moves up and down the map of patterns.", "How many drum hits play.",
-    /* KIT */ "The kick's sound, soft to hard.", "The snare's sound, wood block to snare.", "The hats, from short and high to long and deep.", "The percussion's sound.",
-    /* MIX */ "How loud the kick is.", "How loud the snare is.", "How loud the hats are.", "How loud the percussion is.",
-    /* SENDS */ "What THROW catches: the next stab, the next stab and snare, or the snare.", "How much of the snare goes into the echoes. The kick stays dry.", "How much of the hats go into the echoes.", "How much of the percussion goes into the echoes.",
-    /* VARY */ "The hats spread evenly: how many hits a bar. MAP: the map's.", "The percussion spread evenly: how many hits a bar. MAP: the map's.", "Turns the even hits along the bar.", "Every fourth bar, a change at its end: more, the bigger.",
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of the computer's sound goes into the reverb.", "How much of the computer's sound you hear as it is.", "Keeps the computer's low end out of the echoes and reverb.",
     /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.", "The setting this link moves.", "Shows the last MIDI CC that came in.",
     /* MIDI OUT */ "Sends MIDI clock, start and stop, so other gear follows the tempo.", "Where the stabs go as notes: OFF, every device, or one. Soft Wax plays them too.", "The MIDI channel the stabs' notes go out on.", "The CC the mixer's BASS, PAD and DRUMS levels send to parts that go out. 95: Elektron's track level.",
     /* SURFACE */ "Vinyl crackle: dust and pops, while the record turns.", "Tape hiss under everything, softly.", "A slow pitch sway, once a turn of the record.", "A fast pitch shake, as a worn deck.",
-    /* PARTS */ "The bass: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the bass notes go out on.", "The pad: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the pad's notes go out on.",
-    /* LANES */ "The drums: Soft Wax's sound, MIDI to a device instead, or both (+).", "GM: one channel, General MIDI's notes. CH n-n+3: kick, snare, hats, perc on four channels, note 60.", "", "",
     /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",

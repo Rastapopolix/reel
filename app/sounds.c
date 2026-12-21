@@ -29,9 +29,7 @@ static const Sound SOUNDS[] = {
         {K_CHORD, CH_M7}, {K_CUTOFF, 34}, {K_RESO, 4}, {K_ENV_AMT, 8},
         {K_DECAY, 18}, {K_SUSTAIN, 0}, {K_RELEASE, 12}, {K_GATE, 0},
         {K_FEEDBACK, 24}, {K_ECHO_TONE, 20}, {K_SEND, 24}, {K_ROUTE, 4},
-        {K_PATTERN, PAT_SKANK}, {K_TEMPO, 76 - 40}, {K_REVERB, 8},
-        {K_DR_BANK, 2}, {K_DR_DENS, 12}, {K_KICK, KK_DUB}, {K_SNARE, SN_RIM},
-        {K_BS_LEVEL, 12}, {K_BS_MOVE, 6}, {SND_END, 0}}},
+        {K_PATTERN, PAT_SKANK}, {K_TEMPO, 76 - 40}, {K_REVERB, 8}, {SND_END, 0}}},
     {"VOCAL", ENG_PHASE, {PD_RESO, 12, 28, 10}, 6, {
         {K_CHORD, CH_M9}, {K_CUTOFF, 30}, {K_RESO, 5}, {K_ENV_AMT, 10},
         {K_ATTACK, 4}, {K_DECAY, 30}, {K_SUSTAIN, 6}, {K_RELEASE, 28},
@@ -52,9 +50,7 @@ static const Sound SOUNDS[] = {
         {K_CHORD, CH_M7}, {K_CUTOFF, 23}, {K_RESO, 8}, {K_ENV_AMT, 14},
         {K_DECAY, 20}, {K_SUSTAIN, 0}, {K_RELEASE, 16},
         {K_FEEDBACK, 30}, {K_ECHO_TONE, 20}, {K_SEND, 28},
-        {K_PATTERN, PAT_SKANK}, {K_TEMPO, 124 - 40}, {K_REVERB, 10},
-        {K_DR_BANK, 3}, {K_DR_DENS, 13}, {K_KICK, KK_PUNCH}, {K_HATS, 9}, {K_KICK_LVL, 13},
-        {K_BS_LEVEL, 10}, {K_BS_MOVE, 8}, {SND_END, 0}}},
+        {K_PATTERN, PAT_SKANK}, {K_TEMPO, 124 - 40}, {K_REVERB, 10}, {SND_END, 0}}},
     {"WASH", ENG_VA, {W_SAW, 16, 6, 9}, 6, {
         {K_CHORD, CH_SUS2}, {K_CUTOFF, 26}, {K_RESO, 4}, {K_ENV_AMT, 6},
         {K_ATTACK, 18}, {K_DECAY, 32}, {K_SUSTAIN, 14}, {K_RELEASE, 34}, {K_CHORUS, 12},
