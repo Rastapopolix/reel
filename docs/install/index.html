@@ -33,7 +33,7 @@ header.top .brand:hover img { filter: invert(1); }
 header.top nav { display: flex; gap: 24px; }
 header.top button { padding: 2px 3px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
-/* the logo: drawn round as the install goes, as the FM-1 draws it at power-on */
+/* the reels: wound on one by one as the install goes */
 .hero { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; margin: 56px 0 48px; }
 .hero .disc { width: 240px; height: 240px; }
 .hero .etch { font: 16px/1 var(--px); }
@@ -73,7 +73,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <header class="top"><a class="brand" href="../"><img class="pix" src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
-  <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="Reel: six tape spools round a capstan. While installing they are drawn round as the install goes."></canvas>
+  <canvas id="disc" class="disc" width="480" height="480" role="img" aria-label="Reel: six tape spools round a capstan. While installing they wind on one by one."></canvas>
   <div>
     <span class="etch"><span id="side">RL-382 A</span> · CUT TO ORDER</span>
     <h1>INSTALL</h1>
@@ -144,32 +144,75 @@ const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go"
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* the logo on the disc: whole at rest; while installing, shown through a wedge that opens clockwise from where the
- * brush lands, as far round as the install has got, in rings a little ahead or behind like bristles */
-const logo = new Image(), dc = $("disc").getContext("2d");
-let s = 382;
-const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-const lag = Array.from({ length: 40 }, () => rnd() * 0.10);
-let shown = null;                                   /* the cut last drawn: a side turned over mid-flash keeps it */
-function cut(pct) {
-  shown = pct;
-  if (!logo.complete || !logo.naturalWidth) return;
-  const C = 120, LAND = 0.555 * Math.PI * 2 - Math.PI / 2;
-  dc.imageSmoothingEnabled = false;
-  dc.fillStyle = "#16295A"; dc.fillRect(0, 0, 240, 240);
-  dc.save(); dc.beginPath();
-  if (pct === null || pct >= 100) dc.rect(0, 0, 240, 240);
-  else {
-    const head = Math.PI * 2 * pct / 100;
-    for (let r = 0; r < 40; r++) {
-      const a = Math.max(0, head - lag[r] * (pct < 98 ? 1 : 0)), r0 = 22 + r * 2.4;
-      if (a > 0) { dc.moveTo(C + r0 * Math.cos(LAND), C + r0 * Math.sin(LAND)); dc.arc(C, C, r0 + 2.4, LAND, LAND + a); dc.arc(C, C, r0, LAND + a, LAND, true); dc.closePath(); }
+/* the reels on the disc (2026-12-22): whole at rest, as the project page's; while installing, the six spools wind on
+ * one by one as the bar fills (each its sixth of the write, a tape pack growing out from its hub, its belt to the
+ * capstan once it has tape), the ring turning round the capstan and each spool on its own axis (the bigger, the
+ * slower), the capstan's counter the percentage. At 100 % the ring slows to rest with the amber reel at the top */
+const dc = $("disc").getContext("2d");
+const LC = ["#F2C14E", "#E8603C", "#5FBF8F", "#4FA3D9", "#E9E4D4", "#C77DD9"], LENS = [13, 17, 19, 23, 29, 31];
+const ANG = [-90, -30, 30, 90, 150, 210], HX = 120, HY = 120, HR = 24, ORB = 74, RR = 4.5, NAVY = "#16295A", INK = "#FFFFFF";
+const TICKS = [[0.2, 0.7], [0.1, 0.45, 0.8], [0.3, 0.6], [0.15, 0.5, 0.85], [0.25, 0.55, 0.9], [0.4, 0.75]];
+let shown = null, ring = 0, spin = 0, last = 0, easing = false, raf = 0;
+dc.scale(2, 2);                                     /* (drawn at 480, shown at 240: sharp on a fine screen) */
+function drawReels(pct) {
+  const going = pct !== null && pct < 100;
+  dc.fillStyle = NAVY; dc.fillRect(0, 0, 240, 240);
+  dc.lineJoin = "round";
+  for (let i = 0; i < 6; i++) {
+    const a = (ANG[i] + ring) * Math.PI / 180, full = 12 + (LENS[i] - 13) * 0.8, hub = Math.max(4.5, full * 0.36);
+    const w = going ? Math.max(0, Math.min(1, pct / 97 * 6 - i)) : 1, r1 = hub + (full - hub) * w;
+    const sx = HX + ORB * Math.cos(a), sy = HY + ORB * Math.sin(a), c = LC[i];
+    if (w <= 0) {                                    /* not yet wound: the empty spool, dashed */
+      dc.setLineDash([3, 3]); dc.strokeStyle = "rgba(255, 255, 255, .35)"; dc.lineWidth = 1.5;
+      dc.beginPath(); dc.arc(sx, sy, full - 2, 0, Math.PI * 2); dc.stroke(); dc.setLineDash([]);
+    } else {
+      const qx = HX + (HR + 1) * Math.cos(a), qy = HY + (HR + 1) * Math.sin(a);
+      const d = Math.hypot(qx - sx, qy - sy), th = Math.atan2(qy - sy, qx - sx), ph = Math.acos(Math.max(-1, Math.min(1, (r1 - RR) / d)));
+      dc.strokeStyle = c; dc.lineWidth = 3.5; dc.beginPath();      /* the belt: round the spool, round its roller */
+      dc.arc(sx, sy, r1, th + ph, th - ph + Math.PI * 2);
+      dc.arc(qx, qy, RR, th - ph, th + ph); dc.closePath(); dc.stroke();
+      dc.fillStyle = c; dc.beginPath(); dc.arc(sx, sy, Math.max(hub, r1 - 2), 0, Math.PI * 2); dc.fill();
+      if (w >= 1 && !going) for (const f of TICKS[i]) {               /* the notes, once a reel is whole */
+        const b = th + ph + (Math.PI * 2 - 2 * ph) * f;
+        dc.strokeStyle = INK; dc.lineWidth = 1.8; dc.beginPath();
+        dc.moveTo(sx + (r1 + 1.5) * Math.cos(b), sy + (r1 + 1.5) * Math.sin(b));
+        dc.lineTo(sx + (r1 + 5.5) * Math.cos(b), sy + (r1 + 5.5) * Math.sin(b)); dc.stroke();
+      }
     }
+    dc.fillStyle = NAVY; dc.beginPath(); dc.arc(sx, sy, hub, 0, Math.PI * 2); dc.fill();
+    const turn = spin * 13 / LENS[i] + i * 20 * Math.PI / 180;      /* the hub's spokes: a long loop turns slower */
+    dc.strokeStyle = w > 0 ? NAVY : "rgba(255, 255, 255, .35)"; dc.lineWidth = 2;
+    for (let k = 0; k < 3; k++) {
+      const b = turn - Math.PI / 2 + k * Math.PI * 2 / 3, r0 = w > 0 ? hub * 0.9 : 1.5, rE = w > 0 ? Math.max(hub, r1 - 4) : hub - 1;
+      dc.beginPath(); dc.moveTo(sx + r0 * Math.cos(b), sy + r0 * Math.sin(b)); dc.lineTo(sx + rE * Math.cos(b), sy + rE * Math.sin(b)); dc.stroke();
+    }
+    dc.fillStyle = INK; dc.beginPath(); dc.arc(sx, sy, 1.4, 0, Math.PI * 2); dc.fill();
   }
-  dc.clip(); dc.drawImage(logo, 0, 0, 240, 240); dc.restore();
+  dc.fillStyle = NAVY; dc.strokeStyle = INK; dc.lineWidth = 2;              /* the capstan and its counter */
+  dc.beginPath(); dc.arc(HX, HY, HR, 0, Math.PI * 2); dc.fill(); dc.stroke();
+  dc.fillStyle = INK; dc.fillRect(HX - 17, HY - 8, 34, 14);
+  dc.fillStyle = NAVY; dc.font = '10px "Tessera Mono", monospace'; dc.textAlign = "center";
+  dc.fillText(pct === null ? "0427" : String(Math.floor(Math.min(100, pct))).padStart(4, "0"), HX, HY + 3.5);
 }
-logo.onload = () => cut(shown);
-logo.src = "../img/reels.svg";
+function tick(now) {
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+  if (shown !== null && shown < 100) { ring += 9 * dt; spin += 2.4 * dt; }
+  else if (easing) {                                  /* slow to rest, the amber reel at the top again */
+    const to = Math.ceil(ring / 360) * 360, step = Math.max(0.4, (to - ring) * 3 * dt);
+    ring = Math.min(to, ring + step); spin += 1.2 * dt * (to - ring) / 60;
+    if (to - ring < 0.05) { ring = 0; easing = false; }
+  }
+  drawReels(shown);
+  raf = (shown !== null && shown < 100) || easing ? requestAnimationFrame(tick) : 0;
+}
+function cut(pct) {
+  const was = shown; shown = pct;
+  if (still) { ring = 0; drawReels(pct); return; }  /* (reduced motion: the winding, no turning) */
+  if (was !== null && was < 100 && (pct === null || pct >= 100)) easing = ring % 360 > 0.05;
+  if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+}
+document.fonts.ready.then(() => drawReels(shown));
+drawReels(null);
 
 /* a package is Reel's: its identity, intact blocks (Package checks the CRCs) and Tessera's update loader in it */
 function check(raw) {
