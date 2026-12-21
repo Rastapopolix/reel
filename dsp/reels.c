@@ -52,23 +52,11 @@ SW_INLINE float rl_sin(float ph)                          /* a sine from a phase
     return y;
 }
 
-SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
+SW_HOT void reels_prep(Reels *r)
 {
-    int k, i, on = 0;
+    int k, on = 0;
     const int snd = r->sound;
-    for (k = 0; k < RL_V; k++) {
-        RlVoice *v = &r->v[k];
-        if (v->gate <= 0.0f && v->env <= 0.0f) continue;
-        on++;
-        float f = mtof(v->note);
-        if (snd == RS_PAD || snd == RS_FILTER) {
-            v->inc[0] = f * 1.0035f * (1.0f / DR); v->inc[1] = f * 0.9965f * (1.0f / DR);
-        } else {
-            v->inc[0] = f * (1.0f / DR); v->inc[1] = f * (snd == RS_FM ? 2.0f : 1.0f) * (1.0f / DR);
-        }
-        if (v->inc[1] > 0.45f || v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;
-    }
-    r->sounding = on;
+    r->n_act = 0; r->done[0] = r->done[1] = 0;
     {   /* over VOICES (turned down while full): the quietest go quickly, tails first, till no more than VOICES are left */
         int over = 0;
         for (k = 0; k < RL_V; k++) { RlVoice *v = &r->v[k]; if ((v->gate > 0.0f || v->env > 0.0f) && (v->gate > 0.0f || v->rel >= 0.5f)) over++; }
@@ -85,45 +73,102 @@ SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
             r->v[t].gate = 0.0f; r->v[t].hold = 0; r->v[t].rel = 0.08f;
         }
     }
-    if (!on) { r->y[0] = r->y[1] = 0.0f; r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; return; }
-    const float ka = tc(r->att, DR), kidx = tc(1.2f, DR);
-    const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(r->tone, 0.0f, 1.0f)), DR);
-    const float g = RL_GAIN * r->level;
-    const float kr_slow = tc(r->rel, DR), kr_fast = tc(0.08f, DR);   /* (two releases: a note's own, a taken note's quick one) */
-    for (i = 0; i + 1 < n; i += 2) {
-        float a = 0.0f, b = 0.0f;
-        for (k = 0; k < RL_V; k++) {
-            RlVoice *v = &r->v[k];
-            if (v->gate <= 0.0f && v->env <= 0.0f) continue;
-            if (v->gate > 0.0f && --v->hold <= 0) v->gate = 0.0f;
-            if (v->gate > v->env) v->env += (v->gate - v->env) * ka;
-            else v->env += (v->gate - 0.02f - v->env) * (v->rel < 0.5f ? kr_fast : kr_slow);
-            if (v->env <= 0.0f) { v->env = 0.0f; continue; }
-            float e = v->env * v->vel, s0, s1;
-            switch (snd) {
-            case RS_SINE:
-                s0 = rl_sin(v->ph[0]); v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
-                a += e * s0; b += e * s0; break;
-            case RS_FM: {
-                float m = rl_sin(v->ph[1]);
-                float p = v->ph[0] + 0.35f * v->idx * m; p -= (float)(int)(p + 1.0f) - 1.0f;
-                s0 = rl_sin(p);
-                v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
-                v->ph[1] += v->inc[1]; if (v->ph[1] >= 1.0f) v->ph[1] -= 1.0f;
-                v->idx += (0.15f - v->idx) * kidx;
-                a += e * s0; b += e * s0; break; }
-            default:
-                s0 = rl_saw(v->ph[0], v->inc[0]); s1 = rl_saw(v->ph[1], v->inc[1]);
-                v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
-                v->ph[1] += v->inc[1]; if (v->ph[1] >= 1.0f) v->ph[1] -= 1.0f;
-                if (snd == RS_FILTER) {                   /* each note its own low-pass, opening with the note's level */
-                    float kf = kl * (0.4f + 0.6f * v->env), x = 0.5f * (s0 + s1);
-                    v->f[0] += (x - v->f[0]) * kf; v->f[1] += (v->f[0] - v->f[1]) * kf;
-                    a += e * v->f[1] * 2.0f; b += e * v->f[1] * 2.0f;
-                } else { a += e * (0.7f * s0 + 0.3f * s1); b += e * (0.3f * s0 + 0.7f * s1); }
+    for (k = 0; k < RL_V; k++) {
+        RlVoice *v = &r->v[k];
+        if (v->gate <= 0.0f && v->env <= 0.0f) continue;
+        r->act[r->n_act++] = k; on++;
+        float f = mtof(v->note);
+        if (snd == RS_PAD || snd == RS_FILTER) {
+            v->inc[0] = f * 1.0035f * (1.0f / DR); v->inc[1] = f * 0.9965f * (1.0f / DR);
+        } else {
+            v->inc[0] = f * (1.0f / DR); v->inc[1] = f * (snd == RS_FM ? 2.0f : 1.0f) * (1.0f / DR);
+        }
+        if (v->inc[1] > 0.45f || v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;
+    }
+    r->sounding = on;
+    if (!on) return;
+    r->ka = tc(r->att, DR); r->kidx = tc(1.2f, DR);
+    r->kl = onepole(250.0f * fm_exp2f(4.0f * clampf(r->tone, 0.0f, 1.0f)), DR);
+    r->kr_slow = tc(r->rel, DR); r->kr_fast = tc(0.08f, DR);   /* (two releases: a note's own, a taken note's quick one) */
+}
+
+/* one voice's block, its state in registers: the envelope, then the sound (one loop a sound: no choosing each sample) */
+#define RL_ENV()                                                                                            \
+    if (gate > 0.0f && --hold <= 0) gate = 0.0f;                                                            \
+    if (gate > env) env += (gate - env) * ka; else env += (gate - 0.02f - env) * kr;                       \
+    if (env <= 0.0f) { env = 0.0f; break; }                                                                 \
+    const float e = env * vel;
+
+SW_HOT void reels_voices(Reels *r, int part, int parts)
+{
+    float *A = r->a[part], *B = r->b[part];
+    const int snd = r->sound;
+    const float ka = r->ka, kidx = r->kidx, kl = r->kl;
+    int j, q;
+    for (j = 0; j < RL_HALF; j++) { A[j] = 0.0f; B[j] = 0.0f; }
+    for (q = 0; q < r->n_act; q++) {
+        int k = r->act[q];
+        if (k % parts != part) continue;
+        RlVoice *v = &r->v[k];
+        float env = v->env, gate = v->gate, vel = v->vel, p0 = v->ph[0], p1 = v->ph[1];
+        const float i0 = v->inc[0], i1 = v->inc[1], kr = v->rel < 0.5f ? r->kr_fast : r->kr_slow;
+        int hold = v->hold;
+        if (snd == RS_SINE) {
+            for (j = 0; j < RL_HALF; j++) {
+                RL_ENV();
+                float s0 = rl_sin(p0); p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
+                A[j] += e * s0; B[j] += e * s0;
+            }
+        } else if (snd == RS_FM) {
+            float idx = v->idx;
+            for (j = 0; j < RL_HALF; j++) {
+                RL_ENV();
+                float m = rl_sin(p1);
+                float p = p0 + 0.35f * idx * m; p -= (float)(int)(p + 1.0f) - 1.0f;
+                float s0 = rl_sin(p);
+                p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
+                p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
+                idx += (0.15f - idx) * kidx;
+                A[j] += e * s0; B[j] += e * s0;
+            }
+            v->idx = idx;
+        } else if (snd == RS_FILTER) {                    /* each note its own low-pass, opening with the note's level */
+            float f0 = v->f[0], f1 = v->f[1];
+            for (j = 0; j < RL_HALF; j++) {
+                RL_ENV();
+                float s0 = rl_saw(p0, i0), s1 = rl_saw(p1, i1);
+                p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
+                p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
+                float kf = kl * (0.4f + 0.6f * env), x = 0.5f * (s0 + s1);
+                f0 += (x - f0) * kf; f1 += (f0 - f1) * kf;
+                A[j] += e * f1 * 2.0f; B[j] += e * f1 * 2.0f;
+            }
+            v->f[0] = f0; v->f[1] = f1;
+        } else {                                          /* PAD: the low-pass is on the sum (reels_mix) */
+            for (j = 0; j < RL_HALF; j++) {
+                RL_ENV();
+                float s0 = rl_saw(p0, i0), s1 = rl_saw(p1, i1);
+                p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
+                p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
+                A[j] += e * (0.7f * s0 + 0.3f * s1); B[j] += e * (0.3f * s0 + 0.7f * s1);
             }
         }
-        if (snd == RS_PAD) {
+        v->env = env; v->gate = gate; v->hold = hold; v->ph[0] = p0; v->ph[1] = p1;
+    }
+    r->done[part] = 1;
+}
+#undef RL_ENV
+
+SW_HOT void reels_mix(Reels *r, float *L, float *R, float *rv, int n)
+{
+    int i, j;
+    if (!r->sounding) { r->y[0] = r->y[1] = 0.0f; r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; return; }
+    const float kl = r->kl, g = RL_GAIN * r->level, send = r->send;
+    const int pad = r->sound == RS_PAD, d0 = r->done[0], d1 = r->done[1];
+    for (i = 0, j = 0; i + 1 < n && j < RL_HALF; i += 2, j++) {
+        float a = (d0 ? r->a[0][j] : 0.0f) + (d1 ? r->a[1][j] : 0.0f);
+        float b = (d0 ? r->b[0][j] : 0.0f) + (d1 ? r->b[1][j] : 0.0f);
+        if (pad) {
             r->lp[0][0] += (a - r->lp[0][0]) * kl; r->lp[0][1] += (r->lp[0][0] - r->lp[0][1]) * kl;
             r->lp[1][0] += (b - r->lp[1][0]) * kl; r->lp[1][1] += (r->lp[1][0] - r->lp[1][1]) * kl;
             a = r->lp[0][1]; b = r->lp[1][1];
@@ -131,7 +176,15 @@ SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
         float yl = a * g, yr = b * g;
         float ml = 0.5f * (r->y[0] + yl), mr = 0.5f * (r->y[1] + yr);
         L[i] += ml; R[i] += mr; L[i + 1] += yl; R[i + 1] += yr;
-        rv[i] += r->send * 0.5f * (ml + mr); rv[i + 1] += r->send * 0.5f * (yl + yr);
+        rv[i] += send * 0.5f * (ml + mr); rv[i + 1] += send * 0.5f * (yl + yr);
         r->y[0] = yl; r->y[1] = yr;
     }
+}
+
+SW_HOT void reels_block(Reels *r, float *L, float *R, float *rv, int n)
+{
+    reels_prep(r);
+    if (!r->sounding) { reels_mix(r, L, R, rv, n); return; }
+    reels_voices(r, 0, 1);
+    reels_mix(r, L, R, rv, n);
 }
