@@ -51,6 +51,8 @@ int main(void)
     printf("  ADD: %u at %u (%u), %u at %u (%u)\n", rl_note[0].note, rl_note[0].at, rl_note[0].len, rl_note[1].note, rl_note[1].at, rl_note[1].len);
     undo(); ok(!rl_reel[0].len && !rl_count(), "UNDO: gone"); undo(); ok(rl_reel[0].n == 2u, "REDO: back");
     play(4, 0.5f); black(MV_ADD); ok(said("ADD B") && knob[K_RL_RING] == 1u && rl_reel[1].len, "the top reel taken: onto the next free one, which comes to the top");
+    ok(rl_reel[1].n == 1u, "with only what was played since the last ADD"); black(MV_ADD); ok(said("NOTHING"), "the same notes aren't added twice");
+    knob[K_RL_RING] = 0; frame(); rl_reel[0].sound = RS_BELL; rl_reel[0].tone = 13; frame(); play(5, 0.5f); black(MV_ADD); ok(said("ADD C") && rl_reel[2].sound == RS_BELL && rl_reel[2].tone == 13u, "it sounds as it was played"); undo(); ok(!rl_reel[2].len && rl_reel[2].sound == RS_PAD, "UNDO: that reel's own sound back"); knob[K_RL_RING] = 1; frame();
     rl_reel[1].drift = 0; black(MV_TWIN); ok(said("TWIN C") && rl_reel[2].n == rl_reel[1].n && rl_reel[2].drift == 2u && (rl_reel[2].flags & RLF_TWIN) && knob[K_RL_RING] == 1u, "TWIN: a copy, a little fast");
     knob[K_RL_RING] = 2; frame(); black(MV_TWIN); ok(said("TWIN D") && rl_reel[3].drift == 4u, "a twin's twin: faster again, so they slide too");
     undo(); ok(!rl_reel[3].len, "UNDO: that twin gone");
@@ -76,7 +78,7 @@ int main(void)
     }
     knob[K_RC_LEN] = 0; knob[K_DK_SPEED] = 12; rl_clear(); frame(); run(2.0f);
     /* REC: from any page; a note still held at the end is kept; UNDO takes the take back; a chord whole */
-    sw_page = PG_DECK; knob[K_RL_RING] = 3; frame(); tap(SW_BTN_TAP); ok(rl_arm == 4u, "REC from DECK: onto the top reel"); beats(1.0f); down(key_at(0, 2)); beats(1.0f); tap(SW_BTN_TAP); ok(!rl_arm && rl_reel[3].n == 1u && fabsf((float)rl_note[0].len - RL_TPB) < 4.0f, "REC again with the key still held: the note kept"); up(key_at(0, 2)); ok(rl_reel[3].n == 1u, "(once)");
+    sw_page = PG_DECK; knob[K_RL_RING] = 3; frame(); tap(SW_BTN_TAP); ok(rl_arm == 4u, "REC from DECK: onto the top reel"); beats(1.0f); down(key_at(0, 2)); beats(1.0f); tap(SW_BTN_TAP); ok(!rl_arm && rl_reel[3].n == 1u && fabsf((float)rl_note[0].len - RL_TPB) < 4.0f, "REC again with the key still held: the note kept"); up(key_at(0, 2)); ok(rl_reel[3].n == 1u, "(once)"); black(MV_ADD); ok(said("NOTHING"), "what REC took isn't ADD's too");
     undo(); ok(!rl_reel[3].len, "UNDO: the take gone"); tap(SW_BTN_PLAY);
     knob[K_KMODE] = KM_CHORDS; frame(); tap(SW_BTN_TAP); beats(0.5f); play(3, 0.5f); tap(SW_BTN_PLAY); ok(rl_reel[3].n == 3u && !rl_arm, "CHORDS: every note of the chord on the tape; STOP ends the take");
     tap(SW_BTN_TAP); beats(0.5f); play(5, 0.3f); tap(SW_BTN_TAP); ok(rl_reel[3].n == 6u, "REC on a reel with a loop: over it"); undo(); ok(rl_reel[3].n == 3u, "UNDO: the first take alone"); tap(SW_BTN_PLAY); knob[K_KMODE] = KM_NOTES; frame();

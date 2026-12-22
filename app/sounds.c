@@ -62,6 +62,6 @@ static void snd_load(uint32_t n)                         /* built-in preset n (U
         static const uint8_t AT[4] = {0, 6, 16, 26}, IV[4] = {0, 7, 0, 3};
         lp_root[AT[i]] = (uint8_t)(48u + knob[K_KEY] % 12u + IV[i]); lp_len[AT[i]] = 2; lp_vel[AT[i]] = i & 1u ? 70 : 100; lp_chord[AT[i]] = 0;
     }
-    knob[K_RL_RING] = 0; st_shown = 999u;
+    knob[K_RL_RING] = 0; st_shown = 999u; rl_seek = 0;   /* (playing: from its start) */
     sw_init_ms = 0;                                      /* (not "INIT" in the corner) */
 }

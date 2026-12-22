@@ -1392,6 +1392,15 @@ static uint32_t sw_keys_pulse(void) { return lp_arm || (!rl_arm && (sw_page == P
 static void rl_say(const char *w) { str_cpy(rl_said, w, sizeof rl_said); rl_said_ms = fm1_ms ? fm1_ms : 1u; }
 /* ---- REC. On PULSE and STEPS: into the pulse. On any other page: onto the reel at the top (an empty one gets its loop:
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
+/* CHORD's knobs turned while the keys play single notes: the keys play chords (else the knob would do nothing), unless
+ * the pulse has chords to hear it on */
+static void sw_chord_turned(uint32_t k)
+{
+    uint32_t i;
+    if (k < K_CHORD || k > K_NOTES || knob[K_KMODE] == KM_CHORDS) return;
+    for (i = 0; i < LP_MAX; i++) if (lp_root[i] && lp_chord[i]) return;
+    knob[K_KMODE] = KM_CHORDS; rl_say("CHORDS");
+}
 static float rl_deck(void) { return RL_RATE[sw_kv[K_DK_SPEED] < 25u ? sw_kv[K_DK_SPEED] : RL_SPEED0]; }   /* DECK SPEED, as a rate */
 static uint32_t rl_tape_note(uint32_t r, uint32_t note)  /* a note as heard, as it goes on reel r's tape: at another speed it is
                                                          * written higher or lower, so it plays back as you heard it */
@@ -1450,7 +1459,7 @@ static void key_take(void)                              /* what the keys and MID
         uint32_t q = kq_r % KQ_N, key = kq[q].key, note = kq[q].note, vel = kq[q].vel, root = kq[q].root;
         float clk = kq[q].clk, ph = kq[q].ph;
         if (note) {
-            if (!kq[q].pulse) rl_hear_on(key, note, vel, clk);
+            if (!kq[q].pulse && !rl_arm) rl_hear_on(key, note, vel, clk);   /* (recording: it is on the tape already) */
             if (rl_arm && !kq[q].pulse && rl_open_on) {
                 if (rl_open_t0 < 0.0f) rl_open_t0 = clk;
                 if (rl_open_n < RL_OPEN_N) {
@@ -1812,6 +1821,7 @@ static void app_frame(uint32_t m)
                 knob[k] = (uint8_t)v;
             }
             if (k == K_NOTES) knob[K_CHORD] = CH_SCALE;  /* (else it would do nothing) */
+            sw_chord_turned(k);
             sw_turned = k + 1u;
         }
     }
@@ -1846,6 +1856,8 @@ static void app_frame(uint32_t m)
         sw_cc_knob[i] = 0;
         knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u); knob_f[i] = 0;
         if (i == K_NOTES) knob[K_CHORD] = CH_SCALE;
+        sw_chord_turned(i);
+        if (i == K_RL_PLACE) { uint32_t tr = knob[K_RL_RING] % RL_REELS, n = rl_reel[tr].len / (RL_TPB / 4u); if (n && !sw_groove) rl_cur[tr] = (uint16_t)((v - 1u) * (n - 1u) / 127u); }   /* (HEAD: along the loop, stopped) */
         sw_turned = i + 1u; sw_turned_ms = fm1_ms;
     }
     if (sw_cc_move) { uint32_t m = sw_cc_move - 1u; sw_cc_move = 0; rl_move(m, 0); }
@@ -2361,6 +2373,10 @@ static void rl_move(uint32_t which, uint32_t save)
         if (!rl_heard_any(d)) { rl_say("NOTHING"); return; }
         if (rl_arm) sw_rec_stop();
         un_tape();
+        if (d != r) {                                   /* (it sounds as you played it: the top reel's voice; its place and WEAR its own) */
+            RlReel *e = &rl_reel[d]; const RlReel *a = &rl_reel[r];
+            e->sound = a->sound; e->tone = a->tone; e->att = a->att; e->rel = a->rel; e->level = a->level; e->echo = a->echo; e->rev = a->rev;
+        }
         (void)rl_add_heard(d);
         for (i = 0; i < rl_reel[d].n; i++) { RlNote *e = &rl_note[rl_first(d) + i]; e->note = (uint8_t)rl_tape_note(d, e->note); }
         knob[K_RL_RING] = (uint8_t)d;
@@ -2384,7 +2400,7 @@ static void rl_move(uint32_t which, uint32_t save)
         if (un_kind == UN_INIT && !un_redo && sw_init_ms && fm1_ms - sw_init_ms < 1500u) {
             if (rl_arm || lp_arm) sw_rec_stop();
             un_tape(); un_kind = UN_LOAD;               /* (un_buf: the sound and the pulse as before the INIT) */
-            rl_clear();
+            rl_clear(); reels_off(E.reels, 0xBFu);
             for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
             st_shown = 999u;
             rl_say("NEW TAPE");
@@ -2395,6 +2411,7 @@ static void rl_move(uint32_t which, uint32_t save)
         if (rl_arm == r + 1u) sw_rec_stop();
         un_tape();
         rl_erase(r);
+        reels_off(E.reels, 1u << r);                    /* (what it holds fades) */
         rl_say("ERASED");
     }
 }

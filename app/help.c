@@ -20,7 +20,7 @@ static const char *const HELP[K_COUNT] = {
     /* PULSE */ "The pulse's sound.", "How long the pulse is.", "Moves the pulse up or down, in semitones.", "Turn right twice to empty the pulse. UNDO brings it back.",
     /* STEPS */ "Turns the pulse to a place under the head.", "The note at this place. All the way left: none. A key sets it too.", "How long the note lasts.", "How hard it is played.",
     /* KEYS */ "SCALE: a white key is a note of the scale. NOTES: the note it is. CHORDS: a chord.", "The scale the keys, SCALE chords and AUTO use.", "The note the scale starts on.", "Moves the keys and MIDI notes, in semitones.",
-    /* CHORD */ "The chord a key plays in CHORDS. SCALE builds it from the scale.", "How far apart the chord's notes are.", "Moves the lowest notes up an octave, one per step.", "How many notes are in a SCALE chord.",
+    /* CHORD */ "The chord a key plays. Turned, the keys play chords (KEYS MODE). SCALE builds it from the scale.", "How far apart the chord's notes are.", "Moves the lowest notes up an octave, one per step.", "How many notes are in a SCALE chord.",
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of it goes into the reverb.", "Keeps its lows out of the echoes and the reverb.", "",
     /* FADERS */ "One of 32 links from a MIDI controller to a setting.", "The CC that moves this link's setting.", "The setting the CC moves.", "The last CC that came in and its value.",
     /* MIDI */ "ON: Reel's clock goes out, with Start and Stop.", "Sends the notes you play and the pulse to every device, or one.", "The channel those notes go out on.", "Sends the reels' notes out on one channel, or each reel on its own: A on the first, F the sixth.",
@@ -28,7 +28,7 @@ static const char *const HELP[K_COUNT] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL REELS\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
  * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)
@@ -74,7 +74,7 @@ static uint32_t help_wrap(const char *s)
 static const char *const KEY_TITLE[11] = {"OP1: ADD", "OP2: FREEZE", "OP3: TWIN", "OP4: ERASE", "OP5: AGE", "OP6: TAPE",
     "PIT: SPACE", "GLO: SPEED", "MONO: DARK", "POLY: MUTE", "LAST: TWINS"};
 static const char *const KEY_HELP[11] = {
-    "What you just played becomes a loop, recording or not. On the top reel if it is empty, else on a free one. Lit when there is something to add.",
+    "What you just played becomes a loop, sounding as you played it. On the top reel if it is empty, else on a free one. Lit when there is something to add.",
     "The top reel stops ageing, or ages again. With SAVE held: all of them.",
     "The top reel copied onto a free reel, a little fast, so the two drift apart.",
     "Takes the tape off the top reel. Its sound stays. UNDO brings it back. With SAVE held: INIT, twice: an empty tape.",

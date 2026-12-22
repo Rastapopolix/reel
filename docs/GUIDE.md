@@ -135,7 +135,7 @@ and a knob is FINE, OCT+ and a knob its help. A quick tap (under 0.4 s) moves th
 
 | Key | Printed | Name | What it does |
 | --- | --- | --- | --- |
-| 1 (F#) | OP1 | **ADD** | What you just played becomes a loop, whether you were recording or not: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. |
+| 1 (F#) | OP1 | **ADD** | What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. |
 | 2 (G#) | OP2 | **FREEZE** | The reel stops ageing where it is, or ages again. Lit while it is frozen. With **SAVE** held: all of them. |
 | 3 (A#) | OP3 | **TWIN** | The reel copied onto a free one, running a little fast (TWIN DRIFT, on REC), so the two drift apart and back. |
 | 4 (C#) | OP4 | **ERASE** | The reel's tape taken off. Its sound, level and pan stay for the next loop. With **SAVE** held: INIT ([below](#buttons-and-knobs)). |
@@ -160,7 +160,9 @@ All six reels share room for 88 notes. When it is full, a new note is left out a
 ### ADD: keep what you just played
 
 Reel always listens. Press ADD and what you played in the last stretch, as long as the reel's own length, becomes a
-loop, placed as you played it, starting at your first note. It goes on from where the phrase is, so it comes round in
+loop, placed as you played it, starting at your first note. It takes the sound, tone, level and sends you played it with; its
+place in the stereo field and its WEAR are the reel's own. Each note is added once: the next ADD is what you play
+next. The loop goes on from where the phrase is, so it comes round in
 time.
 
 ### REC: record onto the reel at the top
@@ -504,7 +506,8 @@ it passes, and where it comes to rest the note there plays.
 
 ### SEL again: CHORD
 
-What a key plays in CHORDS mode. ALGORITHM turns CHORD from any page.
+What a key plays in CHORDS mode. ALGORITHM turns CHORD from any page. Turn one of these while the keys play single notes
+and KEYS MODE goes to CHORDS (unless the pulse has chords, which then change).
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -704,7 +707,7 @@ replaces all seven in the simulator. A damaged file changes nothing.
 - **Ambient from nothing:** SAVE + ARP, PLAY, DENSITY 1 or 2, one reel on SINE and one on BELL, REVERB up. Leave it
   running.
 - **Six sounds:** set each reel's SOUND, TONE and PAN once (turn RING, then EDIT and REEL 3). They stay with the reel
-  when its loop is erased or replaced, so AUTO keeps your colours.
+  when its loop is erased or AUTO replaces it, so a piece keeps its colours.
 - **Phasing:** play a short phrase, ADD, then TWIN. The last black key drops the twin out and back in. Or slip a loop by
   hand with HEAD while it plays.
 - **Play over what is there:** the keys play as the reel at the top sounds. Turn RING to an empty reel to give your

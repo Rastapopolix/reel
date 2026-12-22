@@ -163,6 +163,7 @@ static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the 
             n += (uint32_t)rl_add(r, (uint32_t)((rl_heard[k].on - start) * rt), len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, rl_heard[k].vel);
         }
     start = (now - start) * rt;
+    for (k = 0; k < RL_HEARD; k++) rl_heard[k].note = 0;   /* (on the tape now: the next ADD is what you play next) */
     rl_ph[r] = start - (float)(uint32_t)(start / L) * L;   /* (going on from where the phrase is) */
     return (int)n;
 }

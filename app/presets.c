@@ -431,7 +431,7 @@ static int pr_load(uint32_t slot)
     else if (slot >= PR_SLOTS || !pr_read(pr_sector(slot), im) || !pr_is_slot(s)) return 0;
     un_load();                                          /* (UNDO brings back what was there) */
     pr_unpack(s, 1);
-    pr_unpack_tape(s);
+    pr_unpack_tape(s); rl_seek = 0;                     /* (playing: the piece from its start) */
     if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
     return 1;
 }
