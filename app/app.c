@@ -139,6 +139,7 @@ static void rl_test_frame(void);
 static void rl_head_frame(void);
 static void rl_set_frame(void);
 static void rl_key(uint32_t which, uint32_t save);
+static void rl_open_close(void);
 static void rl_auto_frame(void);
 static uint32_t rl_auto_bars(uint32_t rate) { return 32u - rate * 3u / 2u; }   /* AUTO RATE: a new loop every 32 .. 2 bars */
 static void rl_place_turn(int32_t st);
@@ -215,7 +216,13 @@ static volatile int32_t lp_live;                        /* a key played over it:
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
 static uint32_t rl_arm;                                 /* REC armed on a REEL page: the keys onto the reel at the top (its number + 1) */
 static uint32_t rl_kdown, rl_kat, rl_knote;
-static uint32_t rl_was_down;                            /* the keys down last frame (ADD hears them let go) */             /* a key recording: which (+ 1), its start (ticks), its note */
+static uint32_t rl_was_down;
+/* REC onto an empty reel at REC LENGTH BEATS or FREE: the loop is open, its notes kept here, timed from the first, till
+ * REC again closes it there (BEATS: up to the next whole beat) */
+#define RL_OPEN_N 32u
+static struct { float at, len; uint8_t note, open; } rl_open[RL_OPEN_N];
+static uint32_t rl_open_on, rl_open_n;                  /* open (onto the reel at rl_arm), its notes */
+static float rl_open_t0;                                /* its first note's time on rl_clock (-1: none yet) */                            /* the keys down last frame (ADD hears them let go) */             /* a key recording: which (+ 1), its start (ticks), its note */
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
@@ -242,6 +249,7 @@ enum {
     K_RL_LOOP, K_RL_LEVEL, K_RL_PAN, K_RL_FREEZE,         /* REEL 3: its loop's length (the phrase stretched), level, pan, FROZEN */
     K_RT_REELS, K_RT_STACK, K_RT_SOUND, K_RT_VOICES,     /* LOAD TEST (Reel, 2026-12-21; not saved): reels playing on PLAY, notes each, the sound, the notes held at most */
     K_AU_ON, K_AU_RATE, K_AU_DENS, K_AU_RANGE,            /* AUTO (saved: IDs 143 .. 146): loops made by themselves, how often, notes each, octaves */
+    K_RC_LEN, K_RC_TWIN, K_RC_SPARE1, K_RC_SPARE2,        /* REC (saved: IDs 147, 148): an empty reel's length when recorded onto, TWIN's drift; two spare */
     K_V1, K_V2, K_V3, K_V4,                              /* VOICE: the engine's */
     K_CUTOFF, K_RESO, K_ENV_AMT, K_FTYPE,                /* FILTER */
     K_DRIVE, K_GRIT, K_DT_SPARE1, K_DT_SPARE2,           /* DIRT (EDIT a third time): the chord's own dirt, before and after its filter */
@@ -263,7 +271,7 @@ enum {
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "REEL", "REEL 2", "REEL 3", "LOAD", "AUTO", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "USB IN", "FADERS", "MIDI", "SURFACE", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's seven tabs in 236 px: MIDI, PART, LANE short) */
+static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "REEL", "REEL 2", "REEL 3", "LOAD", "AUTO", "REC", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "USB IN", "FADERS", "MIDI", "SURFACE", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's seven tabs in 236 px: MIDI, PART, LANE short) */
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE",
@@ -279,6 +287,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "REEL LOOP", "REEL LEVEL", "REEL PAN", "REEL FREEZE",
     "LOAD REELS", "LOAD STACK", "LOAD SOUND", "LOAD VOICES",
     "AUTO", "AUTO RATE", "AUTO DENSITY", "AUTO RANGE",
+    "REC LENGTH", "TWIN DRIFT", "SPARE REC 1", "SPARE REC 2",
     "", "", "", "",
     "CUTOFF", "RESO", "ENV AMT", "TYPE",
     "DRIVE", "GRIT", "SPARE DIRT 1", "SPARE DIRT 2",
@@ -311,6 +320,7 @@ static const char *const K_NAME[K_COUNT] = {
     "LOOP LENGTH", "REEL LEVEL", "REEL PAN", "FREEZE",
     "LOAD REELS", "LOAD STACK", "LOAD SOUND", "LOAD VOICES",
     "AUTO", "AUTO RATE", "DENSITY", "AUTO RANGE",
+    "REC LENGTH", "TWIN DRIFT", "", "",
     "", "", "", "",
     "CUTOFF", "RESO", "ENV AMOUNT", "FILTER TYPE",
     "DRIVE", "GRIT", "", "",
@@ -343,6 +353,7 @@ static uint8_t K_MAX[K_COUNT] = {
     169, 20, 20, 1,
     6, 3, RS_COUNT - 1, 10,
     1, 20, 3, 2,
+    2, 20, 0, 0,
     0, 0, 0, 0,
     48, 20, 40, 3,
     20, 20, 0, 0,
@@ -375,6 +386,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     15, 16, RL_MID, 0,
     0, 1, RS_PAD, 2,                                    /* (LOAD: no reels, 2 notes each, PAD, 16 voices) */
     0, 8, 0, 1,                                         /* (AUTO: off; a loop every 20 bars; a note; two octaves) */
+    0, 2, 0, 0,                                         /* (REC: ODD; TWIN 0.1 % fast) */
     0, 0, 0, 0,
     17, 6, 16, 0,
     12, 7, 0, 0,
@@ -451,6 +463,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "LOOP", "LVL", "PAN", "FRZ",
     "RLS", "RSTK", "RSND", "RVOI",
     "AUTO", "ARAT", "DENS", "ARNG",
+    "RLEN", "TDRF", "", "",
     "", "", "", "",
     "CUT", "RESO", "ENV", "TYPE",
     "DRIV", "GRIT", "", "",
@@ -492,7 +505,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 31, "the page buttons' table (PB_LIST) counts the pages");
+_Static_assert(PAGE_PERFORM == 32, "the page buttons' table (PB_LIST) counts the pages");
 
 /* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -639,7 +652,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MX_SPARE1 || k == K_MX_SPARE2 || k == K_MX_SPARE3 || k == K_CL_SPARE || k == K_GR_SPARE;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MX_SPARE1 || k == K_MX_SPARE2 || k == K_MX_SPARE3 || k == K_CL_SPARE || k == K_GR_SPARE || k == K_RC_SPARE1 || k == K_RC_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -901,16 +914,16 @@ static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i+
 /* the page buttons (matrix ids, Tessera's panel default): each opens its pages; pressed again, its next page. Back to
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
-enum { PG_DUB, PG_MIXER, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_REEL, PG_REEL2, PG_REEL3, PG_RTEST, PG_AUTO, PG_VOICE, PG_FILTER, PG_DIRT, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
+enum { PG_DUB, PG_MIXER, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_REEL, PG_REEL2, PG_REEL3, PG_RTEST, PG_AUTO, PG_RCREC, PG_VOICE, PG_FILTER, PG_DIRT, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_SPACE, PG_TAPE, PG_COLOUR,
        PG_GROOVE, PG_LOOP, PG_STEPS, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 static const uint8_t PB_LIST[PB_COUNT][7] = {          /* its pages, 0xFF ends. Reel (2026-12-22, as Soft Wax's parts went):
                                                          * HOME the riding page; FX the echoes, the mix, SURFACE; EDIT the
-                                                         * chord's sound; SEL the notes; ARP the reels (REEL, REEL 2, REEL 3, AUTO, then the LOAD test);
+                                                         * chord's sound; SEL the notes; ARP the reels (REEL, REEL 2, REEL 3, REC, AUTO, then the LOAD test);
                                                          * ENV the envelopes; LFO the LFOs; GLO the device's; SEQ the groove
                                                          * and the loop */
     {PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE, PG_SURFACE}, {PG_VOICE, PG_FILTER, PG_DIRT, 0xFF}, {PG_DUB, PG_MIXER, 0xFF},
-    {PG_CHORD, PG_SCALE, PG_KEYS, 0xFF}, {PG_REEL, PG_REEL2, PG_REEL3, PG_AUTO, PG_RTEST, 0xFF}, {PG_SHAPE, PG_FENV, 0xFF},
+    {PG_CHORD, PG_SCALE, PG_KEYS, 0xFF}, {PG_REEL, PG_REEL2, PG_REEL3, PG_RCREC, PG_AUTO, PG_RTEST, 0xFF}, {PG_SHAPE, PG_FENV, 0xFF},
     {PG_MOVE, PG_MOVE2, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_ABOUT, 0xFF}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
 static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_REEL, PG_SHAPE, PG_MOVE, PG_PERFORM,
                                     PG_GROOVE};
@@ -1179,6 +1192,8 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_RL_LOOP: if (!rl_reel[knob[K_RL_RING] % RL_REELS].len) { n = "EMPTY"; break; } fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), " BT", 4); return;
     case K_RL_PAN: if (k == RL_MID) n = "MID"; else { v[0] = k < RL_MID ? 'L' : 'R'; fmt_int(v + 1, (int32_t)(k < RL_MID ? RL_MID - k : k - RL_MID)); return; } break;
     case K_RL_FREEZE: n = k ? "FROZEN" : "OFF"; break;
+    case K_RC_LEN: { static const char *const RN[3] = {"ODD", "BEATS", "FREE"}; n = RN[k % 3u]; } break;
+    case K_RC_TWIN: { uint32_t d = k; if (!d) { n = "IN STEP"; break; } v[0] = '0'; v[1] = '.'; v[2] = (char)('0' + d / 2u % 10u); v[3] = (char)(d & 1u ? '5' : '0'); v[4] = '%'; v[5] = 0; if (d == 20u) str_cpy(v, "1%", 3); return; }
     case K_AU_ON: n = k ? "ON" : "OFF"; break;
     case K_AU_RATE: str_cpy(v, "EVERY ", 7); fmt_int(v + 6, (int32_t)rl_auto_bars(k)); return;
     case K_AU_DENS: fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), k ? " NOTES" : " NOTE", 7); return;
@@ -1668,6 +1683,10 @@ static void sw_draw(void)
             REC.dk_age[i] = (uint8_t)(e->age >> 8); REC.dk_frz = (uint8_t)((REC.dk_frz & ~(1u << i)) | (e->flags & RLF_FROZEN ? 1u << i : 0u));
             REC.dk_r[i] = (uint8_t)(!len ? 0u : beats <= 13u ? 10u : beats >= 31u ? 27u : 10u + (beats - 13u) * 17u / 18u);
             REC.dk_nt[i] = 0;
+            if (!len && rl_open_on && rl_arm == i + 1u && rl_open_t0 >= 0.0f) {   /* (an open loop: its spool growing as it records) */
+                uint32_t b = (uint32_t)(rl_clock - rl_open_t0) / RL_TPB;
+                REC.dk_r[i] = (uint8_t)(b <= 13u ? 10u : b >= 31u ? 27u : 10u + (b - 13u) * 17u / 18u);
+            }
             if (!len) { REC.dk_turn[i] = 0; continue; }
             p = sw_groove ? (uint32_t)(rl_ph[i] < 0.0f ? 0.0f : rl_ph[i]) % len : i == knob[K_RL_RING] % RL_REELS ? (uint32_t)rl_cur[i] * q % len : 0u;
             REC.dk_turn[i] = (uint16_t)((p << 16) / len);
@@ -1867,10 +1886,12 @@ static void app_frame(uint32_t m)
         if ((press >> SW_BTN_TAP) & 1u) {
             uint32_t reel = sw_page == PG_REEL || sw_page == PG_REEL2 || sw_page == PG_REEL3;
             if ((fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_tap();
-            else if (rl_arm) { rl_arm = 0; rl_kdown = 0; }   /* (REC again: disarmed, on any page) */
+            else if (rl_arm) { if (rl_open_on) rl_open_close(); rl_arm = 0; rl_kdown = 0; }   /* (REC again: disarmed, on any page; an open loop closed) */
             else if (reel && !lp_arm) {                 /* REEL: onto the reel at the top; an empty one its own length first */
                 uint32_t r = knob[K_RL_RING] % RL_REELS;
-                if (!rl_reel[r].len) rl_reel[r].len = (uint16_t)(RL_LEN[r] * RL_TPB);
+                rl_open_on = 0;
+                if (!rl_reel[r].len && knob[K_RC_LEN] % 3u) { rl_open_on = 1; rl_open_n = 0; rl_open_t0 = -1.0f; }   /* (BEATS, FREE: open) */
+                else if (!rl_reel[r].len) rl_reel[r].len = (uint16_t)(RL_LEN[r] * RL_TPB);
                 rl_arm = r + 1u; rl_kdown = 0;
                 if (!sw_groove) { sw_groove = 1; if (!sw_sync) { sw_restart = 1; } }
             }
@@ -2112,7 +2133,12 @@ static void app_frame(uint32_t m)
                 if (!sw_live() && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
             }
             sw_key_down = i + 1u;
-            if (rl_arm && sw_groove) {                  /* REC on a reel: the note from where the tape is now, as played */
+            if (rl_arm && rl_open_on) {                 /* REC on an open reel: the note timed from the first */
+                if (rl_open_t0 < 0.0f) rl_open_t0 = rl_clock;
+                if (rl_open_n < RL_OPEN_N) { rl_open[rl_open_n].at = rl_clock - rl_open_t0; rl_open[rl_open_n].len = 0.0f; rl_open[rl_open_n].note = (uint8_t)sw_root; rl_open[rl_open_n].open = 1; rl_open_n++; }
+                rl_kdown = i + 1u; rl_knote = sw_root;
+                ev_put(EV_STAB, sw_root);
+            } else if (rl_arm && sw_groove) {           /* REC on a reel: the note from where the tape is now, as played */
                 uint32_t r = (rl_arm - 1u) % RL_REELS;
                 float p = rl_ph[r];
                 rl_kat = p < 0.0f ? 0u : (uint32_t)(p + 0.5f) % (rl_reel[r].len ? rl_reel[r].len : 1u);
@@ -2142,7 +2168,8 @@ static void app_frame(uint32_t m)
         } else if (rl_kdown == i + 1u && !(notes & bit)) {   /* REC on a reel: let go, the note in, held as long */
             uint32_t r = (rl_arm - 1u) % RL_REELS, len = rl_reel[r].len, now, d;
             rl_kdown = 0; sw_key_down = 0;
-            if (rl_arm && len) {
+            if (rl_arm && rl_open_on) { uint32_t k; for (k = 0; k < rl_open_n; k++) if (rl_open[k].open && rl_open[k].note == rl_knote) { rl_open[k].open = 0; rl_open[k].len = rl_clock - rl_open_t0 - rl_open[k].at; } }
+            else if (rl_arm && len) {
                 float p = rl_ph[r];
                 now = p < 0.0f ? 0u : (uint32_t)(p + 0.5f) % len;
                 d = (now + len - rl_kat) % len;
@@ -2775,6 +2802,23 @@ static void rl_auto_frame(void)                         /* main loop */
  * reel at the top copied onto a free reel (else the most worn), a little fast (TWIN DRIFT), so the two phase apart;
  * SAVE + POLY: ADD, the phrase just played (the reel's own length's worth) a loop on the reel at the top if it is
  * empty, else on a free one. The last key: FREEZE the reel at the top, or not; SAVE + it: ERASE it */
+static void rl_open_close(void)                         /* REC again on an open reel: its loop as long as it ran */
+{
+    uint32_t r = (rl_arm - 1u) % RL_REELS, k, L;
+    float run = rl_clock - rl_open_t0;
+    rl_open_on = 0;
+    if (rl_open_t0 < 0.0f || !rl_open_n) return;        /* (nothing played: the reel stays empty) */
+    L = knob[K_RC_LEN] % 3u == 1u ? ((uint32_t)run + RL_TPB - 1u) / RL_TPB * RL_TPB : (uint32_t)(run + 0.5f);
+    if (L < RL_TPB) L = RL_TPB;
+    if (L > RL_TICKS) L = RL_TICKS;
+    rl_erase(r);
+    rl_reel[r].len = (uint16_t)L;
+    for (k = 0; k < rl_open_n; k++) {
+        float len = rl_open[k].open ? run - rl_open[k].at : rl_open[k].len;
+        if (rl_open[k].at < (float)L) (void)rl_add(r, (uint32_t)rl_open[k].at, len < 3.0f ? 3u : (uint32_t)len, rl_open[k].note, 22u);
+    }
+    rl_ph[r] = run >= (float)L ? run - (float)L : run;  /* (going on from the loop's end, its start again) */
+}
 static void rl_key(uint32_t which, uint32_t save)
 {
     uint32_t r = knob[K_RL_RING] % RL_REELS, d;
@@ -2782,7 +2826,7 @@ static void rl_key(uint32_t which, uint32_t save)
     if (!which && !save) {
         d = rl_free_reel(r);
         if (!rl_reel[r].len || d >= RL_REELS) str_cpy(w, "NO TWIN", sizeof rl_said);
-        else { rl_twin(r, d, 2u); str_cpy(w, "TWIN A", sizeof rl_said); w[5] = (char)('A' + d); }
+        else { rl_twin(r, d, knob[K_RC_TWIN]); str_cpy(w, "TWIN A", sizeof rl_said); w[5] = (char)('A' + d); }
     } else if (!which) {
         d = rl_reel[r].len ? rl_free_reel(r) : r;
         if (rl_add_heard(d)) { str_cpy(w, "ADD A", sizeof rl_said); w[4] = (char)('A' + d); }

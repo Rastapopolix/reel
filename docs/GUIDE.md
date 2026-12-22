@@ -108,7 +108,7 @@ Soft Wax's coloured record pressings, are still in the cycle and change nothing 
 
 ## The reels
 
-The reels have **ARP**'s pages: REEL, REEL 2, REEL 3, AUTO, then LOAD. REEL, REEL 2 and REEL 3 always show and set
+The reels have **ARP**'s pages: REEL, REEL 2, REEL 3, REC, AUTO, then LOAD. REEL, REEL 2 and REEL 3 always show and set
 the reel at the top. Turn RING and they show the next one's. None of their knobs is a setting of its own: they
 show the tape, and the tape is what a preset keeps.
 
@@ -134,12 +134,21 @@ is 14.6 seconds and 31 beats 26.6.
 <p align="center"><img src="img/screen-rec.png" width="240" alt="Recording: REC armed onto the reel at the top, its lamp on the capstan"></p>
 
 On REEL, REEL 2 or REEL 3, **REC** arms the reel at the top. Its LED lights, the corner reads `REC` and a lamp shows
-on the capstan. If the reel is empty it takes its own length, and PLAY starts if it was stopped. Now every white key
+on the capstan. If the reel is empty it takes its own length (or, with REC LENGTH on BEATS or FREE, the length you record: [REC](#rec-how-long-a-new-loop-is)), and PLAY starts if it was stopped. Now every white key
 you play goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the
 key. It comes back on the next pass. Recording onto a reel that has notes adds to them. **REC** again stops
 recording (from any page). The keys play the chord voice as ever while you record.
 
 On every other page, REC records into the LOOP as before ([Loops](#loops)).
+
+### REC: how long a new loop is
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | REC LENGTH | What an empty reel's loop becomes when REC records onto it. **ODD**: its own length (A 13 … F 31 beats), as at power-on. **BEATS**: the loop is open while you record; it starts at your first note and ends where you press REC again, rounded up to the next whole beat. **FREE**: the same, just as played. Its spool grows as you record. |
+| 2 | TWIN DRIFT | How fast TWIN's copy runs against the reel it copies (0.1 % at power-on; IN STEP: not at all). |
+
+The other two places are free. Both are kept in a preset.
 
 ### REEL 2: speed, drift, wear, sound
 
@@ -229,7 +238,7 @@ Hold several together and that is your chord, exactly as you hold it. Up to as m
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | OP4 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
-| 10 (D#) | POLY | **TWIN** | The reel at the top copied onto a free reel (or the most worn), running a little fast, so the two drift apart and back: Reich's phasing. With **SAVE** held: **ADD**, what you just played (the last stretch as long as the reel's own length) becomes a loop, on the reel at the top if it is empty, else on a free one, placed as you played it. Reel always listens, armed or not. |
+| 10 (D#) | POLY | **TWIN** | The reel at the top copied onto a free reel (or the most worn), running a little fast (TWIN DRIFT, on REC), so the two drift apart and back: Reich's phasing. With **SAVE** held: **ADD**, what you just played (the last stretch as long as the reel's own length) becomes a loop, on the reel at the top if it is empty, else on a free one, placed as you played it. Reel always listens, armed or not. |
 | 11 (F#) | (none, the last) | **FREEZE** | The reel at the top stops ageing, or ages again. Lit while it is frozen. With **SAVE** held: **ERASE**, the reel at the top emptied. |
 
 ## Buttons and knobs
@@ -276,7 +285,7 @@ home, playing his flute.
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
 | **SEL** | CHORD, SCALE, KEYS: the chord voice's notes |
-| **ARP** | REEL, REEL 2, REEL 3, AUTO, LOAD: the reels ([The reels](#the-reels)) |
+| **ARP** | REEL, REEL 2, REEL 3, REC, AUTO, LOAD: the reels ([The reels](#the-reels)) |
 | **ENV** | SHAPE, F.ENV: the chord voice's envelopes |
 | **LFO** | LFO, LFO 2: the chord voice's movement |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, ABOUT |

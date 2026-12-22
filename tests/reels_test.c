@@ -48,7 +48,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
-    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_REEL2) == 2u && pb_at(4, PG_REEL3) == 3u && pb_at(4, PG_AUTO) == 4u && pb_at(4, PG_RTEST) == 5u, "REEL, REEL 2, REEL 3, AUTO, then LOAD: ARP's pages (the reels' button)");
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_REEL2) == 2u && pb_at(4, PG_REEL3) == 3u && pb_at(4, PG_RCREC) == 4u && pb_at(4, PG_AUTO) == 5u && pb_at(4, PG_RTEST) == 6u, "REEL, REEL 2, REEL 3, REC, AUTO, then LOAD: ARP's pages (the reels' button)");
     {   /* REEL 2, REEL 3: the top reel's own, shown and set; LOOP LENGTH stretches the phrase */
         char v[16];
         rl_clear(); rl_reel[3].len = 8u * RL_TPB; rl_reel[3].speed = 25u; rl_reel[3].pan = 4u;
@@ -244,6 +244,25 @@ int main(void)
             ok(knob[K_AU_ON] == 1u && !strcmp(rl_said, "AUTO ON"), "SAVE + ARP: AUTO on, from any page");
             knob[K_AU_ON] = 0; frame(); rl_clear(); knob[K_RL_RING] = 0; frame();
             sw_groove = 0; run(0.1f); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
+        {   /* REC LENGTH FREE and BEATS: an empty reel's loop as long as it was recorded */
+            for (int mode = 2; mode >= 1; mode--) {
+                sw_groove = 0; run(0.1f); rl_clear(); knob[K_RC_LEN] = (uint8_t)mode; knob[K_RL_RING] = 4; sw_page = PG_REEL; frame(); frame();
+                fm1_in.buttons |= 1u << SW_BTN_TAP; fm1_in.pressed |= 1u << SW_BTN_TAP; frame(); fm1_in.buttons &= ~(1u << SW_BTN_TAP); frame();
+                ok(rl_arm == 5u && rl_open_on && !rl_reel[4].len, "REC onto an empty reel at FREE or BEATS: open, no length yet");
+                run(0.7f);
+                uint32_t ky = 0; while (sw_key_black(ky)) ky++;
+                fm1_in.notes |= 1u << ky; fm1_in.notes_pressed |= 1u << ky; frame(); fm1_in.notes_pressed = 0; run(4.0f * sw_step_s * 1.0f);
+                fm1_in.notes &= ~(1u << ky); frame();
+                run(4.0f * sw_step_s * 4.4f);           /* (the loop five and a bit beats from its first note) */
+                fm1_in.buttons |= 1u << SW_BTN_TAP; fm1_in.pressed |= 1u << SW_BTN_TAP; frame(); fm1_in.buttons &= ~(1u << SW_BTN_TAP); frame();
+                printf("  REC %s: the loop %u ticks (%.2f beats), %u note at %u\n", mode == 2 ? "FREE" : "BEATS", rl_reel[4].len, rl_reel[4].len / (float)RL_TPB, rl_reel[4].n, rl_note[0].at);
+                if (mode == 2) ok(!rl_arm && rl_reel[4].len > 5u * RL_TPB && rl_reel[4].len < 6u * RL_TPB && rl_reel[4].n == 1u && rl_note[0].at == 0u, "FREE: REC again closes it, as long as it ran (about 5.4 beats), the note at its start");
+                else ok(rl_reel[4].len == 6u * RL_TPB && rl_reel[4].n == 1u, "BEATS: up to the next whole beat (6)");
+            }
+            knob[K_RC_LEN] = 0; sw_groove = 0; run(0.1f); rl_clear(); knob[K_RL_RING] = 0; sw_page = PG_DUB; frame();
+            ok(K_ID[K_RC_LEN] == 147u && K_ID[K_RC_TWIN] == 148u && sw_spare(K_RC_SPARE1), "REC's two saved (147, 148), two places spare");
+            rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
