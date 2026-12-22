@@ -89,6 +89,7 @@ typedef struct {
     uint8_t dk_nt[6], dk_t[6][16];      /* its notes (16 shown at most): where in the pass, 256 a pass */
     uint16_t dk_ring;                   /* the ring turned: 65536 a turn (reel s at s sixths round from the top) */
     uint8_t dk_sel, dk_dim;             /* the reel at the top (its roller lit); dim: the others faded (the ring turning) */
+    uint8_t dk_rec;                     /* REC armed onto a reel (its number + 1): the lamp on the capstan */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
@@ -538,6 +539,7 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
         dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, s == r->dk_sel ? tick : r->dk_r[s] ? hub : dark);
         dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? tick : dark);
     }
+    if (r->dk_rec) dk_disc(px, y0, h, C, C - 16.0f, 3.0f, 0.0f, dk_rgb(0xE8603Cu, 0));   /* REC: its lamp, under the head's roller */
     rec_strip_box(px, y0, h, 103, 111, 34, 12, dark);       /* the counter */
     rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_rgb(0x101010u, 0));
     rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_rgb(0xE8E4D8u, 0));

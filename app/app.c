@@ -210,6 +210,8 @@ static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number;
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
+static uint32_t rl_arm;                                 /* REC armed on a REEL page: the keys onto the reel at the top (its number + 1) */
+static uint32_t rl_kdown, rl_kat, rl_knote;             /* a key recording: which (+ 1), its start (ticks), its note */
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
@@ -1621,8 +1623,8 @@ static void sw_draw(void)
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
-            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
-    REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
+            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : REC.purge ? "PURGE" : lp_arm || rl_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
+    REC.corner_inv = (uint8_t)((lp_arm || rl_arm) && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) REC.corner_inv = 0;
 #endif
@@ -1664,6 +1666,7 @@ static void sw_draw(void)
             while (at < 0.0f) at += 6.0f;
             while (at >= 6.0f) at -= 6.0f;
             REC.dk_ring = (uint16_t)(at * (65536.0f / 6.0f));
+            REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(sw_turned == K_RL_RING + 1u && now - sw_turned_ms < 1500u);
         }
@@ -1844,14 +1847,22 @@ static void app_frame(uint32_t m)
     {   /* REC: arms recording into the LOOP (its LED lit): PATTERN goes to LOOP and PLAY starts; again: disarmed.
          * SAVE held + REC: TAP, the tempo */
         if ((press >> SW_BTN_TAP) & 1u) {
+            uint32_t reel = sw_page == PG_REEL || sw_page == PG_REEL2 || sw_page == PG_REEL3;
             if ((fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_tap();
+            else if (rl_arm) { rl_arm = 0; rl_kdown = 0; }   /* (REC again: disarmed, on any page) */
+            else if (reel && !lp_arm) {                 /* REEL: onto the reel at the top; an empty one its own length first */
+                uint32_t r = knob[K_RL_RING] % RL_REELS;
+                if (!rl_reel[r].len) rl_reel[r].len = (uint16_t)(RL_LEN[r] * RL_TPB);
+                rl_arm = r + 1u; rl_kdown = 0;
+                if (!sw_groove) { sw_groove = 1; if (!sw_sync) { sw_restart = 1; } }
+            }
             else if (!lp_arm) {
                 lp_arm = 1; knob[K_PATTERN] = PAT_LOOP; lp_live = 0;
                 if (!sw_groove) { sw_groove = 1; if (!sw_sync) { sw_restart = 1; } }
                 sw_page = PG_LOOP; sw_turned = K_LP_QUANT + 1u; sw_turned_ms = fm1_ms;
             } else lp_arm = 0;
         }
-        fm1_led_key(SW_BTN_TAP, (int)lp_arm);
+        fm1_led_key(SW_BTN_TAP, (int)(lp_arm || rl_arm));
     }
     {   /* FADERS: SLOT's link on the page's CC and SETS; MIDI LEARN with SAVE held */
         static uint32_t seen;
@@ -2074,7 +2085,13 @@ static void app_frame(uint32_t m)
                 if (!sw_live() && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
             }
             sw_key_down = i + 1u;
-            if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
+            if (rl_arm && sw_groove) {                  /* REC on a reel: the note from where the tape is now, as played */
+                uint32_t r = (rl_arm - 1u) % RL_REELS;
+                float p = rl_ph[r];
+                rl_kat = p < 0.0f ? 0u : (uint32_t)(p + 0.5f) % (rl_reel[r].len ? rl_reel[r].len : 1u);
+                rl_knote = sw_root; rl_kdown = i + 1u;
+                ev_put(EV_STAB, sw_root);               /* (heard now, as ever; from the tape on the next pass) */
+            } else if (sw_page == PG_STEPS) {                  /* STEPS: the key is the place's root (heard) */
                 st_edit_ms = fm1_ms;                    /* (playing: the record stops at STEP a while) */
                 st_keyed = 1;
                 knob[K_ST_ROOT] = (uint8_t)(sw_root - 35u);
@@ -2095,6 +2112,16 @@ static void app_frame(uint32_t m)
                 uint32_t r0 = lp_first();
                 if (r0) lp_live = (int32_t)sw_root - (int32_t)r0;
             } else if (sw_live()) ev_put(EV_STAB, sw_root);   /* (stopped, or HAND: the key plays) */
+        } else if (rl_kdown == i + 1u && !(notes & bit)) {   /* REC on a reel: let go, the note in, held as long */
+            uint32_t r = (rl_arm - 1u) % RL_REELS, len = rl_reel[r].len, now, d;
+            rl_kdown = 0; sw_key_down = 0;
+            if (rl_arm && len) {
+                float p = rl_ph[r];
+                now = p < 0.0f ? 0u : (uint32_t)(p + 0.5f) % len;
+                d = (now + len - rl_kat) % len;
+                (void)rl_add(r, rl_kat, d < RL_TPB / 8u ? RL_TPB / 8u : d, rl_knote, 22u);
+            }
+            ev_put(EV_RELEASE, 0);
         } else if (knob[K_KMODE] && !(notes & bit) && sw_key_down && !(notes & sw_white_mask()) && rec_key_at >= LP_MAX) {
             sw_key_down = 0;                            /* NOTES: the hand let go, all of it */
             if (sw_live()) ev_put(EV_RELEASE, 0);
@@ -2578,7 +2605,6 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
  * own length in beats, a note (or a stack) twice a pass, each held to the next, so the notes overlap as a tape loop's
  * would; the lengths prime, so they never line up (the load at its worst when several turn over together). REELS OFF
  * leaves the tape as it is */
-static const uint8_t RL_LEN[6] = {13, 17, 19, 23, 29, 31};
 static const int8_t RL_NOTE[6][2] = {{0, 7}, {12, 10}, {3, 5}, {-5, -2}, {15, 19}, {7, 14}};
 static const int8_t RL_STACK[4] = {0, 7, 12, 19};
 static void rl_test_fill(uint32_t n, uint32_t stack)
