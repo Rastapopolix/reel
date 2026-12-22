@@ -68,6 +68,9 @@ jobs:
             echo "::notice title=size::$line"
             echo "- $line" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: RAM's biggest (.data and .bss, the FM-1's 96 KB)
+        if: always()
+        run: python3 tools/ram_top.py tessera/build/melodee.elf 40 | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Audio code placement
         if: always()
         run: |
