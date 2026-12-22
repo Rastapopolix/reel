@@ -50,7 +50,7 @@ static const char *const HELP_V[ENG_TYPES][4] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\nARP: AUTO\nPOLY: ADD\nLAST: ERASE\n"
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO, OCT+: LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\nARP: AUTO\nPOLY: ADD\nLAST: ERASE\n"
                                 "OP1: DICE TIMES\nOP3: DICE SYNTH";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns

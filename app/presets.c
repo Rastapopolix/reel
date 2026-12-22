@@ -15,7 +15,7 @@
  *
  * Each image is PR_LEN bytes: a sector's last 256 stay erased (the update loader reads them as an update record).
  *   both    0  "RLP1", a count of saves, the CRC-32 of 0 .. its end (its own field as 0), 15: which (0 LOW, 1 MAIN)
- *   MAIN   12  POWER ON, the last slot, the look (DAY | VINYL << 1)
+ *   MAIN   12  POWER ON, the last slot, the look (DAY | PALETTE << 1; before Reel's palettes, Soft Wax's VINYL)
  *          16  FADERS: 32 CCs, then 32 setting keys (u16)
  *         112  MIDI OUT's four, 116 SURFACE's four (each the value + 1; 0: power-on's), 120 DEV 1 .. 4's devices
  *         128  slots 5 .. 7 (PR_SLOT_LEN each)
@@ -354,7 +354,7 @@ static void pr_seal(uint8_t *im)                        /* MAIN's header and log
 {
     uint32_t i;
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1); im[15] = 1;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1); im[15] = 1;
     for (i = 0; i < PR_MKN; i++) { im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
     for (i = 0; i < 4u; i++) im[PR_SF + i] = (uint8_t)(knob[K_SF_CRACKLE + i] + 1u);
     memcpy(pr_sf, knob + K_SF_CRACKLE, 4);
@@ -414,7 +414,7 @@ static void pr_boot(void)
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
     for (i = PR_LOW_N; i < PR_SLOTS; i++) if (im[pr_slot_off(i)] == PS_TAG) pr_used |= 1u << i;
-    sw_day = im[14] & 1u; sw_vinyl = sw_day ? 0u : (uint8_t)((im[14] >> 1) % VINYLS);
+    sw_day = im[14] & 1u; sw_pal = (uint8_t)((im[14] >> 1) % DK_PALS);
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_MKN + 4u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
@@ -428,7 +428,7 @@ static void pr_boot(void)
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
-        else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)((v & 3u) % VINYLS);
+        else if ((v & 0xFCu) == 0x30u) sw_pal = (uint8_t)((v & 3u) % DK_PALS);
         else if (v >= 0x80u) im[PR_SF + ((v - 0x80u) >> 5)] = (uint8_t)((v & 31u) + 1u);   /* SURFACE */
     }
     pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;
