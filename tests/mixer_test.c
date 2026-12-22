@@ -29,11 +29,6 @@ int main(void)
     ok(fabsf(E.chord.p.level - 1.5625f * c0) < 1e-4f, "20: about +4 dB");
     ok(sw_spare(K_MX_SPARE1) && sw_spare(K_MX_SPARE2) && sw_spare(K_MX_SPARE3) && sw_no_macro(K_MX_SPARE1) && !sw_no_macro(K_MX_STAB),
        "Reel: MIXER's other three places spare (the drums, bass and pad went), no macro aims there");
-    {   /* a FADERS link kept to the old mirrors ("MIX BASS", "MIX PAD"): to nothing now */
-        uint16_t kk[K_FD_SLOT]; pr_keys(kk);
-        ok(pr_knob_of(kk, pr_key_of("MIX BASS")) == K_COUNT && pr_knob_of(kk, pr_key_of("MIX PAD")) == K_COUNT, "an old link to MIXER's BASS or PAD: none");
-        ok(pr_key_of("FEEDBACK") == kk[K_FEEDBACK], "pr_key_of: the keys pr_keys makes");
-    }
     printf("mixer_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

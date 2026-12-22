@@ -138,7 +138,7 @@ int main(void)
       sw_init(); frames(2); ok(sw_trim == 0, "INIT: no trim");
       pr_unpack(slot, key); frames(2); ok(sw_trim == t, "loaded: the trim back");
       slot[3] = 0; pr_unpack(slot, key); frames(2); ok(sw_trim == 0, "a slot from before (0 there): no trim");
-      slot[0] = PS2_TAG; slot[3] = 200; pr_unpack(slot, key); frames(2); ok(sw_trim == 0, "only a v3 slot's byte is read");
+      slot[3] = 200; pr_unpack(slot, key); frames(2); ok(sw_trim == 24, "a level past the range: kept to +12 dB");
       dice(MV_REVERSE); t = sw_trim; dice(MV_THROW); ok(sw_trim == t, "THROW leaves the trim");
       dice(MV_REVERSE); undo(); ok(sw_trim == t, "UNDO: the trim before the roll"); }
 
