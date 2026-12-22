@@ -4,18 +4,22 @@
 
 Tape loops for the M-VAVE FM-1. Play a phrase and it becomes a loop that never comes round the same way twice.
 
-**In development: test builds only, not yet an instrument.**
+**In development: test builds, close to an instrument.**
 [Project page](https://rastapopolix.github.io/reel/) · [Install](https://rastapopolix.github.io/reel/install/) ·
-[Try it in the browser](https://rastapopolix.github.io/reel/sim/)
+[Try it in the browser](https://rastapopolix.github.io/reel/sim/) · [Guide](docs/GUIDE.md)
 
 ## What it is
 
-- **Six reels.** Play a phrase on the keys and it is threaded onto the next free reel, playing on by itself while you
-  play the next.
-- **Never the same.** Each reel runs its own length (13, 17, 19, 23, 29 or 31 beats), so the phrases meet in
-  combinations that don't come round again, the way Brian Eno made *Music for Airports*.
-- **Wear.** Loops wear as they play. Notes drop away and the tape thins until the reel is empty, as in William
+- **Six reels.** Record a phrase onto a reel with REC, or play first and keep it after the fact (ADD), and it plays
+  on by itself while you play the next. Or switch AUTO on and Reel makes them itself, a note or two at a time.
+- **Never the same.** Each reel runs its own length (13, 17, 19, 23, 29 or 31 beats, or as long as you played), so
+  the phrases meet in combinations that don't come round again, the way Brian Eno made *Music for Airports*.
+- **A tape's speed.** Each reel can run slower and lower or faster and higher, and drift slowly against the others
+  (Steve Reich's phasing; TWIN makes a drifting copy).
+- **Wear.** Loops wear as they play: they darken, waver, lose notes and fade until the reel is empty, as in William
   Basinski's *Disintegration Loops*. Freeze one to keep it.
+- **Its own voice per reel** (PAD, SINE, FM, FILTER) and place in the stereo field, into the four-line delay and the
+  reverb Reel grew from. The reels follow a MIDI clock exactly and can play other gear over MIDI.
 
 Reel's loops are loops of notes, played again through a synth on each pass, with the tape simulated on what comes
 out. So a loop can be 30 seconds or a minute long.
@@ -23,24 +27,23 @@ out. So a loop can be 30 seconds or a minute long.
 ## The screen
 
 The screen is the tape deck: six spools turning round one capstan, each loop a belt of coloured leader tape. A longer
-loop means a bigger spool, turning slower. The notes are white ticks on the tape. (Mock-ups; the firmware doesn't draw
-this yet.)
+loop means a bigger spool, turning slower. The notes are white ticks on the tape, and a worn belt frays.
 
-<img src="docs/img/screen-reels.svg" width="200" alt="Six reels round the capstan"> <img src="docs/img/screen-choose.svg" width="200" alt="The ring turned: the green reel under the pointer">
+<img src="docs/img/screen-deck.png" width="200" alt="The deck: six spools round the capstan, their belts in leader-tape colours"> <img src="docs/img/screen-ring.png" width="200" alt="The ring turned: the chosen reel swinging to the top, the others dimmed"> <img src="docs/img/screen-worn.png" width="200" alt="Worn reels: belts frayed into gaps, a brake on a frozen spool">
 
-There are two ways to turn:
+There are two ways to turn (ARP's REEL page):
 
-- **The ring.** KNOB 1 turns the six spools round the capstan to bring a reel to the pointer at the top. That is the
-  one you record onto, edit and play.
-- **The tape.** KNOB 2 turns the chosen loop on its spool to bring a note under the pointer; KNOB 3 changes its pitch
-  and KNOB 4 its length. While it plays, the same turn slips the loop earlier or later against the others: Steve
-  Reich's phasing, by hand.
+- **The ring.** KNOB 1 turns the six spools round the capstan to bring a reel to the head at the top. That is the one
+  you record onto, edit and shape.
+- **The tape.** KNOB 2 winds the chosen loop past the head to a place; KNOB 3 writes a note there and KNOB 4 sets its
+  length. While it plays, the same turn slips the loop against the others: Reich's phasing, by hand.
 
 ## State
 
-Reel is being built from Soft Wax, and the builds are still Soft Wax underneath. The first test, the **LOAD** page
-(SEL's last), measures how many long notes the FM-1 can hold at once. The guide in `docs/GUIDE.md` still describes
-Soft Wax.
+Everything in the design is in the test builds: the deck, recording (at the reel's own length or as played), ADD,
+TWIN, FREEZE and ERASE, speed and drift, wear, AUTO, a voice and pan per reel, presets that keep the reels, MIDI out
+of the reels' notes, and the power-on deck. It now needs playing on the FM-1: the voice load with six full reels and
+how the screen keeps up. [The guide](docs/GUIDE.md) describes it all.
 
 ## Where it comes from
 
@@ -58,7 +61,7 @@ code is shared with it.
 - `./build.sh` builds the FM-1 package. It needs the JieLi toolchain and SDK: see `tessera/BUILDING.md`.
 - `make test` runs the host tests.
 - `make screens` draws the screen pictures.
-- `python3 tools/gen_reels_art.py` redraws the site's spools and screen mock-ups.
+- `python3 tools/gen_reels_art.py` redraws the site's spools.
 
 GitHub builds every change to `main`.
 
