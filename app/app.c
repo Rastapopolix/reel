@@ -1622,14 +1622,14 @@ static void sw_draw(void)
     }
     REC.deck_on = (uint8_t)(REC.view < 0);              /* Reel: the deck (not on STEPS: its record shows the places) */
     if (REC.deck_on) {
-        uint32_t i, k, f = (uint32_t)REC.pos_drawn & 0xFFFu, q = RL_TPB / 4u;   /* (the 16th so far: the spools turn smoothly) */
+        uint32_t i, k, q = RL_TPB / 4u;
         for (i = 0; i < RL_REELS; i++) {
             const RlReel *e = &rl_reel[i];
             uint32_t len = e->len, beats = len / RL_TPB, p, first = rl_first(i);
             REC.dk_r[i] = (uint8_t)(!len ? 0u : beats <= 13u ? 10u : beats >= 31u ? 27u : 10u + (beats - 13u) * 17u / 18u);
             REC.dk_nt[i] = 0;
             if (!len) { REC.dk_turn[i] = 0; continue; }
-            p = sw_groove ? (rl_pos[i] + len - q + (q * f >> 12)) % len : i == knob[K_RL_RING] % RL_REELS ? (uint32_t)rl_cur[i] * q % len : 0u;
+            p = sw_groove ? (uint32_t)(rl_ph[i] < 0.0f ? 0.0f : rl_ph[i]) % len : i == knob[K_RL_RING] % RL_REELS ? (uint32_t)rl_cur[i] * q % len : 0u;
             REC.dk_turn[i] = (uint16_t)((p << 16) / len);
             for (k = 0; k < e->n && k < 16u && first + k < RL_NOTES; k++) REC.dk_t[i][REC.dk_nt[i]++] = (uint8_t)(((uint32_t)rl_note[first + k].at << 8) / len);
         }
@@ -2492,32 +2492,36 @@ static void sw_groove_stab(uint32_t accent)
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
 static void sw_stab_step(uint32_t pat);
-/* the reels, played from the tape (tape.c): each its own playhead, a 16th of ticks on at each 16th; a note sounds in the
- * 16th its start falls in (to the 16th for now: notes between are on the grid), held its length, let go over the
- * release. SPEED shifts the pitch (HALF and DOUBLE an octave; the time not yet); LEVEL scales the velocity. STOP lets
- * all go and winds every reel back to its start */
-static void rl_step(void)
+/* the reels, played from the tape (tape.c), as a tape plays: each its own playhead, moved on each block at the tempo
+ * times its SPEED and DRIFT, so a reel at another speed is higher and slower or lower and faster, and one with DRIFT
+ * slides against the others (Reich). A note sounds when the playhead passes its start, held its length (at the
+ * reel's speed), let go over the release. LEVEL scales the velocity. STOP lets all go and winds every reel back to its
+ * start. Following a MIDI clock: the tempo the clock's (each 16th's frames, f) */
+static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
     static uint32_t on;
-    uint32_t i, k, q = RL_TPB / 4u;
-    if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_pos[i] = 0; } return; }
-    on = 1;
+    uint32_t i, k;
+    float tick = (float)f * (1.0f / (256.0f * 6.0f)), adv = (float)BLOCK / tick, sec = tick * (1.0f / 44100.0f);   /* (frames a tick; ticks a block) */
+    if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_ph[i] = 0.0f; } return; }
+    if (!on) { on = 1; for (i = 0; i < RL_REELS; i++) rl_ph[i] = -0.001f; }   /* (the notes at 0 sound on the first block) */
     for (i = 0; i < RL_REELS; i++) {
         const RlReel *r = &rl_reel[i];
-        uint32_t len = r->len, p = rl_pos[i], f = rl_first(i);
+        uint32_t len = r->len, first = rl_first(i);
+        float rate, p0, p1, fl;
         if (!len) continue;
-        if (p >= len) p = 0;
+        rate = rl_rate(r); fl = (float)len;
+        p0 = rl_ph[i]; p1 = p0 + adv * rate;
         if (!(r->flags & RLF_MUTE))
-            for (k = 0; k < r->n && f + k < RL_NOTES; k++) {
-                const RlNote *e = &rl_note[f + k];
-                uint32_t d = (e->at + len - p) % len;   /* (ticks from the playhead) */
-                if (d < q) {
-                    int sp = r->speed == 25u ? -12 : r->speed == 26u ? 12 : (int)r->speed - (int)RL_SPEED0;
+            for (k = 0; k < r->n && first + k < RL_NOTES; k++) {
+                const RlNote *e = &rl_note[first + k];
+                float a = (float)e->at;
+                if ((a > p0 && a <= p1) || (p1 >= fl && a + fl > p0 && a + fl <= p1) || (p0 < 0.0f && a == 0.0f)) {
                     float v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f;
-                    reels_note(E.reels, (float)((int)e->note + sp), v, (float)e->len * sw_step_s / (float)q);
+                    reels_note(E.reels, (float)((int)e->note + rl_semis(r->speed)), v, (float)e->len * sec / rate);
                 }
             }
-        rl_pos[i] = (uint16_t)((p + q) % len);
+        while (p1 >= fl) p1 -= fl;
+        rl_ph[i] = p1;
     }
 }
 /* LOAD TEST (2026-12-21): REELS and STACK write the test reels into the tape (main loop: a change of either): each its
@@ -2547,8 +2551,10 @@ static void rl_place_turn(int32_t st)
     uint32_t r = knob[K_RL_RING] % RL_REELS, len = rl_reel[r].len, q = RL_TPB / 4u, n = (len + q - 1u) / q;
     if (!n) return;
     if (sw_groove) {
-        int32_t d = (st * (int32_t)q) % (int32_t)len;
-        rl_pos[r] = (uint16_t)(((uint32_t)((int32_t)rl_pos[r] + d + (int32_t)len)) % len);
+        float p = rl_ph[r] + (float)(st * (int32_t)q);   /* (the audio moves it on meanwhile: a block's worth at most lost) */
+        while (p < 0.0f) p += (float)len;
+        while (p >= (float)len) p -= (float)len;
+        rl_ph[r] = p;
     } else rl_cur[r] = (uint16_t)(((int32_t)rl_cur[r] + st % (int32_t)n + (int32_t)n) % (int32_t)n);
 }
 /* REEL: PITCH and LENGTH show the note at the head of the reel at the top and, turned, write it: PITCH from NONE puts
@@ -2595,7 +2601,6 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (!sw_step) sw_bars++;
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
     if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
-    rl_step();                                          /* the reels */
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
     sw_stab_step(pat);
@@ -2796,6 +2801,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             }
         }
         mo_block();
+        rl_block(f);                                    /* the reels */
         if (sw_pend) {                                  /* a swung stab, held back */
             if (sw_pend <= BLOCK * 256u) { sw_pend = 0; if (sw_groove) sw_groove_stab(sw_pend_vel); }
             else sw_pend -= BLOCK * 256u;

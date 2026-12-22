@@ -70,8 +70,8 @@ int main(void)
         ok(rl_reel[2].n == 1u && rl_note[rl_first(2)].note == 63u, "PITCH to NONE: that note gone");
         fm1_in.enc_steps[3] = -1; frame(); fm1_in.enc_steps[3] = 0; frame();
         ok(rl_cur[2] == 75u, "PLACE back past the start: the reel's last 16th");
-        sw_groove = 1; frame(); { uint32_t p0 = rl_pos[2]; fm1_in.enc_steps[3] = 2; frame(); fm1_in.enc_steps[3] = 0;
-        ok(rl_pos[2] == (p0 + 2u * RL_TPB / 4u) % rl_reel[2].len && rl_cur[2] == 75u, "playing: PLACE slips the loop two 16ths, the head stays"); }
+        sw_groove = 1; frame(); { float p0 = rl_ph[2] < 0.0f ? 0.0f : rl_ph[2]; fm1_in.enc_steps[3] = 2; frame(); fm1_in.enc_steps[3] = 0;
+        ok(fabsf(rl_ph[2] - (p0 + 2.0f * RL_TPB / 4.0f)) < 0.01f && rl_cur[2] == 75u, "playing: PLACE slips the loop two 16ths, the head stays"); }
         sw_groove = 0; frame(); rl_clear(); knob[K_RL_RING] = 0; sw_page = PG_DUB; frame();
     }
     ok(!K_ID[K_RT_REELS] && !K_ID[K_RT_STACK] && !K_ID[K_RT_SOUND] && !K_ID[K_RT_VOICES], "not saved");
@@ -116,12 +116,25 @@ int main(void)
             if (g && !was) { passes++; for (int k = 0; k < RL_V; k++) if (E.reels->v[k].gate > 0.0f) pitch = E.reels->v[k].note; }
             was = g;
         }
-        ok(passes >= 7 && passes <= 9, "a reel of four beats, one note: it sounds once a pass");
+        ok(passes >= 11 && passes <= 13, "a reel of four beats at SPEED +7: once a pass, the tape 1.5 times as fast (12 in 8 passes' time)");
         ok(pitch == 55.0f, "SPEED +7: the note a fifth up");
         printf("  a reel of 4 beats over 8 passes: %d notes, at %.0f\n", passes, pitch);
+        {   /* DRIFT: two reels alike but one 1 % fast slide apart; HALF: half the speed */
+            sw_groove = 0; run(0.1f); rl_clear();
+            for (int r = 0; r < 3; r++) { rl_reel[r].len = 16u * RL_TPB; (void)rl_add(r, 0, 6, 60, 10); }
+            rl_reel[1].drift = 20; rl_reel[2].speed = 25;
+            sw_groove = 1; run(20.0f);
+            float t0 = rl_ph[0], d = rl_ph[1] - t0, beats = 20.0f / (4.0f * sw_step_s);   /* (the beats played, about) */
+            while (d < -8.0f * RL_TPB) d += 16.0f * RL_TPB;
+            printf("  DRIFT 20 over %.0f beats: %.1f ticks ahead (1 %%: %.1f); HALF at %.1f of %.1f\n", beats, d, beats * RL_TPB * 0.01f, rl_ph[2], t0);
+            ok(fabsf(d - beats * RL_TPB * 0.01f) < 3.0f, "DRIFT 20: 1 % fast, sliding ahead");
+            { float h = rl_ph[2] * 2.0f, w = rl_ph[0]; while (h - w > 8.0f * RL_TPB) h -= 16.0f * RL_TPB; while (w - h > 8.0f * RL_TPB) h += 16.0f * RL_TPB;
+              ok(fabsf(h - w) < 1.0f, "HALF: half the speed"); }
+            sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
-        ok(!rl_pos[2], "STOP: the reels wound back to their start");
+        ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");
     }
     {   double b0 = cost(RS_PAD, 1) / 1.0;
         static const char *const N[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER"};
