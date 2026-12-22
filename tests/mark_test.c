@@ -125,7 +125,7 @@ int main(void)
     }
 
     /* SAVE + OCT+: nothing (it put the mark on Soft Wax's record): no octave, no PRESETS */
-    uint32_t pg0 = PG_GROOVE;
+    uint32_t pg0 = PG_RCREC;
     sw_day = 0; sw_theme(); sw_page = pg0; sw_turned = 0; frames(4);
     { int oct = sw_octv;
       save_oct_up();

@@ -122,15 +122,16 @@ static volatile int32_t rl_seek = -1;                   /* Start, Song Position:
 #define RL_HEARD 48u
 static struct { float on, len; uint8_t note, vel, key, open; } rl_heard[RL_HEARD] REC_POOL;
 static uint32_t rl_heard_at;
+static float rl_heard_rate = 1.0f;                       /* the deck's speed (DECK SPEED): how much tape goes by in a tick */
 static void rl_hear_on(uint32_t key, uint32_t note, uint32_t vel, float at)
 {
     uint32_t k = rl_heard_at++ % RL_HEARD;
     rl_heard[k].on = at; rl_heard[k].len = 0.0f; rl_heard[k].note = (uint8_t)note; rl_heard[k].vel = (uint8_t)vel; rl_heard[k].key = (uint8_t)key; rl_heard[k].open = 1;
 }
-static void rl_hear_off(uint32_t key, float at)         /* (every note that key held) */
+static void rl_hear_off(uint32_t key, float at)         /* (every note that key held; 0: every key) */
 {
     uint32_t k;
-    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].open && rl_heard[k].key == key) { rl_heard[k].open = 0; rl_heard[k].len = at - rl_heard[k].on; }
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].open && (!key || rl_heard[k].key == key)) { rl_heard[k].open = 0; rl_heard[k].len = at - rl_heard[k].on; }
 }
 /* a reel for a new loop: an empty one (not `not`), else the most worn. Never a FROZEN one: that is kept. RL_REELS: none */
 static uint32_t rl_free_reel(uint32_t not)
@@ -143,33 +144,35 @@ static uint32_t rl_free_reel(uint32_t not)
 static int rl_heard_any(uint32_t r)                     /* something played in reel r's own length's time (ADD has something to take) */
 {
     uint32_t k;
-    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && rl_clock - rl_heard[k].on < (float)(RL_LEN[r % RL_REELS] * RL_TPB)) return 1;
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && (rl_clock - rl_heard[k].on) * rl_heard_rate < (float)(RL_LEN[r % RL_REELS] * RL_TPB)) return 1;
     return 0;
 }
 static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the notes heard in its own length's time, placed as played */
 {
-    float now = rl_clock, L, start = -1.0f;
+    float now = rl_clock, L, start = -1.0f, rt = rl_heard_rate;
     uint32_t k, n = 0;
     if (r >= RL_REELS) return 0;
     L = (float)(RL_LEN[r] * RL_TPB);
-    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && now - rl_heard[k].on < L && (start < 0.0f || rl_heard[k].on < start)) start = rl_heard[k].on;
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && (now - rl_heard[k].on) * rt < L && (start < 0.0f || rl_heard[k].on < start)) start = rl_heard[k].on;
     if (start < 0.0f) return 0;                         /* (nothing played lately) */
     rl_erase(r);
     rl_reel[r].len = (uint16_t)L;
     for (k = 0; k < RL_HEARD; k++)
-        if (rl_heard[k].note && now - rl_heard[k].on < L) {
-            float len = rl_heard[k].open ? now - rl_heard[k].on : rl_heard[k].len;
-            n += (uint32_t)rl_add(r, (uint32_t)(rl_heard[k].on - start), len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, rl_heard[k].vel);
+        if (rl_heard[k].note && (now - rl_heard[k].on) * rt < L) {
+            float len = (rl_heard[k].open ? now - rl_heard[k].on : rl_heard[k].len) * rt;
+            n += (uint32_t)rl_add(r, (uint32_t)((rl_heard[k].on - start) * rt), len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, rl_heard[k].vel);
         }
-    rl_ph[r] = (now - start) - (float)(uint32_t)((now - start) / L) * L;   /* (going on from where the phrase is) */
+    start = (now - start) * rt;
+    rl_ph[r] = start - (float)(uint32_t)(start / L) * L;   /* (going on from where the phrase is) */
     return (int)n;
 }
-static void rl_twin(uint32_t src, uint32_t dst, uint32_t drift)   /* TWIN: reel src copied onto dst, a little fast */
+static void rl_twin(uint32_t src, uint32_t dst, uint32_t drift)   /* TWIN: reel src copied onto dst, that much faster than src (src as fast as it goes: slower, so they always slide) */
 {
     uint32_t f, k;
     if (src >= RL_REELS || dst >= RL_REELS || src == dst || !rl_reel[src].len) return;
     rl_erase(dst);                                      /* (a twin is the whole reel again: its voice and settings too) */
     rl_reel[dst] = rl_reel[src]; rl_reel[dst].n = 0; rl_reel[dst].age = 0;
+    drift = rl_reel[src].drift + drift <= 20u ? rl_reel[src].drift + drift : rl_reel[src].drift > drift ? rl_reel[src].drift - drift : 0u;
     rl_reel[dst].drift = (uint8_t)drift; rl_reel[dst].flags = (uint8_t)((rl_reel[src].flags & ~RLF_FROZEN) | RLF_TWIN);
     f = rl_first(src);
     for (k = 0; k < rl_reel[src].n && f + k < RL_NOTES; k++) {

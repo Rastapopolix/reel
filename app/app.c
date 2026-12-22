@@ -308,7 +308,7 @@ static uint8_t knob[K_COUNT] = {                        /* at power-on */
     30, 14, 9, 0,
     6, 4, 0, 8,
     BPM - 40u, 0, 2, 0,
-    0, 8, 1, 1,                                         /* (AUTO: off; a loop every 20 bars; two notes; two octaves) */
+    0, 16, 1, 1,                                        /* (AUTO: off; a loop every 8 bars; two notes; two octaves) */
     RS_BELL, 0, 12, 0,
     0, 0, 1, 16,
     1, SC_MINOR, 0, 12,                                 /* (KEYS: the scale's notes) */
@@ -336,7 +336,6 @@ static uint32_t lp_src(uint32_t at)
     return LP_MAX;
 }
 static uint32_t lp_root_at(uint32_t at) { uint32_t s = lp_src(at); return s < LP_MAX ? lp_root[s] : 0u; }
-static uint32_t lp_first(void) { uint32_t i; for (i = 0; i < lp_places(); i++) if (lp_root[i]) return lp_root[i]; return 0; }
 static const char *const SPREAD_NAME[4] = {"CLOSE", "DROP 2", "OPEN", "WIDE"};
 static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYG", "MAJOR", "MIXOLYD", "LYDIAN", "HARMMIN",
                                                  "PENTMIN", "PENTMAJ"};
@@ -890,24 +889,6 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
 }
 static const char *sw_knob_name(uint32_t i) { return K_NAME[i]; }
 static const char *sw_knob_short(uint32_t i) { return K_SHORT[i]; }   /* a knob's four letters (the dials' labels) */
-static void sw_knob_text(uint32_t i, char *v)           /* "FEEDBACK 60%" */
-{
-    str_cpy(v, sw_knob_name(i), 12);
-    str_cpy(v + str_len(v), " ", 2);
-    sw_val_text(i, v + str_len(v));
-}
-static void sw_panel_cell(char *line, uint32_t at, uint32_t i, int mark)   /* "NAME     VALUE" in 19 places from at */
-{
-    char v[16];
-    uint32_t n;
-    const char *nm = sw_knob_name(i);
-    for (n = 0; n < 19u; n++) line[at + n] = ' ';
-    if (mark) line[at] = '>';
-    for (n = 0; nm[n] && n < 10u; n++) line[at + 1u + n] = nm[n];
-    sw_val_text(i, v);
-    for (n = 0; v[n] && n < 8u; n++) line[at + 11u + n] = v[n];
-    line[at + 19u] = 0;
-}
 static void sw_dial(uint32_t j, float f)               /* a dial's stroke: 0 .. 1 of the way round (record.c) */
 {
     REC.k_f[j] = (uint8_t)(250.0f * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f) + 0.5f);
@@ -998,6 +979,8 @@ static void sw_about(void)                              /* the name, the build, 
     help_wrap(t);
     str_cpy(REC.h_foot, "< MARK  MANUAL >", sizeof REC.h_foot);   /* (KNOB 1 either way; short enough for the foot) */
 }
+static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
+static void sw_init(void);
 #include "sounds.c"
 static void sw_big_label(void)
 {
@@ -1307,7 +1290,6 @@ static void sw_init_keep(void)                          /* (at the first frame: 
     memcpy(knob0, knob, sizeof knob);
     memcpy(mc_dest0, mc_dest, sizeof mc_dest); memcpy(mc_depth0, mc_depth, sizeof mc_depth);
 }
-static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
 static void sw_init(void)
 {
     uint32_t i;
@@ -1405,6 +1387,8 @@ static uint32_t sw_sim(void)
     return 1;
 }
 
+/* the keys play the pulse's sound: on its pages, and wherever you are while it records (a reel recording: never) */
+static uint32_t sw_keys_pulse(void) { return lp_arm || (!rl_arm && (sw_page == PG_PULSE || sw_page == PG_STEPS)); }
 static void rl_say(const char *w) { str_cpy(rl_said, w, sizeof rl_said); rl_said_ms = fm1_ms ? fm1_ms : 1u; }
 /* ---- REC. On PULSE and STEPS: into the pulse. On any other page: onto the reel at the top (an empty one gets its loop:
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
@@ -1477,7 +1461,7 @@ static void key_take(void)                              /* what the keys and MID
                 for (j = 0; j < RL_DOWN_N && rl_down[j].key; j++) {}
                 if (j < RL_DOWN_N) { rl_down[j].at = ph; rl_down[j].clk = clk; rl_down[j].note = (uint8_t)note; rl_down[j].vel = (uint8_t)vel; rl_down[j].key = (uint8_t)key; }
             }
-            if (lp_arm && root) {                       /* the pulse: cut in at the nearest place */
+            if (lp_arm && root && kq[q].pulse) {                       /* the pulse: cut in at the nearest place */
                 uint32_t g = LP_Q[knob[K_LP_QUANT] % 3u], n = lp_places(), at;
                 lp_from = lp_pos();
                 at = ((uint32_t)(lp_from / (float)g + 0.5f) * g) % n;
@@ -1514,6 +1498,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
     if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
     pr_frame();
+    rl_heard_rate = rl_deck();
     rl_head_frame();
     rl_set_frame();
     rl_auto_frame();
@@ -1571,7 +1556,7 @@ static void app_frame(uint32_t m)
         if (at != st_shown || (lp_root[at] ? lp_root[at] - 35u : 0u) != kr) {   /* another place, or REC wrote it */
             st_shown = at;
             kr = knob[K_ST_ROOT] = lp_root[at] ? (uint8_t)(lp_root[at] - 35u) : 0u;
-            if (lp_root[at]) { kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
+            if (lp_root[at]) { st_last = kr; kl = knob[K_ST_LEN] = (uint8_t)(lp_len[at] - 1u); kvl = knob[K_ST_VEL] = (uint8_t)(lp_vel[at] * 20u / 127u); }
         }
     }
     {   /* stopped on STEPS, the head ticks over each place STEP passes, and where it comes to rest (0.12 s still) the
@@ -1663,7 +1648,7 @@ static void app_frame(uint32_t m)
         uint32_t t = fm1_ms - br_ms;
         br_b = t >= br_len ? 0.0f : 1.0f - (float)t / (float)br_len;
         E.m.brake = br_b;
-        if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; reels_off(E.reels, 0xFFu); delay_purge(&E.delay); }
+        if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; reels_off(E.reels, 0xFFu); for (i = 0; i < RL_V; i++) E.reels->v[i].quick = 1; delay_purge(&E.delay); }   /* (no tail left to come back with the level) */
     }
     if (!br_on && E.m.brake == 0.0f && !E.delay.purge && (down || !E.reels->sounding)) E.m.brake = 1.0f;   /* (after a BRAKE, once all is quiet: the level back) */
     for (i = 0; i < 27u; i++) {
@@ -1708,7 +1693,7 @@ static void app_frame(uint32_t m)
         } else if (down & bit) {                        /* a note: F2 .. G4 (key 0 = MIDI 41), or the scale's */
             int root = kb_root(i);
             if (root < 0 || root > 127) continue;
-            if (sw_page == PG_STEPS && !lp_arm) {       /* STEPS: the key is the place's note (heard) */
+            if (sw_page == PG_STEPS && !lp_arm && !rl_arm) {       /* STEPS: the key is the place's note (heard) */
                 uint32_t at = knob[K_ST_STEP] % LP_MAX, nt = (uint32_t)(root < 36 ? 36 : root > 83 ? 83 : root);
                 st_edit_ms = fm1_ms;                    /* (playing: the wheel stops at STEP a while) */
                 if (!lp_root[at]) { lp_len[at] = 2u; lp_vel[at] = 102u; }
@@ -1716,7 +1701,7 @@ static void app_frame(uint32_t m)
                 lp_root[at] = (uint8_t)nt; st_shown = 999u;
                 sw_turned = K_ST_ROOT + 1u; sw_turned_ms = fm1_ms;
                 if (!sw_groove) ev_put(EV_PULSE, 0, at, 0);
-            } else ev_put(sw_page == PG_PULSE || sw_page == PG_STEPS ? EV_KEY_PULSE : EV_KEY, i + 1u, (uint32_t)root, 90u);
+            } else ev_put(sw_keys_pulse() ? EV_KEY_PULSE : EV_KEY, i + 1u, (uint32_t)root, 90u);
         }
         if (!sw_key_black(i) && (was_down & bit) && !(notes & bit)) ev_put(EV_OFF, i + 1u, 0, 0);
     }
@@ -2488,7 +2473,7 @@ static void sw_midi(void)                               /* the events due by thi
             rl_seek = (int32_t)((d1 | d2 << 7) * (RL_TPB / 4u));   /* (each reel where it would be by then) */
         } else if ((st & 0xF0u) == 0x90u && d2) {
             mf.late[d1 >> 5] &= ~(1u << (d1 & 31u));
-            key_on(KB_MIDI + d1, (int)d1 + sw_transpose(), d2, sw_page == PG_PULSE || sw_page == PG_STEPS);
+            key_on(KB_MIDI + d1, (int)d1 + sw_transpose(), d2, sw_keys_pulse());
         } else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) {
             mf_off(d1);
         } else if ((st & 0xF0u) == 0xB0u)
@@ -2595,7 +2580,7 @@ static void sw_overload(uint32_t q8)
     if (wait) wait--;
     else if (over >= 2u || q8 >= 248u) {
         int n = E.reels->sounding;
-        if (n > RL_CAP) n = RL_CAP;
+        if (n > E.reels->cap) n = E.reels->cap;         /* (the taken ones still fading don't count) */
         if (n > RL_CAP_LOW) {
             E.reels->cap = n - 1; sw_shed_n++;
             if (since_back < 3u * S && need < 8u) need *= 2u;   /* (back, and shed again soon: wait longer next time) */
@@ -2648,7 +2633,7 @@ static void app_boot_storage(void)
     irq_restore(f);
     if (flash_ok)
         ota_boot_cleanup();
-    rl_clear();
+    rl_clear(); memset(rl_cur, 0, sizeof rl_cur); memset(rl_heard, 0, sizeof rl_heard);   /* (the pool is not zeroed at power-on) */
     pr_boot();
 }
 static int app_flash_ok(void) { return flash_ok; }

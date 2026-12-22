@@ -28,15 +28,7 @@ static const char *const HELP[K_COUNT] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO
-ERASE: INIT
-OCT-: UNDO
-ARP: AUTO
-FREEZE: ALL
-PLAY: BRAKE
-GLO, OCT+: LOOK
-MIDI CC: LEARN
-SEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
  * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)

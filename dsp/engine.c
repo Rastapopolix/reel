@@ -44,7 +44,8 @@ SW_HOT void engine_main(Engine *e, float *L, float *R)
     chorus_block(&e->chorus, eb_l, eb_r, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
         e->echo_now += (e->m.echo - e->echo_now) * 0.005f;   /* (no zipper) */
-        eb_sl[i] *= e->echo_now; eb_sr[i] *= e->echo_now;
+        const float sg = e->echo_now * e->brake_now;    /* (BRAKE: nothing new into the echoes as they are emptied) */
+        eb_sl[i] *= sg; eb_sr[i] *= sg;
     }
     if (e->in_send > 0.0f || e->in_rev > 0.0f) {         /* USB IN: the outside input, its lows cut (one pole), sent */
         for (int i = 0; i < BLOCK; i++) {

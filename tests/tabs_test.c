@@ -33,7 +33,7 @@ int main(void)
             snprintf(what, sizeof what, "%s held: the foot its pages, %s lit", PAGE_NAME[PB_LIST[b][0]], PAGE_NAME[PB_LIST[b][k]]);
             ok(same, what);
             if (!same) printf("  foot: %u tabs, %u lit: %s %s\n", REC.k_tab_n, REC.k_tab_on, REC.k_tabs[0], REC.k_tab_n > 1 ? REC.k_tabs[1] : "");
-            if (PB_LIST[b][k] != PG_STEPS && PB_LIST[b][k] != PG_PERFORM && PB_LIST[b][k] != PG_RTEST) {   /* (STEPS: the record stopped at STEP, its dial up; LOAD: its dials stay) */
+            if (PB_LIST[b][k] != PG_STEPS && PB_LIST[b][k] != PG_PERFORM) {   /* (STEPS: the record stopped at STEP, its dial up) */
                 snprintf(what, sizeof what, "%s: no knob marked, none turned", PAGE_NAME[PB_LIST[b][k]]);
                 ok(!REC.k_mark, what);
             }

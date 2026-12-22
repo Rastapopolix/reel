@@ -99,7 +99,6 @@ static int st_read(uint32_t off, void *dst, uint32_t n);    /* storage_hw.c */
 static uint8_t flash_ok;
 static int pr_erase(uint32_t off);                      /* app.c, after the flash driver */
 static int pr_prog(uint32_t off, const void *src, uint32_t n);
-static void sw_init(void);
 
 static uint32_t pr_at;                                  /* PR_MAIN once it holds an image; 0: nothing yet */
 static uint32_t pr_log_n;                               /* the log's bytes used */

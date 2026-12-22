@@ -2,7 +2,7 @@
  * Reel: the voices (reels.h). */
 #include "reels.h"
 
-#define RL_GAIN 0.024f
+#define RL_GAIN 0.034f
 /* each sound's level, so a change of SOUND keeps the loudness (measured by tests/level_test.c) */
 static const float RS_GAIN[RS_COUNT] = {1.0f, 0.52f, 0.51f, 1.19f, 0.77f, 0.53f, 0.98f};
 static const float RS_OPEN[RS_COUNT] = {1.0f, 4.0f, 4.0f, 1.0f, 3.0f, 5.0f, 1.5f};   /* how much further open TONE is */
