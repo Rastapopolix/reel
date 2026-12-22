@@ -79,11 +79,11 @@ The main screen is a tape deck seen from above: six spools in a ring round one c
 | --- | --- |
 | **The pointer** (top) | The head. The reel under it is the one the REEL pages set, and the one REC records onto. |
 | **A spool** | A reel. The longer its loop, the bigger the spool. It turns once a pass, so a long loop turns slowly. A small spool with no belt is an empty reel. |
-| **Its belt** | Its loop of leader tape, round the spool and its own roller by the capstan, in the reel's colour: A amber, B red-orange, C green, D blue, E cream, F violet. |
+| **Its belt** | Its loop of leader tape, round the spool and its own roller by the capstan, in the reel's colour (in the LEADER palette: A amber, B red-orange, C green, D blue, E cream, F violet). |
 | **White ticks** round a spool | Its notes. A note plays as its tick reaches the top of its spool. |
 | **Gaps in a belt** | Wear: the tape fraying as the reel ages. Many gaps: it will soon be gone. |
 | **A brake** against a spool | That reel is FROZEN: it doesn't age. |
-| **The capstan** | The counter (bars played) and the tempo. The roller of the reel at the top is lit; a red-orange lamp under it while REC is armed. |
+| **The capstan** | The counter (bars played) and the tempo. Each reel's roller lights for a moment as the reel plays a note; the reel at the top has its spoke lit, and a red lamp under it while REC is armed. |
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The chord voice's engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
 | **Bottom left** | The tempo, upright. |

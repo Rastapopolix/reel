@@ -897,6 +897,7 @@ static uint32_t sw_key_place(uint32_t k)
     return n;
 }
 enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PURGE, MV_COUNT };
+static volatile uint8_t rl_lit;                         /* a bit a reel: a note of it played (the audio sets, the screen takes) */
 static uint32_t sw_key_down;                            /* the white key that sounds now, + 1 */
 /* KEYS MODE NOTES: the white keys are the SCALE's notes from KEY's tonic (white key 0, the F, is the tonic); the keys held
  * together are the voicing (chord_notes' own), kept after they're let go for the groove's stabs, until a new hand */
@@ -1680,6 +1681,15 @@ static void sw_draw(void)
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(sw_turned == K_RL_RING + 1u && now - sw_turned_ms < 1500u);
             if (REC.help || REC.big || REC.lw_on) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
+        }
+        {   static uint32_t lit_ms[RL_REELS];               /* a reel's roller lit 120 ms from each note it plays */
+            uint8_t l = rl_lit;
+            rl_lit &= (uint8_t)~l;
+            REC.dk_lit = 0;
+            for (i = 0; i < RL_REELS; i++) {
+                if ((l >> i) & 1u) lit_ms[i] = now | 1u;
+                if (lit_ms[i] && now - lit_ms[i] < 120u) REC.dk_lit |= (uint8_t)(1u << i);
+            }
         }
         {   uint32_t c = sw_bars % 10000u;                  /* the counter: the bars played */
             for (i = 0; i < 4u; i++) { REC.dk_count[3u - i] = (char)('0' + c % 10u); c /= 10u; }
@@ -2593,6 +2603,7 @@ static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, flo
 {
     float a = (float)r->age * (1.0f / (float)RL_AGE_MAX), v, hold, wob;
     if (ghost == 0.0f && a > 0.0f && rl_rndf() < 0.6f * a) return;   /* a dropout */
+    if (ghost == 0.0f) rl_lit |= (uint8_t)(1u << i);   /* (its roller lights: a dropout or a ghost doesn't) */
     v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f * (1.0f - 0.7f * a) * (ghost > 0.0f ? ghost : 1.0f);
     hold = (float)e->len * sec / rate * (1.0f - 0.5f * a * rl_rndf());   /* (cut short, now and then) */
     wob = a * (0.35f * fm_sinf(rl_wow[i]) + 0.3f * (rl_rndf() - 0.5f));     /* semitones: wow, flutter */

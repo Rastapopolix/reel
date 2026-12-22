@@ -64,7 +64,8 @@ typedef struct {
     uint16_t dk_turn[6];                /* where each is in its pass: 65536 a pass */
     uint8_t dk_nt[6], dk_t[6][16];      /* its notes (16 shown at most): where in the pass, 256 a pass */
     uint16_t dk_ring;                   /* the ring turned: 65536 a turn (reel s at s sixths round from the top) */
-    uint8_t dk_sel, dk_dim;             /* the reel at the top (its roller lit); dim: the others faded (the ring turning) */
+    uint8_t dk_lit;                     /* a bit a reel: its roller lit, a note of it just played */
+    uint8_t dk_sel, dk_dim;             /* the reel at the top (its spoke lit); dim: the others faded (the ring turning) */
     uint8_t dk_rec;                     /* REC armed onto a reel (its number + 1): the lamp on the capstan */
     uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
@@ -384,8 +385,8 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
     }
     dk_disc(px, y0, h, C, C, CAP + 0.8f, CAP - 0.8f, hub);   /* the capstan, its rollers: the top one lit */
     dk_disc(px, y0, h, C, C, CAP - 0.8f, 0.0f, spool);
-    for (s = 0; s < 6; s++) {                           /* the rollers, the top one's lit as its notes pass the head */
-        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, s == r->dk_sel ? lit : r->dk_r[s] ? hub : inner);
+    for (s = 0; s < 6; s++) {                           /* the rollers, each lit as its reel plays a note; the top one's spoke lit */
+        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, (r->dk_lit >> s) & 1u && !(r->dk_dim && s != r->dk_sel) ? lit : r->dk_r[s] ? hub : inner);
         dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? lit : inner);
     }
     if (r->dk_rec) dk_disc(px, y0, h, C, C - 16.0f, 3.0f, 0.0f, dk_tone(r, DT_LAMP));   /* REC: its lamp, under the head's roller */
