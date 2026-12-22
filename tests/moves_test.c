@@ -87,6 +87,7 @@ int main(void)
     {   uint32_t mk = key_at(1, MV_COUNT + 1u), k = mc_dest[1][0], v0 = knob[k], v1;
         down(mk); fm1_in.enc_steps[2] += 12; frame(); frame(); ok(sw_kv[k] != v0 && knob[k] == v0, "TAPE held, KNOB 1: the setting moves"); up(mk); run(0.5f); ok(sw_kv[k] == v0, "let go: back");
         down(mk); fm1_in.enc_steps[2] += 12; frame(); frame(); black(MV_FREEZE); ok(!(rl_reel[knob[K_RL_RING]].flags & RLF_FROZEN), "FREEZE while it is held: not the reel's"); up(mk); run(0.5f); v1 = knob[k]; ok(v1 != v0 && sw_kv[k] == v1, "but the move kept"); undo(); ok(knob[k] == v0, "UNDO: back"); }
+    sw_page = PG_VOICE; fm1_in.enc_steps[3] += 1; run(0.1f); ok(REC.knobs_on, "a knob turned: its dials"); black(MV_ADD); run(0.1f); ok(!REC.knobs_on && !strcmp(REC.corner[3], "NOTHING"), "a black key's word shows, the dials out of its way");
     /* the mutes, INIT */
     black(MV_COUNT + MACROS); ok(rl_mute == 1u && said("MUTED"), "POLY: muted"); black(MV_COUNT + MACROS + 1u); ok(rl_mute == 3u && said("TWINS -"), "the last: the twins"); black(MV_COUNT + MACROS); black(MV_COUNT + MACROS + 1u); ok(!rl_mute, "both again: heard");
     rl_reel[0].len = 48u; knob[K_FEEDBACK] = 40u; rl_mute = 1; frame(); saveblack(MV_ERASE); ok(knob[K_FEEDBACK] == knob0[K_FEEDBACK] && rl_reel[0].len == 48u && !rl_mute, "SAVE + ERASE: INIT, the tape kept, nothing muted"); undo(); ok(knob[K_FEEDBACK] == 40u, "UNDO: the sound back"); undo(); ok(knob[K_FEEDBACK] == knob0[K_FEEDBACK], "REDO");

@@ -1389,7 +1389,11 @@ static uint32_t sw_sim(void)
 
 /* the keys play the pulse's sound: on its pages, and wherever you are while it records (a reel recording: never) */
 static uint32_t sw_keys_pulse(void) { return lp_arm || (!rl_arm && (sw_page == PG_PULSE || sw_page == PG_STEPS)); }
-static void rl_say(const char *w) { str_cpy(rl_said, w, sizeof rl_said); rl_said_ms = fm1_ms ? fm1_ms : 1u; }
+static void rl_say(const char *w)                       /* (the corners' dials make way for it) */
+{
+    str_cpy(rl_said, w, sizeof rl_said); rl_said_ms = fm1_ms ? fm1_ms : 1u;
+    sw_turned_ms = 0;
+}
 /* ---- REC. On PULSE and STEPS: into the pulse. On any other page: onto the reel at the top (an empty one gets its loop:
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
 /* CHORD's knobs turned while the keys play single notes: the keys play chords (else the knob would do nothing), unless
@@ -1399,7 +1403,7 @@ static void sw_chord_turned(uint32_t k)
     uint32_t i;
     if (k < K_CHORD || k > K_NOTES || knob[K_KMODE] == KM_CHORDS) return;
     for (i = 0; i < LP_MAX; i++) if (lp_root[i] && lp_chord[i]) return;
-    knob[K_KMODE] = KM_CHORDS; rl_say("CHORDS");
+    knob[K_KMODE] = KM_CHORDS; rl_say("CHORDS"); sw_turned_ms = fm1_ms;   /* (its dial stays) */
 }
 static float rl_deck(void) { return RL_RATE[sw_kv[K_DK_SPEED] < 25u ? sw_kv[K_DK_SPEED] : RL_SPEED0]; }   /* DECK SPEED, as a rate */
 static uint32_t rl_tape_note(uint32_t r, uint32_t note)  /* a note as heard, as it goes on reel r's tape: at another speed it is
@@ -1625,7 +1629,7 @@ static void app_frame(uint32_t m)
     }
     static uint32_t od_ms;                              /* OCT- down at: only a tap (under 0.4 s) moves the octave */
     if ((press >> SW_BTN_OCTDN) & 1u) { od_used = 0; od_ms = fm1_ms; }   /* OCT-: an octave down when let go, unless held for FINE */
-    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; }   /* SAVE + OCT-: UNDO */
+    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; sw_turned_ms = 0; }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; }   /* SAVE + OCT+: the next palette, kept (no octave) */
@@ -2404,7 +2408,7 @@ static void rl_move(uint32_t which, uint32_t save)
             for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
             st_shown = 999u;
             rl_say("NEW TAPE");
-        } else un_init();
+        } else { un_init(); sw_turned_ms = 0; }
     }
     else {
         if (!rl_reel[r].len) { rl_say("EMPTY"); return; }
