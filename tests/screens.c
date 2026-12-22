@@ -66,7 +66,8 @@ int main(int argc, char **argv)
           sw_page = PG_REEL2; turn(2, 4); run(300); shot("screen-reel2");
           sw_page = PG_REEL3; turn(3, 4); run(300); shot("screen-reel3");
           sw_page = PG_VOICE; turn(1, 5); run(300); shot("screen-voice");
-          sw_page = PG_AUTO; turn(1, 1); turn(2, 1); run(300); shot("screen-auto"));
+          sw_page = PG_AUTO; turn(1, 1); turn(2, 1); run(300); shot("screen-auto");
+          sw_page = PG_AUTO2; turn(1, 1); run(300); shot("screen-auto2"));
     SCENE(demo(6); rl_reel[1].age = 30000; rl_reel[3].age = 58000; rl_reel[5].flags = RLF_FROZEN; rl_reel[5].age = 20000;
           press(SW_BTN_PLAY); run(9000); shot("screen-worn"));
     SCENE(demo(3); run(100); sw_page = PG_REEL; turn(1, 3); run(800); press(SW_BTN_TAP); run(3000); key(9, 600); run(1500); key(14, 900); run(1200); shot("screen-rec"));

@@ -120,18 +120,42 @@ static volatile int32_t rl_seek = -1;                   /* Start, Song Position:
 /* ADD (the design: "the phrase just played becomes a loop, after the fact: the last bars are always listened to"):
  * the keys' last notes, kept whether anything records or not */
 #define RL_HEARD 48u
-static struct { float on, len; uint8_t note, vel, key, open; } rl_heard[RL_HEARD] REC_POOL;
+static struct { float on, len; uint8_t note, vel, key, open, said; } rl_heard[RL_HEARD] REC_POOL;   /* (note: 0 once it is on a tape; said: the note still, for REPLY) */
 static uint32_t rl_heard_at;
 static float rl_heard_rate = 1.0f;                       /* the deck's speed (DECK SPEED): how much tape goes by in a tick */
 static void rl_hear_on(uint32_t key, uint32_t note, uint32_t vel, float at)
 {
     uint32_t k = rl_heard_at++ % RL_HEARD;
-    rl_heard[k].on = at; rl_heard[k].len = 0.0f; rl_heard[k].note = (uint8_t)note; rl_heard[k].vel = (uint8_t)vel; rl_heard[k].key = (uint8_t)key; rl_heard[k].open = 1;
+    rl_heard[k].on = at; rl_heard[k].len = 0.0f; rl_heard[k].note = (uint8_t)note; rl_heard[k].vel = (uint8_t)vel; rl_heard[k].key = (uint8_t)key; rl_heard[k].open = 1; rl_heard[k].said = (uint8_t)note;
 }
 static void rl_hear_off(uint32_t key, float at)         /* (every note that key held; 0: every key) */
 {
     uint32_t k;
     for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].open && (!key || rl_heard[k].key == key)) { rl_heard[k].open = 0; rl_heard[k].len = at - rl_heard[k].on; }
+}
+/* the last phrase played, for AUTO's REPLY, kept with ADD, recorded or neither: its last RL_CALL notes, back to a gap of
+ * RL_CALL_GAP ticks with no key held. to[].at: from its first note. How many (0: nothing played yet) */
+#define RL_CALL 8u
+#define RL_CALL_GAP (4.0f * (float)RL_TPB)
+static uint32_t rl_call_take(RlNote *to)
+{
+    uint32_t j, k, n = 0, idx[RL_CALL];
+    float next = 0.0f, t0, at, len;
+    for (j = 0; j < RL_HEARD && j < rl_heard_at && n < RL_CALL; j++) {   /* (the newest first) */
+        k = (rl_heard_at - 1u - j) % RL_HEARD;
+        if (n && !rl_heard[k].open && next - rl_heard[k].on - rl_heard[k].len > RL_CALL_GAP) break;
+        next = rl_heard[k].on; idx[n++] = k;
+    }
+    if (!n) return 0;
+    t0 = rl_heard[idx[n - 1u]].on;
+    for (j = 0; j < n; j++) {
+        k = idx[n - 1u - j];
+        at = (rl_heard[k].on - t0) * rl_heard_rate; len = (rl_heard[k].open ? rl_clock - rl_heard[k].on : rl_heard[k].len) * rl_heard_rate;
+        to[j].at = (uint16_t)(at > (float)RL_TICKS ? (float)RL_TICKS : at);
+        to[j].len = (uint16_t)(len < 3.0f ? 3.0f : len > (float)RL_TICKS ? (float)RL_TICKS : len);
+        to[j].note = rl_heard[k].said; to[j].vel = rl_heard[k].vel;
+    }
+    return n;
 }
 /* a reel for a new loop: an empty one (not `not`), else the most worn. Never a FROZEN one: that is kept. RL_REELS: none */
 static uint32_t rl_free_reel(uint32_t not)
