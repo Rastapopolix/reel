@@ -48,7 +48,22 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
-    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_RTEST) == 2u, "REEL then LOAD: ARP's pages (the reels' button)");
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_REEL2) == 2u && pb_at(4, PG_REEL3) == 3u && pb_at(4, PG_RTEST) == 4u, "REEL, REEL 2, REEL 3, then LOAD: ARP's pages (the reels' button)");
+    {   /* REEL 2, REEL 3: the top reel's own, shown and set; LOOP LENGTH stretches the phrase */
+        char v[16];
+        rl_clear(); rl_reel[3].len = 8u * RL_TPB; rl_reel[3].speed = 25u; rl_reel[3].pan = 4u;
+        (void)rl_add(3, 2u * RL_TPB, RL_TPB, 60, 20); (void)rl_add(3, 6u * RL_TPB, 2u * RL_TPB, 62, 20);
+        knob[K_RL_RING] = 3; frame(); frame();
+        sw_val_text(K_RL_PAN, v);
+        ok(knob[K_RL_SPEED] == 0u && knob[K_RL_LOOP] == 7u && !strcmp(v, "L6"), "the top reel's shown: HALF, 8 beats, L6");
+        knob[K_RL_LOOP] = 15u; knob[K_RL_DRIFT] = 7u; knob[K_RL_FREEZE] = 1u; frame(); frame();
+        ok(rl_reel[3].len == 16u * RL_TPB && rl_note[1].at == 12u * RL_TPB && rl_note[1].len == 4u * RL_TPB && rl_reel[3].drift == 7u && (rl_reel[3].flags & RLF_FROZEN), "turned: the loop 16 beats, its notes stretched; DRIFT; FROZEN");
+        knob[K_RL_RING] = 4; frame(); frame();
+        ok(knob[K_RL_LOOP] == 0u && knob[K_RL_DRIFT] == 0u && knob[K_RL_FREEZE] == 0u && rl_reel[3].drift == 7u, "another reel at the top: its own shown, the last one left");
+        sw_val_text(K_RL_SPEED, v); ok(!strcmp(v, "AS PLAYED"), "SPEED in the middle: AS PLAYED");
+        sw_val_text(K_RL_DRIFT, v); knob[K_RL_DRIFT] = 7u; frame(); { char w[16]; sw_val_text(K_RL_DRIFT, w); ok(!strcmp(v, "OFF") && !strcmp(w, "0.35%") && rl_reel[4].drift == 7u, "DRIFT: OFF, 0.35%"); } knob[K_RL_DRIFT] = 0u;
+        frame(); rl_clear(); knob[K_RL_RING] = 0; frame();
+    }
     {   /* REEL: RING, PLACE, PITCH, LENGTH, stopped: the note at the head written; playing: PLACE slips */
         char v[16];
         ok(!K_ID[K_RL_RING] && !K_ID[K_RL_PLACE] && !K_ID[K_RL_PITCH] && !K_ID[K_RL_LEN] && sw_no_macro(K_RL_PITCH), "REEL's knobs: not settings (the tape is saved), no macro aims there");
