@@ -259,7 +259,7 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
   setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move
   the octave: a plain tap moves it up as the button comes up.
 - **What does this black key do?** Hold **OCT+** and press it. Its card shows, titled with the label printed on the
-  key (`OP1: THROW` to `POLY: FREE`, and `LAST: FREE` for the unlabelled one), and the key does nothing: no THROW. A macro key's card names the four settings its knobs move, as PERFORM has them now.
+  key (`OP1: THROW` to `POLY: TWIN`, and `LAST: FREEZE` for the unlabelled one), and the key does nothing: no THROW. A macro key's card names the four settings its knobs move, as PERFORM has them now.
 - **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages, up to five at once (FX's seven scroll). Turn
   **SELECT** or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a
   paper label: dark is always the page menu.)
@@ -367,7 +367,7 @@ Its other three places are free: the reels' levels are on REEL 3. Kept in a pres
 
 A label grows over the deck and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
 `B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
-reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 2.5 seconds
+reversed too; plain `H` or `HR` on DIGITAL). The label covers the deck until the page goes, 2.5 seconds
 after the last turn.
 
 | Knob | Setting | What it does |
@@ -574,15 +574,15 @@ A second LFO, for example the cutoff on LFO and the pan here. Two LFOs on the sa
 
 ### FX: SURFACE
 
-The record player under everything: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's own pitch movement, over the whole mix
+Noise and movement under everything: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's own pitch movement, over the whole mix
 after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is
 kept at power-off once it has been left alone for a moment.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. It plays while PLAY runs, fades as it stops (as a needle in the groove would), and is silent when stopped. Off at power-on. |
+| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. It plays while PLAY runs, fades as it stops, and is silent when stopped. Off at power-on. |
 | 2 | HISS | Tape hiss, from a recording, softly under everything. Off at power-on. |
-| 3 | WARP | A slow pitch sway, as a warped record: once a bar with PLAY, slowing as it stops and still when stopped (40 % at power-on). |
+| 3 | WARP | A slow pitch sway, as a stretched tape: once a bar with PLAY, slowing as it stops and still when stopped (40 % at power-on). |
 | 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
 ### SEQ: GROOVE
@@ -843,8 +843,8 @@ replaces all seven in the simulator. A damaged file changes nothing.
 - **TAPE and time changes:** with CHARACTER on TAPE, turn a line's TIME while it repeats. The echoes bend like a
   tape delay being pushed.
 - **Long tails:** FEEDBACK high, HOLD on, then play over the frozen loop.
-- **A worn record:** SURFACE's CRACKLE about a third, HISS a little, WARP up a touch. Everything, the echoes too, sounds
-  as if it comes off an old pressing.
+- **An old tape:** SURFACE's HISS about a third, WARP up a touch, JITTER a little. Everything, the echoes too, sounds
+  as if it comes off a tape left in a drawer for years.
 - **A loop that wears out:** CHARACTER on TAPE, AGE and WOBBLE up a little, FEEDBACK about 90 %. Hold a line with
   BURN and leave it: a minute later it is a smear of what it was.
 - **One loop, four pitches:** CHARACTER on TAPE, set B, C and D to SYNC LINE A at 1:1, tap HOLD, then give each line

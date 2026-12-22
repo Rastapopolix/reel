@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: help. OCT+ held and a knob turned: what that knob does, on the label grown over the whole record,
+ * Reel (from Soft Wax): help. OCT+ held and a knob turned: what that knob does, on the label grown over the deck,
  * its value left alone (as Tessera's help card was, ARP held). Wrapped to the disc, large type: about 100 letters fit
  * (tests/help_test.c checks every one). In K_ order; "" where VOICE's or no knob is. */
 static const char *const HELP[K_COUNT] = {
@@ -29,11 +29,11 @@ static const char *const HELP[K_COUNT] = {
     /* COLOUR */ "Each repeat gets coarser, like an old sampler.", "Folds the echoes over: hollow and metallic.", "Smears the echoes into a wash.", "",
     /* GROOVE */ "The speed, in beats a minute. A MIDI clock overrides it.", "When PLAY stabs the chord. LOOP plays what you recorded.", "Delays every other 16th for a looser feel.", "",
     /* LOOP */ "How many bars the loop has.", "The loop's grid: where a key you record lands, and the loop played on it. 1/16 puts it back as played.", "Moves the loop up or down, in semitones.", "Turn right twice to empty the loop.",
-    /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",
+    /* STEPS */ "Turns the loop wheel to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of the computer's sound goes into the reverb.", "How much of the computer's sound you hear as it is.", "Keeps the computer's low end out of the echoes and reverb.",
     /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.", "The setting this link moves.", "Shows the last MIDI CC that came in.",
     /* MIDI OUT */ "Sends MIDI clock, start and stop, so other gear follows the tempo.", "Where the chords go as notes: OFF, every device, or one. Reel plays them too.", "The MIDI channel the chords' notes go out on.", "The reels' notes out on this channel, each as long as it sounds, where the chords go (or to all). OFF: none.",
-    /* SURFACE */ "Vinyl crackle: dust and pops, while the record turns.", "Tape hiss under everything, softly.", "A slow pitch sway, once a turn of the record.", "A fast pitch shake, as a worn deck.",
+    /* SURFACE */ "Vinyl crackle: dust and pops, while PLAY runs.", "Tape hiss under everything, softly.", "A slow pitch sway, once a bar.", "A fast pitch shake, as a worn deck.",
     /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
