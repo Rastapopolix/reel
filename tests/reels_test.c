@@ -48,7 +48,32 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
-    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_RTEST) == 1u, "LOAD: a page of its own, ARP's (Reel: the reels' button)");
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_RTEST) == 2u, "REEL then LOAD: ARP's pages (the reels' button)");
+    {   /* REEL: RING, PLACE, PITCH, LENGTH, stopped: the note at the head written; playing: PLACE slips */
+        char v[16];
+        ok(!K_ID[K_RL_RING] && !K_ID[K_RL_PLACE] && !K_ID[K_RL_PITCH] && !K_ID[K_RL_LEN] && sw_no_macro(K_RL_PITCH), "REEL's knobs: not settings (the tape is saved), no macro aims there");
+        sw_page = PG_REEL; frame();
+        fm1_in.enc_steps[2] = -1; frame(); fm1_in.enc_steps[2] = 0; frame();
+        ok(knob[K_RL_RING] == 5u, "RING round: F before A");
+        fm1_in.enc_steps[2] = 3; frame(); fm1_in.enc_steps[2] = 0; frame();
+        ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING: C at the top");
+        sw_val_text(K_RL_PLACE, v); ok(!strcmp(v, "EMPTY"), "an empty reel: PLACE EMPTY");
+        knob[K_RL_PITCH] = 1; frame(); frame();
+        ok(rl_reel[2].len == 19u * RL_TPB && rl_reel[2].n == 1u && rl_note[rl_first(2)].note == 60u && knob[K_RL_PITCH] == 37u, "PITCH from NONE: a note at the head, the last pitch (C4); the reel its own length (19 beats)");
+        fm1_in.enc_steps[3] = 5; frame(); fm1_in.enc_steps[3] = 0; frame();
+        sw_val_text(K_RL_PLACE, v); ok(rl_cur[2] == 5u && !strcmp(v, "1:6") && knob[K_RL_PITCH] == 0u, "PLACE: the head five 16ths on, nothing there");
+        knob[K_RL_PITCH] = 1; frame(); ok(knob[K_RL_PITCH] == 37u, "from NONE: the last pitch"); knob[K_RL_PITCH] = 40; frame(); knob[K_RL_LEN] = 7; frame(); frame();
+        ok(rl_reel[2].n == 2u && rl_note[rl_first(2) + 1u].at == 5u * RL_TPB / 4u && rl_note[rl_first(2) + 1u].len == 2u * RL_TPB, "a second note there, LENGTH 1/2");
+        fm1_in.enc_steps[3] = -5; frame(); fm1_in.enc_steps[3] = 0; frame();
+        ok(knob[K_RL_PITCH] == 37u, "back to the first: PITCH shows it");
+        knob[K_RL_PITCH] = 0; frame(); frame();
+        ok(rl_reel[2].n == 1u && rl_note[rl_first(2)].note == 63u, "PITCH to NONE: that note gone");
+        fm1_in.enc_steps[3] = -1; frame(); fm1_in.enc_steps[3] = 0; frame();
+        ok(rl_cur[2] == 75u, "PLACE back past the start: the reel's last 16th");
+        sw_groove = 1; frame(); { uint32_t p0 = rl_pos[2]; fm1_in.enc_steps[3] = 2; frame(); fm1_in.enc_steps[3] = 0;
+        ok(rl_pos[2] == (p0 + 2u * RL_TPB / 4u) % rl_reel[2].len && rl_cur[2] == 75u, "playing: PLACE slips the loop two 16ths, the head stays"); }
+        sw_groove = 0; frame(); rl_clear(); knob[K_RL_RING] = 0; sw_page = PG_DUB; frame();
+    }
     ok(!K_ID[K_RT_REELS] && !K_ID[K_RT_STACK] && !K_ID[K_RT_SOUND] && !K_ID[K_RT_VOICES], "not saved");
     ok(knob[K_RT_REELS] == 0 && K_MAX[K_RT_REELS] == 6 && K_MAX[K_RT_VOICES] == 10 && HELP[K_RT_VOICES][0], "power-on: no reels (Soft Wax as it was); six at most; 8 to 48 voices; help");
     {   char v[16];
@@ -78,6 +103,26 @@ int main(void)
     ok(held_n() == 0, "STOP: every note let go");
     run(15.0f);
     ok(E.reels->sounding == 0, "and then silent: nothing to make");
+    ok(rl_reel[5].len == 31u * RL_TPB && rl_reel[5].n == 8u && rl_count() == 48u, "REELS and STACK wrote the test reels into the tape");
+    {   /* the tape: a note at a reel's start sounds once a pass, at its pitch with SPEED, held its length */
+        int passes = 0, was = 0; float pitch = 0.0f;
+        knob[K_RT_REELS] = 0; frame(); rl_clear();
+        rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31);
+        sw_groove = 1; sw_restart = 1;
+        for (int b = 0; b < (int)(8.0f * 4.0f * 4.0f * sw_step_s * 44100.0f / BLOCK); b++) {   /* (eight passes of four beats) */
+            if (blocks++ % 23u == 0u) frame();
+            block();
+            int g = held_n();
+            if (g && !was) { passes++; for (int k = 0; k < RL_V; k++) if (E.reels->v[k].gate > 0.0f) pitch = E.reels->v[k].note; }
+            was = g;
+        }
+        ok(passes >= 7 && passes <= 9, "a reel of four beats, one note: it sounds once a pass");
+        ok(pitch == 55.0f, "SPEED +7: the note a fifth up");
+        printf("  a reel of 4 beats over 8 passes: %d notes, at %.0f\n", passes, pitch);
+        rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
+        sw_groove = 0; run(0.2f);
+        ok(!rl_pos[2], "STOP: the reels wound back to their start");
+    }
     {   double b0 = cost(RS_PAD, 1) / 1.0;
         static const char *const N[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER"};
         printf("  here on the PC, a block's reels (one note = 1):\n");

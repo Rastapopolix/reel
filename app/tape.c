@@ -30,6 +30,8 @@ typedef struct {
 
 static RlReel rl_reel[RL_REELS] REC_POOL;
 static RlNote rl_note[RL_NOTES] REC_POOL;
+static uint16_t rl_cur[RL_REELS] REC_POOL;               /* REEL's PLACE: where each reel's head is when stopped, in 16ths */
+static uint16_t rl_pos[RL_REELS];                       /* each reel's playhead, ticks (app.c rl_step; the screen turns its spool by it) */
 
 static void rl_blank(RlReel *r)                         /* an empty reel, its settings as at power-on */
 {
@@ -75,6 +77,13 @@ static void rl_del(uint32_t r, uint32_t k)              /* reel r's k-th note ou
     for (i = rl_first(r) + k; i + 1u < total; i++) rl_note[i] = rl_note[i + 1u];
     memset(&rl_note[total - 1u], 0, sizeof *rl_note);
     rl_reel[r].n--;
+}
+static int rl_at_head(uint32_t r)                      /* the place in reel r's notes of the note at its head (PLACE's 16th); -1: none */
+{
+    uint32_t f = rl_first(r), k;
+    if (r >= RL_REELS) return -1;
+    for (k = 0; k < rl_reel[r].n && f + k < RL_NOTES; k++) if (rl_note[f + k].at / (RL_TPB / 4u) == rl_cur[r]) return (int)k;
+    return -1;
 }
 static void rl_erase(uint32_t r)                        /* reel r empty, its settings as at power-on */
 {

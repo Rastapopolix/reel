@@ -80,6 +80,16 @@ typedef struct {
                                          * spokes in a cleared band inside the grooves A and B */
     uint8_t bass_on, bdeg[16], blen[16];/* the BASS page: the bar's notes (blen 0: none), arcs in the same band, a note's
                                          * scale degree its radius, its length the arc's */
+    /* Reel: the deck (layout D, the design's "The screen") in place of the record on the main screen: six spools in a
+     * ring round a capstan, each reel's loop a belt of leader tape from its spool round the capstan; a longer loop a
+     * bigger spool, turning once a pass; its notes white ticks round the spool, passing the top as they play */
+    uint8_t deck_on;
+    uint8_t dk_r[6];                    /* each spool's radius in px (0: an empty reel) */
+    uint16_t dk_turn[6];                /* where each is in its pass: 65536 a pass */
+    uint8_t dk_nt[6], dk_t[6][16];      /* its notes (16 shown at most): where in the pass, 256 a pass */
+    uint16_t dk_ring;                   /* the ring turned: 65536 a turn (reel s at s sixths round from the top) */
+    uint8_t dk_sel, dk_dim;             /* the reel at the top (its roller lit); dim: the others faded (the ring turning) */
+    char dk_count[6];                   /* the counter, in the capstan */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
                                          * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
 } Record;
@@ -442,6 +452,97 @@ static void rec_geo(int x, int y, int *o, int *th)
 
 /* rows y0 .. y0 + h - 1 of the record into px (240 x h panel pixels: ink and bg as the panel takes them). px comes
  * filled with bg (cv_begin(240, h, T_BG): sw_draw), so only the ink is written */
+/* ---- the deck (Reel) ---- */
+
+static uint16_t dk_rgb(uint32_t rgb, int dim)           /* 0xRRGGBB as the panel takes it (RGB565, bytes swapped); dim: a third */
+{
+    uint32_t rr = rgb >> 16 & 255u, g = rgb >> 8 & 255u, b = rgb & 255u, v;
+    if (dim) { rr /= 3u; g /= 3u; b /= 3u; }
+    v = (rr >> 3) << 11 | (g >> 2) << 5 | b >> 3;
+    return (uint16_t)(v >> 8 | (v & 255u) << 8);
+}
+static const uint32_t DK_LEADER[6] = {0xF2C14Eu, 0xE8603Cu, 0x5FBF8Fu, 0x4FA3D9u, 0xE9E4D4u, 0xC77DD9u};   /* the leader tapes */
+static void dk_disc(uint16_t *px, int y0, int h, float cx, float cy, float rad, float hole, uint16_t c)   /* a disc, or a ring (hole > 0) */
+{
+    int y = (int)(cy - rad), ye = (int)(cy + rad) + 1, x;
+    if (y < y0) y = y0;
+    if (ye > y0 + h) ye = y0 + h;
+    for (; y < ye; y++) {
+        float dy = (float)y + 0.5f - cy, o = rad * rad - dy * dy, i = hole * hole - dy * dy, w, wi;
+        uint16_t *row;
+        if (o <= 0.0f) continue;
+        w = fm_sqrtf(o); wi = i > 0.0f ? fm_sqrtf(i) : -1.0f;
+        row = px + (y - y0) * 240;
+        for (x = (int)(cx - w + 0.5f); x < (int)(cx + w + 0.5f); x++) {
+            float dx = (float)x + 0.5f - cx;
+            if (x < 0 || x >= 240 || (wi >= 0.0f && dx > -wi && dx < wi)) continue;
+            row[x] = c;
+        }
+    }
+}
+static void dk_line(uint16_t *px, int y0, int h, float xa, float ya, float xb, float yb, int w, uint16_t c)   /* w px thick */
+{
+    float dx = xb - xa, dy = yb - ya, len = fm_sqrtf(dx * dx + dy * dy), t;
+    int n, k;
+    if ((ya < (float)y0 - 4.0f && yb < (float)y0 - 4.0f) || (ya > (float)(y0 + h) + 4.0f && yb > (float)(y0 + h) + 4.0f)) return;
+    n = (int)(len * 2.0f) + 1;
+    for (k = 0; k <= n; k++) {
+        t = (float)k / (float)n;
+        rec_strip_box(px, y0, h, (int)(xa + dx * t - 0.5f * (float)w + 0.5f), (int)(ya + dy * t - 0.5f * (float)w + 0.5f), w, w, c);
+    }
+}
+static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
+{
+    const float C = (float)REC_C, RING = 70.0f, CAP = 25.0f, RO = 31.0f, TAU = 6.2831853f, ring = (float)r->dk_ring * (TAU / 65536.0f);
+    const uint16_t spool = dk_rgb(0x262626u, 0), hub = dk_rgb(0xB8B8B0u, 0), dark = dk_rgb(0x555555u, 0), tick = dk_rgb(0xFFFFFFu, 0);
+    float sx[6], sy[6], ca[6], sa[6];
+    int s, k;
+    (void)ink;
+    for (s = 0; s < 6; s++) {
+        float a = -0.25f * TAU + (float)s * (TAU / 6.0f) - ring;
+        ca[s] = fm_cosf(a); sa[s] = fm_sinf(a);
+        sx[s] = C + RING * ca[s]; sy[s] = C + RING * sa[s];
+    }
+    for (s = 0; s < 6; s++) {                           /* the belts: round the spool and its own roller by the capstan, so */
+        float rb = (float)r->dk_r[s] + 3.0f, sp, cp, qx = C + RO * ca[s], qy = C + RO * sa[s];   /* none cross (petals) */
+        uint16_t col = dk_rgb(DK_LEADER[s], r->dk_dim && s != r->dk_sel);
+        if (!r->dk_r[s]) continue;
+        sp = (rb - 5.0f) / (RING - RO); cp = fm_sqrtf(1.0f - sp * sp);
+        for (k = -1; k <= 1; k += 2) {
+            float mx = ca[s] * sp - (float)k * sa[s] * cp, my = sa[s] * sp + (float)k * ca[s] * cp;
+            dk_line(px, y0, h, sx[s] + rb * mx, sy[s] + rb * my, qx + 5.0f * mx, qy + 5.0f * my, 4, col);
+        }
+        dk_disc(px, y0, h, sx[s], sy[s], rb + 2.0f, rb - 2.0f, col);
+        dk_disc(px, y0, h, qx, qy, 7.0f, 3.0f, col);
+    }
+    dk_disc(px, y0, h, C, C, CAP + 0.8f, CAP - 0.8f, hub);   /* the capstan, its rollers: the top one lit */
+    dk_disc(px, y0, h, C, C, CAP - 0.8f, 0.0f, spool);
+    for (s = 0; s < 6; s++) {                           /* the rollers, the top one's lit as its notes pass the head */
+        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, s == r->dk_sel ? tick : r->dk_r[s] ? hub : dark);
+        dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? tick : dark);
+    }
+    rec_strip_box(px, y0, h, 103, 111, 34, 12, dark);       /* the counter */
+    rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_rgb(0x101010u, 0));
+    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_rgb(0xE8E4D8u, 0));
+    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->tempo) - 1) / 2, 126, r->tempo, dk_rgb(0x9A9A9Au, 0));
+    for (s = 0; s < 6; s++) {                           /* the spools: a hub, three spokes turning once a pass, the notes */
+        float rs = r->dk_r[s] ? (float)r->dk_r[s] : 9.0f, turn = (float)r->dk_turn[s] * (TAU / 65536.0f);
+        int dim = r->dk_dim && s != r->dk_sel;
+        dk_disc(px, y0, h, sx[s], sy[s], rs, 0.0f, spool);
+        if (!r->dk_r[s]) dk_disc(px, y0, h, sx[s], sy[s], rs + 0.6f, rs - 0.6f, dark);   /* (empty: an outline) */
+        for (k = 0; k < 3; k++) {
+            float a = (float)k * (TAU / 3.0f) - turn;   /* (with its tape) */
+            dk_line(px, y0, h, sx[s], sy[s], sx[s] + 0.85f * rs * fm_cosf(a), sy[s] + 0.85f * rs * fm_sinf(a), 2, dim ? dark : hub);
+        }
+        dk_disc(px, y0, h, sx[s], sy[s], 0.38f * rs, 0.0f, dim ? dark : hub);
+        dk_disc(px, y0, h, sx[s], sy[s], 2.0f, 0.0f, bg);
+        for (k = 0; k < r->dk_nt[s] && k < 16; k++) {
+            float a = -0.25f * TAU + ((float)r->dk_t[s][k] * (TAU / 256.0f) - turn), c = fm_cosf(a), n = fm_sinf(a);
+            dk_line(px, y0, h, sx[s] + (rs + 1.0f) * c, sy[s] + (rs + 1.0f) * n, sx[s] + (rs + 8.0f) * c, sy[s] + (rs + 8.0f) * n, 2, dim ? dark : tick);
+        }
+    }
+}
+
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
     const uint16_t vin = r->vin ? r->vin : ink;
@@ -474,6 +575,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         c.cls[i] = (uint8_t)((uint32_t)i > 2u * REC_DISC ? 0u : c.big2 && (uint32_t)i <= c.big2 ? (r->b_inv && i + 6 <= c.big2 ? 0u : 1u) : ring & 0x08 ? 0u
                    : c.band && i >= 2 * 44 && i <= 2 * 84 ? 0u : ring & 0x10 ? 2u : 3u);
     }
+    if (r->deck_on && !r->help && !r->big) { rec_deck(r, px, y0, h, ink, bg); goto words; }   /* Reel: the deck */
     for (y = y0; y < y0 + h; y++) {
         int iy = y - REC_C, ay = iy >= 0 ? iy : -iy - 1;
         uint16_t *row = px + (y - y0) * 240;
@@ -613,6 +715,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 for (x = (y & 1); x < 5; x += 2) rec_strip_box(px, y0, h, REC_C + 4 + x, ty + y, 1, 1, bg);
         }
     }
+words:
     if (r->help) {                                                  /* help: the title over a rule, the lines */
         rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - (r->help == 2u ? 92 : 82), r->h_title, bg);
         if (r->help == 3u) {                                        /* the mark: the herdboy, dark on light in every look */
