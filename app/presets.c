@@ -77,7 +77,7 @@ static const uint8_t RL_ORDER[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 33, 34, 35, 36,
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
-    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171};
+    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173};
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -142,7 +142,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (the top reel's, which are the tape's; CLEAR, the STEPS place's
- * three, FADERS, MIDI, PRESETS). Next free: 172. The low ones are Soft Wax's, kept for the settings Reel took from it; the
+ * three, FADERS, MIDI, PRESETS). Next free: 174. The low ones are Soft Wax's, kept for the settings Reel took from it; the
  * IDs of settings that are gone are not used again (152 was never one) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_DK_SPEED] = 149, [K_DK_TONE] = 150, [K_ECHO] = 151, [K_REVERB] = 57,
@@ -153,7 +153,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_REV_DECAY] = 58, [K_RV_SIZE] = 166, [K_RV_DAMP] = 167, [K_CHORUS] = 59,
     [K_WARP] = 168, [K_JITTER] = 169, [K_HISS] = 170, [K_SATURATE] = 118,
     [K_TEMPO] = 65, [K_RC_LEN] = 147, [K_RC_TWIN] = 148, [K_LP_QUANT] = 70,
-    [K_AU_ON] = 143, [K_AU_RATE] = 144, [K_AU_DENS] = 145, [K_AU_RANGE] = 146,
+    [K_AU_ON] = 143, [K_AU_RATE] = 144, [K_AU_DENS] = 145, [K_AU_RANGE] = 146, [K_AU_WRITE] = 172, [K_AU_LEAP] = 173,
     [K_PU_SOUND] = 171, [K_LP_BARS] = 69, [K_LP_SHIFT] = 71, [K_ST_STEP] = 72,
     [K_KMODE] = 106, [K_SCALE] = 21, [K_KEY] = 22, [K_TRANSPOSE] = 25,
     [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20, [K_NOTES] = 23,

@@ -229,6 +229,62 @@ int main(void)
             knob[K_AU_ON] = 0; knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; frame();
             sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* AUTO 2: WALK's line, REPLY's phrase, neither a semitone from another reel */
+            static const uint8_t ON[3] = {60, 63, 67};
+            RlNote c[RL_CALL];
+            int steps = 1, wide = 0, in = 1, clash = 0, notes = 0, n60 = 0;
+            ok(K_ID[K_AU_WRITE] == 172u && K_ID[K_AU_LEAP] == 173u && knob0[K_AU_WRITE] == AW_RANDOM, "AUTO 2 saved (IDs 172, 173); RANDOM at power-on");
+            sw_groove = 0; run(0.1f); rl_clear(); knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; knob[K_AU_DENS] = 3; knob[K_AU_RANGE] = 1; knob[K_AU_WRITE] = AW_WALK;
+            for (int leap = 0; leap <= 20; leap += 20) {
+                knob[K_AU_LEAP] = (uint8_t)leap;
+                for (int t = 0; t < 400; t++) {         /* (alone: only its own steps) */
+                    rl_clear(); for (int r = 1; r < 6; r++) rl_reel[r].len = 24, rl_reel[r].flags = RLF_FROZEN;
+                    rl_auto_make();
+                    uint32_t lo = 127, hi = 0; for (uint32_t k = 0; k < rl_reel[0].n; k++) { uint32_t x = rl_note[k].note; in &= au_in(x) && x >= 48u && x <= 72u; if (x < lo) lo = x; if (x > hi) hi = x; }
+                    if (rl_reel[0].n != 4u) steps = 0;
+                    if (!leap && hi - lo > 6u) steps = 0;   /* (three steps of a scale) */
+                    if (leap && hi - lo > 6u) wide++;
+                }
+            }
+            ok(in && steps, "WALK: four notes in the scale and range; LEAP 0: step by step");
+            ok(wide > 200, "  LEAP 20: wide");
+            knob[K_AU_LEAP] = 6; rl_clear();
+            for (int t = 0; t < 600; t++) {
+                rl_auto_make(); for (int r = 0; r < 6; r++) rl_reel[r].age = (uint16_t)(rl_reel[r].age + 100u);
+                for (uint32_t r = 0, f = 0; r < 6u; f += rl_reel[r].n, r++) for (uint32_t k = 0; k < rl_reel[r].n; k++) { notes++; clash += au_clash(r, rl_note[f + k].note); }
+            }
+            printf("  WALK: %d of %d notes a semitone from another reel's\n", clash, notes);
+            ok(clash * 50 < notes, "  the reels keep off each other's semitones");
+            /* REPLY */
+            rl_clear(); knob[K_AU_WRITE] = AW_REPLY; memset(rl_heard, 0, sizeof rl_heard); rl_heard_at = 0;
+            ok(!rl_call_take(c), "REPLY: nothing played: nothing to answer"); rl_auto_make(); ok(rl_reel[0].n == 4u, "  so WALK");
+            rl_hear_on(1, 50, 20, 100.0f); rl_hear_off(1, 110.0f);
+            for (int i = 0; i < 3; i++) { rl_hear_on(2, ON[i], 20, 400.0f + 24.0f * (float)i); rl_hear_off(2, 410.0f + 24.0f * (float)i); }
+            ok(rl_call_take(c) == 3u && c[0].note == 60u && c[2].note == 67u && c[2].at == 48u && c[1].len == 10u, "REPLY: the last phrase, not what came long before");
+            knob[K_AU_LEAP] = 0; rl_clear(); rl_auto_make();
+            for (uint32_t k = 0; k < rl_reel[0].n; k++) n60 += rl_note[k].note == 60u || rl_note[k].note == 63u || rl_note[k].note == 67u;
+            ok(rl_reel[0].n == 3u && n60 == 3, "  LEAP 0: as played");
+            for (uint32_t k = 0; k < RL_HEARD; k++) rl_heard[k].note = 0;
+            ok(rl_call_take(c) == 3u, "  ADD took it: still answered");
+            knob[K_AU_LEAP] = 10; int same = 0, some = 1; in = 1;
+            for (int t = 0; t < 400; t++) {
+                rl_clear(); rl_auto_make(); n60 = 0; some &= rl_reel[0].n >= 1u && rl_reel[0].n <= 3u;
+                for (uint32_t k = 0; k < rl_reel[0].n; k++) { in &= (int)au_in(rl_note[k].note); n60 += rl_note[k].note == 60u || rl_note[k].note == 63u || rl_note[k].note == 67u; }
+                same += n60 == 3;
+            }
+            printf("  REPLY at LEAP 10: %d of 400 with the notes as played\n", same);
+            int rep = 0; knob[K_AU_LEAP] = 6; clash = notes = 0; rl_clear();
+            for (int t = 0; t < 600; t++) {
+                rl_auto_make(); for (int r = 0; r < 6; r++) rl_reel[r].age = (uint16_t)(rl_reel[r].age + 100u);
+                for (uint32_t r = 0, f = 0; r < 6u; f += rl_reel[r].n, r++) for (uint32_t k = 0; k < rl_reel[r].n; k++) { notes++; clash += au_clash(r, rl_note[f + k].note); rep += k && rl_note[f + k].note == rl_note[f + k - 1u].note; }
+            }
+            printf("  REPLY: %d of %d notes a semitone from another reel's, %d the same as the one before\n", clash, notes, rep);
+            ok(clash * 50 < notes && rep * 10 < notes, "  REPLY keeps off the others' semitones, and its shape");
+            ok(in && some && same < 60, "  LEAP 10: changed, in the scale, never empty");
+            memset(rl_heard, 0, sizeof rl_heard); rl_heard_at = 0;
+            knob[K_AU_WRITE] = knob0[K_AU_WRITE]; knob[K_AU_LEAP] = knob0[K_AU_LEAP]; knob[K_AU_DENS] = knob0[K_AU_DENS]; knob[K_AU_RANGE] = knob0[K_AU_RANGE]; frame();
+            sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         {   /* REC LENGTH FREE and BEATS: an empty reel's loop as long as it was recorded */
             for (int mode = 2; mode >= 1; mode--) {
                 sw_groove = 0; run(0.1f); rl_clear(); knob[K_RC_LEN] = (uint8_t)mode; knob[K_RL_RING] = 4; sw_page = PG_REEL; frame(); frame();

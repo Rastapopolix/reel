@@ -222,6 +222,9 @@ A loop comes at once, then another every AUTO RATE bars, each on an empty reel, 
 page's SCALE and KEY, and a place in the stereo field. If the reel's WEAR is OFF it gets a little, so old loops fade as
 new ones come.
 
+Each note is picked by itself, unless [AUTO 2](#seq-auto-2) says otherwise: **WALK** writes a line that moves from note
+to note, and **REPLY** answers the last phrase you played with a changed copy of it.
+
 ### Wear
 
 <p align="center"><img src="img/screen-worn.png" width="240" alt="Worn reels: belts frayed into gaps, one spool with a brake"></p>
@@ -302,7 +305,7 @@ home, playing his flute.
 | **ENV** | WEAR, AGEING: how it wears |
 | **LFO** | SWAY: slow movement on every reel |
 | **FX** | ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix |
-| **SEQ** | REC, AUTO, PULSE, STEPS: how loops are made, and the pulse |
+| **SEQ** | REC, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse |
 | **SEL** | KEYS, CHORD: what the keys play |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, ABOUT |
 | **PLAY** | The reels and the pulse on and off. Lit while they run. |
@@ -487,6 +490,22 @@ The tape the whole mix goes through.
 | 2 | AUTO RATE | A new loop every 32 bars, down to every 2 (8 at power-on). |
 | 3 | DENSITY | 1 to 4 notes in each. |
 | 4 | AUTO RANGE | How many octaves (1 to 3, up from C3) they spread over. |
+
+### SEQ: AUTO 2
+
+<p align="center"><img src="img/screen-auto2.png" width="240" alt="The AUTO 2 page: WRITE on WALK, and LEAP"></p>
+
+How AUTO writes each new loop.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | WRITE | **RANDOM** (at power-on): any notes of the scale. **WALK**: a line, each note a few scale steps from the one before, 2 to 4 beats apart. **REPLY**: the last phrase you played, changed. |
+| 2 | LEAP | In WALK, how far it steps: 0 % to the next note of the scale, 100 % up to seven steps. In REPLY, how much it changes: 0 % as you played it, more: moved along the scale, notes changed or left out, sometimes its notes backwards. |
+
+- WALK and REPLY keep off notes a semitone from those on the other reels, as the loops all meet in the end.
+- **REPLY's phrase** is your last one, up to eight notes, back to a gap of four beats, whether you kept it (ADD, REC) or not.
+  It keeps your rhythm and note lengths, so DENSITY and AUTO RANGE don't apply. Until you have played, it answers the reel
+  at the top; if that is empty, it walks.
 
 ### SEQ: PULSE
 
@@ -726,6 +745,10 @@ replaces all seven in the simulator. A damaged file changes nothing.
   running.
 - **Six sounds:** set each reel's SOUND, TONE and PAN once (turn RING, then EDIT and REEL 3). They stay with the reel
   when its loop is erased or AUTO replaces it, so a piece keeps its colours.
+- **Plucks and pads:** a note sounds as long as it is held, then fades by RELEASE. For plucks: BELL or FM, ATTACK all the way
+  down, RELEASE around 0.5 to 1 s, and *tap* the keys as you record (or set NOTE LENGTH on REEL to a 16th). For pads: PAD or
+  FILTER, ATTACK 0.3 s or more, RELEASE 4 s or more, long notes. AUTO's RANDOM and WALK write long notes, so for plucks
+  play the loop yourself; REPLY keeps the lengths you played.
 - **Phasing:** play a short phrase, ADD, then TWIN. The last black key drops the twin out and back in. Or slip a loop by
   hand with HEAD while it plays.
 - **Play over what is there:** the keys play as the reel at the top sounds. Turn RING to an empty reel to give your
