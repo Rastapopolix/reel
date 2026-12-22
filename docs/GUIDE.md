@@ -360,9 +360,9 @@ Its other three places are free: the reels' levels are on REEL 3. Kept in a pres
 
 ### FX: TIME
 
-<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
+<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: a label grown over the deck into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
 
-The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
+A label grows over the deck and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
 `B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
 reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 2.5 seconds
 after the last turn.
@@ -577,9 +577,9 @@ kept at power-off once it has been left alone for a moment.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. It's the needle in the groove, so it plays while the record turns, fades as it slows, and stops when it stands. Off at power-on. |
+| 1 | CRACKLE | Vinyl crackle: real records' dust and pops, from three recordings, never the same stretch twice. It plays while PLAY runs, fades as it stops (as a needle in the groove would), and is silent when stopped. Off at power-on. |
 | 2 | HISS | Tape hiss, from a recording, softly under everything. Off at power-on. |
-| 3 | WARP | A slow pitch sway, as a warped record: once a turn of the record, so once a bar with PLAY, slowing as the record slows and still when it stands (40 % at power-on). |
+| 3 | WARP | A slow pitch sway, as a warped record: once a bar with PLAY, slowing as it stops and still when stopped (40 % at power-on). |
 | 4 | JITTER | A fast pitch shake, as a worn deck's flutter (30 % at power-on). TAPE's WOBBLE and FLUTTER do the same to the echoes alone. |
 
 ### SEQ: GROOVE
@@ -610,7 +610,7 @@ reverb as the stab does. The computer can also record Reel from **Reel Out**.
 
 ## Presets
 
-<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners of the record"></p>
+<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners, the list on a label over the deck"></p>
 
 > **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves. After slot 7 come ten built-in sounds to start from.
 
@@ -659,9 +659,9 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 
 **Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
-<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: a label over the deck, with the macro DARK's four moves listed on it"></p>
 
-**Change a macro:** open **PERFORM** (GLO). The record's label grows and lists the macro's four moves. KNOB 1 picks the
+**Change a macro:** open **PERFORM** (GLO). A label grows over the deck and lists the macro's four moves. KNOB 1 picks the
 key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
 +100 %). FADERS and PRESETS list their slots on the label in the same way.
 
@@ -670,13 +670,17 @@ key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it
 
 ## Loops
 
-<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording a loop: REC inverted in the corner"></p>
+<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording a loop: the loop wheel over the deck, amber notches where it stabs, the roots C, G and F beside them, REC inverted in the corner"></p>
 
-> **In short:** press REC, play roots in time, press REC again. PATTERN LOOP plays it back.
+> **In short:** press REC, play roots in time, press REC again. PATTERN LOOP plays it back: a short rhythmic loop of
+> the chord voice under the long reels.
+
+On LOOP and STEPS the screen is the **loop wheel**: the bar on a dark disc over the deck, turning once a bar under the
+head. Its 16 places are round the rim, with an amber notch where the loop stabs and the root's letter where it changes.
 
 1. Press **REC** (its LED lights). PATTERN goes to LOOP, PLAY starts and the LOOP page shows.
 2. Play white keys in time. Each root is heard and cut into the loop on the nearest QUANTISE place, as long as you
-   hold it. (The deck doesn't show the loop's hits; STEPS does.)
+   hold it. The hits show as amber notches on the wheel.
 3. Press **REC** again to stop recording. The loop plays on.
 
 A key played over a playing loop moves the whole loop to that root.
@@ -696,22 +700,22 @@ gives that place the hand's voicing too.
 | 3 | LOOP SHIFT | Moves the loop -12 to +12 semitones (KEYS' TRANSPOSE moves every note, the loop too). |
 | 4 | CLEAR | Turn right: `SURE?`. Turn right again within 1.5 s: cleared. UNDO (hold SAVE, press OCT-) brings it back. |
 
-<p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the record stopped with one place under the needle and its length drawn along the edge"></p>
+<p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the loop wheel stopped with one place boxed under the head and its length as dots along the edge"></p>
 
-**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). Stopped, the record stops
-with the place under the needle. With PLAY on it turns with the loop, the bar playing's places going round; turn a
+**SEQ: STEPS** edits the loop a place at a time, as you played it (not moved by QUANTISE). Stopped, the wheel stops
+with the place under the head, boxed. With PLAY on it turns with the loop, the bar playing's places going round; turn a
 knob or press a key and it stops at PLACE for 2 seconds, so you see the place you're changing, then turns on.
-Turning PLACE stopped, the needle ticks over each place it passes, and where it comes to rest the place's stab plays
-briefly (the needle drop). A quick turn plays only where it stops.
+Turning PLACE stopped, the head ticks over each place it passes, and where it comes to rest the place's stab plays
+briefly. A quick turn plays only where it stops.
 
 Placing a stab here sets PATTERN (GROOVE) to LOOP, so PLAY plays what you placed.
 
-The place's start is under the needle, so at 1:1 the label is upright. A stab sounds as its notch reaches the needle.
-The bar across the edge, in white on coloured vinyl and dark on plain, is where the bar starts.
+The place's start is under the head. A stab sounds as its notch reaches the head. The line across the edge is where
+the bar starts; the place's length shows as amber dots along the edge.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PLACE | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
+| 1 | PLACE | Turns the wheel a 16th a click. It goes round: past the loop's last place to 1:1, and back. The line across the edge marks where the bar starts: under the head at 1:1. |
 | 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |

@@ -1669,7 +1669,8 @@ static void sw_draw(void)
         REC.pos_drawn = (uint16_t)(REC.pos + rv_lead16((d > 250u ? 250u : d) * 3u / 4u));
         fr_at = st;
     }
-    REC.deck_on = (uint8_t)(REC.view < 0);              /* Reel: the deck (not on STEPS: its record shows the places) */
+    REC.deck_on = 1;                                    /* Reel: the deck, always (LOOP and STEPS: the loop wheel over it) */
+    REC.lw_on = (uint8_t)(sw_page == PG_STEPS || sw_page == PG_LOOP);
     if (REC.deck_on) {
         uint32_t i, k, q = RL_TPB / 4u;
         for (i = 0; i < RL_REELS; i++) {
@@ -1699,7 +1700,7 @@ static void sw_draw(void)
             REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(sw_turned == K_RL_RING + 1u && now - sw_turned_ms < 1500u);
-            if (REC.help || REC.big) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card: all dimmed) */
+            if (REC.help || REC.big || REC.lw_on) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
         }
         {   uint32_t c = sw_bars % 10000u;                  /* the counter: the bars played */
             for (i = 0; i < 4u; i++) { REC.dk_count[3u - i] = (char)('0' + c % 10u); c /= 10u; }

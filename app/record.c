@@ -90,6 +90,7 @@ typedef struct {
     uint16_t dk_ring;                   /* the ring turned: 65536 a turn (reel s at s sixths round from the top) */
     uint8_t dk_sel, dk_dim;             /* the reel at the top (its roller lit); dim: the others faded (the ring turning) */
     uint8_t dk_rec;                     /* REC armed onto a reel (its number + 1): the lamp on the capstan */
+    uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
@@ -503,6 +504,40 @@ static void dk_fray(uint16_t *px, int y0, int h, float xa, float ya, float xb, f
             rec_strip_box(px, y0, h, (int)(xa + dx * t) - 2, (int)(ya + dy * t) - 2, 4, 4, bg);
         }
 }
+/* the loop wheel (LOOP, STEPS): the LOOP's bar on a dark disc over the dimmed deck, turning once a bar under the head as
+ * Soft Wax's record did (stopped on STEPS: at STEP). Its 16 places round the rim, a notch in amber where it stabs, the
+ * root's letter where it changes; the bar's start a mark across the edge; the place under the head boxed, its
+ * length dots along the edge */
+static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
+{
+    const float C = (float)REC_C, TAU = 6.2831853f;
+    const uint16_t disc = dk_rgb(0x141414u, 0), rim = dk_rgb(0xB8B8B0u, 0), dot = dk_rgb(0x555555u, 0), hit = dk_rgb(DK_LEADER[0], 0), word = dk_rgb(0xE8E4D8u, 0);
+    uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn;
+    float ang = (float)pos * (TAU / 65536.0f);
+    int s, k;
+    (void)ink; (void)bg;
+    dk_disc(px, y0, h, C, C, 106.0f, 104.0f, rim);
+    dk_disc(px, y0, h, C, C, 104.0f, 0.0f, disc);
+    for (s = 0; s < 16; s++) {
+        float a = ang - (float)s * (TAU / 16.0f), sa = fm_sinf(a), ca = fm_cosf(a);
+        if (r->hit[s]) dk_line(px, y0, h, C + 88.0f * sa, C - 88.0f * ca, C + 100.0f * sa, C - 100.0f * ca, 4, hit);
+        else rec_strip_box(px, y0, h, (int)(C + 96.0f * sa) - 1, (int)(C - 96.0f * ca) - 1, 3, 3, dot);
+        if (r->hroot[s][0] && !(r->view >= 0 && s == (int)((r->view >> 12) & 15))) {
+            int lw = 6 * (int)rec_slen(r->hroot[s]) - 1, lx = (int)(C + 76.0f * sa), ly = (int)(C - 76.0f * ca);
+            rec_strip_text(px, y0, h, lx - lw / 2, ly - 3, r->hroot[s], word);
+        }
+    }
+    if (r->bar_mark) dk_line(px, y0, h, C + 82.0f * fm_sinf(ang), C - 82.0f * fm_cosf(ang), C + 104.0f * fm_sinf(ang), C - 104.0f * fm_cosf(ang), 2, word);
+    if (r->view >= 0) {                                 /* STEPS: the place under the head, boxed; its length along the edge */
+        rec_strip_box(px, y0, h, REC_C - 7, 16, 15, 1, word); rec_strip_box(px, y0, h, REC_C - 7, 30, 15, 1, word);
+        rec_strip_box(px, y0, h, REC_C - 7, 16, 1, 15, word); rec_strip_box(px, y0, h, REC_C + 7, 16, 1, 15, word);
+        for (k = 0; k < 8 * (int)r->cur_len; k += 2) {
+            float a = ((float)k + 0.5f) * (TAU / 128.0f);
+            rec_strip_box(px, y0, h, (int)(C + 109.0f * fm_sinf(a)), (int)(C - 109.0f * fm_cosf(a)), 2, 2, hit);
+        }
+    }
+    rec_strip_text(px, y0, h, REC_C - 11, REC_C - 3, "LOOP", word);
+}
 static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {
     const float C = (float)REC_C, RING = 70.0f, CAP = 25.0f, RO = 31.0f, TAU = 6.2831853f, ring = (float)r->dk_ring * (TAU / 65536.0f);
@@ -601,6 +636,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     if (r->deck_on) {                                   /* Reel: the deck; a card or a setup page's label over it, dimmed */
         rec_deck(r, px, y0, h, ink, bg);
+        if (r->lw_on && !r->help && !r->big) rec_wheel(r, px, y0, h, ink, bg);
         if (r->help || r->big) {
             float R = (float)r->big + 0.5f;
             if (r->b_inv && !r->help) { dk_disc(px, y0, h, (float)REC_C, (float)REC_C, R, R - 3.0f, ink); dk_disc(px, y0, h, (float)REC_C, (float)REC_C, R - 3.0f, 0.0f, bg); }
