@@ -12,8 +12,7 @@ int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
 int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static double now_ns(void) { struct timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1e9 + t.tv_nsec; }
-static double au_ns[16], fr_ns[16]; static uint32_t au_n[16], fr_n[16], lab_n[16], voices_max[16];
-static char tex_was[24];
+static double au_ns[16], fr_ns[16]; static uint32_t au_n[16], fr_n[16], voices_max[16];
 int main(int argc, char **argv)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
@@ -48,22 +47,20 @@ int main(int argc, char **argv)
         }
         if (++blocks % 23u == 0u) {                     /* a frame every ~33 ms of audio */
             uint32_t fs = (uint32_t)REC.pos >> 12;
-            for (int q = 0; q < 24; q++) tex_was[q] = rec_tex_for[q];
             fm1_ms += 33;
             double a = now_ns();
             app_frame(fm1_ms);
             double b = now_ns();
             if (!warm) {
                 fr_ns[fs] += b - a; fr_n[fs]++;
-                { int d = 0; for (int q = 0; q < 24; q++) d |= tex_was[q] != rec_tex_for[q]; lab_n[fs] += d; }
             }
         }
         if (warm && sw_bars == 2u) { warm = 0; bars0 = sw_bars; }
         if (!warm && sw_bars >= bars0 + (argc > 3 ? 8u : 40u)) break;
     }
-    printf("16th  audio us/block  voices  frame us  label remade (40 bars)\n");
+    printf("16th  audio us/block  voices  frame us  (40 bars)\n");
     for (int s = 0; s < 16; s++)
-        printf("%3d   %8.1f        %3u   %8.1f   %u\n", s + 1, au_ns[s] / au_n[s] / 1e3, voices_max[s],
-               fr_n[s] ? fr_ns[s] / fr_n[s] / 1e3 : 0.0, lab_n[s]);
+        printf("%3d   %8.1f        %3u   %8.1f\n", s + 1, au_ns[s] / au_n[s] / 1e3, voices_max[s],
+               fr_n[s] ? fr_ns[s] / fr_n[s] / 1e3 : 0.0);
     return 0;
 }

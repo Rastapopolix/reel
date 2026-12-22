@@ -272,12 +272,10 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         if (l->g < 0.0f) l->g = lp->level;
         else l->g += (lp->level - l->g) * (1.0f / (0.005f * DR));
         float o = l->y * l->g * d->purge_g;
-        d->vis[i] += o * o;
         acc_l += o * fm_sqrtf(0.5f * (1.0f - pan));
         acc_r += o * fm_sqrtf(0.5f * (1.0f + pan));
     }
     *ol = acc_l; *or_ = acc_r;
-    d->vis_n++;
 
     if (d->purge == 1) {                                /* fade out over ~40 ms, then empty the pool (delay_block) */
         d->purge_g -= 1.0f / (0.04f * DR);

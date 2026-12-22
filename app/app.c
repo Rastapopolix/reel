@@ -132,7 +132,6 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/reels.c"
 #include "../dsp/engine.c"
 #define REC_POOL __attribute__((section(".pool")))
-#define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
 #include "boot.c"
 #include "tape.c"                                       /* the reels' loops of notes */
@@ -1064,7 +1063,6 @@ static uint32_t sw_init_ms;                             /* INIT pressed at (sw_i
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
-static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t rl_said_ms; static char rl_said[10];   /* a reel key's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
@@ -1512,17 +1510,7 @@ static void sw_draw(void)
             return;
         }
     }
-    rec_wear(&REC, now - sw_frame_ms > 200u ? 200u : now - sw_frame_ms);
     sw_frame_ms = now;
-    REC.mark = sw_mark;
-    str_cpy(REC.label, NOTE_NAME[(uint32_t)((int32_t)sw_root + 120 + E.chord.p.transpose) % 12u], 4);
-    if (knob[K_CHORD] == CH_SCALE) {                    /* the chord's lowest note and the scale */
-        float nt[CHORD_MAX];
-        int nn = chord_notes(&E.chord.p, (int)sw_root, nt);
-        str_cpy(REC.label, NOTE_NAME[(uint32_t)(nn > 0 ? (int)nt[0] : (int)sw_root) % 12u], 4);
-        str_cpy(REC.label + str_len(REC.label), SCALE_LABEL[knob[K_SCALE]], 4);
-    } else
-        str_cpy(REC.label + str_len(REC.label), CHORD_LABEL[knob[K_CHORD]], 6);
     {                                                   /* the tempo: a 16th's frames */
         uint32_t bpm10 = (uint32_t)(44100.0f * 60.0f * 256.0f * 10.0f / 4.0f / (float)sw_f16 + 0.5f);
         fmt_int(REC.tempo, (int32_t)(bpm10 / 10u));
@@ -1531,11 +1519,7 @@ static void sw_draw(void)
             REC.tempo[n] = '.'; REC.tempo[n + 1] = (char)('0' + bpm10 % 10u); REC.tempo[n + 2] = 0;
         }
     }
-    REC.hold = (uint8_t)ln_held();
-    REC.burn = (uint8_t)(ln_burn[0] | ln_burn[1] << 1 | ln_burn[2] << 2 | ln_burn[3] << 3);
-    REC.rev = (uint8_t)(sw_rev ? 15u : (uint32_t)(ln_rev[0] | ln_rev[1] << 1 | ln_rev[2] << 2 | ln_rev[3] << 3));
     REC.purge = (uint8_t)(E.delay.purge != 0);
-    REC.muted = (uint8_t)(!knob[K_LON_A] | !knob[K_LON_B] << 1 | !knob[K_LON_C] << 2 | !knob[K_LON_D] << 3);
     {   /* the page the knobs are on, large; the load only while it is high (always on ABOUT) */
         static uint32_t high;
         high = cpu >= (high ? 80u : 88u);
@@ -1669,9 +1653,8 @@ static void sw_draw(void)
         REC.pos_drawn = (uint16_t)(REC.pos + rv_lead16((d > 250u ? 250u : d) * 3u / 4u));
         fr_at = st;
     }
-    REC.deck_on = 1;                                    /* Reel: the deck, always (LOOP and STEPS: the loop wheel over it) */
-    REC.lw_on = (uint8_t)(sw_page == PG_STEPS || sw_page == PG_LOOP);
-    if (REC.deck_on) {
+    REC.lw_on = (uint8_t)(sw_page == PG_STEPS || sw_page == PG_LOOP);   /* LOOP and STEPS: the loop wheel over the deck */
+    {
         uint32_t i, k, q = RL_TPB / 4u;
         for (i = 0; i < RL_REELS; i++) {
             const RlReel *e = &rl_reel[i];
@@ -2021,7 +2004,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
-    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) oc_used = 1;   /* (SAVE + OCT+: nothing, and no octave) */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
@@ -2569,7 +2552,6 @@ static uint32_t sw_loop_gate, sw_loop_vel;              /* LOOP's place: its len
 static void sw_groove_stab(uint32_t accent)
 {
     sw_stab((int)sw_root, sw_loop_vel ? 0.3f + 0.7f * (float)sw_loop_vel / 127.0f : accent ? 0.9f : 0.75f);
-    rec_stab(&REC, sw_vpos16());
     sw_gate_left = sw_loop_gate ? sw_loop_gate : 1u;
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
@@ -3011,7 +2993,6 @@ static void sw_midi(void)                               /* the events due by thi
         sw_root = r;
         if (sw_live()) {                                /* (stopped, or HAND: the notes play) */
             sw_stab((int)r, 0.5f + 0.5f * (float)mf.low_vel / 127.0f);
-            rec_stab(&REC, sw_vpos16());
             mf.stabbed = 1;
             if (mf_lowest() == 128u) { sw_release(); mf.stabbed = 0; }
         }
@@ -3056,7 +3037,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         uint32_t e = ev_q[ev_r & 15u];
         ev_r++;
         switch (e >> 8) {
-        case EV_STAB: sw_stab((int)(e & 0xFFu), 0.85f); rec_stab(&REC, sw_vpos16()); break;
+        case EV_STAB: sw_stab((int)(e & 0xFFu), 0.85f); break;
         case EV_RELEASE: sw_release(); break;
         case EV_THROW: sw_throw(); break;
         case EV_RETUNE: sw_retune(); break;
@@ -3107,9 +3088,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         sw_vis_turn(f);
         E.tape.p.rev_hz = rv_v;                         /* SURFACE: WARP once a turn; the crackle while the record turns */
         E.tape.p.turn = rv_run && rv_vrun > 0.0f ? fm_minf(1.0f, rv_v / rv_vrun) : 0.0f;
-        rec_cut(&REC, sw_vpos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
-        E.delay.vis[0] = E.delay.vis[1] = E.delay.vis[2] = E.delay.vis[3] = 0.0f;
-        E.delay.vis_n = 0;
+        REC.pos = (uint16_t)sw_vpos16();                /* where the bar is, for the loop wheel */
         for (i = 0; i < BLOCK; i++) {                   /* Q15 (the platform's -6 dBFS ceiling), the master knob */
             out[2u * (j + i)] = (int32_t)(fm_clampf(sw_L[i], -1.0f, 1.0f) * vol);
             out[2u * (j + i) + 1u] = (int32_t)(fm_clampf(sw_R[i], -1.0f, 1.0f) * vol);
