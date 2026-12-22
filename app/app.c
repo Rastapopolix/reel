@@ -134,6 +134,8 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
 #include "boot.c"
+#include "tape.c"                                       /* the reels' loops of notes */
+static void rl_test_frame(void);
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
@@ -1597,6 +1599,24 @@ static void sw_draw(void)
         REC.pos_drawn = (uint16_t)(REC.pos + rv_lead16((d > 250u ? 250u : d) * 3u / 4u));
         fr_at = st;
     }
+    REC.deck_on = (uint8_t)(REC.view < 0);              /* Reel: the deck (not on STEPS: its record shows the places) */
+    if (REC.deck_on) {
+        uint32_t i, k, f = (uint32_t)REC.pos_drawn & 0xFFFu, q = RL_TPB / 4u;   /* (the 16th so far: the spools turn smoothly) */
+        for (i = 0; i < RL_REELS; i++) {
+            const RlReel *e = &rl_reel[i];
+            uint32_t len = e->len, beats = len / RL_TPB, p, first = rl_first(i);
+            REC.dk_r[i] = (uint8_t)(!len ? 0u : beats <= 13u ? 10u : beats >= 31u ? 27u : 10u + (beats - 13u) * 17u / 18u);
+            REC.dk_nt[i] = 0;
+            if (!len) { REC.dk_turn[i] = 0; continue; }
+            p = sw_groove ? (rl_pos[i] + len - q + (q * f >> 12)) % len : rl_pos[i] % len;
+            REC.dk_turn[i] = (uint16_t)((p << 16) / len);
+            for (k = 0; k < e->n && k < 16u && first + k < RL_NOTES; k++) REC.dk_t[i][REC.dk_nt[i]++] = (uint8_t)(((uint32_t)rl_note[first + k].at << 8) / len);
+        }
+        REC.dk_ring = 0; REC.dk_sel = 0; REC.dk_dim = 0;
+        {   uint32_t c = sw_bars % 10000u;                  /* the counter: the bars played */
+            for (i = 0; i < 4u; i++) { REC.dk_count[3u - i] = (char)('0' + c % 10u); c /= 10u; }
+            REC.dk_count[4] = 0; }
+    }
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
         rec_strip(&REC, cv_px, (int)y, 120, swap16(T_THEME), swap16(T_BG), sw_frames);
@@ -1665,8 +1685,6 @@ static void sw_init(void)
     mu_pend = 0; mu_on = 0; sw_trim = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
-#include "tape.c"                                       /* the reels' loops of notes */
-static void rl_test_frame(void);
 #include "presets.c"
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is

@@ -215,7 +215,7 @@ int main(int argc, char **argv)
              ui_save(1); ok(pr_msg == PM_SAVED, "a save in DAY"));
         BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
         BOOT(ok(!sw_day && sw_vinyl == 1u && REC.vin == swap16(VINYL_INK[1]) && pr_used == 2u, "NIGHT kept, pressed OXBLOOD");
-             frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(VINYL_INK[1]); ok(k > 500u, "OXBLOOD: the record in its colour");
+             frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(VINYL_INK[1]); ok(!k, "Reel: the deck, no record to press in OXBLOOD");
              for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(SW_PAPER); ok(k > 500u, "OXBLOOD: label and words still paper");
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
