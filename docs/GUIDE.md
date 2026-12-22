@@ -755,11 +755,11 @@ received. A FADERS link wins over a fixed CC.
 
 ### MIDI out
 
-<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1, LEVEL CC 7"></p>
+<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1, REELS OUT OFF"></p>
 
 MIDI out lets Reel lead: a DAW, gear the computer passes MIDI on to, or up to four devices on a hub (with
-[USB HOST](#usb-host) on), follow its tempo and play its chords. It goes out over USB only: the FM-1's TRS jack is an
-input. Nothing goes out at power-on. The reels' notes stay in Reel for now.
+[USB HOST](#usb-host) on), follow its tempo and play its chords and its reels. It goes out over USB only: the FM-1's TRS jack is an
+input. Nothing goes out at power-on.
 
 **MIDI** (GLO, pressed four times):
 
@@ -768,7 +768,7 @@ input. Nothing goes out at power-on. The reels' notes stay in Reel for now.
 | 1 | CLOCK OUT | **ON**: MIDI clock (24 a quarter note) at Reel's tempo, to every device, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Reel follows a clock it sends none of its own. |
 | 2 | CHORDS OUT | **OFF**; **ALL** (the computer, or every device); or one device. The chord voice's notes (from the keys, the loop and MIDI in) as notes; Reel plays them as well. |
 | 3 | CHORD CH | Their channel, 1-16. |
-| 4 | LEVEL CC | Kept for the parts that come later; nothing is sent yet. |
+| 4 | REELS OUT | **OFF**, or a channel: the reels' notes go out on it, each held as long as it sounds (SPEED's pitch included; wear's dropouts drop them too), to where CHORDS OUT sends, or to every device while CHORDS OUT is OFF. STOP sends every note's off. |
 
 A device shows by its name (**RYTM**, **DIGITONE**, **USB MIDI**) while it is plugged in, else as **DEV 1** to **DEV
 4**. A device keeps its number: it gets the one it had, even after power-off and in another port of the hub. Every

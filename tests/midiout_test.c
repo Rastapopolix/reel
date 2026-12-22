@@ -3,7 +3,7 @@
  * CLOCK: 24 a quarter note, 96 a bar, while ON whether PLAY runs or not; Start just before the bar's first pulse when PLAY
  * starts, Stop when it stops; none while a clock is followed. CHORDS OUT: each stab's notes on CHORD CH, the last
  * stab's off first. PARTS and LANES: the bass, the pad, the drums each Soft Wax's, MIDI's (Soft Wax's own silent) or
- * both, to a device (the cable bits) on its channel; the drums on GM CH n or four lanes; LEVEL CC: the mixer's levels.
+ * both, to a device (the cable bits) on its channel (Reel: those went); REELS OUT: the reels' notes on their channel.
  * Every note on gets its note off. INIT and presets leave them. A device comes back to its DEV number. */
 #include <stdio.h>
 #include <math.h>
@@ -66,7 +66,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; skank();   /* SKANK: the groove's stabs (power-on: HAND) */
     usb.config = 1;                                     /* (a computer there: MIDI out has somewhere to go) */
 
-    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_LCC] == 7, "power-on: MIDI OUT off");
+    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_REELS] == 0, "power-on: MIDI OUT off");
     ok(pb_at(7, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
     sw_groove = 1; sw_restart = 1; run(4); key(3);
     ok(outs == 0, "off: nothing goes out, the stabs playing");
@@ -137,9 +137,9 @@ int main(void)
     }
 
     /* INIT and a preset leave MIDI OUT */
-    knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL; knob[K_MO_CH] = 7; knob[K_MO_LCC] = 95;
+    knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL; knob[K_MO_CH] = 7; knob[K_MO_REELS] = 9;
     sw_init();
-    ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL && knob[K_MO_CH] == 7 && knob[K_MO_LCC] == 95, "INIT leaves MIDI OUT");
+    ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL && knob[K_MO_CH] == 7 && knob[K_MO_REELS] == 9, "INIT leaves MIDI OUT");
     {
         static uint8_t s[PR_SLOT_LEN]; uint16_t key_[K_FD_SLOT]; pr_keys(key_);
         knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; pr_unpack(s, key_);
@@ -147,6 +147,24 @@ int main(void)
         ok(!K_ID[K_MO_CLOCK] && !K_ID[K_MO_CH] && sw_no_macro(K_MO_CHORDS), "MIDI OUT: in no preset, no macro");
     }
 
+    {   /* REELS OUT: the reels' notes on that channel, each as long as it sounds, every on off; OFF: none */
+        sw_groove = 0; run(0.2f); knob[K_MO_CHORDS] = MO_OFF; knob[K_MO_CLOCK] = 0; frame();
+        rl_clear(); rl_reel[0].len = 4u * RL_TPB; (void)rl_add(0, 0, RL_TPB, 62, 31); (void)rl_add(0, 2u * RL_TPB, 3u * RL_TPB / 2u, 65, 31);
+        uint32_t o0 = outs;
+        sw_groove = 1; sw_restart = 1; run(4.0f * sw_step_s * 8.0f);   /* (two passes) */
+        ok(!ons(o0, 3), "REELS OUT OFF: none");
+        sw_groove = 0; run(0.2f);
+        knob[K_MO_REELS] = 4; frame(); o0 = outs;
+        sw_groove = 1; sw_restart = 1; run(4.0f * sw_step_s * 8.0f - 0.05f);
+        uint32_t n62 = 0, n65 = 0, k, on_at = 0, off_at = 0;
+        for (k = o0; k < outs; k++) if (out[k].st == 0x93u && out[k].d2) { n62 += out[k].d1 == 62u; n65 += out[k].d1 == 65u; if (out[k].d1 == 62u && !on_at) on_at = k; }
+        for (k = on_at; k < outs; k++) if ((out[k].st == 0x83u || (out[k].st == 0x93u && !out[k].d2)) && out[k].d1 == 62u) { off_at = k; break; }
+        ok(n62 == 2u && n65 == 2u, "REELS OUT CH 4: each note once a pass, on channel 4");
+        ok(off_at > on_at, "its note off after it");
+        sw_groove = 0; run(0.2f);
+        ok(balanced(o0), "STOP: every note on off");
+        knob[K_MO_REELS] = 0; rl_clear(); frame();
+    }
     printf("midiout_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

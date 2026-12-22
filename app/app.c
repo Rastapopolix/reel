@@ -265,7 +265,7 @@ enum {
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
-    K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC,          /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the mixer's level CC; the device's, not a preset's */
+    K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the reels' notes (OFF or a channel); the device's, not a preset's */
     K_SF_CRACKLE, K_SF_HISS, K_SF_WARP, K_SF_JITTER,     /* SURFACE (FX, last): the record player's crackle, hiss, warp (slow wow), jitter (flutter); the device's, as MIDI OUT */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
@@ -336,7 +336,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PLACE", "ROOT", "LENGTH", "VELOCITY",                /* (PLACE: "STEPS PLACE" at the foot, not STEPS STEP) */
     "USB SEND", "USB REVERB", "USB DRY", "USB LOW CUT",
     "SLOT", "CC", "SETS", "IN",
-    "CLOCK OUT", "CHORDS OUT", "CHORD CH", "LEVEL CC",
+    "CLOCK OUT", "CHORDS OUT", "CHORD CH", "REELS OUT",
     "CRACKLE", "HISS", "WARP", "JITTER",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
@@ -369,7 +369,7 @@ static uint8_t K_MAX[K_COUNT] = {
     LP_MAX - 1, 48, 15, 20,
     20, 20, 20, 20,
     FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
-    1, MO_TO_N - 1, 15, 119,
+    1, MO_TO_N - 1, 15, 16,
     20, 20, 20, 20,
     PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
@@ -402,7 +402,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 0, 1, 16,
     10, 4, 20, 4,
     0, 32, K_FEEDBACK, 0,
-    0, MO_OFF, 0, 7,
+    0, MO_OFF, 0, 0,
     0, 0, 8, 6,
     0, 0, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
@@ -479,7 +479,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "STEP", "ROOT", "LEN", "VEL",
     "USND", "UREV", "UDRY", "UCUT",
     "SLOT", "CC", "SETS", "IN",
-    "CLK", "CHDS", "CH", "LVCC",
+    "CLK", "CHDS", "CH", "RLOT",
     "CRKL", "HISS", "WARP", "JITR",
     "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
@@ -495,7 +495,7 @@ static int sw_is_list(uint32_t k)
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE:
     case K_RT_SOUND: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_PATTERN: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
-    case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_LCC:
+    case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_REELS:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
         return 1;
@@ -1142,7 +1142,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
     case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
     case K_MO_CH: fmt_int(v, (int32_t)k + 1); return;
-    case K_MO_LCC: if (!k) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
+    case K_MO_REELS: if (!k) n = "OFF"; else { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_FD_CC: if (k > 127u) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_FD_TGT: n = sw_knob_short(k < K_FD_SLOT ? k : 0u); break;
     case K_FD_IN:
@@ -2607,6 +2607,31 @@ static void sw_stab_step(uint32_t pat);
 static uint32_t rl_rnd(void) { static uint32_t x = 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x; }
 static float rl_rndf(void) { return (float)(rl_rnd() >> 8) * (1.0f / 16777216.0f); }   /* 0 .. 1 */
 static float rl_wow[RL_REELS];                          /* each reel's wow, a slow wobble's phase */
+/* REELS OUT (MIDI's fourth): the reels' notes out on that channel, to where CHORDS OUT sends (else to all), each held
+ * as long as it sounds (its note off due a block at a time); STOP sends every one's off */
+#define RL_MO_N 24u
+static struct { uint32_t blocks; uint8_t note, ch, to; } rl_mo[RL_MO_N];
+static void rl_mo_off(uint32_t k) { mo_send_to(rl_mo[k].to, 0x80u | rl_mo[k].ch, rl_mo[k].note, 0); rl_mo[k].blocks = 0; }
+static void rl_mo_on(uint32_t note, float vel, float hold_s)
+{
+    uint32_t k, at = RL_MO_N, soon = 0, v = (uint32_t)(vel * 127.0f + 0.5f), ch = (sw_kv[K_MO_REELS] - 1u) & 15u;
+    uint32_t to = sw_kv[K_MO_CHORDS] != MO_OFF ? mo_bits(sw_kv[K_MO_CHORDS] - 1u) : 0u;
+    if (!sw_kv[K_MO_REELS] || note > 127u) return;
+    for (k = 0; k < RL_MO_N; k++) {
+        if (rl_mo[k].blocks && rl_mo[k].note == note && rl_mo[k].ch == ch) { rl_mo_off(k); at = k; break; }   /* (the same note again: off first) */
+        if (!rl_mo[k].blocks && at == RL_MO_N) at = k;
+        if (rl_mo[k].blocks && (!rl_mo[soon].blocks || rl_mo[k].blocks < rl_mo[soon].blocks)) soon = k;
+    }
+    if (at == RL_MO_N) { at = soon; rl_mo_off(at); }    /* (all in use: the one ending soonest, now) */
+    rl_mo[at].note = (uint8_t)note; rl_mo[at].ch = (uint8_t)ch; rl_mo[at].to = (uint8_t)to;
+    rl_mo[at].blocks = 1u + (uint32_t)(hold_s * 44100.0f / (float)BLOCK);
+    mo_send_to(to, 0x90u | ch, note, v < 1u ? 1u : v > 127u ? 127u : v);
+}
+static void rl_mo_block(uint32_t all)                   /* each block: the notes due off (all: STOP, every one) */
+{
+    uint32_t k;
+    for (k = 0; k < RL_MO_N; k++) if (rl_mo[k].blocks && (all || !--rl_mo[k].blocks)) { rl_mo[k].blocks = 1; rl_mo_off(k); }
+}
 static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, float rate, float ghost)
 {
     float a = (float)r->age * (1.0f / (float)RL_AGE_MAX), v, hold, wob;
@@ -2616,6 +2641,7 @@ static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, flo
     wob = a * (0.35f * fm_sinf(rl_wow[i]) + 0.3f * (rl_rndf() - 0.5f));     /* semitones: wow, flutter */
     reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)) + wob, v, hold, r->sound,
                   ((float)r->pan - (float)RL_MID) / (float)RL_MID, 1.0f - 0.85f * a);
+    if (ghost == 0.0f) rl_mo_on((uint32_t)((int)e->note + rl_semis(r->speed)), v > 1.0f ? 1.0f : v, hold);   /* (REELS OUT; no ghosts) */
 }
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
@@ -2623,6 +2649,7 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
     uint32_t i, k;
     float tick = (float)f * (1.0f / (256.0f * 6.0f)), adv = (float)BLOCK / tick, sec = tick * (1.0f / 44100.0f);   /* (frames a tick; ticks a block) */
     rl_clock += adv;                                    /* (the tempo's clock, stopped too: ADD's) */
+    rl_mo_block(!sw_groove);                            /* (REELS OUT's notes off when due; STOP: all) */
     if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_ph[i] = 0.0f; } return; }
     if (!on) { on = 1; for (i = 0; i < RL_REELS; i++) rl_ph[i] = -0.001f; }   /* (the notes at 0 sound on the first block) */
     for (i = 0; i < RL_REELS; i++) {
