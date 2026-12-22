@@ -14,6 +14,7 @@ def reel_svg(fg, bg, uid, size=480, off=0.0, sel=None, pointer=False, ticks=True
     """layout D, bold: each loop a belt of its colour, each spool solid colour with a hub; reel E ink on paper, cream on black"""
     cols = list(LC)
     if bg == "#e8e0cc": cols[4] = "#080808"
+    if bg == WHITE: cols[4] = NAVY                        # (the site by day: cream would vanish on white)
     def spool(i):
         a = math.radians(ANG[i] + off); r = 12 + (LENS[i] - 13) * 0.8
         return HX + ORB * math.cos(a), HY + ORB * math.sin(a), r, a
@@ -56,6 +57,7 @@ def main():
     img = ROOT / "docs/img"
     out = {
         "reels.svg": reel_svg(WHITE, NAVY, "hero", 480, label="Reel: six coloured tape spools round a capstan"),
+        "reels-day.svg": reel_svg(NAVY, WHITE, "day", 480, label="Reel: six coloured tape spools round a capstan"),
         "reel-icon.svg": reel_svg(WHITE, NAVY, "icon", 64, ticks=False, label="Reel"),
         "screen-reels.svg": reel_svg(SCR, "#000000", "a", 240, label="The screen: six reels round the capstan"),
         "screen-choose.svg": reel_svg(SCR, "#000000", "b", 240, off=-120, sel=2, pointer=True, label="Choosing a reel: the ring turned, the green reel under the pointer"),
