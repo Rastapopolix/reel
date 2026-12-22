@@ -593,11 +593,12 @@ function saveFlash(sectors) {
 
 
 // ------------------------------------------------------------------ SAVE / LOAD PRESETS: the install page's file
-// The firmware's own backup (app/presets.c pr_sysex), as the install page speaks it to an FM-1 over USB: F0 7D 'S' 'W'
-// cmd .. F7. 01 asks: 10 n, then n chunks 11 i. A file is the restore's messages, 02 i .. each, then 03; the firmware
-// answers 12 i to each and 13 r at the end (0 written; 1 not whole or not sound, nothing written).
+// The firmware's own backup (app/presets.c pr_sysex), as the install page speaks it to an FM-1 over USB: F0 7D 'R' 'L'
+// cmd .. F7. 01 asks: 10 nh nl, then n chunks 11 ih il (numbers in two bytes, the high seven bits first). A file is the
+// restore's messages, 02 ih il .. each, then 03; the firmware answers 12 ih il to each and 13 r at the end (0 written;
+// 1 not whole or not sound, nothing written).
 const sx = (() => {
-  const HDR = [0xF0, 0x7D, 0x53, 0x57], say = (t) => { document.getElementById("pr-state").textContent = t; };
+  const HDR = [0xF0, 0x7D, 0x52, 0x4C], num = (m) => m[5] << 7 | m[6], say = (t) => { document.getElementById("pr-state").textContent = t; };
   const ours = (m, cmd) => m && m.length >= 6 && HDR.every((b, i) => m[i] === b) && m[4] === cmd;
   let inbox = [], acks = [], part = [], busy = false;
   const wait = async (pick, ms) => {
@@ -635,12 +636,12 @@ const sx = (() => {
       await put([...HDR, 0x01, 0xF7]);
       const head = await answer(0x10);
       if (!head) throw new Error("The simulator didn't answer. Reload the page and try again.");
-      const n = head[5];
+      const n = num(head);
       if (!n) throw new Error("No presets saved here yet: SAVE, then turn KNOB 3 right twice to keep one.");
       const chunks = [];
       for (let i = 0; i < n; i++) {
         const m = await answer(0x11);
-        if (!m || m[5] !== i) throw new Error(`The file stopped at part ${i + 1} of ${n}. Try again.`);
+        if (!m || num(m) !== i) throw new Error(`The file stopped at part ${i + 1} of ${n}. Try again.`);
         chunks.push(m);
       }
       const out = chunks.flatMap((m) => [...HDR, 0x02, ...m.slice(5)]).concat([...HDR, 0x03, 0xF7]);
@@ -657,14 +658,14 @@ const sx = (() => {
     const b = new Uint8Array(await f.arrayBuffer()), msgs = [];
     for (let i = 0; i < b.length; i++) if (b[i] === 0xF0) { const j = b.indexOf(0xF7, i); if (j < 0) break; msgs.push(Array.from(b.slice(i, j + 1))); i = j; }
     const parts = msgs.filter((m) => ours(m, 0x02));
-    if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => m[5] !== i || m.length !== 71)) { say(`${f.name}: not a Soft Wax presets file.`); return; }
+    if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => num(m) !== i || m.length !== 72)) { say(`${f.name}: not a Reel presets file.`); return; }
     if (!confirm(`Load ${f.name}? It replaces all seven presets and the FADERS links in the simulator.`)) return;
     busy = true; inbox = [];
     try {
       for (let i = 0; i < parts.length; i++) {
         await put(parts[i]);
         const a = await answer(0x12, 1000);
-        if (!a || a[5] !== i) throw new Error(`The simulator didn't take part ${i + 1} of ${parts.length}. Nothing was changed.`);
+        if (!a || num(a) !== i) throw new Error(`The simulator didn't take part ${i + 1} of ${parts.length}. Nothing was changed.`);
       }
       await put(msgs[msgs.length - 1]);
       const r = await answer(0x13, 4000);
