@@ -138,6 +138,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 static void rl_test_frame(void);
 static void rl_head_frame(void);
 static void rl_set_frame(void);
+static void rl_key(uint32_t which, uint32_t save);
 static void rl_auto_frame(void);
 static uint32_t rl_auto_bars(uint32_t rate) { return 32u - rate * 3u / 2u; }   /* AUTO RATE: a new loop every 32 .. 2 bars */
 static void rl_place_turn(int32_t st);
@@ -213,7 +214,8 @@ static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded 
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
 static uint32_t rl_arm;                                 /* REC armed on a REEL page: the keys onto the reel at the top (its number + 1) */
-static uint32_t rl_kdown, rl_kat, rl_knote;             /* a key recording: which (+ 1), its start (ticks), its note */
+static uint32_t rl_kdown, rl_kat, rl_knote;
+static uint32_t rl_was_down;                            /* the keys down last frame (ADD hears them let go) */             /* a key recording: which (+ 1), its start (ticks), its note */
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
@@ -1056,6 +1058,7 @@ static uint8_t un_redo;                                 /* 1: UNDO done, the nex
 static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
+static uint32_t rl_said_ms; static char rl_said[10];   /* a reel key's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 /* drawn ahead: a frame takes 80-170 ms on the FM-1 (longer while a stab rings: its voices take the CPU), and reaches the
@@ -1645,6 +1648,7 @@ static void sw_draw(void)
     if (uh.want && !sw_sync) str_cpy(REC.corner_br2, uh.run ? "USB HOST" : "HOST: NONE", 12);   /* (a device found, or none yet) */
 #endif
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
+    if (rl_said_ms && fm1_ms - rl_said_ms < 1500u) { str_cpy(REC.corner[3], rl_said, 8); REC.corner_inv = 0; }
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
@@ -1962,6 +1966,12 @@ static void app_frame(uint32_t m)
         sv_tap = 0;
     }
 #endif
+    if (sv_held && (press >> PB_ID[4]) & 1u) {          /* SAVE + ARP: AUTO on or off, from any page (the design: one move) */
+        press &= ~(1u << PB_ID[4]);
+        knob[K_AU_ON] = !knob[K_AU_ON];
+        str_cpy(rl_said, knob[K_AU_ON] ? "AUTO ON" : "AUTO OFF", sizeof rl_said); rl_said_ms = fm1_ms;
+        sv_tap = 0;
+    }
     if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the next look, kept: NIGHT, DAY, then NIGHT's
                                                          * pressings OXBLOOD, BOTTLE, DUB BLUE, and NIGHT (PAPER) again */
         press &= ~(1u << SW_BTN_LOOK);
@@ -2034,12 +2044,14 @@ static void app_frame(uint32_t m)
         if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; delay_purge(&E.delay); }
     }
     if (down && !br_on) E.m.brake = 1.0f;               /* (a key after a BRAKE: the dry parts back) */
+    for (i = 0; i < 27u; i++) if (!sw_key_black(i) && !(notes >> i & 1u) && (rl_was_down >> i & 1u)) rl_hear_off(41u + i);   /* (ADD: a white key let go) */
+    rl_was_down = notes;
     for (i = 0; i < 27u; i++) {
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
             uint32_t mv = sw_key_place(i);
-            if (mv >= MV_COUNT + MACROS) {                 /* DRUMS, BASS: mute or bring back */
-                if (down & bit) mu_to(mu_wants() ^ (mv == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS));
+            if (mv >= MV_COUNT + MACROS) {                 /* the reels' keys: POLY TWIN (SAVE: ADD), the last FREEZE (SAVE: ERASE) */
+                if (down & bit) rl_key(mv - MV_COUNT - MACROS, (fm1_in.buttons >> SW_BTN_SAVE) & 1u);
                 continue;
             }
             if (mv >= MV_COUNT && mv < MV_COUNT + MACROS) {    /* a macro key: held, its knobs move */
@@ -2085,7 +2097,8 @@ static void app_frame(uint32_t m)
             else sw_rev = !sw_rev;
         } else if (down & bit) {                        /* a root: F1 .. G3 (key 0 = MIDI 41) */
             uint32_t loop = knob[K_PATTERN] == PAT_LOOP && sw_groove;
-            sw_root = 41u + i;                         /* (OCTAVE and TRANSPOSE: on the notes, chord_notes) */
+            sw_root = 41u + i;
+            rl_hear_on(41u + i);                        /* (ADD listens, always) */                         /* (OCTAVE and TRANSPOSE: on the notes, chord_notes) */
             if (knob[K_KMODE]) {                        /* NOTES: this key joins the hand held (a new hand: none held) */
                 uint32_t own = notes & sw_white_mask() & ~bit ? sw_own : 0u, j, n = 0;
                 float nt[CHORD_MAX];
@@ -2282,10 +2295,8 @@ static void app_frame(uint32_t m)
         uint32_t k, p = 0, on;                          /* key while its moves are in; DRUMS and BASS while muted */
         if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
                              (i == MV_THROW && E.throw_armed);   /* (THROW: while a throw waits) */
-        else if (i >= MV_COUNT + MACROS) {
-            uint32_t b = i == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS;
-            on = mu_pend && ((mu_want ^ mu_on) & b) ? (fm1_ms >> 6) & 1u : (mu_on & b) != 0u;
-        } else {
+        else if (i >= MV_COUNT + MACROS)                /* FREEZE: lit while the reel at the top is frozen */
+            on = i > MV_COUNT + MACROS && (rl_reel[knob[K_RL_RING] % RL_REELS].flags & RLF_FROZEN); else {
             uint32_t j;
             on = (mc_held >> (i - MV_COUNT)) & 1u;
             for (j = 0; j < 4u; j++) on |= mc_amt[i - MV_COUNT][j] > 0.0f;
@@ -2584,6 +2595,7 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
     static uint32_t on;
     uint32_t i, k;
     float tick = (float)f * (1.0f / (256.0f * 6.0f)), adv = (float)BLOCK / tick, sec = tick * (1.0f / 44100.0f);   /* (frames a tick; ticks a block) */
+    rl_clock += adv;                                    /* (the tempo's clock, stopped too: ADD's) */
     if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_ph[i] = 0.0f; } return; }
     if (!on) { on = 1; for (i = 0; i < RL_REELS; i++) rl_ph[i] = -0.001f; }   /* (the notes at 0 sound on the first block) */
     for (i = 0; i < RL_REELS; i++) {
@@ -2758,6 +2770,32 @@ static void rl_auto_frame(void)                         /* main loop */
     if (!knob[K_AU_ON] || !sw_groove) { on = 0; return; }
     if (!on) { on = 1; bars_at = sw_bars; rl_auto_make(); return; }
     if (sw_bars - bars_at >= rl_auto_bars(knob[K_AU_RATE]) && sw_bars != 0xFFFFFFFFu) { bars_at = sw_bars; rl_auto_make(); }
+}
+/* the reels' two black keys (the design's ADD, FREEZE, TWIN, ERASE on the two Soft Wax muted with): POLY: TWIN, the
+ * reel at the top copied onto a free reel (else the most worn), a little fast (TWIN DRIFT), so the two phase apart;
+ * SAVE + POLY: ADD, the phrase just played (the reel's own length's worth) a loop on the reel at the top if it is
+ * empty, else on a free one. The last key: FREEZE the reel at the top, or not; SAVE + it: ERASE it */
+static void rl_key(uint32_t which, uint32_t save)
+{
+    uint32_t r = knob[K_RL_RING] % RL_REELS, d;
+    char *w = rl_said;
+    if (!which && !save) {
+        d = rl_free_reel(r);
+        if (!rl_reel[r].len || d >= RL_REELS) str_cpy(w, "NO TWIN", sizeof rl_said);
+        else { rl_twin(r, d, 2u); str_cpy(w, "TWIN A", sizeof rl_said); w[5] = (char)('A' + d); }
+    } else if (!which) {
+        d = rl_reel[r].len ? rl_free_reel(r) : r;
+        if (rl_add_heard(d)) { str_cpy(w, "ADD A", sizeof rl_said); w[4] = (char)('A' + d); }
+        else str_cpy(w, "NOTHING", sizeof rl_said);
+    } else if (!save) {
+        rl_reel[r].flags ^= RLF_FROZEN;
+        str_cpy(w, rl_reel[r].flags & RLF_FROZEN ? "FROZEN" : "THAWED", sizeof rl_said);
+    } else {
+        if (rl_arm == r + 1u) { rl_arm = 0; rl_kdown = 0; }
+        rl_erase(r);
+        str_cpy(w, "ERASED", sizeof rl_said);
+    }
+    rl_said_ms = fm1_ms;
 }
 static void rl_test_frame(void)                         /* main loop */
 {

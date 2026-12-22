@@ -187,7 +187,7 @@ don't line up. It is off at power-on, and off does nothing.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | AUTO | ON: a loop comes at once, then another every AUTO RATE bars. |
+| 1 | AUTO | ON: a loop comes at once, then another every AUTO RATE bars. From any page: hold SAVE and press ARP. |
 | 2 | AUTO RATE | How often: every 32 bars, down to every 2. |
 | 3 | DENSITY | 1 to 4 notes each new loop. |
 | 4 | AUTO RANGE | How many octaves (1 to 3, up from C3) the notes spread over. |
@@ -206,7 +206,7 @@ the tape as it is. Not kept in a preset.
 ## The keys
 
 > **In short:** white keys play chords (and are recorded onto a reel while REC is armed on a REEL page). The first
-> four black keys are the dub moves, the next five are performance macros.
+> four black keys are the dub moves, the next five are performance macros, the last two the reels' TWIN and FREEZE.
 
 The FM-1's 27 keys run from F to G.
 
@@ -229,7 +229,8 @@ Hold several together and that is your chord, exactly as you hold it. Up to as m
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
 | 4 (C#) | OP4 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
-| 10, 11 | POLY, (none) | free | Nothing yet. They are kept for the reels' own moves (the design: ADD, FREEZE, TWIN, ERASE). |
+| 10 (D#) | POLY | **TWIN** | The reel at the top copied onto a free reel (or the most worn), running a little fast, so the two drift apart and back: Reich's phasing. With **SAVE** held: **ADD**, what you just played (the last stretch as long as the reel's own length) becomes a loop, on the reel at the top if it is empty, else on a free one, placed as you played it. Reel always listens, armed or not. |
+| 11 (F#) | (none, the last) | **FREEZE** | The reel at the top stops ageing, or ages again. Lit while it is frozen. With **SAVE** held: **ERASE**, the reel at the top emptied. |
 
 ## Buttons and knobs
 
@@ -283,7 +284,7 @@ home, playing his flute.
 | **PLAY** | The reels and the groove on and off. Lit while they run. |
 | **REC** | On a REEL page: arms recording onto the reel at the top ([Recording onto a reel](#recording-onto-a-reel)). Elsewhere: arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press ARP: AUTO on or off. Press POLY: ADD. Press the last key: ERASE. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
