@@ -725,7 +725,9 @@ The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a
 into the **TRS MIDI input**.
 
 - **Clock:** Reel follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops,
-  and Song Position is followed. The corner shows `USB CLOCK` or `TRS CLOCK`.
+  and Song Position is followed. The reels move a tick (1/24 beat) with each of the clock's pulses, so they stay in
+  step with it however long they run, and a reel's SPEED and DRIFT move against it by their exact ratios. Start puts
+  every reel at its start; Song Position puts each where it would be by then. The corner shows `USB CLOCK` or `TRS CLOCK`.
 - **Notes**, any channel: a chord you play sounds in the chord voice, and its lowest note is the root. With PLAY on and a pattern other
   than HAND, the notes set the groove's root instead, as the keys do.
 - **Fixed CCs**, any channel:

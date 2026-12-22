@@ -264,6 +264,28 @@ int main(void)
             ok(K_ID[K_RC_LEN] == 147u && K_ID[K_RC_TWIN] == 148u && sw_spare(K_RC_SPARE1), "REC's two saved (147, 148), two places spare");
             rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* a MIDI clock followed: the reels a tick a pulse, in step however long; DRIFT and HALF by their exact ratios;
+             * Start at their starts; Song Position each where it would be */
+            static uint32_t smp; uint32_t pulses = 0; double next = 0.0;
+            #define MIN(st, a, b) do { uint32_t w_ = mi_w % (uint32_t)(sizeof midi_in_q / sizeof midi_in_q[0]); midi_in_q[w_] = 0x0Fu | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24; midi_in_time[w_] = smp * 544u; midi_in_source[w_] = 1; mi_w++; } while (0)
+            sw_groove = 0; run(0.2f); rl_clear();
+            for (int r = 0; r < 3; r++) rl_reel[r].len = 16u * RL_TPB;
+            rl_reel[1].drift = 20; rl_reel[2].speed = 25;
+            MIN(0xFA, 0, 0);
+            for (int b = 0; b < (int)(30.0f * 44100.0f / BLOCK); b++) {   /* (30 s at 120 BPM: 1440 pulses) */
+                while ((double)smp >= next) { MIN(0xF8, 0, 0); pulses++; next += 44100.0 / 48.0; }
+                if (blocks++ % 23u == 0u) frame();
+                block(); smp += BLOCK;
+            }
+            float want0 = fmodf((float)pulses, 16.0f * RL_TPB), want1 = fmodf((float)pulses * 1.01f, 16.0f * RL_TPB), want2 = fmodf((float)pulses * 0.5f, 16.0f * RL_TPB);   /* (the first pulse after Start: tick 0, the reel then at 1) */
+            printf("  MIDI clock, %u pulses: A %.2f (%.2f), B with DRIFT %.2f (%.2f), C at HALF %.2f (%.2f)\n", pulses, rl_ph[0], want0, rl_ph[1], want1, rl_ph[2], want2);
+            ok(sw_sync && fabsf(rl_ph[0] - want0) < 0.02f && fabsf(rl_ph[1] - want1) < 0.05f && fabsf(rl_ph[2] - want2) < 0.02f, "a clock followed: the reels exactly a tick a pulse after 1440 of them, DRIFT and HALF by their exact ratios");
+            MIN(0xF2, 37, 0); block(); smp += BLOCK;
+            ok(fabsf(rl_ph[0] - 222.0f) < 0.01f && fabsf(rl_ph[2] - 111.0f) < 0.01f, "Song Position 37: A at 222 ticks, C (HALF) at 111");
+            MIN(0xFC, 0, 0); block(); smp += BLOCK;
+            sw_groove = 0; sw_sync = 0; run(0.2f); rl_clear();
+            rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");

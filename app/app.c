@@ -2645,13 +2645,31 @@ static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, flo
 }
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
-    static uint32_t on;
+    static uint32_t on, placed;
     uint32_t i, k;
     float tick = (float)f * (1.0f / (256.0f * 6.0f)), adv = (float)BLOCK / tick, sec = tick * (1.0f / 44100.0f);   /* (frames a tick; ticks a block) */
+    {   /* a MIDI clock followed: a tick a pulse, counted, not the tempo's estimate, so the reels stay in step with it
+         * however long they run; SPEED and DRIFT move against it by their exact ratios */
+        static uint32_t seen;
+        uint32_t p = rl_pulses, d = p - seen;
+        seen = p;
+        if (sw_sync) adv = (float)(d > 48u ? 48u : d);
+    }
     rl_clock += adv;                                    /* (the tempo's clock, stopped too: ADD's) */
+    if (rl_seek >= 0) {                                 /* Start, Song Position: each reel where it would be (its own rate) */
+        float at = (float)rl_seek;
+        rl_seek = -1;
+        for (i = 0; i < RL_REELS; i++) {
+            float fl = (float)rl_reel[i].len, x = at * rl_rate(&rl_reel[i]);
+            if (!rl_reel[i].len) continue;
+            x -= (float)(uint32_t)(x / fl) * fl;
+            rl_ph[i] = x - 0.001f;                      /* (a note there sounds with the next pulse) */
+        }
+        if (sw_groove) on = 1; else placed = 1;        /* (stopped: kept for when it starts) */
+    }
     rl_mo_block(!sw_groove);                            /* (REELS OUT's notes off when due; STOP: all) */
     if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_ph[i] = 0.0f; } return; }
-    if (!on) { on = 1; for (i = 0; i < RL_REELS; i++) rl_ph[i] = -0.001f; }   /* (the notes at 0 sound on the first block) */
+    if (!on) { on = 1; if (!placed) for (i = 0; i < RL_REELS; i++) rl_ph[i] = -0.001f; placed = 0; }   /* (the notes at 0 sound on the first block) */
     for (i = 0; i < RL_REELS; i++) {
         const RlReel *r = &rl_reel[i];
         uint32_t len = r->len, first = rl_first(i);
@@ -2940,6 +2958,7 @@ static void mf_pulse(uint32_t t, uint32_t src)
         sw_sync = src; mf.iv = 0.0f;
     }
     mf.last = t;
+    rl_pulses++;                                        /* (the reels: a tick a pulse) */
     if (++mf.pc >= 6u) { mf.pc = 0; sw_q8 = 0; sw_step_on(); }
     else sw_q8 = mf.pc * (sw_f16 / 6u);
 }
@@ -2979,7 +2998,7 @@ static void sw_midi(void)                               /* the events due by thi
         else if (st == 0xFAu || st == 0xFBu) {          /* Start, Continue */
             if (sw_sync && sw_sync != src && t - mf.last < MF_LOST) continue;
             sw_sync = src;
-            if (st == 0xFAu) { sw_step = 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u; }   /* the next pulse: the top */
+            if (st == 0xFAu) { sw_step = 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u; rl_seek = 0; }   /* the next pulse: the top (the reels' starts) */
             sw_groove = 1;
         } else if (st == 0xFCu) {                       /* Stop */
             if (sw_sync && sw_sync != src) continue;
@@ -2987,6 +3006,7 @@ static void sw_midi(void)                               /* the events due by thi
             sw_release();
         } else if (st == 0xF2u) {                       /* Song Position: in 16ths */
             sw_step = ((d1 | d2 << 7) + 15u) & 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u;
+            rl_seek = (int32_t)((d1 | d2 << 7) * (RL_TPB / 4u));   /* (each reel where it would be by then) */
         } else if ((st & 0xF0u) == 0x90u && d2) {
             mf.held[d1 >> 5] |= 1u << (d1 & 31u);
             if (!mf.gather) mf.low_vel = 0;
