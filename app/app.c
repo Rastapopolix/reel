@@ -978,16 +978,12 @@ static void sw_tap(void)
 #define SW_BLACK RGB(8, 8, 8)
 #define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
 static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
-/* VINYL (NIGHT only): the record pressed in a colour, a third tone; its label, the needle and every word stay paper */
-#define VINYLS 4u
-static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214)};
-static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
-static uint8_t sw_vinyl;
+static uint8_t sw_pal;                                  /* the deck's palette (record.c DK_PAL), in NIGHT and DAY */
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
     ux.theme = ux.text = ux.ink = sw_day ? SW_BLACK : SW_PAPER;
-    REC.vin = !sw_day && sw_vinyl % VINYLS ? swap16(VINYL_INK[sw_vinyl % VINYLS]) : 0u;
+    REC.day = sw_day; REC.pal = (uint8_t)(sw_pal % DK_PALS);
 }
 static void app_boot_settings(void) { sw_theme(); }     /* (NIGHT until the flash is read: pr_boot) */
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
@@ -1643,9 +1639,9 @@ static void sw_draw(void)
 #endif
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
     if (rl_said_ms && fm1_ms - rl_said_ms < 1500u) { str_cpy(REC.corner[3], rl_said, 8); REC.corner_inv = 0; }
-    if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
+    if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and the palette */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
-        str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
+        str_cpy(REC.corner_br2, DK_PAL[sw_pal % DK_PALS].name, 12);
     }
     t = fm1_ms;
     {   /* one turn for both strips (the audio moves pos meanwhile), drawn ahead by 3/4 of the frame's expected time */
@@ -1964,11 +1960,10 @@ static void app_frame(uint32_t m)
         str_cpy(rl_said, knob[K_AU_ON] ? "AUTO ON" : "AUTO OFF", sizeof rl_said); rl_said_ms = fm1_ms;
         sv_tap = 0;
     }
-    if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the other look, kept: NIGHT or DAY (Reel: Soft Wax's
-                                                         * record pressings went with the record) */
+    if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the other look, kept: NIGHT or DAY (the palette
+                                                         * stays: SAVE + OCT+) */
         press &= ~(1u << SW_BTN_LOOK);
         sw_day = !sw_day; pr_note(0x20u | sw_day);
-        if (sw_vinyl) { sw_vinyl = 0; pr_note(0x30u); }
         sw_theme();
         sw_look_ms = fm1_ms;
     }
@@ -2004,7 +1999,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
-    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) oc_used = 1;   /* (SAVE + OCT+: nothing, and no octave) */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; }   /* SAVE + OCT+: the next palette, kept (no octave) */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);

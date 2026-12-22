@@ -102,8 +102,11 @@ brake to catch it.
 
 <p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the spools and belts on paper"></p>
 
-**Day and night:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY (on paper). The
-corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
+**Day and night, and the palette:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY
+(on paper). Hold **SAVE** and press **OCT+** for the next palette, the reels' tape colours: LEADER (bright), FADED (soft),
+OXIDE (tape browns and greens) or SIGNAL (strong, for bright rooms). Each palette has its own colours for NIGHT and for
+DAY, and each reel keeps its place in it: reel 1 is always the yellow one, reel 2 the red one, and so on. The corner names
+the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
 
 ## The reels
 
@@ -293,7 +296,7 @@ home, playing his flute.
 | **PLAY** | The reels and the groove on and off. Lit while they run. |
 | **REC** | On a REEL page: arms recording onto the reel at the top ([Recording onto a reel](#recording-onto-a-reel)). Elsewhere: arms loop recording ([Loops](#loops)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press ARP: AUTO on or off. Press POLY: ADD. Press the last key: ERASE. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the other look (NIGHT, DAY). Press OCT+: the next palette. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press ARP: AUTO on or off. Press POLY: ADD. Press the last key: ERASE. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 

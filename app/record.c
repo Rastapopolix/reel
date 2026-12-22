@@ -69,8 +69,7 @@ typedef struct {
     uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
-    uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
-                                         * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
+    uint8_t pal, day;                   /* the deck's palette (DK_PAL), and DAY: its colours for a paper ground */
 } Record;
 
 static uint8_t rec_dial_r[27 * 27] REC_POOL, rec_dial_s[27 * 27] REC_POOL;   /* a dial: radius x 16, place round it (0 .. 250
@@ -249,7 +248,35 @@ static uint16_t dk_rgb(uint32_t rgb, int dim)           /* 0xRRGGBB as the panel
     v = (rr >> 3) << 11 | (g >> 2) << 5 | b >> 3;
     return (uint16_t)(v >> 8 | (v & 255u) << 8);
 }
-static const uint32_t DK_LEADER[6] = {0xF2C14Eu, 0xE8603Cu, 0x5FBF8Fu, 0x4FA3D9u, 0xE9E4D4u, 0xC77DD9u};   /* the leader tapes */
+/* the palettes: each reel's leader tape (its colour is the reel's: the same reel in every palette is the same hue's
+ * place), for NIGHT and for DAY (darker, and no white on paper) */
+#define DK_PALS 4u
+static const struct { const char *name; uint32_t lead[2][6]; } DK_PAL[DK_PALS] = {
+    {"LEADER", {{0xF2C14Eu, 0xE8603Cu, 0x5FBF8Fu, 0x4FA3D9u, 0xE9E4D4u, 0xC77DD9u},
+                {0xD39A12u, 0xCC4426u, 0x2A9464u, 0x2A78B8u, 0x4A4640u, 0x9A4FB2u}}},
+    {"FADED",  {{0xD9C38Au, 0xD49482u, 0x9CC2A8u, 0x9BB5CFu, 0xD8D2C4u, 0xBBA5CCu},
+                {0xA88A44u, 0xAE5E4Au, 0x5A8A6Eu, 0x5A7A9Cu, 0x6E675Cu, 0x86699Au}}},
+    {"OXIDE",  {{0xE0A04Au, 0xC0583Eu, 0xA4A84Eu, 0x62A69Cu, 0xE6D3A8u, 0xB07084u},
+                {0xB0741Eu, 0x92361Cu, 0x6A7024u, 0x33706Au, 0x7A6440u, 0x7C4458u}}},
+    {"SIGNAL", {{0xFFD400u, 0xFF4436u, 0x2FD35Au, 0x2A8CFFu, 0xFFFFFFu, 0xFF3DB4u},
+                {0xB89400u, 0xD8231Au, 0x0E8F36u, 0x0058CCu, 0x161616u, 0xC20E78u}}},
+};
+/* the deck's own tones, NIGHT and DAY: the ground (as sw_theme's), spools, hubs, the unlit, the lit (head, notes, roller),
+ * the counter's box and words, the tempo, REC's lamp. The spools, capstan and wheel stay dark in both */
+enum { DT_GROUND, DT_SPOOL, DT_HUB, DT_DARK, DT_TICK, DT_BOX, DT_WORD, DT_TEMPO, DT_LAMP, DT_N };
+static const uint32_t DK_TONE[2][DT_N] = {
+    {0x080808u, 0x262626u, 0xB8B8B0u, 0x555555u, 0xFFFFFFu, 0x101010u, 0xE8E4D8u, 0x9A9A9Au, 0xE8603Cu},
+    {0xE8E0CCu, 0x2B2926u, 0xB8B8B0u, 0x9A958Au, 0x161616u, 0x101010u, 0xE8E4D8u, 0x9A9A9Au, 0xD8231Au},
+};
+static uint16_t dk_tone(const Record *r, int t) { return dk_rgb(DK_TONE[r->day & 1u][t], 0); }
+static uint16_t dk_lead(const Record *r, int s, int dim)   /* a reel's leader; dim: two thirds of the way to the ground */
+{
+    uint32_t c = DK_PAL[r->pal % DK_PALS].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
+    int k;
+    if (!dim) return dk_rgb(c, 0);
+    for (k = 0; k < 24; k += 8) o |= (((c >> k & 255u) + 2u * (g >> k & 255u)) / 3u) << k;
+    return dk_rgb(o, 0);
+}
 static void dk_disc(uint16_t *px, int y0, int h, float cx, float cy, float rad, float hole, uint16_t c)   /* a disc, or a ring (hole > 0) */
 {
     int y = (int)(cy - rad), ye = (int)(cy + rad) + 1, x;
@@ -296,7 +323,8 @@ static void dk_fray(uint16_t *px, int y0, int h, float xa, float ya, float xb, f
 static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {
     const float C = (float)REC_C, TAU = 6.2831853f;
-    const uint16_t disc = dk_rgb(0x141414u, 0), rim = dk_rgb(0xB8B8B0u, 0), dot = dk_rgb(0x555555u, 0), hit = dk_rgb(DK_LEADER[0], 0), word = dk_rgb(0xE8E4D8u, 0);
+    const uint16_t disc = dk_rgb(0x141414u, 0), rim = dk_tone(r, DT_HUB), dot = dk_rgb(0x555555u, 0), word = dk_rgb(0xE8E4D8u, 0);
+    const uint16_t hit = dk_rgb(DK_PAL[r->pal % DK_PALS].lead[0][0], 0);   /* (the first reel's NIGHT colour: the disc is dark in DAY too) */
     uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn;
     float ang = (float)pos * (TAU / 65536.0f);
     int s, k;
@@ -326,7 +354,8 @@ static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink
 static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {
     const float C = (float)REC_C, RING = 70.0f, CAP = 25.0f, RO = 31.0f, TAU = 6.2831853f, ring = (float)r->dk_ring * (TAU / 65536.0f);
-    const uint16_t spool = dk_rgb(0x262626u, 0), hub = dk_rgb(0xB8B8B0u, 0), dark = dk_rgb(0x555555u, 0), tick = dk_rgb(0xFFFFFFu, 0);
+    const uint16_t spool = dk_tone(r, DT_SPOOL), hub = dk_tone(r, DT_HUB), dark = dk_tone(r, DT_DARK), tick = dk_tone(r, DT_TICK);
+    const uint16_t inner = dk_rgb(DK_TONE[0][DT_DARK], 0), lit = dk_rgb(DK_TONE[0][DT_TICK], 0);   /* (on the dark capstan: NIGHT's) */
     float sx[6], sy[6], ca[6], sa[6];
     int s, k;
     (void)ink;
@@ -337,7 +366,7 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
     }
     for (s = 0; s < 6; s++) {                           /* the belts: round the spool and its own roller by the capstan, so */
         float rb = (float)r->dk_r[s] + 3.0f, sp, cp, qx = C + RO * ca[s], qy = C + RO * sa[s];   /* none cross (petals) */
-        uint16_t col = dk_rgb(DK_LEADER[s], r->dk_dim && s != r->dk_sel);
+        uint16_t col = dk_lead(r, s, r->dk_dim && s != r->dk_sel);
         if (!r->dk_r[s]) continue;
         sp = (rb - 5.0f) / (RING - RO); cp = fm_sqrtf(1.0f - sp * sp);
         for (k = -1; k <= 1; k += 2) {
@@ -356,14 +385,14 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
     dk_disc(px, y0, h, C, C, CAP + 0.8f, CAP - 0.8f, hub);   /* the capstan, its rollers: the top one lit */
     dk_disc(px, y0, h, C, C, CAP - 0.8f, 0.0f, spool);
     for (s = 0; s < 6; s++) {                           /* the rollers, the top one's lit as its notes pass the head */
-        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, s == r->dk_sel ? tick : r->dk_r[s] ? hub : dark);
-        dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? tick : dark);
+        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], 3.0f, 0.0f, s == r->dk_sel ? lit : r->dk_r[s] ? hub : inner);
+        dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? lit : inner);
     }
-    if (r->dk_rec) dk_disc(px, y0, h, C, C - 16.0f, 3.0f, 0.0f, dk_rgb(0xE8603Cu, 0));   /* REC: its lamp, under the head's roller */
-    rec_strip_box(px, y0, h, 103, 111, 34, 12, dark);       /* the counter */
-    rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_rgb(0x101010u, 0));
-    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_rgb(0xE8E4D8u, 0));
-    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->tempo) - 1) / 2, 126, r->tempo, dk_rgb(0x9A9A9Au, 0));
+    if (r->dk_rec) dk_disc(px, y0, h, C, C - 16.0f, 3.0f, 0.0f, dk_tone(r, DT_LAMP));   /* REC: its lamp, under the head's roller */
+    rec_strip_box(px, y0, h, 103, 111, 34, 12, inner);      /* the counter */
+    rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_tone(r, DT_BOX));
+    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_tone(r, DT_WORD));
+    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->tempo) - 1) / 2, 126, r->tempo, dk_tone(r, DT_TEMPO));
     for (k = 0; k < 6; k++)                             /* the head: a pointer fixed at the top, over the reel there */
         rec_strip_box(px, y0, h, REC_C - 6 + k, 3 + k, 13 - 2 * k, 1, tick);
     for (s = 0; s < 6; s++) {                           /* the spools: a hub, three spokes turning once a pass, the notes */

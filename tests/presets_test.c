@@ -214,9 +214,15 @@ int main(int argc, char **argv)
              Snap a = snap(); ok(same(&S[0], &a), "the power-on sound as ever");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save in DAY"));
         BOOT(ok(sw_day && pr_used == 2u, "DAY in a save"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day, "NIGHT again"));
-        BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "NIGHT kept (Reel: no pressings)");
-             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(sw_day, "DAY"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl, "NIGHT: two looks, back and forth"));
-        BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
+        BOOT(ok(!sw_day && !sw_pal && pr_used == 2u, "NIGHT kept (Reel: no pressings)");
+             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(sw_day, "DAY"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_pal, "NIGHT: two looks, back and forth"));
+        BOOT(ok(!sw_day && !sw_pal && pr_used == 2u, "plain NIGHT kept"));
+        BOOT(press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); ok(sw_pal == 1u && REC.pal == 1u && !sw_day, "SAVE + OCT+: the next palette, NIGHT stays");
+             press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(sw_day && sw_pal == 1u && REC.day, "DAY keeps the palette"); frames(100));
+        BOOT(ok(sw_day && sw_pal == 1u, "DAY and FADED kept at power-off");
+             for (i = 0; i < 3u; i++) { press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); }
+             ok(sw_pal == 0u, "round the four palettes"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); frames(100));
+        BOOT(ok(!sw_day && !sw_pal, "NIGHT and LEADER again"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
