@@ -70,14 +70,7 @@ jobs:
           done
       - name: RAM's biggest (.data and .bss, the FM-1's 96 KB)
         if: always()
-        run: |
-          ls tessera/build/ | head -40
-          nm=$(ls "$JIELI_TOOLCHAIN"/pi32v2/bin/*nm 2>/dev/null | head -1)
-          elf=$(ls tessera/build/*.elf tessera/build/melodee 2>/dev/null | head -1)
-          echo "nm: $nm, elf: $elf"
-          if [ -n "$nm" ] && [ -n "$elf" ]; then
-            "$nm" -S --size-sort -t d "$elf" | awk '$3 ~ /^[bBdD]$/' | tail -40 | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+        run: python3 tools/ram_top.py tessera/build/melodee.elf 40 | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Audio code placement
         if: always()
         run: |
