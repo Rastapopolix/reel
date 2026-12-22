@@ -103,8 +103,7 @@ brake to catch it.
 <p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the spools and belts on paper"></p>
 
 **Day and night:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY (on paper). The
-corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone. (Three more steps,
-Soft Wax's coloured record pressings, are still in the cycle and change nothing on the deck.)
+corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
 
 ## The reels
 
