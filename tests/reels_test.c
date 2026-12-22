@@ -159,6 +159,27 @@ int main(void)
             ok(fm == 1 && sn == 1, "each reel's notes in its own SOUND, at its own PAN (hard left; half right)");
             sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* WEAR: older each pass; darker, quieter, notes missing; FROZEN stops it; worn out, the reel is free */
+            sw_groove = 0; run(0.1f); rl_clear();
+            rl_reel[0].len = rl_reel[1].len = RL_TPB; rl_reel[0].wear = rl_reel[1].wear = 20;
+            (void)rl_add(0, 0, 6, 60, 20); (void)rl_add(1, 0, 6, 64, 20);
+            sw_groove = 1; run(4.0f * sw_step_s * 10.0f);    /* (ten passes: a beat each) */
+            uint16_t a10 = rl_reel[0].age;
+            rl_reel[1].flags = RLF_FROZEN; uint16_t f10 = rl_reel[1].age;
+            ok(a10 >= 8u * 20u * 82u && a10 <= 12u * 20u * 82u, "WEAR 100 %: older each pass (about 1640 a pass)");
+            float br = 1.0f, vel = 1.0f; int heard = 0;
+            for (int b = 0; b < (int)(4.0f * sw_step_s * 20.0f * 44100.0f / BLOCK); b++) {   /* (twenty passes more) */
+                if (blocks++ % 23u == 0u) frame();
+                block();
+                for (int k = 0; k < RL_V; k++) { const RlVoice *v = &E.reels->v[k]; if (v->gate > 0.0f && fabsf(v->note - 60.0f) < 1.0f && v->vel > 0.05f) { heard++; br = v->br; vel = v->vel; } }
+            }
+            printf("  WEAR: age %u after ten passes; the last note heard at brightness %.2f, velocity %.2f\n", a10, br, vel);
+            ok(br < 0.8f && vel < 0.6f, "worn: darker and quieter");
+            ok(rl_reel[1].age == f10, "FROZEN: no older");
+            run(4.0f * sw_step_s * 20.0f); frame(); frame();
+            ok(!rl_reel[0].len && !rl_reel[0].n && rl_reel[1].len, "worn out: the reel gone, free again (the frozen one stays)");
+            sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");

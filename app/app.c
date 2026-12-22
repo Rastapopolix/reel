@@ -1647,6 +1647,7 @@ static void sw_draw(void)
         for (i = 0; i < RL_REELS; i++) {
             const RlReel *e = &rl_reel[i];
             uint32_t len = e->len, beats = len / RL_TPB, p, first = rl_first(i);
+            REC.dk_age[i] = (uint8_t)(e->age >> 8); REC.dk_frz = (uint8_t)((REC.dk_frz & ~(1u << i)) | (e->flags & RLF_FROZEN ? 1u << i : 0u));
             REC.dk_r[i] = (uint8_t)(!len ? 0u : beats <= 13u ? 10u : beats >= 31u ? 27u : 10u + (beats - 13u) * 17u / 18u);
             REC.dk_nt[i] = 0;
             if (!len) { REC.dk_turn[i] = 0; continue; }
@@ -2519,6 +2520,24 @@ static void sw_stab_step(uint32_t pat);
  * slides against the others (Reich). A note sounds when the playhead passes its start, held its length (at the
  * reel's speed), let go over the release, in the reel's SOUND at its PAN. LEVEL scales the velocity. STOP lets all go and winds every reel back to its
  * start. Following a MIDI clock: the tempo the clock's (each 16th's frames, f) */
+/* WEAR (the design's "Wear"): each pass a reel ages by its WEAR (100 %: worn out in about 40 passes; 5 %: 800), unless
+ * FROZEN. As it ages its notes darken (the tone lost), waver (wow and flutter), go missing or are cut short
+ * (dropouts), fade, and a ghost of each sounds faintly a beat early (print-through); worn out, it is gone (the main
+ * loop frees the reel) */
+#define RL_AGE_STEP 82u
+static uint32_t rl_rnd(void) { static uint32_t x = 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x; }
+static float rl_rndf(void) { return (float)(rl_rnd() >> 8) * (1.0f / 16777216.0f); }   /* 0 .. 1 */
+static float rl_wow[RL_REELS];                          /* each reel's wow, a slow wobble's phase */
+static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, float rate, float ghost)
+{
+    float a = (float)r->age * (1.0f / (float)RL_AGE_MAX), v, hold, wob;
+    if (ghost == 0.0f && a > 0.0f && rl_rndf() < 0.6f * a) return;   /* a dropout */
+    v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f * (1.0f - 0.7f * a) * (ghost > 0.0f ? ghost : 1.0f);
+    hold = (float)e->len * sec / rate * (1.0f - 0.5f * a * rl_rndf());   /* (cut short, now and then) */
+    wob = a * (0.35f * fm_sinf(rl_wow[i]) + 0.3f * (rl_rndf() - 0.5f));     /* semitones: wow, flutter */
+    reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)) + wob, v, hold, r->sound,
+                  ((float)r->pan - (float)RL_MID) / (float)RL_MID, 1.0f - 0.85f * a);
+}
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
     static uint32_t on;
@@ -2537,11 +2556,20 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
             for (k = 0; k < r->n && first + k < RL_NOTES; k++) {
                 const RlNote *e = &rl_note[first + k];
                 float a = (float)e->at;
-                if ((a > p0 && a <= p1) || (p1 >= fl && a + fl > p0 && a + fl <= p1) || (p0 < 0.0f && a == 0.0f)) {
-                    float v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f;
-                    reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)), v, (float)e->len * sec / rate, r->sound, ((float)r->pan - (float)RL_MID) / (float)RL_MID);
+                if ((a > p0 && a <= p1) || (p1 >= fl && a + fl > p0 && a + fl <= p1) || (p0 < 0.0f && a == 0.0f)) rl_play(r, i, e, sec, rate, 0.0f);
+                if (r->age > RL_AGE_MAX / 4u) {           /* print-through: its ghost a beat early, faint */
+                    float g = a - (float)RL_TPB;
+                    if (g < 0.0f) g += fl;
+                    if (((g > p0 && g <= p1) || (p1 >= fl && g + fl > p0 && g + fl <= p1)) && rl_rndf() < (float)r->age * (1.0f / (float)RL_AGE_MAX))
+                        rl_play(r, i, e, sec, rate, 0.15f * (float)r->age * (1.0f / (float)RL_AGE_MAX));
                 }
             }
+        if (p1 >= fl && r->wear && !(r->flags & RLF_FROZEN)) {   /* a pass: older */
+            uint32_t g = (uint32_t)r->age + (uint32_t)r->wear * RL_AGE_STEP;
+            rl_reel[i].age = (uint16_t)(g > RL_AGE_MAX ? RL_AGE_MAX : g);
+        }
+        rl_wow[i] += 6.2831853f * 0.3f * (float)BLOCK / 44100.0f;
+        if (rl_wow[i] > 6.2831853f) rl_wow[i] -= 6.2831853f;
         while (p1 >= fl) p1 -= fl;
         rl_ph[i] = p1;
     }
@@ -2654,6 +2682,7 @@ static void rl_set_frame(void)                          /* main loop */
     static uint8_t was[8];
     static uint32_t shown = 0xFFu;
     uint32_t i = knob[K_RL_RING] % RL_REELS, k;
+    for (k = 0; k < RL_REELS; k++) if (rl_reel[k].len && rl_reel[k].age >= RL_AGE_MAX) rl_erase(k);   /* worn out: gone, the reel free */
     for (k = 0; k < 8u; k++) {
         uint32_t kk = K_RL_SPEED + k;
         if (i == shown && knob[kk] != was[k]) rl_knob_set(kk, knob[kk], i);   /* turned: set */
