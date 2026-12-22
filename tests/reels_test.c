@@ -132,6 +132,18 @@ int main(void)
               ok(fabsf(h - w) < 1.0f, "HALF: half the speed"); }
             sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* SOUND and PAN: each reel's own */
+            sw_groove = 0; run(0.1f); rl_clear();
+            rl_reel[0].len = rl_reel[1].len = 8u * RL_TPB; rl_reel[0].sound = RS_FM; rl_reel[0].pan = 0; rl_reel[1].sound = RS_SINE; rl_reel[1].pan = 15;
+            (void)rl_add(0, 0, RL_TPB, 60, 20); (void)rl_add(1, 0, RL_TPB, 67, 20);
+            sw_groove = 1; run(0.3f);
+            int fm = 0, sn = 0;
+            for (int k = 0; k < RL_V; k++) { const RlVoice *v = &E.reels->v[k]; if (v->gate <= 0.0f) continue;
+                if (v->note == 60.0f && v->snd == RS_FM && v->gl == 1.0f && v->gr == 0.0f) fm++;
+                if (v->note == 67.0f && v->snd == RS_SINE && v->gl == 0.5f && v->gr == 1.0f) sn++; }
+            ok(fm == 1 && sn == 1, "each reel's notes in its own SOUND, at its own PAN (hard left; half right)");
+            sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");

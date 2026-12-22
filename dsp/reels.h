@@ -24,6 +24,8 @@ typedef struct {
     float env, gate, rel, idx;                            /* idx: FM's brightness, falling */
     float f[2];                                           /* FILTER: its own low-pass */
     int hold;                                             /* half-rate samples until it lets go */
+    int snd;                                              /* RS_*: its reel's SOUND */
+    float gl, gr;                                         /* its reel's PAN, as two gains */
 } RlVoice;
 
 typedef struct {
@@ -31,7 +33,7 @@ typedef struct {
     float tone;                                           /* 0 dark .. 1 open */
     float send;                                           /* into the reverb */
     float att, rel;                                       /* seconds */
-    int sound;                                            /* RS_* */
+    int sound;                                            /* RS_*: reels_note's (the LOAD test's); reels_note_at gives each its own */
     int cap;                                              /* VOICES: notes held at once */
     int sounding;                                         /* the notes sounding now, tails too (the app shows it) */
     RlVoice v[RL_V];
@@ -40,11 +42,13 @@ typedef struct {
     float ka, kidx, kl, kr_slow, kr_fast;
     int act[RL_V], n_act;                                 /* the voices sounding this block */
     float a[2][RL_HALF], b[2][RL_HALF];                   /* each core's sum, half rate, left and right */
+    float c[2][RL_HALF], d[2][RL_HALF];                   /* .. PAD's (its low-pass is on their sum) */
     int done[2];                                          /* a core's sum made this block (a stalled CPU1: not) */
 } Reels;
 
 void reels_init(Reels *r);
-void reels_note(Reels *r, float note, float vel, float hold_s);   /* a reel's note: held hold_s, then let go */
+void reels_note(Reels *r, float note, float vel, float hold_s);   /* a note in the reels' SOUND, centred: held hold_s, then let go */
+void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan);   /* in its reel's SOUND, at its PAN (-1 .. 1) */
 void reels_off(Reels *r);                                 /* every note let go (STOP) */
 void reels_prep(Reels *r);                                /* CPU0, before CPU1 starts: who sounds, VOICES, the block's constants */
 void reels_voices(Reels *r, int part, int parts);         /* the voices k % parts == part, into r->a[part], r->b[part] */
