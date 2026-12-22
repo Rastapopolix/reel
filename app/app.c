@@ -1681,6 +1681,7 @@ static void sw_draw(void)
             REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(sw_turned == K_RL_RING + 1u && now - sw_turned_ms < 1500u);
+            if (REC.help || REC.big) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card: all dimmed) */
         }
         {   uint32_t c = sw_bars % 10000u;                  /* the counter: the bars played */
             for (i = 0; i < 4u; i++) { REC.dk_count[3u - i] = (char)('0' + c % 10u); c /= 10u; }
