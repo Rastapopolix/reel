@@ -118,7 +118,7 @@ show the tape, and the tape is what a preset keeps.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | RING | Turns the ring: the reel you want (A to F) comes to the top, under the head. It never changes the sound. |
+| 1 | RING | Turns the ring the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the head. It never changes the sound. |
 | 2 | HEAD | Stopped: winds the top reel's tape past the head, a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
 | 3 | PITCH | The note at the head. Turned up from NONE it writes a note there, at the last pitch you wrote (C4 at first); then it is that note's pitch. Back to NONE: the note is gone. On an empty reel it first gives the reel its own length (below). |
 | 4 | NOTE LENGTH | How long the note at the head is held, in 16ths. |

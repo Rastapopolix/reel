@@ -68,10 +68,10 @@ int main(void)
         char v[16];
         ok(!K_ID[K_RL_RING] && !K_ID[K_RL_PLACE] && !K_ID[K_RL_PITCH] && !K_ID[K_RL_LEN] && sw_no_macro(K_RL_PITCH), "REEL's knobs: not settings (the tape is saved), no macro aims there");
         sw_page = PG_REEL; frame();
-        fm1_in.enc_steps[2] = -1; frame(); fm1_in.enc_steps[2] = 0; frame();
-        ok(knob[K_RL_RING] == 5u, "RING round: F before A");
-        fm1_in.enc_steps[2] = 3; frame(); fm1_in.enc_steps[2] = 0; frame();
-        ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING: C at the top");
+        fm1_in.enc_steps[2] = 1; frame(); fm1_in.enc_steps[2] = 0; frame();
+        ok(knob[K_RL_RING] == 5u, "RING right: the ring turns right (clockwise), F comes up from the left, round past A");
+        fm1_in.enc_steps[2] = -3; frame(); fm1_in.enc_steps[2] = 0; frame();
+        ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING left three: the ring turns left, C at the top");
         sw_val_text(K_RL_PLACE, v); ok(!strcmp(v, "EMPTY"), "an empty reel: PLACE EMPTY");
         knob[K_RL_PITCH] = 1; frame(); frame();
         ok(rl_reel[2].len == 19u * RL_TPB && rl_reel[2].n == 1u && rl_note[rl_first(2)].note == 60u && knob[K_RL_PITCH] == 37u, "PITCH from NONE: a note at the head, the last pitch (C4); the reel its own length (19 beats)");

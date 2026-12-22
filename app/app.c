@@ -2288,8 +2288,9 @@ static void app_frame(uint32_t m)
                 v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
                 v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);
-            } else if (k == K_RL_RING) {   /* RING: round and round, A after F */
-                knob[k] = (uint8_t)(((int32_t)knob[k] + st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
+            } else if (k == K_RL_RING) {   /* RING: round and round; the ring turns the way the knob does (Theo:
+                                            * left, the ring left, so the next reel anticlockwise comes up) */
+                knob[k] = (uint8_t)(((int32_t)knob[k] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
             } else if (k == K_RL_PLACE) {  /* PLACE: the head moved, or the loop slipped (rl_place_turn) */
                 rl_place_turn(st);
             } else if (k == K_ST_STEP) {   /* STEP: round the record, past the last place to 1:1 */
