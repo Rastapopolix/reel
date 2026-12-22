@@ -60,7 +60,7 @@ static int rl_add(uint32_t r, uint32_t at, uint32_t len, uint32_t note, uint32_t
     if (!e->len || at >= e->len || note > 127u || e->n >= 255u) return 0;
     first = rl_first(r); end = first + e->n;
     for (i = first; i < end && rl_note[i].at <= at; i++) {}
-    memmove(&rl_note[i + 1u], &rl_note[i], (total - i) * sizeof *rl_note);
+    for (end = total; end > i; end--) rl_note[end] = rl_note[end - 1u];   /* (those after it, one on: no memmove on the FM-1) */
     rl_note[i].at = (uint16_t)at;
     rl_note[i].len = (uint16_t)(len < 1u ? 1u : len > RL_TICKS ? RL_TICKS : len);
     rl_note[i].note = (uint8_t)note;
@@ -72,8 +72,7 @@ static void rl_del(uint32_t r, uint32_t k)              /* reel r's k-th note ou
 {
     uint32_t total = rl_count(), i;
     if (r >= RL_REELS || k >= rl_reel[r].n) return;
-    i = rl_first(r) + k;
-    memmove(&rl_note[i], &rl_note[i + 1u], (total - i - 1u) * sizeof *rl_note);
+    for (i = rl_first(r) + k; i + 1u < total; i++) rl_note[i] = rl_note[i + 1u];
     memset(&rl_note[total - 1u], 0, sizeof *rl_note);
     rl_reel[r].n--;
 }

@@ -168,13 +168,11 @@ static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/1
 
 /* GROOVE's PATTERN: HAND (no stabs of its own, your keys play them; the power-on one) or LOOP (the loop REC records and
  * STEPS writes). Reel (2026-12-22): Soft Wax's three stab grooves (SKANK, SPARSE, ONE) and their GATE are gone; a
- * preset with one of them (ID 117, or ID 66's eleven through PAT_OLD) comes in as HAND */
+ * value past LOOP in a preset comes in as LOOP (presets.c: the top) */
 #define PATTERNS 2
 #define PAT_HAND 0u
 #define PAT_LOOP 1u
 static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP"};
-static const uint8_t PAT_OLD[11] = {PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_LOOP, PAT_HAND,
-                                    PAT_HAND, PAT_HAND, PAT_HAND};
 /* PAD's PITCH: musical intervals along SCALE (Theo 2026-12-20): each pad note moved that many steps of the scale, so
  * the pad stays in key (in C minor, a Cm7 a third up is Ebmaj7). Kept by number (preset ID 137); ID 133's five (a
  * fifth or a fourth either way, or none, in semitones) and 129's semitones before it load as the nearest of these */
