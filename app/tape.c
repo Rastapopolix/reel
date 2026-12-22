@@ -31,7 +31,18 @@ typedef struct {
 static RlReel rl_reel[RL_REELS] REC_POOL;
 static RlNote rl_note[RL_NOTES] REC_POOL;
 static uint16_t rl_cur[RL_REELS] REC_POOL;               /* REEL's PLACE: where each reel's head is when stopped, in 16ths */
-static uint16_t rl_pos[RL_REELS];                       /* each reel's playhead, ticks (app.c rl_step; the screen turns its spool by it) */
+static volatile float rl_ph[RL_REELS];                  /* each reel's playhead, ticks, 0 .. its length (app.c rl_block: the audio's;
+                                                         * the screen turns its spool by it, HEAD slips it) */
+/* SPEED: a tape's, pitch and time together. 0 .. 24: -12 .. +12 semitones (2^(s/12)), 25 HALF, 26 DOUBLE */
+static const float RL_RATE[RL_SPEEDS] = {
+    0.5f, 0.529732f, 0.561231f, 0.594604f, 0.629961f, 0.667420f, 0.707107f, 0.749154f, 0.793701f, 0.840896f, 0.890899f,
+    0.943874f, 1.0f, 1.059463f, 1.122462f, 1.189207f, 1.259921f, 1.334840f, 1.414214f, 1.498307f, 1.587401f, 1.681793f,
+    1.781797f, 1.887749f, 2.0f, 0.5f, 2.0f};
+static int rl_semis(uint32_t speed) { return speed == 25u ? -12 : speed == 26u ? 12 : speed < 25u ? (int)speed - (int)RL_SPEED0 : 0; }
+static float rl_rate(const RlReel *r)                   /* SPEED and DRIFT (0 .. 20: up to 1 % fast) */
+{
+    return RL_RATE[r->speed < RL_SPEEDS ? r->speed : RL_SPEED0] * (1.0f + 0.0005f * (float)r->drift);
+}
 
 static void rl_blank(RlReel *r)                         /* an empty reel, its settings as at power-on */
 {
