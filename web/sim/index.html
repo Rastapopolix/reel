@@ -18,6 +18,7 @@
      shells, the lights, the flash in the browser, MIDI in. Reel's own: the page's look, the words. -->
 <!-- DotGothic16 (SIL OFL 1.1) for the knob labels -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<script src="../theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
 /* the page: the project page's look (a tape box's deep blue, white pixel type, the six leader colours --l1 .. --l6);
@@ -31,12 +32,16 @@
         --btn-dim: #4a4a50; --btn-breath: #c0c0c4; --btn-lo: #8a8a90;
         --slit: #121214; --slit-dim: #303034; --slit-breath: #c8c8cc; --slit-lo: #9a9a9e; --slit-mid: #7a7a7e; --slit-midlo: #5a5a5e;
         --lit: #f6f6f6; --green: #5fe08a; }
+/* day: white, the blue as the ink (theme.js; night unless chosen); the cream leader would vanish on white, so it is the
+ * ink. --on: the text on a leader colour, the same in both */
+:root { --on: #16295A; --tag: var(--l1); }
+:root.day { --bg: #FFFFFF; --ink: #16295A; --soft: #3D4C78; --l5: #16295A; --tag: #16295A; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--soft); font: 15px/1.7 var(--mono); -webkit-font-smoothing: antialiased; }
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-a:hover, a:focus-visible { background: var(--l1); color: var(--bg); text-decoration: none; outline: none; }
-::selection { background: var(--l1); color: var(--bg); }
+a:hover, a:focus-visible { background: var(--l1); color: var(--on); text-decoration: none; outline: none; }
+::selection { background: var(--l1); color: var(--on); }
 h1, h2, b, th { color: var(--ink); }
 .strip { display: flex; height: 8px; } .strip i { flex: 1; }
 .strip i:nth-child(1) { background: var(--l1); } .strip i:nth-child(2) { background: var(--l2); } .strip i:nth-child(3) { background: var(--l3); }
@@ -49,6 +54,8 @@ header.top a { text-decoration: none; padding: 2px 3px; }
 header.top .brand { display: flex; align-items: center; gap: 12px; }
 header.top .brand img { width: 24px; height: 24px; }
 header.top nav { display: flex; gap: 24px; }
+header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
+header.top button:hover, header.top button:focus-visible { background: var(--l1); color: var(--on); outline: none; }
 .text button { font: 16px/1 var(--px); padding: 7px 10px 5px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
 .text button:hover, .text button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
 input[type=checkbox] { accent-color: var(--l1); }
@@ -104,8 +111,8 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
 .start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
          background: rgba(0, 0, 0, .45); border-radius: 4% / 6%; }
 .start[hidden] { display: none; }
-.start button { font: 24px/1 var(--px); padding: 12px 28px 10px; background: var(--l1); color: var(--bg); border: 2px solid var(--l1); cursor: pointer; }
-.start button:hover, .start button:focus-visible { background: var(--ink); border-color: var(--ink); outline: none; }
+.start button { font: 24px/1 var(--px); padding: 12px 28px 10px; background: var(--l1); color: var(--on); border: 2px solid var(--l1); cursor: pointer; }
+.start button:hover, .start button:focus-visible { background: #FFFFFF; border-color: #FFFFFF; outline: none; }
 .start button:disabled { opacity: .5; cursor: progress; }
 .start p { margin: 0; max-width: 32em; text-align: center; color: #fff; }
 .channels { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 14px 0 0; font: 14px/1 var(--pixel); }
@@ -117,7 +124,7 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
 <body>
 <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
 <main>
 <h1 class="sr">Reel simulator</h1>
 <div class="device" id="device">

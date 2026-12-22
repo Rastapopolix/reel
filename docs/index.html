@@ -10,6 +10,7 @@
 <meta property="og:title" content="Reel">
 <meta property="og:description" content="Tape loops for the M-VAVE FM-1: six reels, each its own length. In development.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
+<script src="theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
 /* Reel's look: a tape box's deep blue, white pixel type, and the six leader colours of the reels as the structure */
@@ -17,12 +18,16 @@
         --amber: #F2C14E; --red: #E8603C; --green: #5FBF8F; --blue: #4FA3D9; --cream: #E9E4D4; --violet: #C77DD9;
         --px: "Tessera Mono", ui-monospace, monospace;
         --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+/* day: white, the blue as the ink (theme.js; night unless chosen); the cream leader would vanish on white, so it is the
+ * ink. --on: the text on a leader colour, the same in both */
+:root { --on: #16295A; --tag: var(--amber); }
+:root.day { --bg: #FFFFFF; --ink: #16295A; --soft: #3D4C78; --cream: #16295A; --tag: #16295A; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--soft); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-a:hover, a:focus-visible { background: var(--amber); color: var(--bg); text-decoration: none; outline: none; }
-::selection { background: var(--amber); color: var(--bg); }
+a:hover, a:focus-visible { background: var(--amber); color: var(--on); text-decoration: none; outline: none; }
+::selection { background: var(--amber); color: var(--on); }
 .px { font-family: var(--px); font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
 h1, h2, h3, b, strong { color: var(--ink); }
 
@@ -38,23 +43,27 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 header.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 header.top a { text-decoration: none; padding: 2px 3px; }
 
+header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
+header.top button:hover, header.top button:focus-visible { background: var(--amber); color: var(--on); outline: none; }
+:root.day img[src$="/reels.svg"] { content: url("img/reels-day.svg"); }
+
 .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 88px; }
 .hero .reels { flex: 0 1 420px; max-width: 100%; }
 .hero .reels img { width: 100%; height: auto; display: block; }
 .hero .text { flex: 1 1 300px; }
-.tag { font: 16px/1 var(--px); color: var(--amber); }
+.tag { font: 16px/1 var(--px); color: var(--tag); }
 .hero h1 { font: 72px/1 var(--px); margin: 16px 0 24px; }
 .hero .lede { max-width: 32ch; margin: 0 0 32px; font-size: 17px; color: var(--ink); }
 .btns { display: flex; flex-wrap: wrap; gap: 16px; }
 .btn { display: inline-block; font: 16px/1 var(--px); padding: 10px 14px 8px; border: 2px solid var(--ink); color: var(--ink); text-decoration: none; }
-.btn.solid { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+.btn.solid { background: var(--amber); border-color: var(--amber); color: var(--on); }
 .btn:hover, .btn:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .note { font-size: 13px; margin-top: 16px; }
 
 /* sections: each its own reel's colour, a rule and a number tab */
 section { padding: 64px 0 72px; border-top: 4px solid var(--c); }
 section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: center; }
-section h2 .no { font-size: 16px; background: var(--c); color: var(--bg); padding: 5px 8px 3px; }
+section h2 .no { font-size: 16px; background: var(--c); color: var(--on); padding: 5px 8px 3px; }
 section p { max-width: 62ch; }
 .c1 { --c: var(--amber); } .c2 { --c: var(--red); } .c3 { --c: var(--green); } .c4 { --c: var(--blue); } .c5 { --c: var(--violet); }
 
@@ -89,7 +98,7 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 
 <header class="top">
   <span class="px">REEL</span>
-  <nav aria-label="Pages"><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
+  <nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
 </header>
 
 <div class="hero">
