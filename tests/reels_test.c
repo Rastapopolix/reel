@@ -48,7 +48,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
-    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_REEL2) == 2u && pb_at(4, PG_REEL3) == 3u && pb_at(4, PG_RTEST) == 4u, "REEL, REEL 2, REEL 3, then LOAD: ARP's pages (the reels' button)");
+    ok(PG_RTEST * 4u == K_RT_REELS && !strcmp(PAGE_NAME[PG_RTEST], "LOAD") && pb_at(4, PG_REEL) == 1u && pb_at(4, PG_REEL2) == 2u && pb_at(4, PG_REEL3) == 3u && pb_at(4, PG_AUTO) == 4u && pb_at(4, PG_RTEST) == 5u, "REEL, REEL 2, REEL 3, AUTO, then LOAD: ARP's pages (the reels' button)");
     {   /* REEL 2, REEL 3: the top reel's own, shown and set; LOOP LENGTH stretches the phrase */
         char v[16];
         rl_clear(); rl_reel[3].len = 8u * RL_TPB; rl_reel[3].speed = 25u; rl_reel[3].pan = 4u;
@@ -197,6 +197,22 @@ int main(void)
             ok(!rl_arm, "REC again: disarmed");
             sw_groove = 0; run(0.1f); rl_clear(); knob[K_RL_RING] = 0; sw_page = PG_DUB; frame();
             rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
+        {   /* AUTO: off, nothing; on, a loop at once, then every AUTO RATE bars, notes from the scale */
+            sw_groove = 0; run(0.1f); rl_clear(); knob[K_SCALE] = SC_PENT_MIN; knob[K_KEY] = 2;
+            sw_groove = 1; run(4.0f * 4.0f * sw_step_s * 3.0f);
+            ok(!rl_count(), "AUTO OFF: no loops made");
+            ok(K_ID[K_AU_ON] == 143u && K_ID[K_AU_RANGE] == 146u, "AUTO saved (IDs 143 .. 146)");
+            knob[K_AU_ON] = 1; knob[K_AU_RATE] = 20; knob[K_AU_DENS] = 2; frame(); frame();
+            int made = 0; for (int r = 0; r < 6; r++) made += rl_reel[r].len != 0;
+            ok(made == 1 && rl_count() >= 1u && rl_count() <= 3u, "AUTO ON: a loop at once, up to three notes (DENSITY 3)");
+            run(4.0f * 4.0f * sw_step_s * 6.5f); frame();
+            made = 0; for (int r = 0; r < 6; r++) made += rl_reel[r].len != 0;
+            int inscale = 1; for (uint32_t k = 0; k < rl_count(); k++) inscale &= (SCALE_BITS[SC_PENT_MIN] >> ((rl_note[k].note + 12u - 2u) % 12u)) & 1u;
+            ok(made >= 3 && made <= 5 && inscale, "every two bars another, each on its own reel, the notes in the scale and key");
+            printf("  AUTO: %d reels after about 6 bars, %u notes\n", made, rl_count());
+            knob[K_AU_ON] = 0; knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; frame();
+            sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);

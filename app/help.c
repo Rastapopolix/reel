@@ -15,6 +15,7 @@ static const char *const HELP[K_COUNT] = {
     /* REEL 2 */ "The top reel's speed, as a tape's: pitch and time together. HALF, an octave down and twice as long; DOUBLE, up and half.", "Runs the reel a little fast, up to 1 %, so it slides against the others.", "How fast the reel ages each pass. OFF: it never wears.", "The sound the reel plays: PAD, SINE, FM or FILTER.",
     /* REEL 3 */ "The top reel's loop, in beats. Its notes stretch or squeeze with it.", "How loud the reel plays.", "Where the reel sits, left to right.", "FROZEN: the reel stops ageing where it is.",
     /* LOAD */ "LOAD TEST: how many reels play on PLAY, each its own length. OFF: none.", "How many notes each reel plays at once.", "The reels' sound: PAD, SINE, FM or FILTER (the dearest).", "How many notes may sound at once. One more takes the quietest.",
+    /* AUTO */ "ON: Reel makes loops by itself as PLAY runs, from the scale. OFF: none.", "How often a new loop comes, in bars.", "How many notes each new loop has.", "How many octaves the new notes spread over.",
     /* VOICE */ "", "", "", "",
     /* FILTER */ "How bright the chord is. The echoes have their own, ECHO CUTOFF.", "Makes the chord ring at CUTOFF.", "How far each stab opens the filter.", "Low pass (two slopes), band pass or high pass.",
     /* DIRT */ "Dirt on the chord itself, before its filter.", "An old sampler's rough, low quality sound.", "", "",
