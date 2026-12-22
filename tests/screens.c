@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the guide's screens, taken from the firmware as it plays (app_host.py: its own main loop and audio on the
+ * Reel: the guide's screens, taken from the firmware as it plays (app_host.py: its own main loop and audio on the
  * PC). make screens. Only the load in the corner is set by hand (the PC has no FM-1's timing): 71 %, two cores. */
 #include <stdio.h>
 #include <sys/mman.h>
@@ -33,17 +33,7 @@ static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; run(16)
 static void key(uint32_t k, uint32_t ms) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; run(ms); fm1_in.notes &= ~(1u << k); run(16); }
 static void to(uint32_t step) { while (sw_step_now() != step) run(16); }
 static const char *dir;
-static void shot(const char *name)
-{
-    char n[512];
-    FILE *f;
-    snprintf(n, sizeof n, "%s/%s.ppm", dir, name);
-    f = fopen(n, "wb");
-    fprintf(f, "P6 240 240 255\n");
-    for (uint32_t i = 0; i < 57600u; i++) { int on = swap16(fb[i]) == (sw_day ? SW_BLACK : SW_PAPER), l = on != sw_day; fputc(l ? 0xE8 : 8, f); fputc(l ? 0xE0 : 8, f); fputc(l ? 0xCC : 8, f); }
-    fclose(f);
-}
-static void shot_rgb(const char *name)                  /* as drawn, every colour (the vinyl's third tone) */
+static void shot(const char *name)                      /* as drawn, every colour (the deck's tapes) */
 {
     char n[512];
     FILE *f;
@@ -53,7 +43,7 @@ static void shot_rgb(const char *name)                  /* as drawn, every colou
     for (uint32_t i = 0; i < 57600u; i++) { uint32_t c = swap16(fb[i]); fputc((int)((c >> 11) * 255u / 31u), f); fputc((int)(((c >> 5) & 63u) * 255u / 63u), f); fputc((int)((c & 31u) * 255u / 31u), f); }
     fclose(f);
 }
-/* (each scene: PATTERN SKANK, so PLAY stabs as the guide's pictures show; power-on is HAND) */
+/* (each scene from power-on) */
 #define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); knob[K_PATTERN] = PAT_HAND; __VA_ARGS__; _exit(0); } wait(0); } while (0)
 int main(int argc, char **argv)
 {
@@ -64,15 +54,24 @@ int main(int argc, char **argv)
     nor = mmap(0, 0x100000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     memset(nor, 0xFF, 0x100000);
     
-    SCENE(press(SW_BTN_PLAY); run(9000); to(4); shot("screen-record");
-          turn(1, 5); run(300); to(7); shot("screen-knobs");
-          press(2); press(2); press(2); turn(2, -1); run(1500); to(10); shot("screen-lines"));
+    SCENE(knob[K_AU_ON] = 1; knob[K_AU_RATE] = 20; knob[K_AU_DENS] = 2; press(SW_BTN_PLAY); run(14000); shot("screen-deck");
+          sw_page = PG_REEL; turn(1, 1); run(250); shot("screen-ring");
+          run(2500); press(SW_BTN_PLAY); run(800); turn(2, 9); run(400); shot("screen-head");
+          sw_page = PG_REEL2; turn(3, 4); run(300); shot("screen-reel2");
+          sw_page = PG_REEL3; turn(4, 1); run(300); shot("screen-reel3");
+          sw_page = PG_AUTO; turn(2, 1); turn(2, -1); run(300); shot("screen-auto"));
+    SCENE(knob[K_RT_REELS] = 6; knob[K_RT_STACK] = 1; run(100); rl_reel[1].age = 30000; rl_reel[3].age = 58000; rl_reel[5].flags = RLF_FROZEN; rl_reel[5].age = 20000;
+          press(SW_BTN_PLAY); run(9000); shot("screen-worn"));
+    SCENE(knob[K_RT_REELS] = 3; run(100); sw_page = PG_REEL; turn(1, 3); run(800); press(SW_BTN_TAP); run(3000); key(9, 600); run(1500); key(13, 900); run(1200); shot("screen-rec"));
+    {   static uint16_t b[240 * 240];
+        for (int y = 0; y < 240; y += 120) boot_strip(b + y * 240, y, 120, 0, 0, 1500u);
+        memcpy(fb, b, sizeof fb); shot("screen-boot"); }
     SCENE(press(SW_BTN_TAP); to(2); key(7, 250); to(5); key(7, 120); to(10); key(12, 250); to(14); key(14, 200); run(3000);
           to(3); shot("screen-loop-rec");
           press(SW_BTN_TAP); press(SW_BTN_SEQ); run(200); turn(1, 2); press(SW_BTN_PLAY); run(3000); turn(3, 1); run(500); shot("screen-steps"));
-    SCENE(for (i = 0; i < 3u; i++) pr_save(i); press(SW_BTN_PLAY); run(5000); press(SW_BTN_SAVE); turn(1, 1); run(500); to(9); shot("screen-presets"));
+    SCENE(for (i = 0; i < 3u; i++) pr_save(i); press(SW_BTN_PLAY); run(5000); press(SW_BTN_SAVE); turn(1, 1); run(500); shot("screen-presets"));
     SCENE(for (i = 0; i < 3u; i++) pr_save(i); press(SW_BTN_SAVE); turn(1, 1); run(200); knob[K_PR_SLOT] = 7; turn(1, 1); turn(1, -1); run(500); shot("screen-sounds"));
-    SCENE(press(SW_BTN_PLAY); run(5000); press(7); turn(1, 4); turn(2, 1); run(300); to(5); shot("screen-perform"));
+    SCENE(press(SW_BTN_PLAY); run(5000); press(7); turn(1, 4); turn(2, 1); run(300); shot("screen-perform"));
     SCENE(press(SW_BTN_PLAY); run(6000); press(2); turn(4, -3); turn(4, 1); press(2);   /* DELAY: TAPE; TIME */
           key(3, 60); run(2500); turn(1, 2); turn(2, -3); turn(1, -1); turn(2, 2); run(400); shot("screen-hold"));
     SCENE(press(SW_BTN_PLAY); run(5000); sw_page = PG_TIME; turn(1, 1); turn(3, 1); turn(2, -2); turn(1, 1); turn(4, 2); turn(2, 2);
@@ -81,14 +80,8 @@ int main(int argc, char **argv)
           turn(2, 1); run(100); fm1_in.buttons = 0; run(100); sw_page = PG_DUB; fm1_in.buttons |= 2u; fm1_in.pressed |= 2u; run(50); turn(1, 1); run(100); shot("screen-help");
           fm1_in.buttons = 0; run(100); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; run(700); shot("screen-save-held"));
     SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
-    SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
-    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); press(10); run(9000); to(4); shot("screen-drums"));
-    SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; knob[K_FEEDBACK] = 40; press(SW_BTN_PLAY); press(10); press(10); press(10); press(10); run(4000);
-          turn(1, 1); turn(2, 14); turn(4, 6); run(5000); turn(2, 1); run(300); to(4); shot("screen-sends"));
-    SCENE(press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 1); run(300); to(4); shot("screen-midiout"));
-    SCENE(knob[K_BS_LEVEL] = 12; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 13; press(SW_BTN_PLAY); run(9000); sw_page = PG_BASS; turn(2, 1); run(300); to(4); shot("screen-bass"));
-    SCENE(sw_vinyl = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl"));
-    SCENE(sw_vinyl = 2; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl-bottle"));
-    SCENE(sw_vinyl = 3; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot_rgb("screen-vinyl-dubblue"));
+    SCENE(knob[K_RT_REELS] = 6; run(100); sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-day"));
+    SCENE(press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 1); run(300); shot("screen-midiout"));
+    SCENE(knob[K_RT_REELS] = 6; run(100); press(SW_BTN_PLAY); run(6000); press(2); press(2); press(2); turn(2, -1); run(1500); shot("screen-lines"));
     return 0;
 }
