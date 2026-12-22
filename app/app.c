@@ -2641,8 +2641,10 @@ static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, flo
     v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f * (1.0f - 0.7f * a) * (ghost > 0.0f ? ghost : 1.0f);
     hold = (float)e->len * sec / rate * (1.0f - 0.5f * a * rl_rndf());   /* (cut short, now and then) */
     wob = a * (0.35f * fm_sinf(rl_wow[i]) + 0.3f * (rl_rndf() - 0.5f));     /* semitones: wow, flutter */
-    reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)) + wob, v, hold, r->sound,
-                  ((float)r->pan - (float)RL_MID) / (float)RL_MID, 1.0f - 0.85f * a);
+    {   int k = reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)) + wob, v, hold, r->sound,
+                              ((float)r->pan - (float)RL_MID) / (float)RL_MID, 1.0f - 0.85f * a);
+        if (k >= 0) E.reels->v[k].wd = 0.4f * a;        /* (and it wavers as it holds, more as it ages) */
+    }
     if (ghost == 0.0f) rl_mo_on((uint32_t)((int)e->note + rl_semis(r->speed)), v > 1.0f ? 1.0f : v, hold);   /* (REELS OUT; no ghosts) */
 }
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */

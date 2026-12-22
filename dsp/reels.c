@@ -13,7 +13,7 @@ void reels_init(Reels *r)
     r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; r->y[0] = r->y[1] = 0.0f;
 }
 
-void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan, float bright)
+int reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan, float bright)
 {
     int k, on = 0, free_k = -1, quiet = -1, tail = -1;
     for (k = 0; k < RL_V; k++) {                          /* (a note taken quickly counts no more: it is going) */
@@ -28,19 +28,21 @@ void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, flo
         if (t >= 0) { r->v[t].gate = 0.0f; r->v[t].hold = 0; r->v[t].rel = 0.08f; }
     }
     if (free_k < 0) free_k = tail >= 0 ? tail : quiet;    /* (no room left at all: the quietest tail's place) */
-    if (free_k < 0) return;
+    if (free_k < 0) return -1;
     RlVoice *v = &r->v[free_k];
     v->note = note; v->vel = vel; v->gate = 1.0f; v->rel = r->rel; v->idx = 1.0f;
     v->snd = sound >= 0 && sound < RS_COUNT ? sound : RS_PAD;
     v->br = bright < 0.0f ? 0.0f : bright > 1.0f ? 1.0f : bright;
+    v->wd = 0.0f; v->wph = 0.37f * (float)free_k;      /* (no wow unless its reel is worn: the caller sets wd) */
     pan = pan < -1.0f ? -1.0f : pan > 1.0f ? 1.0f : pan;
     v->gl = pan > 0.0f ? 1.0f - pan : 1.0f; v->gr = pan < 0.0f ? 1.0f + pan : 1.0f;   /* (the middle: both full, as before) */
     v->hold = (int)(hold_s * DR);
     v->ph[0] = 0.13f * (float)free_k; v->ph[0] -= (float)(int)v->ph[0]; v->ph[1] = 1.0f - v->ph[0];   /* (apart: no phasing at the start) */
     if (v->env <= 0.0f) { v->env = 0.0f; v->f[0] = v->f[1] = 0.0f; }
+    return free_k;
 }
 
-void reels_note(Reels *r, float note, float vel, float hold_s) { reels_note_at(r, note, vel, hold_s, r->sound, 0.0f, 1.0f); }
+void reels_note(Reels *r, float note, float vel, float hold_s) { (void)reels_note_at(r, note, vel, hold_s, r->sound, 0.0f, 1.0f); }
 void reels_off(Reels *r) { for (int k = 0; k < RL_V; k++) { r->v[k].gate = 0.0f; r->v[k].hold = 0; } }
 
 SW_INLINE float rl_saw(float ph, float dt)               /* a saw, its jump smoothed (polyBLEP) */
@@ -82,6 +84,12 @@ SW_HOT void reels_prep(Reels *r)
         if (v->gate <= 0.0f && v->env <= 0.0f) continue;
         r->act[r->n_act++] = k; on++;
         float f = mtof(v->note);
+        if (v->wd > 0.0f) {                               /* WOW: a worn tape's pitch wavering as the note holds, a slow sway and a
+                                                           * faster flutter on it (a block at a time: inaudible steps) */
+            v->wph += 6.2831853f * 0.45f * (float)(2 * RL_HALF) / SR;
+            if (v->wph > 6.2831853f) v->wph -= 6.2831853f;
+            f *= 1.0f + 0.0578f * v->wd * (fm_sinf(v->wph) + 0.25f * fm_sinf(9.3f * v->wph));
+        }
         const int snd = v->snd;
         if (snd == RS_PAD || snd == RS_FILTER) {
             v->inc[0] = f * 1.0035f * (1.0f / DR); v->inc[1] = f * 0.9965f * (1.0f / DR);
