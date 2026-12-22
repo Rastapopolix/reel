@@ -88,6 +88,7 @@ int main(void)
     /* the mutes, INIT */
     black(MV_COUNT + MACROS); ok(rl_mute == 1u && said("MUTED"), "POLY: muted"); black(MV_COUNT + MACROS + 1u); ok(rl_mute == 3u && said("TWINS -"), "the last: the twins"); black(MV_COUNT + MACROS); black(MV_COUNT + MACROS + 1u); ok(!rl_mute, "both again: heard");
     rl_reel[0].len = 48u; knob[K_FEEDBACK] = 40u; rl_mute = 1; frame(); saveblack(MV_ERASE); ok(knob[K_FEEDBACK] == knob0[K_FEEDBACK] && rl_reel[0].len == 48u && !rl_mute, "SAVE + ERASE: INIT, the tape kept, nothing muted"); undo(); ok(knob[K_FEEDBACK] == 40u, "UNDO: the sound back"); undo(); ok(knob[K_FEEDBACK] == knob0[K_FEEDBACK], "REDO");
+    knob[K_FEEDBACK] = 41u; lp_root[7] = 55; frame(); saveblack(MV_ERASE); saveblack(MV_ERASE); ok(!rl_count() && !rl_reel[0].len && !lp_count() && said("NEW TAPE"), "SAVE + ERASE twice: a new tape"); undo(); ok(rl_reel[0].len == 48u && knob[K_FEEDBACK] == 41u && lp_root[7] == 55u, "UNDO: all of it back"); lp_root[7] = 0;
     /* a built-in preset, UNDO: the tape and the sound as they were */
     knob[K_FEEDBACK] = 37u; rl_clear(); rl_reel[2].len = 100u; (void)rl_add(2, 5, 6, 61, 9); lp_root[3] = 50; frame(); knob[K_PR_SLOT] = 10; frame(); run(0.4f); knob[K_PR_LOAD] = 1; frame(); ok(knob[K_FEEDBACK] != 37u && rl_reel[0].len, "a preset loaded"); undo();
     ok(knob[K_FEEDBACK] == 37u && !rl_reel[0].len && rl_reel[2].n == 1u && rl_note[0].note == 61u && lp_root[3] == 50u, "UNDO: sound, tape and pulse back"); undo(); ok(rl_reel[0].len && knob[K_FEEDBACK] != 37u, "REDO");

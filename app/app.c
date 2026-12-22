@@ -358,7 +358,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "TMPO", "RLEN", "TDRF", "QUAN",
     "AUTO", "ARAT", "DENS", "ARNG",
     "PSND", "BARS", "SHFT", "CLR",
-    "STEP", "NOTE", "LEN", "VEL",
+    "PLCE", "NOTE", "LEN", "VEL",
     "MODE", "SCAL", "KEY", "TRNS",
     "CHRD", "SPRD", "INV", "NUM",
     "USND", "UREV", "UCUT", "",
@@ -1211,7 +1211,7 @@ static void sw_draw(void)
 #endif
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
     if (rl_arm && !sw_sync) { str_cpy(REC.corner_br2, "REEL A", 7); REC.corner_br2[5] = (char)('@' + rl_arm); }
-    if (rl_said_ms && fm1_ms - rl_said_ms < 1500u) { str_cpy(REC.corner[3], rl_said, 8); REC.corner_inv = 0; }
+    if (rl_said_ms && fm1_ms - rl_said_ms < 1500u) { str_cpy(REC.corner[3], rl_said, sizeof rl_said); REC.corner_inv = 0; }
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and the palette */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, DK_PAL[sw_pal % DK_PALS].name, 12);
@@ -1578,7 +1578,7 @@ static void app_frame(uint32_t m)
     if (sv_held && (press >> PB_ID[PB_ARP]) & 1u) {          /* SAVE + ARP: AUTO on or off, from any page (the design: one move) */
         press &= ~(1u << PB_ID[PB_ARP]);
         knob[K_AU_ON] = !knob[K_AU_ON];
-        str_cpy(rl_said, knob[K_AU_ON] ? "AUTO ON" : "AUTO OFF", sizeof rl_said); rl_said_ms = fm1_ms;
+        rl_say(knob[K_AU_ON] ? "AUTO ON" : "AUTO OFF");
         sv_tap = 0;
     }
     if (sv_held && (press >> SW_BTN_LOOK) & 1u) {       /* SAVE + GLO: the other look, kept: NIGHT or DAY (the palette
@@ -1616,7 +1616,7 @@ static void app_frame(uint32_t m)
     }
     static uint32_t od_ms;                              /* OCT- down at: only a tap (under 0.4 s) moves the octave */
     if ((press >> SW_BTN_OCTDN) & 1u) { od_used = 0; od_ms = fm1_ms; }   /* OCT-: an octave down when let go, unless held for FINE */
-    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
+    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; }   /* SAVE + OCT+: the next palette, kept (no octave) */
@@ -1635,6 +1635,7 @@ static void app_frame(uint32_t m)
         E.m.brake = 1.0f;
         if (!sw_groove) sw_rec_stop();                  /* (STOP ends a take too) */
         else if (!sw_sync) sw_restart = 1;              /* the bar starts at its top */
+        if (sw_groove && !rl_count() && !lp_count() && !knob[K_AU_ON]) rl_say("NO LOOPS");   /* (nothing to play yet: say so) */
     }
     {   /* OCT+ held, a black key pressed: its card (help_key), the key doing nothing till it comes up */
         static uint32_t kc_mask;
@@ -1806,6 +1807,7 @@ static void app_frame(uint32_t m)
                 v = (int32_t)knob[k] + st;
                 v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
                 while (k == K_FD_TGT && sw_spare((uint32_t)v) && v + (st > 0 ? 1 : -1) >= 0 && v + (st > 0 ? 1 : -1) <= (int32_t)K_MAX[k]) v += st > 0 ? 1 : -1;   /* (FADERS: no empty place) */
+                if (k == K_FD_TGT && sw_spare((uint32_t)v)) v = knob[k];   /* (the last places are empty) */
                 knob[k] = (uint8_t)v;
             }
             if (k == K_NOTES) knob[K_CHORD] = CH_SCALE;  /* (else it would do nothing) */
@@ -2346,7 +2348,7 @@ static void rl_open_close(void)                         /* REC again on an open 
  *        most worn), which comes to the top
  *   FREEZE: it stops ageing, or ages again. SAVE: all of them
  *   TWIN: a copy on a free reel, a little fast (TWIN DRIFT), so the two slide apart
- *   ERASE: its tape off. SAVE: INIT
+ *   ERASE: its tape off. SAVE: INIT, and again at once: all the tape off (a new piece)
  * UNDO takes back what changed the tape. A FROZEN reel is never taken for a new loop */
 static void rl_move(uint32_t which, uint32_t save)
 {
@@ -2377,7 +2379,16 @@ static void rl_move(uint32_t which, uint32_t save)
         un_tape();
         rl_twin(r, d, knob[K_RC_TWIN]);
         str_cpy(w, "TWIN A", 8); w[5] = (char)('A' + d); rl_say(rl_reel[d].n < rl_reel[r].n ? "FULL" : w);
-    } else if (save) un_init();
+    } else if (save) {                                  /* INIT; pressed again while its word shows: an empty tape too */
+        if (un_kind == UN_INIT && !un_redo && sw_init_ms && fm1_ms - sw_init_ms < 1500u) {
+            if (rl_arm || lp_arm) sw_rec_stop();
+            un_tape(); un_kind = UN_LOAD;               /* (un_buf: the sound and the pulse as before the INIT) */
+            rl_clear();
+            for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
+            st_shown = 999u;
+            rl_say("NEW TAPE");
+        } else un_init();
+    }
     else {
         if (!rl_reel[r].len) { rl_say("EMPTY"); return; }
         if (rl_arm == r + 1u) sw_rec_stop();

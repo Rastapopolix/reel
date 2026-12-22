@@ -139,18 +139,19 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
 <section aria-labelledby="try" style="margin-top:32px">
   <h2 id="try">THE WHOLE FIRMWARE, IN THE BROWSER</h2>
   <p>This is Reel itself, the same code as on the FM-1, built for the browser: the tape deck, the six reels, the
-    echoes, every page. The newest build from <code>main</code>, replaced at every change. Switch on, then put a few
-    notes on the tape:</p>
+    echoes, every page. The newest build from <code>main</code>, replaced at every change. Switch on, then make a
+    few loops:</p>
   <ol>
-    <li>Press <b>ARP</b> (<kbd>9</kbd>) for the REEL page. <b>KNOB 1</b> turns the ring, to bring a reel to the top.</li>
-    <li>Turn <b>KNOB 3</b>: a note on that reel's tape, at the head. <b>KNOB 4</b> is how long it is held, and
-      <b>KNOB 2</b> winds the tape on to the next place.</li>
-    <li>Put notes on another reel, then press <b>PLAY</b> (<kbd>-</kbd>). Each reel has its own length, so the phrases
-      keep meeting in new places. While it plays, KNOB 2 slips the top reel against the others.</li>
-    <li>Play a <b>white key</b>: a chord over the reels, into the echoes. <b>FX</b> (<kbd>1</kbd>) opens the echoes'
-      pages; press it again for the next one.</li>
-    <li>The <b>black keys</b>: the first four work the echoes (THROW, HOLD, REVERSE, PURGE). Hold one of the next five
-      and turn the knobs for a performance macro.</li>
+    <li>Play a few <b>white keys</b>, slowly: they are the notes of a scale. Then press the <b>first black key</b>
+      (<kbd>S</kbd>): ADD. What you played is a loop. <b>PLAY</b> (<kbd>-</kbd>) starts it.</li>
+    <li>Play something else over it and press ADD again. It goes onto the next reel, with a length of its own, so the
+      two keep meeting in new places.</li>
+    <li>Or let it play itself: <kbd>Shift</kbd>-click <b>SAVE</b>, press <b>ARP</b> (<kbd>9</kbd>), and click SAVE again to
+      let go. AUTO makes a loop every few bars.</li>
+    <li><b>ARP</b> opens the REEL page. <b>KNOB 1</b> turns the ring, to bring a reel to the top; <b>EDIT</b>
+      (<kbd>5</kbd>) is how that reel sounds, and the keys play as it does.</li>
+    <li>The next <b>black keys</b> work on that reel: FREEZE, TWIN (a copy that drifts), ERASE. Hold one of the five after
+      them and turn the knobs for a performance macro.</li>
   </ol>
   <p>Every button and knob is in the <a href="../manual/">manual</a>.
     Presets you save (SAVE) stay in this browser.</p>
@@ -164,7 +165,7 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
     <tr><th>HOLD</th><td><kbd>Shift</kbd>-click a button to keep it held (SAVE for TAP, FINE, INIT...); click again to let go</td></tr>
   </table>
   <p id="midiin" hidden><label><input type="checkbox" id="midion">MIDI IN: a keyboard or controller plays the simulator
-    (notes, CCs 12-27 as on the FM-1, MIDI clock)</label></p>
+    (notes, the pedal, CCs as on the FM-1, MIDI clock)</label></p>
 </section>
 <section id="s-fm1" aria-labelledby="fm1">
   <h2 id="fm1">YOUR FM-1, AND FILMING</h2>

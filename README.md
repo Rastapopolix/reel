@@ -18,8 +18,9 @@ Tape loops for the M-VAVE FM-1. Play a phrase and it becomes a loop that never c
   (Steve Reich's phasing; TWIN makes a drifting copy).
 - **Wear.** Loops wear as they play: they darken, waver, lose notes and fade until the reel is empty, as in William
   Basinski's *Disintegration Loops*. Freeze one to keep it.
-- **Its own voice per reel** (PAD, SINE, FM, FILTER) and place in the stereo field, into the four-line delay and the
-  reverb Reel grew from. The reels follow a MIDI clock exactly and can play other gear over MIDI.
+- **A sound of its own per reel** (PAD, SINE, FM, FILTER, ORGAN, BELL or REED, with its tone, attack and release), its
+  place in the stereo field and its sends into a tape echo and a reverb. The keys play the reel at the top, and a short
+  pulse can run under it all. The reels follow a MIDI clock exactly and can play other gear over MIDI.
 
 Reel's loops are loops of notes, played again through a synth on each pass, with the tape simulated on what comes
 out. So a loop can be 30 seconds or a minute long.
@@ -41,9 +42,9 @@ There are two ways to turn (ARP's REEL page):
 ## State
 
 Everything in the design is in the test builds: the deck, recording (at the reel's own length or as played), ADD,
-TWIN, FREEZE and ERASE, speed and drift, wear, AUTO, a voice and pan per reel, presets that keep the reels, MIDI out
-of the reels' notes, and the power-on deck. It now needs playing on the FM-1: the voice load with six full reels and
-how the screen keeps up. [The guide](docs/GUIDE.md) describes it all.
+TWIN, FREEZE and ERASE, speed and drift, wear and how it sounds, a slow sway round the ring, AUTO, a sound per reel, the
+pulse, five performance macros, undo, ten built-in presets, MIDI in and out. It now needs playing on the FM-1: the voice
+load with six full reels and how the screen keeps up. [The guide](docs/GUIDE.md) describes it all.
 
 ## Where it comes from
 

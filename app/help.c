@@ -77,7 +77,7 @@ static const char *const KEY_HELP[11] = {
     "What you just played becomes a loop, recording or not. On the top reel if it is empty, else on a free one. Lit when there is something to add.",
     "The top reel stops ageing, or ages again. With SAVE held: all of them.",
     "The top reel copied onto a free reel, a little fast, so the two drift apart.",
-    "Takes the tape off the top reel. Its sound stays. UNDO brings it back. With SAVE held: INIT.",
+    "Takes the tape off the top reel. Its sound stays. UNDO brings it back. With SAVE held: INIT, twice: an empty tape.",
     "", "", "", "", "",                                 /* (the macros: written from their settings, help_key) */
     "Every reel falls silent, or comes back. They run on meanwhile.",
     "The twins alone fall silent, or come back, so the phasing drops in and out."};
