@@ -599,7 +599,15 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         c.cls[i] = (uint8_t)((uint32_t)i > 2u * REC_DISC ? 0u : c.big2 && (uint32_t)i <= c.big2 ? (r->b_inv && i + 6 <= c.big2 ? 0u : 1u) : ring & 0x08 ? 0u
                    : c.band && i >= 2 * 44 && i <= 2 * 84 ? 0u : ring & 0x10 ? 2u : 3u);
     }
-    if (r->deck_on && !r->help && !r->big) { rec_deck(r, px, y0, h, ink, bg); goto words; }   /* Reel: the deck */
+    if (r->deck_on) {                                   /* Reel: the deck; a card or a setup page's label over it, dimmed */
+        rec_deck(r, px, y0, h, ink, bg);
+        if (r->help || r->big) {
+            float R = (float)r->big + 0.5f;
+            if (r->b_inv && !r->help) { dk_disc(px, y0, h, (float)REC_C, (float)REC_C, R, R - 3.0f, ink); dk_disc(px, y0, h, (float)REC_C, (float)REC_C, R - 3.0f, 0.0f, bg); }
+            else dk_disc(px, y0, h, (float)REC_C, (float)REC_C, R, 0.0f, ink);
+        }
+        goto words;
+    }
     for (y = y0; y < y0 + h; y++) {
         int iy = y - REC_C, ay = iy >= 0 ? iy : -iy - 1;
         uint16_t *row = px + (y - y0) * 240;
