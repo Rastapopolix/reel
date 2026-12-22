@@ -223,15 +223,15 @@ int main(int argc, char **argv)
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
-        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_MO_LCC] = 95; frames(120);
+        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_MO_REELS] = 9; frames(120);
              ok(pr_at && !pr_used, "MIDI OUT changed on an empty chip: kept, no preset made");
              uint32_t n0 = pr_log_n; for (i = 0; i < 16u; i++) { knob[K_MO_CH] = (uint8_t)i; frames(3); } knob[K_MO_CH] = 5; frames(120);
              ok(pr_log_n == n0 + 3u, "CHORD CH turned through sixteen: one record in the log (three bytes)");
              sw_dev_hash[1] = 0xA7; frames(120));
-        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL + 2 && knob[K_MO_CH] == 5 && knob[K_MO_LCC] == 95, "MIDI OUT kept at power-off");
+        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL + 2 && knob[K_MO_CH] == 5 && knob[K_MO_REELS] == 9, "MIDI OUT kept at power-off");
              ok(sw_dev_hash[1] == 0xA7 && !sw_dev_hash[0], "DEV 2's device kept");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save"); knob[K_MO_CH] = 6; ui_load(1); ok(knob[K_MO_CH] == 6, "a load leaves MIDI OUT"); frames(120));
-        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_MO_LCC] == 95 && knob[K_MO_CLOCK] == 1, "kept through a save and a load");
+        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_MO_REELS] == 9 && knob[K_MO_CLOCK] == 1, "kept through a save and a load");
              ok(sw_dev_hash[1] == 0xA7, "the devices: in the header after a save"));
         /* SURFACE: the device's as MIDI OUT (the header after it, the log's 0x80 ..) */
         BOOT(knob[K_MO_CH] = 6; frames(120));

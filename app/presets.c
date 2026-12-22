@@ -88,9 +88,9 @@ _Static_assert(16u + 3u * FD_SLOTS <= 112u, "the FADERS' links fit");
 #define PR_MO 112u                                      /* MIDI OUT's four */
 #define PR_SF 116u                                      /* SURFACE's four */
 #define PR_DH 120u                                      /* DEV 1 .. 4's devices: a hash of each VID:PID (1 .. 255; 0: none) */
-_Static_assert(PR_DH + 4u <= PR_SLOT0 && K_SF_CRACKLE == K_MO_LCC + 1u, "the device's settings fit the header");
+_Static_assert(PR_DH + 4u <= PR_SLOT0 && K_SF_CRACKLE == K_MO_REELS + 1u, "the device's settings fit the header");
 #define PR_MKN 4u
-static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC};
+static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS};
 static uint8_t pr_mk[PR_MKN], pr_dh[4];                 /* MIDI OUT and the devices as kept */
 static uint32_t pr_mo_ms;
 static uint8_t pr_sf[4] = {0, 0, 8, 6};                 /* SURFACE as kept; power-on: knob's */
