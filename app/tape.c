@@ -102,7 +102,9 @@ static void rl_erase(uint32_t r)                        /* reel r empty, its set
     while (r < RL_REELS && rl_reel[r].n) rl_del(r, rl_reel[r].n - 1u);
     if (r < RL_REELS) rl_blank(&rl_reel[r]);
 }
-static volatile float rl_clock;                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
+static volatile float rl_clock;
+static volatile uint32_t rl_pulses;                     /* a MIDI clock's pulses followed (24 a beat: a reel's ticks) */
+static volatile int32_t rl_seek = -1;                   /* Start, Song Position: where the reels go, in ticks (-1: nowhere) */                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
 /* ADD (the design: "the phrase just played becomes a loop, after the fact: the last bars are always listened to"):
  * the keys' last notes, kept whether anything records or not */
 #define RL_HEARD 48u
