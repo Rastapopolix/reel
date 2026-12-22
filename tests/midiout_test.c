@@ -165,6 +165,25 @@ int main(void)
         ok(balanced(o0), "STOP: every note on off");
         knob[K_MO_REELS] = 0; rl_clear(); frame();
     }
+    {   /* REELS OUT each on its own: A on N, .. F on N + 5 */
+        char v[16];
+        knob[K_MO_REELS] = MO_REELS_EACH + 3u; frame(); frame(); sw_val_text(K_MO_REELS, v);
+        ok(!strcmp(v, "A-F 3-8"), "REELS OUT: A-F 3-8");
+        knob[K_MO_REELS] = MO_REELS_MAX; frame(); frame(); sw_val_text(K_MO_REELS, v);
+        ok(!strcmp(v, "A-F 11-16") && K_MAX[K_MO_REELS] == MO_REELS_MAX, "the last: A-F 11-16");
+        knob[K_MO_REELS] = MO_REELS_EACH + 3u; frame();
+        rl_clear(); rl_reel[0].len = 4u * RL_TPB; (void)rl_add(0, 0, RL_TPB, 62, 31);
+        rl_reel[4].len = 4u * RL_TPB; (void)rl_add(4, RL_TPB, RL_TPB, 67, 31);
+        uint32_t o0 = outs, a3 = 0, e7 = 0, wrong = 0, k;
+        sw_groove = 1; sw_restart = 1; run(4.0f * sw_step_s * 8.0f - 0.05f);
+        for (k = o0; k < outs; k++) if ((out[k].st & 0xF0u) == 0x90u && out[k].d2) {
+            if (out[k].d1 == 62u) { a3 += out[k].st == 0x92u; wrong += out[k].st != 0x92u; }
+            if (out[k].d1 == 67u) { e7 += out[k].st == 0x96u; wrong += out[k].st != 0x96u; } }
+        ok(a3 == 2u && e7 == 2u && !wrong, "reel A on channel 3, reel E on channel 7");
+        sw_groove = 0; run(0.2f);
+        ok(balanced(o0), "STOP: every note on off, each on its channel");
+        knob[K_MO_REELS] = 0; rl_clear(); frame();
+    }
     printf("midiout_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
