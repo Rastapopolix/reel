@@ -89,6 +89,13 @@ def convert(md):
             while i < len(lines) and lines[i].startswith(">"):
                 q.append(lines[i][1:].strip())
                 i += 1
+            if q and q[0] == "[!WARNING]":              # GitHub's warning alert: the yellow box (the hub warning)
+                paras, cur = [], []
+                for x in q[1:] + [""]:
+                    if x: cur.append(x)
+                    elif cur: paras.append(cur); cur = []
+                out.append('<aside class="warnbox" role="note">' + "".join("<p>" + inline(" ".join(p)) + "</p>" for p in paras) + "</aside>")
+                continue
             out.append("<blockquote><p>" + inline(" ".join(q)) + "</p></blockquote>")
             continue
         m = re.match(r"(\s*)(- |\d+\. )", l)
@@ -174,6 +181,10 @@ p, li { max-width: 68ch; }
 code, kbd { font: 14px var(--body); border: 1px solid var(--ink); padding: 0 4px; }
 blockquote { margin: 24px 0; padding: 16px 20px; border: 2px solid var(--blue); }
 blockquote p { margin: 0; }
+/* the warning box (GitHub's [!WARNING]): yellow on dark in both looks, as the installers' notices */
+.warnbox { margin: 24px 0 32px; padding: 16px 20px; background: #1b1a14; color: #f6f0e0; border: 3px solid #ffd020; }
+.warnbox p { margin: 0 0 12px; } .warnbox p:last-child { margin: 0; }
+.warnbox b { color: #ffd020; } .warnbox a { color: #ffd020; }
 .tbl { overflow-x: auto; margin: 16px 0 24px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
@@ -209,7 +220,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
   h1 { margin-top: 8px; }
   h2 { break-before: page; border-top: 0; padding-top: 0; margin-top: 0; }
   h2, h3, h4 { break-after: avoid; }
-  tr, img, blockquote { break-inside: avoid; }
+  tr, img, blockquote, .warnbox { break-inside: avoid; }
   img.pix { width: 200px; }
   a { text-decoration: none; }
 }

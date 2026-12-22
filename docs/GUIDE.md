@@ -2,6 +2,23 @@
 
 <p align="center"><img src="img/reels.svg" width="240" alt="Reel: six coloured tape spools round a capstan"></p>
 
+> [!WARNING]
+> **Before you buy a USB hub: the FM-1 can't power your devices.** Its USB-C port was made for plugging into a
+> computer, so when it hosts MIDI gear it puts no power on the cable. The devices need their 5 V from a **hub that
+> powers its ports from its own supply**. Many USB-C hubs made for laptops don't: they run their ports from the
+> computer's power and only pass their charger's power up to it, so on the FM-1 the FM-1 charges but the ports stay dead
+> and nothing shows up. A hub's box rarely says which kind it is, and a phone that charges from it proves nothing: the
+> only sure test is the FM-1 itself.
+>
+> **Buy a hub known to work,** or from a shop that takes it back. To try one: plug in its power supply, the FM-1 into
+> its upstream port (the one meant for a computer), USB HOST on, and a MIDI device into another port. The device should
+> show up on the FM-1 within a few seconds. A device with its own power supply can plug straight into the FM-1, but some
+> wait for 5 V from the host before they show up, even on batteries.
+>
+> **Hubs known to work:** Bonelk Vision USB-C to 6in1 Multiport Hub; Connectland AD-USB-C 9EN1-ALU (USB-C 9-in-1,
+> 60 W PD). Found another one that works? Tell us on [GitHub](https://github.com/Rastapopolix/tessera/issues) and it
+> goes on the list.
+
 Reel is an ambient tape-loop firmware for the M-VAVE FM-1. It has six reels, each a loop of notes of its own
 length, turning round one capstan. The lengths share no common measure, so the loops meet in ever-changing
 combinations, as Brian Eno's *Music for Airports* was made. The loops wear as they play: they darken, waver, lose
