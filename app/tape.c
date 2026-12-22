@@ -47,7 +47,7 @@ static float rl_rate(const RlReel *r)                   /* SPEED and DRIFT (0 ..
 }
 
 #define RL_TONE0 7u                                     /* a new reel's TONE, ATTACK, RELEASE, ECHO SEND, REVERB SEND */
-#define RL_ATT0 15u
+#define RL_ATT0 12u
 #define RL_REL0 14u
 #define RL_ECHO0 6u
 #define RL_REV0 10u

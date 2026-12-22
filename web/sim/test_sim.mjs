@@ -24,14 +24,14 @@ function level(ex, sec) {
   }
   return 10 * Math.log10(sum / n + 1e-12);
 }
-const tap = (ex, f, mask) => { f(mask); level(ex, 0.05); f(0); };
+const tap = (ex, f, mask, sec = 0.05) => { f(mask); level(ex, sec); f(0); };
 let ex = await boot({});
 const quiet = level(ex, 1);
 ok(quiet < -90, `silent at power-on (${quiet.toFixed(1)} dB)`);
 ok(ex.web_screen_draws() > 10, "draws the screen");
 const fb = new Uint16Array(ex.memory.buffer, ex.web_screen(), 240 * 240);
 ok(new Set(fb).size >= 2, "the deck: more than one colour");
-tap(ex, ex.web_keys, 1 << 7);                       // C4
+tap(ex, ex.web_keys, 1 << 7, 0.5);                       // C4
 const chord = level(ex, 1);
 ok(chord > -50, `a key: a note (${chord.toFixed(1)} dB)`);
 tap(ex, ex.web_keys, 1 << 1); level(ex, 0.1);        // ADD: the note just played, a loop

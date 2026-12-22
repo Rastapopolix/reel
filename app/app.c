@@ -1693,6 +1693,7 @@ static void app_frame(uint32_t m)
             rl_move(mv, sv_held);
         } else if (down & bit) {                        /* a note: F2 .. G4 (key 0 = MIDI 41), or the scale's */
             int root = kb_root(i);
+            if (was_down & bit) ev_put(EV_OFF, i + 1u, 0, 0);   /* (let go and struck again within a frame) */
             if (root < 0 || root > 127) continue;
             if (sw_page == PG_STEPS && !lp_arm && !rl_arm) {       /* STEPS: the key is the place's note (heard) */
                 uint32_t at = knob[K_ST_STEP] % LP_MAX, nt = (uint32_t)(root < 36 ? 36 : root > 83 ? 83 : root);
@@ -1704,7 +1705,7 @@ static void app_frame(uint32_t m)
                 if (!sw_groove) ev_put(EV_PULSE, 0, at, 0);
             } else ev_put(sw_keys_pulse() ? EV_KEY_PULSE : EV_KEY, i + 1u, (uint32_t)root, 90u);
         }
-        if (!sw_key_black(i) && (was_down & bit) && !(notes & bit)) ev_put(EV_OFF, i + 1u, 0, 0);
+        if (!sw_key_black(i) && ((was_down | down) & bit) && !(notes & bit)) ev_put(EV_OFF, i + 1u, 0, 0);   /* (down too: a tap within one frame) */
     }
     was_down = notes;
     {   /* the moves of macro keys let go glide back: a whole move in 0.2 s */

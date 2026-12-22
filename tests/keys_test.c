@@ -58,6 +58,7 @@ int main(void)
     tap(SW_BTN_OCTUP); ok(sw_octv == 1, "OCT+: an octave up"); down(key_at(0, 0)); run(0.1f); held(RB_KEYS, &lo); ok(lo == 53.0f, "and the keys with it"); tap(SW_BTN_OCTDN); up(key_at(0, 0)); run(0.1f);
     ok(held(RB_KEYS, &lo) == 0, "the octave changed while held: the note still lets go");
     rl_reel[2].sound = RS_BELL; knob[K_RL_RING] = 2; frame(); frame(); down(key_at(0, 0)); run(0.05f); { int b = 0; for (int k = 0; k < RL_V; k++) b |= E.reels->v[k].gate > 0.0f && E.reels->v[k].snd == RS_BELL; ok(b, "in the top reel's sound"); } up(key_at(0, 0)); run(0.1f);
+    fm1_in.notes_pressed |= 1u << key_at(0, 0); frame(); run(0.1f); ok(!held(RB_KEYS, &lo), "a tap shorter than a frame: it lets go");
     /* the pulse */
     sw_page = PG_PULSE; frame(); down(key_at(0, 0)); run(0.05f); ok(held(RB_PULSE, &lo) == 1 && !held(RB_KEYS, &lo), "on PULSE: the pulse's sound"); up(key_at(0, 0)); run(0.1f);
     sw_page = PG_STEPS; knob[K_ST_STEP] = 4; frame(); frame(); down(key_at(0, 2)); run(0.3f); up(key_at(0, 2)); run(0.1f);
