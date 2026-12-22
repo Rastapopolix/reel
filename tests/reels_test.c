@@ -180,6 +180,24 @@ int main(void)
             ok(!rl_reel[0].len && !rl_reel[0].n && rl_reel[1].len, "worn out: the reel gone, free again (the frozen one stays)");
             sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* REC on a REEL page: onto the reel at the top; an empty one its own length; the key's note as played */
+            sw_groove = 0; run(0.1f); rl_clear(); knob[K_RL_RING] = 3; sw_page = PG_REEL; frame(); frame();
+            fm1_in.buttons |= 1u << SW_BTN_TAP; fm1_in.pressed |= 1u << SW_BTN_TAP; frame(); fm1_in.buttons &= ~(1u << SW_BTN_TAP); fm1_in.released |= 1u << SW_BTN_TAP; frame();
+            ok(rl_arm == 4u && sw_groove && rl_reel[3].len == 23u * RL_TPB && !lp_arm, "REC on REEL: armed onto D, its 23 beats, PLAY started, the LOOP not armed");
+            run(4.0f * sw_step_s * 2.3f);               /* (about two beats in) */
+            uint32_t ky = 0; while (sw_key_black(ky)) ky++;
+            float p0 = rl_ph[3];
+            fm1_in.notes |= 1u << ky; fm1_in.notes_pressed |= 1u << ky; frame(); fm1_in.notes_pressed = 0;
+            run(4.0f * sw_step_s * 1.5f);               /* (held a beat and a half) */
+            fm1_in.notes &= ~(1u << ky); frame();
+            ok(rl_reel[3].n == 1u && fabsf((float)rl_note[0].at - p0) < 6.0f && fabsf((float)rl_note[0].len - 1.5f * RL_TPB) < 4.0f && rl_note[0].note == 41u + ky,
+               "a key while armed: its note where the tape was, as long as it was held");
+            printf("  REC: the note at %u (tape at %.1f), %u ticks long\n", rl_note[0].at, p0, rl_note[0].len);
+            fm1_in.buttons |= 1u << SW_BTN_TAP; fm1_in.pressed |= 1u << SW_BTN_TAP; frame(); fm1_in.buttons &= ~(1u << SW_BTN_TAP); fm1_in.released |= 1u << SW_BTN_TAP; frame();
+            ok(!rl_arm, "REC again: disarmed");
+            sw_groove = 0; run(0.1f); rl_clear(); knob[K_RL_RING] = 0; sw_page = PG_DUB; frame();
+            rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");

@@ -18,6 +18,7 @@
 #define RL_SPEED0 12u
 #define RL_AGE_MAX 0xFFFFu
 enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_ALL = 7 };
+static const uint8_t RL_LEN[RL_REELS] = {13, 17, 19, 23, 29, 31};   /* the ODD lengths, in beats: a reel's own (A .. F), primes so none line up */
 
 typedef struct { uint16_t at, len; uint8_t note, vel; } RlNote;  /* at: from the loop's start; len: held; note: MIDI */
 typedef struct {
