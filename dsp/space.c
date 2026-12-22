@@ -59,7 +59,7 @@ SW_HOT void reverb_block(Reverb *r, const float *in, float *outL, float *outR, i
         for (int i = 0; i < RV_LINES; i++) {
             float off = (float)r->ll[i];
             if (i == 1) off -= 6.0f + 5.0f * mod;     /* one line moves: no metallic ring */
-            float pos = (float)r->lw[i] - off; if (pos < 0) pos += (float)RV_MAX;
+            float pos = (float)r->lw[i] - off; if (pos < 0) pos += (float)RV_MAX; if (pos >= (float)RV_MAX) pos = 0.0f;
             int k = (int)pos; float t = pos - (float)k; int k1 = k + 1 >= RV_MAX ? 0 : k + 1;
             float v = lerpf((float)r->ln[i][k], (float)r->ln[i][k1], t) * (1.0f / RV_ONE);
             r->lp[i] += (v - r->lp[i]) * da;
@@ -98,7 +98,7 @@ SW_HOT void chorus_block(Chorus *c, float *L, float *R, int n)
         const float lfo[2] = { c->ph.s, c->ph.c };   /* left and right a quarter turn apart */
         for (int ch = 0; ch < 2; ch++) {
             float off = base + depth * lfo[ch];
-            float pos = (float)c->w - off; if (pos < 0) pos += CH_MAX;
+            float pos = (float)c->w - off; if (pos < 0) pos += CH_MAX; if (pos >= (float)CH_MAX) pos = 0.0f;
             int k = (int)pos; float t = pos - (float)k; int k1 = k + 1 >= CH_MAX ? 0 : k + 1;
             float wet = lerpf(c->b[ch][k], c->b[ch][k1], t);
             float *x = ch ? R : L;
@@ -117,11 +117,12 @@ SW_HOT void chorus_block(Chorus *c, float *L, float *R, int n)
 #define SF_HALF (SF_WIN / 2u)
 #define SF_GRAIN (SF_WIN / 2u)                               /* (in the recording's samples) */
 _Static_assert(SF_HS_LEN > SF_GRAIN + 2u, "a grain fits the recording");
-static const float SF_SIN[65] = {                            /* sin(pi x), x 0 .. 1 in 64ths */
+static const float SF_SIN[66] = {                            /* sin(pi x), x 0 .. 1 in 64ths */
     0.0000f, 0.0491f, 0.0980f, 0.1467f, 0.1951f, 0.2430f, 0.2903f, 0.3369f, 0.3827f, 0.4276f, 0.4714f, 0.5141f, 0.5556f, 0.5957f, 0.6344f, 0.6716f,
     0.7071f, 0.7410f, 0.7730f, 0.8032f, 0.8315f, 0.8577f, 0.8819f, 0.9040f, 0.9239f, 0.9415f, 0.9569f, 0.9700f, 0.9808f, 0.9892f, 0.9952f, 0.9988f,
     1.0000f, 0.9988f, 0.9952f, 0.9892f, 0.9808f, 0.9700f, 0.9569f, 0.9415f, 0.9239f, 0.9040f, 0.8819f, 0.8577f, 0.8315f, 0.8032f, 0.7730f, 0.7410f,
-    0.7071f, 0.6716f, 0.6344f, 0.5957f, 0.5556f, 0.5141f, 0.4714f, 0.4276f, 0.3827f, 0.3369f, 0.2903f, 0.2430f, 0.1951f, 0.1467f, 0.0980f, 0.0491f, 0.0000f};
+    0.7071f, 0.6716f, 0.6344f, 0.5957f, 0.5556f, 0.5141f, 0.4714f, 0.4276f, 0.3827f, 0.3369f, 0.2903f, 0.2430f, 0.1951f, 0.1467f, 0.0980f, 0.0491f, 0.0000f,
+    0.0f};                                               /* (one more: the window's end reads the next) */
 SW_INLINE float sf_win(uint32_t t)
 {
     uint32_t i = t >> 9; float f = (float)(t & 511u) * (1.0f / 512.0f);
@@ -175,6 +176,7 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
         t->b[0][t->w] = L[s]; t->b[1][t->w] = R[s];
         float off = base + wd * phasor_tick(&t->wow) + fd * phasor_tick(&t->flut);
         float pos = (float)t->w - off; if (pos < 0) pos += TP_MAX;
+        if (pos >= (float)TP_MAX) pos = 0.0f;                 /* (a hair under 0, rounded up to the end) */
         int k = (int)pos; float fr = pos - (float)k; int k1 = k + 1 >= TP_MAX ? 0 : k + 1;
         float out[2];
         for (int ch = 0; ch < 2; ch++) {

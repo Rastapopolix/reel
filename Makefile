@@ -37,6 +37,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/keys_test
 	python3 tests/app_host.py tests/moves_test.c build/moves_test
 	./build/moves_test
+	python3 tests/app_host.py tests/soak_test.c build/soak_test
+	./build/soak_test
 	python3 tests/app_host.py tests/help_test.c build/help_test
 	./build/help_test
 	python3 tests/app_host.py tests/keyhelp_test.c build/keyhelp_test

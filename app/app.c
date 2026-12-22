@@ -1036,7 +1036,7 @@ static void sw_perform_dials(void)                      /* PERFORM's corners: KE
 static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
 {
     uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 0xFFFFFFFFu, j;   /* (none: no knob's; 99 was KIT's PERC) */
-    if (tk == K_CHORD || tk == K_RL_SOUND) { if (tk / 4u != pg) k0 = tk & ~3u; }
+    if (tk == K_CHORD || tk == K_RL_SOUND || pg >= PAGES) { if (tk >= K_COUNT) return; if (tk / 4u != pg) k0 = tk & ~3u; }   /* (ABOUT has none of its own: a CC's knob) */
     for (j = 0; j < 4u; j++) {
         uint32_t k = k0 + j;
         char v[16];
