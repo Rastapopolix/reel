@@ -47,13 +47,14 @@
 #define APP_USB_STR4 {18, 3, 'R', 0, 'e', 0, 'e', 0, 'l', 0, ' ', 0, 'O', 0, 'u', 0, 't', 0}
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
-/* the presets' flash sector (presets.c), and with it what the flash driver may write. Before the HAL: its files are
+/* the presets' two flash sectors (presets.c), and with it what the flash driver may write. Before the HAL: its files are
  * compiled with this (fm1_clock.h brings fm1_flash.h in). Never anything in the app area [0x4000, 0x93000): the
  * FM-1's bootloader checks app.bin's CRC-16 over all of it, padding included, and a write there (the old backup
  * copy at 0x8F000) made it refuse the app at the next power-on ("app incomplete") */
-#define PR_MAIN 0xFB000u
+#define PR_LOW 0xF8000u                                 /* slots 1 .. 4 */
+#define PR_MAIN 0xF9000u                                /* the device's settings, slots 5 .. 7, the log */
 #define FL_RANGE_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || \
-                             FL_IN(off, n, PR_MAIN, PR_MAIN + 0x1000u))
+                             FL_IN(off, n, PR_LOW, PR_MAIN + 0x1000u))
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_power.h"
@@ -95,7 +96,7 @@ static void app_sysex_byte(uint8_t b)
     if (!sw_sx_on) return;
     if (b == 0xF7u) {
         sw_sx_on = 0;
-        if (sw_sx_at >= 3u && sw_sx[0] == 0x7Du && sw_sx[1] == 'S' && sw_sx[2] == 'W') { RING_PUBLISH(); sw_sx_n = sw_sx_at; }
+        if (sw_sx_at >= 3u && sw_sx[0] == 0x7Du && sw_sx[1] == 'R' && sw_sx[2] == 'L') { RING_PUBLISH(); sw_sx_n = sw_sx_at; }
     } else if (b & 0x80u || sw_sx_at >= sizeof sw_sx) sw_sx_on = 0;
     else sw_sx[sw_sx_at++] = b;
 }
@@ -167,13 +168,11 @@ static const char *const DIV_NAME[DIVS] = {"1/32", "1/16T", "1/16", "1/8T", "1/1
 
 /* GROOVE's PATTERN: HAND (no stabs of its own, your keys play them; the power-on one) or LOOP (the loop REC records and
  * STEPS writes). Reel (2026-12-22): Soft Wax's three stab grooves (SKANK, SPARSE, ONE) and their GATE are gone; a
- * preset with one of them (ID 117, or ID 66's eleven through PAT_OLD) comes in as HAND */
+ * value past LOOP in a preset comes in as LOOP (presets.c: the top) */
 #define PATTERNS 2
 #define PAT_HAND 0u
 #define PAT_LOOP 1u
 static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP"};
-static const uint8_t PAT_OLD[11] = {PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_HAND, PAT_LOOP, PAT_HAND,
-                                    PAT_HAND, PAT_HAND, PAT_HAND};
 /* PAD's PITCH: musical intervals along SCALE (Theo 2026-12-20): each pad note moved that many steps of the scale, so
  * the pad stays in key (in C minor, a Cm7 a third up is Ebmaj7). Kept by number (preset ID 137); ID 133's five (a
  * fifth or a fourth either way, or none, in semitones) and 129's semitones before it load as the nearest of these */
@@ -1666,15 +1665,16 @@ static void sw_init(void)
     mu_pend = 0; mu_on = 0; sw_trim = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
+#include "tape.c"                                       /* the reels' loops of notes */
 #include "presets.c"
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
 enum { UN_NONE, UN_INIT, UN_CLEAR, UN_KEEP };
 static uint8_t un_kind;                                 /* what the buffer undoes */
-static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
+static uint8_t un_buf[PR_SND_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
-_Static_assert(UN_LOOP <= PR_SLOT_LEN, "the loop fits the undo's buffer");
+_Static_assert(UN_LOOP <= PR_SND_LEN, "the loop fits the undo's buffer");
 static void un_loop_out(uint8_t *b)                     /* the loop into b (UN_LOOP bytes) */
 {
     uint32_t i;
@@ -1708,10 +1708,10 @@ static void un_swap(void)                               /* UNDO, or REDO after o
     if (un_kind == UN_INIT) {
         uint16_t key[K_FD_SLOT];
         pr_keys(key);
-        pr_pack(now); un_loop_out(now + PR_SLOT_LEN);   /* (the loop now: kept) */
+        pr_pack(now); un_loop_out(now + PR_SND_LEN);   /* (the loop now: kept) */
         pr_unpack(un_buf, key);
-        un_loop_in(now + PR_SLOT_LEN);
-        memcpy(un_buf, now, PR_SLOT_LEN);
+        un_loop_in(now + PR_SND_LEN);
+        memcpy(un_buf, now, PR_SND_LEN);
     } else if (un_kind == UN_CLEAR) {
         un_loop_out(now); un_loop_in(un_buf); memcpy(un_buf, now, UN_LOOP);
     } else if (un_kind == UN_KEEP) {                    /* a macro's kept moves: its four settings swapped back (or on again) */
@@ -2750,7 +2750,7 @@ static int pr_erase(uint32_t off)                       /* as st_erase: the soun
 {
     uint32_t took, f;
     int rc;
-    if (off != PR_MAIN) return -8;
+    if (off != PR_MAIN && off != PR_LOW) return -8;
     f = irq_save();
     audio_silence();
     fm1__led_lines(0);
@@ -2760,7 +2760,7 @@ static int pr_erase(uint32_t off)                       /* as st_erase: the soun
 }
 static int pr_prog(uint32_t off, const void *src, uint32_t n)
 {
-    if (!FL_IN(off, n, PR_MAIN, PR_MAIN + PR_LEN)) return -8;
+    if (!FL_IN(off, n, PR_MAIN, PR_MAIN + PR_LEN) && !FL_IN(off, n, PR_LOW, PR_LOW + PR_LEN)) return -8;
     return fl_write(off, src, n);
 }
 #include "ota.c"
@@ -2776,6 +2776,7 @@ static void app_boot_storage(void)
     irq_restore(f);
     if (flash_ok)
         ota_boot_cleanup();
+    rl_clear();
     pr_boot();
 }
 static int app_flash_ok(void) { return flash_ok; }

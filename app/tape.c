@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Reel: the tape. Six reels, each a loop of notes (a phrase: pitch, start, length, velocity) played again each pass,
+ * with its own length and its own settings (docs: the guide's REELS; the design's "Six reels"). The notes of all six
+ * share one store of RL_NOTES, reel 0's first, then reel 1's, each reel's in order of start, so a preset keeps them in
+ * a fixed room (presets.c) and a reel can hold many while another holds one.
+ *
+ * Times are in ticks, RL_TPB a beat (as the MIDI clock), so a loop follows the tempo: up to RL_TICKS (170 beats; the
+ * ODD lengths are 13 .. 31 beats). An empty reel has length 0 and no notes.
+ * Included by app.c before presets.c. The store sits in the pool (not .bss, which is nearly full). */
+
+#define RL_REELS 6u
+#define RL_NOTES 88u                                    /* the notes of all six together (a preset's room) */
+#define RL_TPB 24u                                      /* ticks a beat */
+#define RL_TICKS 4095u                                  /* a loop's longest, and a note's (12 bits) */
+#define RL_VEL 31u                                      /* velocity: 0 .. 31 */
+#define RL_MID 10u                                      /* LEVEL's and PAN's middle (0 .. 20) */
+#define RL_SPEEDS 27u                                   /* SPEED: 0 .. 24 the semitones -12 .. +12 (12: as played), 25 HALF, 26 DOUBLE */
+#define RL_SPEED0 12u
+#define RL_AGE_MAX 0xFFFFu
+enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_ALL = 7 };
+
+typedef struct { uint16_t at, len; uint8_t note, vel; } RlNote;  /* at: from the loop's start; len: held; note: MIDI */
+typedef struct {
+    uint16_t len;                                       /* the loop's length in ticks (0: an empty reel) */
+    uint16_t age;                                       /* WEAR's: the passes it has aged (FROZEN keeps it) */
+    uint8_t n;                                          /* its notes in the store */
+    uint8_t level, pan, speed, drift, wear, sound;      /* 0 .. 20; 0 .. 20 (10 the middle); RL_SPEEDS; 0 .. 20; 0 .. 20; RS_* */
+    uint8_t flags;                                      /* RLF_* */
+} RlReel;
+
+static RlReel rl_reel[RL_REELS] REC_POOL;
+static RlNote rl_note[RL_NOTES] REC_POOL;
+
+static void rl_blank(RlReel *r)                         /* an empty reel, its settings as at power-on */
+{
+    r->len = 0; r->age = 0; r->n = 0;
+    r->level = 16; r->pan = RL_MID; r->speed = RL_SPEED0; r->drift = 0; r->wear = 0; r->sound = RS_PAD; r->flags = 0;
+}
+static void rl_clear(void)                              /* all six empty */
+{
+    uint32_t i;
+    for (i = 0; i < RL_REELS; i++) rl_blank(&rl_reel[i]);
+    memset(rl_note, 0, sizeof rl_note);
+}
+static uint32_t rl_first(uint32_t r)                    /* reel r's first note's place in the store */
+{
+    uint32_t i, at = 0;
+    for (i = 0; i < r && i < RL_REELS; i++) at += rl_reel[i].n;
+    return at;
+}
+static uint32_t rl_count(void) { return rl_first(RL_REELS); }   /* the notes in the store */
+
+/* a note into reel r, in order of start (after any at the same tick); 0: no room, or not in the loop */
+static int rl_add(uint32_t r, uint32_t at, uint32_t len, uint32_t note, uint32_t vel)
+{
+    uint32_t first, end, i, total = rl_count();
+    RlReel *e;
+    if (r >= RL_REELS || total >= RL_NOTES) return 0;
+    e = &rl_reel[r];
+    if (!e->len || at >= e->len || note > 127u || e->n >= 255u) return 0;
+    first = rl_first(r); end = first + e->n;
+    for (i = first; i < end && rl_note[i].at <= at; i++) {}
+    for (end = total; end > i; end--) rl_note[end] = rl_note[end - 1u];   /* (those after it, one on: no memmove on the FM-1) */
+    rl_note[i].at = (uint16_t)at;
+    rl_note[i].len = (uint16_t)(len < 1u ? 1u : len > RL_TICKS ? RL_TICKS : len);
+    rl_note[i].note = (uint8_t)note;
+    rl_note[i].vel = (uint8_t)(vel > RL_VEL ? RL_VEL : vel);
+    e->n++;
+    return 1;
+}
+static void rl_del(uint32_t r, uint32_t k)              /* reel r's k-th note out */
+{
+    uint32_t total = rl_count(), i;
+    if (r >= RL_REELS || k >= rl_reel[r].n) return;
+    for (i = rl_first(r) + k; i + 1u < total; i++) rl_note[i] = rl_note[i + 1u];
+    memset(&rl_note[total - 1u], 0, sizeof *rl_note);
+    rl_reel[r].n--;
+}
+static void rl_erase(uint32_t r)                        /* reel r empty, its settings as at power-on */
+{
+    while (r < RL_REELS && rl_reel[r].n) rl_del(r, rl_reel[r].n - 1u);
+    if (r < RL_REELS) rl_blank(&rl_reel[r]);
+}

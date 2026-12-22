@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 // Reel in an AudioWorklet: Tessera's web/sim/worklet.js (Felucca's web/emu/worklet.js, hugelton/Felucca), the
-// Tessera-only messages (the screen reader, project files, the ink, the demo) and the MIDI CC knobs left out: Soft
-// Wax reads those CCs itself. reel.wasm is the whole FM-1 firmware against a simulated FM-1 (web/sim/sim.c, which
+// Tessera-only messages (the screen reader, project files, the ink, the demo) and the MIDI CC knobs left out: Reel
+// reads those CCs itself. reel.wasm is the whole FM-1 firmware against a simulated FM-1 (web/sim/sim.c, which
 // exports Felucca's web_* interface). Each render quantum asks it for 128 frames, which runs the device's clock
 // forward; between quanta the page's input goes in and, about 30 times a second (4 when the page is hidden), the
 // screen, the lights and any changed flash go out. After X0X's web/emu/worklet.js (charlesvestal/fm1-x0x, GPL-3.0).
 
-// The flash the page keeps: the presets' sector (app/presets.c: 0xFB000, seven slots, FADERS and the look), only if it
-// holds something (an erased sector is all 0xFF). {offset: bytes}
-export const STORE_AREAS = [[0xFB000, 0xFC000]];
+// The flash the page keeps: the presets' two sectors (app/presets.c: 0xF8000 and 0xF9000, seven slots, FADERS and the
+// look), each only if it holds something (an erased sector is all 0xFF). {offset: bytes}
+export const STORE_AREAS = [[0xF8000, 0xFA000]];
 export function storeSectors(nor) {
   const out = {};
   for (const [a, b] of STORE_AREAS)

@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax in the browser: the whole firmware (app/app.c with the platform's files), as tests/app_host.py puts it
+ * Reel in the browser: the whole firmware (app/app.c with the platform's files), as tests/app_host.py puts it
  * together for the PC, built to WebAssembly by web/sim/build.sh. This file comes last in that unit, so it sees every
  * static, and exports Felucca's browser interface (web_render, web_buttons, web_keys, web_enc, web_master, web_midi,
  * the LEDs, the screen: the names of Tessera's web/sim/sim.c), so the page and worklet drive it as they drive Tessera.
  * Audio time drives the clock: a UI frame each 16 ms of rendered sound. One core (the second never starts: its half
  * of the voices falls back to this one, as on an FM-1 whose CPU1 stalls). The flash is 1 MiB of memory; the page
- * keeps the presets' sector (0xFB000) in the browser. No USB, no CPU budget. */
+ * keeps the presets' two sectors (0xF8000, 0xF9000) in the browser. No USB, no CPU budget. */
 #define EXPORT __attribute__((used, visibility("default")))
 
 /* the flash chip, behind the driver's own range checks (app_host.py: sim_erase / sim_prog / sim_read) */
@@ -117,7 +117,7 @@ EXPORT uint32_t web_midi(uint32_t status, uint32_t d1, uint32_t d2)
     return (uint32_t)midi_enqueue(cin | (status & 0xFFu) << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24, 1u);
 }
 
-/* the presets' file (presets.c pr_sysex: F0 7D 'S' 'W' ..), as the install page sends it to an FM-1 over USB: a whole
+/* the presets' file (presets.c pr_sysex: F0 7D 'R' 'L' ..), as the install page sends it to an FM-1 over USB: a whole
  * message in (0: the last one isn't handled yet, send it again), and the firmware's SysEx out since the last call, as
  * bytes. The page's SAVE and LOAD PRESETS speak it, so a file from here restores on an FM-1, and an FM-1's here */
 static uint8_t sx_in[80], sx_out[256];

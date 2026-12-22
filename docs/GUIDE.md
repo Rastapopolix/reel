@@ -757,14 +757,20 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
   J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at
   power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.
 - **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and
-  SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
+  SYNC (with a LINE A ratio), the macros and the loop, and the tape: the six reels, each with its length, settings and notes (88 notes in all, shared
+  between the reels as they need). Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop
+  and the reels you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
   a preset to keep them.
-- **Back them up:** the [install page](https://rastapopolix.github.io/reel/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back, and the simulator's LOAD PRESETS takes the same file. The FM-1 keeps them in one place, so a power cut during a save can lose them all: keep a copy.
+- **Back them up:** the [install page](https://rastapopolix.github.io/reel/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back, and the simulator's LOAD PRESETS takes the same file. The FM-1 keeps presets 1-4 in one place
+  and 5-7 (with the FADERS links) in another, one copy each, so a power cut during a save can lose the presets kept
+  beside it: keep a copy. A Soft Wax backup doesn't restore onto Reel, nor Reel's onto Soft Wax.
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
-- **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose the presets (the FM-1 still starts).
+- **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose presets 1-4 or 5-7, whichever half the save
+  was in (the other half, and the FM-1, are fine).
 - While a MIDI clock is followed, the clock's tempo wins over the preset's.
-- **Older builds:** presets saved from this build on (with the loop's NOTES voicings) don't load on builds before it. Older presets still load here.
+- **Older builds:** Reel's presets have their own format and place in memory since 2026-12-22 (the reels' notes in
+  them). Presets saved by Reel builds before that, and Soft Wax's, don't load here, and builds before it don't see these.
 
 ## Performance macros
 
@@ -980,8 +986,11 @@ replaces all seven in the simulator. A damaged file changes nothing.
 ## Back to Tessera
 
 Open Tessera's [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) and install Tessera as
-usual. Soft Wax and Tessera share the FM-1's platform, so either can replace the other over USB. Soft Wax keeps its
-presets in a part of the memory that Tessera and Tessera MIDI don't use.
+usual. Reel and Tessera share the FM-1's platform, so either can replace the other over USB. Reel keeps its presets
+in a part of the memory that Tessera Synth and Soft Wax don't use, so they wait for you when you come back. Tessera
+MIDI keeps the spare copy of its fourth project there: going between Tessera MIDI and Reel, each replaces the other's
+(Tessera MIDI's fourth project falls back to its other copy, which can be one save older; Reel's presets are lost,
+so back them up first).
 
 ---
 

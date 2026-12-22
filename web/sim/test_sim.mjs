@@ -46,7 +46,7 @@ ok(ex.web_flash_writes_count() === w0, "SAVE while PLAY runs: nothing written ye
 tap(ex, ex.web_buttons, 1 << 10); level(ex, 2);     // PLAY stopped: written 1.5 s later
 ok(ex.web_playing() === 0, "PLAY stopped");
 const store = storeSectors(new Uint8Array(ex.memory.buffer, ex.web_nor(), ex.web_nor_size()));
-ok(ex.web_flash_writes_count() > w0 && Object.keys(store).includes(String(0xFB000)), "SAVE on PRESETS: the presets' sector kept");
+ok(ex.web_flash_writes_count() > w0 && Object.keys(store).includes(String(0xF8000)) && Object.keys(store).includes(String(0xF9000)), "SAVE on PRESETS: the presets' two sectors kept");
 ex = await boot(store);
 ok(level(ex, 0.5) < -90, "boots again with the kept flash");
 ok(ex.web_playing() === 0, "(not playing at power-on)");
@@ -55,7 +55,7 @@ const midi = level(ex, 1);
 ok(midi > -50, `a MIDI note: a chord (${midi.toFixed(1)} dB)`);
 
 // SAVE / LOAD PRESETS (the page's sx): the presets out as the install page's file, into a fresh, empty simulator
-const HDR = [0xF0, 0x7D, 0x53, 0x57];
+const HDR = [0xF0, 0x7D, 0x52, 0x4C], num = (m) => m[5] << 7 | m[6];
 function talk(ex, m, sec = 0.3) {                     // a message in (again until taken), then sec: the messages out
   for (let t = 0; t < 20; t++) {
     new Uint8Array(ex.memory.buffer, ex.web_sx_in(), m.length).set(m);
@@ -71,15 +71,15 @@ function talk(ex, m, sec = 0.3) {                     // a message in (again unt
   for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0xF0) { const j = bytes.indexOf(0xF7, i); msgs.push(bytes.slice(i, j + 1)); i = j; }
   return msgs;
 }
-const out = talk(ex, [...HDR, 0x01, 0xF7], 2);       // (two chunks a frame: 69 in about 0.6 s)
-ok(out[0] && out[0][4] === 0x10 && out[0][5] === out.length - 1 && out.length > 50, `SAVE PRESETS: 10 n and n chunks (${out.length - 1})`);
+const out = talk(ex, [...HDR, 0x01, 0xF7], 4);       // (two chunks a frame: 138 in about 1.2 s)
+ok(out[0] && out[0][4] === 0x10 && num(out[0]) === out.length - 1 && out.length > 130, `SAVE PRESETS: 10 n and n chunks (${out.length - 1})`);
 const syx = out.slice(1).map((m) => [...HDR, 0x02, ...m.slice(5)]).concat([[...HDR, 0x03, 0xF7]]);
-const pr = (e) => new Uint8Array(e.memory.buffer, e.web_nor() + 0xFB000, 3712).slice();
+const pr = (e) => new Uint8Array(e.memory.buffer, e.web_nor() + 0xF8000, 8192).slice();
 const was = pr(ex);
 ex = await boot({});
 ok(pr(ex)[0] === 0xFF, "a fresh simulator: no presets");
 let took = 0;
-for (const m of syx.slice(0, -1)) { const a = talk(ex, m); if (a[0] && a[0][4] === 0x12 && a[0][5] === took) took++; }
+for (const m of syx.slice(0, -1)) { const a = talk(ex, m); if (a[0] && a[0][4] === 0x12 && num(a[0]) === took) took++; }
 ok(took === syx.length - 1, `LOAD PRESETS: each part answered (${took})`);
 const end = talk(ex, syx[syx.length - 1]);
 ok(end[0] && end[0][4] === 0x13 && end[0][5] === 0, "LOAD PRESETS: written (13 0)");
