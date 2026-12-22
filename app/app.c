@@ -1493,7 +1493,7 @@ static void sw_draw(void)
             for (y = 0; y < 240u; y += 120u) {
                 cv_begin(240, 120, SW_PAPER);
                 boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
-                if (now - boot_ms < BOOT_FLOOD) rec_strip_text(cv_px, (int)y, 120, 4, 229, SW_BUILD, swap16(SW_BLACK));
+                if (now - boot_ms < BOOT_FLOOD) rec_strip_text(cv_px, (int)y, 120, 4, 229, SW_BUILD, dk_rgb(0x9A9A9Au, 0));
                 cv_blit(0, y);
             }
             return;

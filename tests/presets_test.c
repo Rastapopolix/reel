@@ -200,7 +200,7 @@ int main(int argc, char **argv)
     BOOT(ok(!pr_used && !pr_at && !C->erases, "the sectors holding Tessera's data: no presets, nothing written, the unit starts"));
     memset(C->nor + 0xF8000u, 0xFF, 0x2000u);
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
-    BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 30000u, "power-on: ink on paper");
+    BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == dk_rgb(0x6B4A2Eu, 0); ok(k > 3000u, "power-on: the deck, its reels of brown tape");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
     BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 500u && k < 15000u, "then the main screen"));
     {   /* DAY: on a chip with nothing saved, then beside presets (below) */

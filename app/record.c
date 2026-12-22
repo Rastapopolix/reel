@@ -544,6 +544,8 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
     rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_rgb(0x101010u, 0));
     rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_rgb(0xE8E4D8u, 0));
     rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->tempo) - 1) / 2, 126, r->tempo, dk_rgb(0x9A9A9Au, 0));
+    for (k = 0; k < 6; k++)                             /* the head: a pointer fixed at the top, over the reel there */
+        rec_strip_box(px, y0, h, REC_C - 6 + k, 3 + k, 13 - 2 * k, 1, tick);
     for (s = 0; s < 6; s++) {                           /* the spools: a hub, three spokes turning once a pass, the notes */
         float rs = r->dk_r[s] ? (float)r->dk_r[s] : 9.0f, turn = (float)r->dk_turn[s] * (TAU / 65536.0f);
         int dim = r->dk_dim && s != r->dk_sel;

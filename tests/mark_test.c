@@ -39,9 +39,6 @@ static void boot_at(uint32_t ms)                        /* the power-on picture 
 {
     for (int y = 0; y < 240; y += 120) boot_strip(boot + y * 240, y, 120, 1, 0, ms);
 }
-static int in_label(int x, int y) { float dx = x - 119.5f, dy = y - 119.5f; return (int)(2.0f * sqrtf(dx * dx + dy * dy) + 0.5f) <= 81; }   /* (as rec_r2) */
-static int mark_bit(int x, int y) { int tx = x - 120 + 41, ty = y - 120 + 41; return (MARK_LABEL[ty * 11 + (tx >> 3)] >> (tx & 7)) & 1; }
-static int pic_bit(int x, int y) { return (BOOT_PICTURE[30 * y + (x >> 3)] >> (x & 7)) & 1; }
 
 int main(void)
 {
@@ -49,21 +46,25 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
 
-    /* power-on: SOFT WAX on the label, then the mark */
-    int n = 0, same_pic = 0, same_mark = 0, ink_mark = 0;
-    boot_at(BOOT_LABEL + 200u);
-    for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (in_label(x, y)) { n++; same_pic += boot[y * 240 + x] == (uint16_t)pic_bit(x, y); }
-    ok(n > 4800 && same_pic == n, "power-on: the label printed (SOFT WAX)");
-    boot_at(BOOT_MARK + 100u);
-    { int m = 0, p = 0; for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (in_label(x, y) && mark_bit(x, y) != pic_bit(x, y)) { m += boot[y * 240 + x] == (uint16_t)mark_bit(x, y); p++; }
-      ok(m > p / 4 && m < 3 * p / 4, "halfway: the label turning into the mark, a grain at a time"); }
-    boot_at(BOOT_MARK + 200u);
-    for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (in_label(x, y)) { same_mark += boot[y * 240 + x] == (uint16_t)mark_bit(x, y); ink_mark += mark_bit(x, y); }
-    ok(same_mark == n && ink_mark > 800, "then the mark, whole");
-    boot_at(BOOT_FLOOD + 200u);
-    { int s = 0; for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (in_label(x, y)) s += boot[y * 240 + x] == (uint16_t)mark_bit(x, y);
-      ok(s == n, "it stays through the flood"); }
-    ok(BOOT_END <= 2300u && BOOT_MARK > BOOT_LABEL + 130u && BOOT_FLOOD >= BOOT_MARK + 400u, "power-on: about two seconds, the mark seen for half a second before the flood");
+    /* power-on (Reel): the deck, B1: two reels turning, the head's lamps coming on, the meters up; about two seconds */
+    {
+        uint16_t brown = dk_rgb(0x6B4A2Eu, 0), red = dk_rgb(0xFF3B30u, 0), cream = dk_rgb(0xE8E4D8u, 0);
+        int b0 = 0, rd = 0, play0, play1, vu0 = 0, vu1 = 0, moved = 0;
+        boot_at(100u);
+        for (int i = 0; i < 240 * 240; i++) b0 += boot[i] == brown;
+        play0 = boot[127 * 240 + 133] == cream;
+        for (int y = 165; y < 200; y++) for (int x = 40; x < 100; x++) vu0 += boot[y * 240 + x] == dk_rgb(0x3A2A1Au, 0);
+        static uint16_t was[240 * 240]; memcpy(was, boot, sizeof was);
+        boot_at(BOOT_LAMPS / 2u + 50u);
+        rd = boot[127 * 240 + 120] == red;
+        boot_at(BOOT_LAMPS + 900u);
+        play1 = boot[127 * 240 + 133] == cream;
+        for (int y = 165; y < 200; y++) for (int x = 40; x < 100; x++) vu1 += boot[y * 240 + x] == dk_rgb(0x3A2A1Au, 0);
+        for (int i = 0; i < 240 * 240; i++) moved += boot[i] != was[i];
+        ok(b0 > 3000 && !play0 && rd && play1, "power-on: the deck's reels of brown tape; REC then PLAY lit at the head");
+        ok(moved > 500 && vu0 > 0 && vu1 > 0, "the reels turn, the meters swing");
+        ok(BOOT_END <= 2300u && BOOT_FLOOD < BOOT_END && BOOT_LAMPS < BOOT_FLOOD, "power-on: about two seconds");
+    }
 
     /* ABOUT: KNOB 1 left the mark, right the code */
     frames(200);                                        /* (the power-on over) */

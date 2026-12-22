@@ -1,64 +1,66 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the power-on animation. Black on paper: a brush goes round once and leaves a worn record
- * (boot_picture.h), the label comes up, SOFT WAX, and turns into the maker's mark (mark.h: the herdboy riding the ox
- * home, playing his flute), then the ink runs out over the paper and the main screen's own dark record
- * stands there (the DAY theme has no flood: the screen stays paper). It plays in the main loop, with the sound and the keys already live; touching anything ends it. */
-#include "boot_picture.h"
-#define BOOT_DRAW 1150u                                 /* the stroke's time round (ms) */
-#define BOOT_LABEL 1220u
-#define BOOT_MARK 1480u                                 /* the label turns into the mark, a grain at a time (200 ms) */
-#define BOOT_FLOOD 2000u
+ * Reel: the power-on, a reel-to-reel deck (the design's B1, "MechBoot" on the canvas): two reels with their flanges and
+ * windows, the tape down past two guides to the head block (ERASE, REC, PLAY), two VU meters, the name. For about two
+ * seconds the reels turn and the tape winds from one to the other, the lamps come on, the meters swing up; then the
+ * main screen's deck stands there. It plays in the main loop, with the sound and the keys already live; touching
+ * anything ends it. Drawn on black in either look (the deck's own colours), as the main deck is.
+ * (Soft Wax's was a brush stroke and its dithered mark; the dithered mark is Soft Wax's alone.) */
+#define BOOT_DRAW 400u                                  /* the deck stands there (ms) */
+#define BOOT_LAMPS 700u                                 /* ERASE, then PLAY lit */
+#define BOOT_FLOOD 2000u                                /* (DAY: the end; the build's number shown till here) */
 #define BOOT_END 2260u
-_Static_assert(MARK_LABEL_N == 82, "the mark fits the label (r2 81: a radius of 40.5)");
-#define BOOT_LAND 1137                                  /* where the brush lands, 2048 a turn, clockwise from the top */
 
+static void boot_reel(uint16_t *px, int y0, int h, float cx, float cy, float tape, float turn, uint16_t brown, uint16_t grey)
+{
+    int k;
+    dk_disc(px, y0, h, cx, cy, 44.0f, 42.5f, grey);    /* the flange */
+    dk_disc(px, y0, h, cx, cy, tape, 0.0f, brown);     /* the tape wound on */
+    for (k = 0; k < 3; k++) {                          /* the flange's three windows, turning */
+        float a = turn + (float)k * (6.2831853f / 3.0f);
+        dk_disc(px, y0, h, cx + 27.0f * fm_cosf(a), cy + 27.0f * fm_sinf(a), 9.0f, 0.0f, 0u);
+    }
+    dk_disc(px, y0, h, cx, cy, 8.0f, 0.0f, grey);
+    dk_disc(px, y0, h, cx, cy, 3.0f, 0.0f, 0u);
+}
+static void boot_vu(uint16_t *px, int y0, int h, int x, float swing, uint16_t paper, uint16_t print, uint16_t red)
+{   /* a meter: its scale a wide arc (centre under the face), the top end red; the needle from its pivot at the foot */
+    const float cx = (float)x + 42.0f, ay = 212.0f, py = 202.0f;
+    float a;
+    rec_strip_box(px, y0, h, x, 160, 84, 46, paper);
+    for (a = -2.63f; a < -0.51f; a += 0.02f) {
+        int top = a > -1.05f;
+        rec_strip_box(px, y0, h, (int)(cx + 32.0f * fm_cosf(a)), (int)(ay + 32.0f * fm_sinf(a)), top ? 2 : 1, top ? 2 : 1, top ? red : print);
+    }
+    a = -2.45f + 1.65f * swing;
+    dk_line(px, y0, h, cx, py, cx + 33.0f * fm_cosf(a), py + 33.0f * fm_sinf(a), 1, print);
+    rec_strip_text(px, y0, h, (int)cx - 5, 165, "VU", print);
+}
 static void boot_strip(uint16_t *px, int y0, int h, uint16_t ink, uint16_t paper, uint32_t ms)
 {
-    float u = ms < BOOT_DRAW ? (float)ms / (float)BOOT_DRAW : 1.0f;
-    int head = (int)(2048.0f * (0.30f * u + 0.70f * (1.0f - fm_powf(1.0f - u + 0.0001f, 1.7f)))) + (ms >= BOOT_DRAW ? 64 : 0);
-    uint32_t lab = ms <= BOOT_LABEL ? 0u : ms >= BOOT_LABEL + 130u ? 256u : (ms - BOOT_LABEL) * 256u / 130u;
-    uint32_t mk = ms <= BOOT_MARK ? 0u : ms >= BOOT_MARK + 200u ? 256u : (ms - BOOT_MARK) * 256u / 200u;
-    float fl = ms <= BOOT_FLOOD ? 0.0f : (float)(ms - BOOT_FLOOD) / (float)(BOOT_END - BOOT_FLOOD);
-    uint32_t soak = (uint32_t)(fl * 205.0f);
-    int x, y, j;
-    float front[65];                                    /* the flood's edge, uneven round the turn */
-    for (j = 0; j < 64; j++) front[j] = 110.0f + 68.0f * fl + 14.0f * ((float)(rec_hash((uint32_t)j, 71u) >> 24) * (1.0f / 255.0f) - 0.5f);
-    front[64] = front[0];
-    for (y = y0; y < y0 + h; y++) {
-        int iy = y - REC_C, ay = iy >= 0 ? iy : -iy - 1;
-        uint16_t *row = px + (y - y0) * 240;
-        const uint8_t *pic = BOOT_PICTURE + 30 * y;
-        for (x = 0; x < 240; x++) {
-            int ix = x - REC_C, ax = ix >= 0 ? ix : -ix - 1, o, beta, th;
-            uint32_t on = (pic[x >> 3] >> (x & 7)) & 1u, r2, g;
-            if (ay <= ax) { o = REC_OCT(ax, ay); beta = rec_a[o]; }
-            else { o = REC_OCT(ay, ax); beta = 512 - rec_a[o]; }
-            r2 = rec_r2[o];
-            if (r2 <= 81u) {                            /* the label: its print, a grain at a time; then the mark's */
-                uint32_t gr = rec_hash((uint32_t)x, (uint32_t)y) >> 24;
-                if (on && lab < 256u) on = gr < lab;
-                if (gr < mk) {
-                    int tx = x - REC_C + 41, ty = y - REC_C + 41;   /* (the mark's centre: between its pixels 40 and 41) */
-                    on = (MARK_LABEL[ty * 11 + (tx >> 3)] >> (tx & 7)) & 1u;
-                }
-                row[x] = on ? ink : paper;
-                continue;
-            }
-            if (r2 > 226u && fl <= 0.0f) { row[x] = on ? ink : paper; continue; }   /* dirt on the paper */
-            th = ix >= 0 ? (iy < 0 ? 512 - beta : 512 + beta) : (iy >= 0 ? 1536 - beta : 1536 + beta);
-            if (on && r2 <= 226u && ms < BOOT_DRAW)     /* the stroke, up to the brush, its bristles uneven */
-                on = ((th - BOOT_LAND) & 2047) < head - (int)(rec_hash(r2 >> 2, 61u) >> 27);
-            if (!on && fl > 0.0f) {
-                g = rec_hash((uint32_t)x, (uint32_t)y) >> 24;
-                if (r2 < 208u) on = g < soak;           /* the gaps in the grooves fill up */
-                else {
-                    float r = fm_sqrtf((float)(ix * ix + iy * iy)), f, t = (float)(th & 2047) * (1.0f / 32.0f);
-                    j = (int)t;
-                    f = front[j] + (front[j + 1] - front[j]) * (t - (float)j) - r;
-                    on = f > 0.0f || (f > -9.0f && g < 102u);
-                }
-            }
-            row[x] = on ? ink : paper;
-        }
-    }
+    const uint16_t brown = dk_rgb(0x6B4A2Eu, 0), grey = dk_rgb(0xB8B8B0u, 0), dark = dk_rgb(0x262626u, 0), cream = dk_rgb(0xE8E4D8u, 0);
+    const uint16_t vu = dk_rgb(0xF2E3B8u, 0), print = dk_rgb(0x3A2A1Au, 0), red = dk_rgb(0xFF3B30u, 0), dim = dk_rgb(0x555555u, 0);
+    float u = ms >= BOOT_END ? 1.0f : (float)ms / (float)BOOT_END, turn = 0.0045f * (float)ms;
+    float sw = ms < BOOT_LAMPS ? 0.0f : (float)(ms - BOOT_LAMPS) / 900.0f;
+    int y;
+    (void)ink; (void)paper;
+    for (y = y0; y < y0 + h; y++) { uint16_t *row = px + (y - y0) * 240; int x; for (x = 0; x < 240; x++) row[x] = 0u; }
+    if (sw > 1.0f) sw = 1.0f;
+    sw = sw * (0.75f + 0.08f * fm_sinf(0.011f * (float)ms));   /* (the needles up, wavering) */
+    boot_reel(px, y0, h, 62.0f, 64.0f, 34.0f - 6.0f * u, -turn, brown, grey);          /* the supply reel, unwinding */
+    boot_reel(px, y0, h, 178.0f, 64.0f, 22.0f + 6.0f * u, -turn * 1.4f, brown, grey);  /* the take-up, filling */
+    dk_line(px, y0, h, 28.0f, 64.0f, 30.0f, 120.0f, 2, brown);   /* the tape's path, past the guides and the head */
+    dk_line(px, y0, h, 30.0f, 120.0f, 104.0f, 128.0f, 2, brown);
+    dk_line(px, y0, h, 136.0f, 128.0f, 210.0f, 120.0f, 2, brown);
+    dk_line(px, y0, h, 210.0f, 120.0f, 200.0f, 64.0f, 2, brown);
+    dk_disc(px, y0, h, 30.0f, 120.0f, 4.5f, 0.0f, grey); dk_disc(px, y0, h, 30.0f, 120.0f, 3.5f, 0.0f, dark);
+    dk_disc(px, y0, h, 210.0f, 120.0f, 4.5f, 0.0f, grey); dk_disc(px, y0, h, 210.0f, 120.0f, 3.5f, 0.0f, dark);
+    rec_strip_box(px, y0, h, 96, 118, 48, 18, grey);    /* the head block: ERASE, REC, PLAY */
+    rec_strip_box(px, y0, h, 97, 119, 46, 16, dark);
+    rec_strip_box(px, y0, h, 102, 123, 8, 8, ms >= BOOT_LAMPS / 2u && ms < BOOT_LAMPS ? cream : dim);
+    rec_strip_box(px, y0, h, 116, 123, 8, 8, ms >= BOOT_LAMPS / 2u && ms < BOOT_LAMPS ? red : dim);
+    rec_strip_box(px, y0, h, 130, 123, 8, 8, ms >= BOOT_LAMPS ? cream : dim);
+    rec_strip_text(px, y0, h, 120 - (6 * 16 - 1) / 2, 144, "ERASE  REC  PLAY", dk_rgb(0x9A9A9Au, 0));
+    boot_vu(px, y0, h, 28, sw, vu, print, red);
+    boot_vu(px, y0, h, 128, sw * 1.08f, vu, print, red);
+    rec_strip_text(px, y0, h, 120 - (6 * 4 - 1) / 2, 215, "REEL", cream);
 }
