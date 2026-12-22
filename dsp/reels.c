@@ -13,7 +13,7 @@ void reels_init(Reels *r)
     r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; r->y[0] = r->y[1] = 0.0f;
 }
 
-void reels_note(Reels *r, float note, float vel, float hold_s)
+void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan)
 {
     int k, on = 0, free_k = -1, quiet = -1, tail = -1;
     for (k = 0; k < RL_V; k++) {                          /* (a note taken quickly counts no more: it is going) */
@@ -31,11 +31,15 @@ void reels_note(Reels *r, float note, float vel, float hold_s)
     if (free_k < 0) return;
     RlVoice *v = &r->v[free_k];
     v->note = note; v->vel = vel; v->gate = 1.0f; v->rel = r->rel; v->idx = 1.0f;
+    v->snd = sound >= 0 && sound < RS_COUNT ? sound : RS_PAD;
+    pan = pan < -1.0f ? -1.0f : pan > 1.0f ? 1.0f : pan;
+    v->gl = pan > 0.0f ? 1.0f - pan : 1.0f; v->gr = pan < 0.0f ? 1.0f + pan : 1.0f;   /* (the middle: both full, as before) */
     v->hold = (int)(hold_s * DR);
     v->ph[0] = 0.13f * (float)free_k; v->ph[0] -= (float)(int)v->ph[0]; v->ph[1] = 1.0f - v->ph[0];   /* (apart: no phasing at the start) */
     if (v->env <= 0.0f) { v->env = 0.0f; v->f[0] = v->f[1] = 0.0f; }
 }
 
+void reels_note(Reels *r, float note, float vel, float hold_s) { reels_note_at(r, note, vel, hold_s, r->sound, 0.0f); }
 void reels_off(Reels *r) { for (int k = 0; k < RL_V; k++) { r->v[k].gate = 0.0f; r->v[k].hold = 0; } }
 
 SW_INLINE float rl_saw(float ph, float dt)               /* a saw, its jump smoothed (polyBLEP) */
@@ -55,7 +59,6 @@ SW_INLINE float rl_sin(float ph)                          /* a sine from a phase
 SW_HOT void reels_prep(Reels *r)
 {
     int k, on = 0;
-    const int snd = r->sound;
     r->n_act = 0; r->done[0] = r->done[1] = 0;
     {   /* over VOICES (turned down while full): the quietest go quickly, tails first, till no more than VOICES are left */
         int over = 0;
@@ -78,6 +81,7 @@ SW_HOT void reels_prep(Reels *r)
         if (v->gate <= 0.0f && v->env <= 0.0f) continue;
         r->act[r->n_act++] = k; on++;
         float f = mtof(v->note);
+        const int snd = v->snd;
         if (snd == RS_PAD || snd == RS_FILTER) {
             v->inc[0] = f * 1.0035f * (1.0f / DR); v->inc[1] = f * 0.9965f * (1.0f / DR);
         } else {
@@ -101,11 +105,10 @@ SW_HOT void reels_prep(Reels *r)
 
 SW_HOT void reels_voices(Reels *r, int part, int parts)
 {
-    float *A = r->a[part], *B = r->b[part];
-    const int snd = r->sound;
+    float *A0 = r->a[part], *B0 = r->b[part], *C = r->c[part], *D = r->d[part];
     const float ka = r->ka, kidx = r->kidx, kl = r->kl;
     int j, q;
-    for (j = 0; j < RL_HALF; j++) { A[j] = 0.0f; B[j] = 0.0f; }
+    for (j = 0; j < RL_HALF; j++) { A0[j] = 0.0f; B0[j] = 0.0f; C[j] = 0.0f; D[j] = 0.0f; }
     for (q = 0; q < r->n_act; q++) {
         int k = r->act[q];
         if (k % parts != part) continue;
@@ -113,11 +116,14 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
         float env = v->env, gate = v->gate, vel = v->vel, p0 = v->ph[0], p1 = v->ph[1];
         const float i0 = v->inc[0], i1 = v->inc[1], kr = v->rel < 0.5f ? r->kr_fast : r->kr_slow;
         int hold = v->hold;
+        const int snd = v->snd;
+        const float gl = v->gl, gr = v->gr;
+        float *A = snd == RS_PAD ? C : A0, *B = snd == RS_PAD ? D : B0;   /* (PAD: its bus, low-passed in the mix) */
         if (snd == RS_SINE) {
             for (j = 0; j < RL_HALF; j++) {
                 RL_ENV();
                 float s0 = rl_sin(p0); p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
-                A[j] += e * s0; B[j] += e * s0;
+                A[j] += gl * e * s0; B[j] += gr * e * s0;
             }
         } else if (snd == RS_FM) {
             float idx = v->idx;
@@ -129,7 +135,7 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
                 p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
                 p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
                 idx += (0.15f - idx) * kidx;
-                A[j] += e * s0; B[j] += e * s0;
+                A[j] += gl * e * s0; B[j] += gr * e * s0;
             }
             v->idx = idx;
         } else if (snd == RS_FILTER) {                    /* each note its own low-pass, opening with the note's level */
@@ -141,7 +147,7 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
                 p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
                 float kf = kl * (0.4f + 0.6f * env), x = 0.5f * (s0 + s1);
                 f0 += (x - f0) * kf; f1 += (f0 - f1) * kf;
-                A[j] += e * f1 * 2.0f; B[j] += e * f1 * 2.0f;
+                A[j] += gl * e * f1 * 2.0f; B[j] += gr * e * f1 * 2.0f;
             }
             v->f[0] = f0; v->f[1] = f1;
         } else {                                          /* PAD: the low-pass is on the sum (reels_mix) */
@@ -150,7 +156,7 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
                 float s0 = rl_saw(p0, i0), s1 = rl_saw(p1, i1);
                 p0 += i0; if (p0 >= 1.0f) p0 -= 1.0f;
                 p1 += i1; if (p1 >= 1.0f) p1 -= 1.0f;
-                A[j] += e * (0.7f * s0 + 0.3f * s1); B[j] += e * (0.3f * s0 + 0.7f * s1);
+                A[j] += gl * e * (0.7f * s0 + 0.3f * s1); B[j] += gr * e * (0.3f * s0 + 0.7f * s1);
             }
         }
         v->env = env; v->gate = gate; v->hold = hold; v->ph[0] = p0; v->ph[1] = p1;
@@ -164,14 +170,15 @@ SW_HOT void reels_mix(Reels *r, float *L, float *R, float *rv, int n)
     int i, j;
     if (!r->sounding) { r->y[0] = r->y[1] = 0.0f; r->lp[0][0] = r->lp[0][1] = r->lp[1][0] = r->lp[1][1] = 0.0f; return; }
     const float kl = r->kl, g = RL_GAIN * r->level, send = r->send;
-    const int pad = r->sound == RS_PAD, d0 = r->done[0], d1 = r->done[1];
+    const int d0 = r->done[0], d1 = r->done[1];
     for (i = 0, j = 0; i + 1 < n && j < RL_HALF; i += 2, j++) {
         float a = (d0 ? r->a[0][j] : 0.0f) + (d1 ? r->a[1][j] : 0.0f);
         float b = (d0 ? r->b[0][j] : 0.0f) + (d1 ? r->b[1][j] : 0.0f);
-        if (pad) {
-            r->lp[0][0] += (a - r->lp[0][0]) * kl; r->lp[0][1] += (r->lp[0][0] - r->lp[0][1]) * kl;
-            r->lp[1][0] += (b - r->lp[1][0]) * kl; r->lp[1][1] += (r->lp[1][0] - r->lp[1][1]) * kl;
-            a = r->lp[0][1]; b = r->lp[1][1];
+        {   /* PAD's voices: one low-pass on their sum */
+            float c = (d0 ? r->c[0][j] : 0.0f) + (d1 ? r->c[1][j] : 0.0f), d = (d0 ? r->d[0][j] : 0.0f) + (d1 ? r->d[1][j] : 0.0f);
+            r->lp[0][0] += (c - r->lp[0][0]) * kl; r->lp[0][1] += (r->lp[0][0] - r->lp[0][1]) * kl;
+            r->lp[1][0] += (d - r->lp[1][0]) * kl; r->lp[1][1] += (r->lp[1][0] - r->lp[1][1]) * kl;
+            a += r->lp[0][1]; b += r->lp[1][1];
         }
         float yl = a * g, yr = b * g;
         float ml = 0.5f * (r->y[0] + yl), mr = 0.5f * (r->y[1] + yr);

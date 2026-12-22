@@ -2495,7 +2495,7 @@ static void sw_stab_step(uint32_t pat);
 /* the reels, played from the tape (tape.c), as a tape plays: each its own playhead, moved on each block at the tempo
  * times its SPEED and DRIFT, so a reel at another speed is higher and slower or lower and faster, and one with DRIFT
  * slides against the others (Reich). A note sounds when the playhead passes its start, held its length (at the
- * reel's speed), let go over the release. LEVEL scales the velocity. STOP lets all go and winds every reel back to its
+ * reel's speed), let go over the release, in the reel's SOUND at its PAN. LEVEL scales the velocity. STOP lets all go and winds every reel back to its
  * start. Following a MIDI clock: the tempo the clock's (each 16th's frames, f) */
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
@@ -2517,7 +2517,7 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
                 float a = (float)e->at;
                 if ((a > p0 && a <= p1) || (p1 >= fl && a + fl > p0 && a + fl <= p1) || (p0 < 0.0f && a == 0.0f)) {
                     float v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f;
-                    reels_note(E.reels, (float)((int)e->note + rl_semis(r->speed)), v, (float)e->len * sec / rate);
+                    reels_note_at(E.reels, (float)((int)e->note + rl_semis(r->speed)), v, (float)e->len * sec / rate, r->sound, ((float)r->pan - (float)RL_MID) / (float)RL_MID);
                 }
             }
         while (p1 >= fl) p1 -= fl;
@@ -2537,7 +2537,7 @@ static void rl_test_fill(uint32_t n, uint32_t stack)
     rl_clear();
     for (i = 0; i < n && i < RL_REELS; i++) {
         uint32_t len = RL_LEN[i], half = (len + 1u) / 2u;
-        rl_reel[i].len = (uint16_t)(len * RL_TPB);
+        rl_reel[i].len = (uint16_t)(len * RL_TPB); rl_reel[i].sound = knob[K_RT_SOUND] % RS_COUNT;
         for (h = 0; h < 2u; h++)
             for (s = 0; s <= stack && s < 4u; s++)
                 (void)rl_add(i, h ? half * RL_TPB : 0u, (h ? len - half : half) * RL_TPB, (uint32_t)((int)sw_root + RL_NOTE[i][h] + RL_STACK[s]), 22u);
@@ -2589,7 +2589,10 @@ static void rl_head_frame(void)                         /* main loop */
 }
 static void rl_test_frame(void)                         /* main loop */
 {
-    static uint8_t seen[2] = {0, 0};
+    static uint8_t seen[3] = {0, 0, 0};
+    uint32_t i;
+    if (knob[K_RT_SOUND] != seen[2] && knob[K_RT_REELS]) for (i = 0; i < knob[K_RT_REELS] && i < RL_REELS; i++) rl_reel[i].sound = knob[K_RT_SOUND] % RS_COUNT;   /* (SOUND: the test reels') */
+    seen[2] = knob[K_RT_SOUND];
     if (knob[K_RT_REELS] == seen[0] && knob[K_RT_STACK] == seen[1]) return;
     seen[0] = knob[K_RT_REELS]; seen[1] = knob[K_RT_STACK];
     if (seen[0]) rl_test_fill(seen[0] > 6u ? 6u : seen[0], seen[1]);
