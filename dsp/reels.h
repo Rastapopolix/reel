@@ -26,6 +26,7 @@ typedef struct {
     int hold;                                             /* half-rate samples until it lets go */
     int snd;                                              /* RS_*: its reel's SOUND */
     float gl, gr;                                         /* its reel's PAN, as two gains */
+    float br;                                             /* its brightness, 0 .. 1 (a worn reel's tone falls: WEAR) */
 } RlVoice;
 
 typedef struct {
@@ -48,7 +49,8 @@ typedef struct {
 
 void reels_init(Reels *r);
 void reels_note(Reels *r, float note, float vel, float hold_s);   /* a note in the reels' SOUND, centred: held hold_s, then let go */
-void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan);   /* in its reel's SOUND, at its PAN (-1 .. 1) */
+void reels_note_at(Reels *r, float note, float vel, float hold_s, int sound, float pan, float bright);   /* in its reel's SOUND, at its PAN (-1 .. 1),
+                                                          * as bright as its tape (1: new; less: worn) */
 void reels_off(Reels *r);                                 /* every note let go (STOP) */
 void reels_prep(Reels *r);                                /* CPU0, before CPU1 starts: who sounds, VOICES, the block's constants */
 void reels_voices(Reels *r, int part, int parts);         /* the voices k % parts == part, into r->a[part], r->b[part] */

@@ -89,6 +89,7 @@ typedef struct {
     uint8_t dk_nt[6], dk_t[6][16];      /* its notes (16 shown at most): where in the pass, 256 a pass */
     uint16_t dk_ring;                   /* the ring turned: 65536 a turn (reel s at s sixths round from the top) */
     uint8_t dk_sel, dk_dim;             /* the reel at the top (its roller lit); dim: the others faded (the ring turning) */
+    uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
                                          * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
@@ -491,6 +492,16 @@ static void dk_line(uint16_t *px, int y0, int h, float xa, float ya, float xb, f
         rec_strip_box(px, y0, h, (int)(xa + dx * t - 0.5f * (float)w + 0.5f), (int)(ya + dy * t - 0.5f * (float)w + 0.5f), w, w, c);
     }
 }
+static void dk_fray(uint16_t *px, int y0, int h, float xa, float ya, float xb, float yb, uint32_t age, uint32_t seed, uint16_t bg)
+{   /* a worn belt: gaps cut across it, more as it ages (the oxide flaking off) */
+    float dx = xb - xa, dy = yb - ya, len = fm_sqrtf(dx * dx + dy * dy);
+    int n = (int)(len / 3.0f), k;
+    for (k = 1; k < n; k++)
+        if ((rec_hash((uint32_t)k, seed) >> 24) < age * 3u / 5u) {
+            float t = (float)k / (float)n;
+            rec_strip_box(px, y0, h, (int)(xa + dx * t) - 2, (int)(ya + dy * t) - 2, 4, 4, bg);
+        }
+}
 static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {
     const float C = (float)REC_C, RING = 70.0f, CAP = 25.0f, RO = 31.0f, TAU = 6.2831853f, ring = (float)r->dk_ring * (TAU / 65536.0f);
@@ -511,8 +522,14 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
         for (k = -1; k <= 1; k += 2) {
             float mx = ca[s] * sp - (float)k * sa[s] * cp, my = sa[s] * sp + (float)k * ca[s] * cp;
             dk_line(px, y0, h, sx[s] + rb * mx, sy[s] + rb * my, qx + 5.0f * mx, qy + 5.0f * my, 4, col);
+            if (r->dk_age[s]) dk_fray(px, y0, h, sx[s] + rb * mx, sy[s] + rb * my, qx + 5.0f * mx, qy + 5.0f * my, r->dk_age[s], (uint32_t)(s * 2 + (k > 0)), bg);
         }
         dk_disc(px, y0, h, sx[s], sy[s], rb + 2.0f, rb - 2.0f, col);
+        for (k = 0; k < 24 && r->dk_age[s]; k++)           /* (its wound tape frays too) */
+            if ((rec_hash((uint32_t)k, (uint32_t)s + 20u) >> 24) < r->dk_age[s] * 3u / 5u) {
+                float a = (float)k * (TAU / 24.0f);
+                rec_strip_box(px, y0, h, (int)(sx[s] + rb * fm_cosf(a)) - 2, (int)(sy[s] + rb * fm_sinf(a)) - 2, 4, 4, bg);
+            }
         dk_disc(px, y0, h, qx, qy, 7.0f, 3.0f, col);
     }
     dk_disc(px, y0, h, C, C, CAP + 0.8f, CAP - 0.8f, hub);   /* the capstan, its rollers: the top one lit */
@@ -529,6 +546,9 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
         float rs = r->dk_r[s] ? (float)r->dk_r[s] : 9.0f, turn = (float)r->dk_turn[s] * (TAU / 65536.0f);
         int dim = r->dk_dim && s != r->dk_sel;
         dk_disc(px, y0, h, sx[s], sy[s], rs, 0.0f, spool);
+        if ((r->dk_frz >> s) & 1u)                      /* FROZEN: a brake against the spool, outside */
+            dk_line(px, y0, h, sx[s] + (rs + 8.0f) * ca[s] - 5.0f * sa[s], sy[s] + (rs + 8.0f) * sa[s] + 5.0f * ca[s],
+                    sx[s] + (rs + 8.0f) * ca[s] + 5.0f * sa[s], sy[s] + (rs + 8.0f) * sa[s] - 5.0f * ca[s], 4, hub);
         if (!r->dk_r[s]) dk_disc(px, y0, h, sx[s], sy[s], rs + 0.6f, rs - 0.6f, dark);   /* (empty: an outline) */
         for (k = 0; k < 3; k++) {
             float a = (float)k * (TAU / 3.0f) - turn;   /* (with its tape) */
