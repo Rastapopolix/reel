@@ -11,6 +11,7 @@ static const char *const HELP[K_COUNT] = {
     /* CHORD */ "The sound that plays the chord.", "The chord a white key plays. SCALE builds it on the SCALE page.", "How far apart the chord's notes are.", "Moves the lowest notes up an octave, one per step.",
     /* SCALE */ "The scale that SCALE chords and NOTES keys use.", "The note the scale starts on.", "How many notes are in a SCALE chord.", "Build the chord in thirds, fourths or fifths along the scale.",
     /* KEYS */ "Moves every note up or down, in semitones.", "CHORDS: a key plays a chord. NOTES: the keys you hold are the chord.", "How slowly a sounding chord slides to new notes.", "ON: a new chord cuts the last one off. OFF: they ring together.",
+    /* REEL */ "Turns the ring: the reel you want comes to the top, under the head. The sound doesn't change.", "Turns that reel's tape past the head. Stopped: picks the place to write. Playing: slips the loop against the others.", "The note at the head. Turned from NONE: a note there. Back to NONE: gone.", "How long the note at the head is held, in 16ths.",
     /* LOAD */ "LOAD TEST: how many reels play on PLAY, each its own length. OFF: none.", "How many notes each reel plays at once.", "The reels' sound: PAD, SINE, FM or FILTER (the dearest).", "How many notes may sound at once. One more takes the quietest.",
     /* VOICE */ "", "", "", "",
     /* FILTER */ "How bright the chord is. The echoes have their own, ECHO CUTOFF.", "Makes the chord ring at CUTOFF.", "How far each stab opens the filter.", "Low pass (two slopes), band pass or high pass.",
