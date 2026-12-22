@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reel simulator</title>
-<meta name="description" content="Play Reel, the dub chord firmware for the M-VAVE FM-1, in the browser.">
-<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<meta name="description" content="Play Reel, tape loops for the M-VAVE FM-1, in the browser.">
+<link rel="icon" href="../img/reel-icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Reel simulator">
-<meta property="og:description" content="The whole Reel firmware in the browser: the chord stab, the delay, the record.">
-<meta property="og:image" content="https://rastapopolix.github.io/reel/img/logo.png">
+<meta property="og:description" content="The whole Reel firmware in the browser: six reels of tape, each its own length.">
+<meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
+<meta name="theme-color" content="#16295A">
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; Theo Dainis (Reel, Tessera)
      The Reel simulator: the whole firmware built to WebAssembly (web/sim/sim.c, web/sim/build.sh), played on the
@@ -17,48 +18,51 @@
      shells, the lights, the flash in the browser, MIDI in. Reel's own: the page's look, the words. -->
 <!-- DotGothic16 (SIL OFL 1.1) for the knob labels -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-<script>try { if (localStorage.getItem("reel-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
-/* the page: the project page's look (paper and ink, or night); the device: the black FM-1 (SHELL below sets
- * --body .. --slit-midlo) */
-:root { --bg: #e8e0cc; --ink: #080808; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
-        --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light;
+/* the page: the project page's look (a tape box's deep blue, white pixel type, the six leader colours --l1 .. --l6);
+ * the device: the black FM-1 (SHELL below sets --body .. --slit-midlo) */
+:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA;
+        --l1: #F2C14E; --l2: #E8603C; --l3: #5FBF8F; --l4: #4FA3D9; --l5: #E9E4D4; --l6: #C77DD9; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark;
         --body: #1b1b1d; --well: #141415; --part: #2a2a2d; --edge: #3a3a3e; --label: #d6d6d8;
         --tray: #29292c; --btn: #3b3b40; --btn-edge: #505056; --btn-ink: #e4e4e6; --rec: #c62a22;
         --key: #3b3b40; --key-edge: #505056; --lit-ink: #1b1b1d;
         --btn-dim: #4a4a50; --btn-breath: #c0c0c4; --btn-lo: #8a8a90;
         --slit: #121214; --slit-dim: #303034; --slit-breath: #c8c8cc; --slit-lo: #9a9a9e; --slit-mid: #7a7a7e; --slit-midlo: #5a5a5e;
         --lit: #f6f6f6; --green: #5fe08a; }
-:root.night { --bg: #080808; --ink: #e8e0cc; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
-body { margin: 0; color: var(--ink); font: 15px/1.7 var(--mono); -webkit-font-smoothing: antialiased; }
-a { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
-a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
-::selection { background: var(--ink); color: var(--bg); }
-#dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+body { margin: 0; color: var(--soft); font: 15px/1.7 var(--mono); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover, a:focus-visible { background: var(--l1); color: var(--bg); text-decoration: none; outline: none; }
+::selection { background: var(--l1); color: var(--bg); }
+h1, h2, b, th { color: var(--ink); }
+.strip { display: flex; height: 8px; } .strip i { flex: 1; }
+.strip i:nth-child(1) { background: var(--l1); } .strip i:nth-child(2) { background: var(--l2); } .strip i:nth-child(3) { background: var(--l3); }
+.strip i:nth-child(4) { background: var(--l4); } .strip i:nth-child(5) { background: var(--l5); } .strip i:nth-child(6) { background: var(--l6); }
 @media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { flex-wrap: wrap; gap: 4px 12px; } }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 .text { max-width: 720px; margin: 0 auto; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
 header.top a { text-decoration: none; padding: 2px 3px; }
 header.top .brand { display: flex; align-items: center; gap: 12px; }
-header.top .brand img { width: 24px; height: 24px; image-rendering: pixelated; }
-header.top .brand:hover img { filter: invert(1); }
+header.top .brand img { width: 24px; height: 24px; }
 header.top nav { display: flex; gap: 24px; }
-header.top button { padding: 2px 3px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+.text button { font: 16px/1 var(--px); padding: 7px 10px 5px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
+.text button:hover, .text button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+input[type=checkbox] { accent-color: var(--l1); }
 h1 { font: 32px/1 var(--px); margin: 8px 0 16px; }
 h2 { font: 16px/1 var(--px); margin: 0 0 16px; }
-section { border-top: 2px dotted var(--ink); padding: 32px 0; }
+section { border-top: 4px solid var(--c, var(--l1)); padding: 32px 0; }
+#s-keys { --c: var(--l2); } #s-fm1 { --c: var(--l3); } #s-not { --c: var(--l4); }
 p { max-width: 64ch; }
-kbd { font: 600 12px var(--mono); border: 1px solid var(--ink); padding: 0 4px; }
+kbd { color: var(--ink); font: 600 12px var(--mono); border: 1px solid var(--ink); padding: 0 4px; }
 table { border-collapse: collapse; font-size: 14px; }
 td, th { text-align: left; vertical-align: top; padding: 4px 16px 4px 0; }
 th { font: 14px/1.4 var(--px); white-space: nowrap; }
 label input { margin-right: 6px; }
-footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13px; }
+footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .device { position: relative; width: 100%; aspect-ratio: 1000 / 624; user-select: none; -webkit-user-select: none;
           -webkit-touch-callout: none; touch-action: manipulation; }
@@ -100,20 +104,20 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 .start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
          background: rgba(0, 0, 0, .45); border-radius: 4% / 6%; }
 .start[hidden] { display: none; }
-.start button { font: 24px/1 var(--px); padding: 12px 28px 10px; background: #e8e0cc; color: #080808; border: 2px solid #e8e0cc; cursor: pointer; }
-.start button:hover { background: #080808; color: #e8e0cc; }
+.start button { font: 24px/1 var(--px); padding: 12px 28px 10px; background: var(--l1); color: var(--bg); border: 2px solid var(--l1); cursor: pointer; }
+.start button:hover, .start button:focus-visible { background: var(--ink); border-color: var(--ink); outline: none; }
 .start button:disabled { opacity: .5; cursor: progress; }
 .start p { margin: 0; max-width: 32em; text-align: center; color: #fff; }
 .channels { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 14px 0 0; font: 14px/1 var(--pixel); }
 .channels > span { margin-right: 4px; }
-.channels a { padding: 6px 10px 5px; border: 2px dotted var(--ink); text-decoration: none; }
-.channels a[aria-current="page"] { border-style: solid; }
+.channels a { padding: 6px 10px 5px; border: 2px solid transparent; text-decoration: none; }
+.channels a[aria-current="page"] { border-color: var(--ink); }
 </style>
 </head>
 <body>
-<canvas id="dust" aria-hidden="true"></canvas>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
 <main>
 <h1 class="sr">Reel simulator</h1>
 <div class="device" id="device">
@@ -127,20 +131,24 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="text">
 <section aria-labelledby="try" style="margin-top:32px">
   <h2 id="try">THE WHOLE FIRMWARE, IN THE BROWSER</h2>
-  <p>This is Reel itself, the same code as on the FM-1, built for the browser: the chords, the delay, the record,
-    every page. Switch on, then play a key. The newest build from <code>main</code>, replaced at every change.</p>
+  <p>This is Reel itself, the same code as on the FM-1, built for the browser: the tape deck, the six reels, the
+    echoes, every page. The newest build from <code>main</code>, replaced at every change. Switch on, then put a few
+    notes on the tape:</p>
   <ol>
-    <li>Play a <b>white key</b>: a chord stab on that root, into the delay. The echoes cut into the record's grooves.</li>
-    <li>Press <b>PLAY</b> (<kbd>-</kbd>): the record turns and each key is a stab, in time. On <b>SEQ</b>, turn PATTERN to SKANK and the groove stabs the offbeat by itself.</li>
-    <li>Turn <b>KNOB 1 to 4</b>: the page's four settings. <b>FX</b> (<kbd>1</kbd>) opens the DUB page; press it again
-      for the next ones.</li>
-    <li>The <b>black keys</b>: the first four are dub moves (THROW, HOLD, REVERSE, PURGE); hold one of the next five
-      and turn the knobs for a performance macro; the last two mute the drums and the bass on the next bar.</li>
+    <li>Press <b>ARP</b> (<kbd>9</kbd>) for the REEL page. <b>KNOB 1</b> turns the ring, to bring a reel to the top.</li>
+    <li>Turn <b>KNOB 3</b>: a note on that reel's tape, at the head. <b>KNOB 4</b> is how long it is held, and
+      <b>KNOB 2</b> winds the tape on to the next place.</li>
+    <li>Put notes on another reel, then press <b>PLAY</b> (<kbd>-</kbd>). Each reel has its own length, so the phrases
+      keep meeting in new places. While it plays, KNOB 2 slips the top reel against the others.</li>
+    <li>Play a <b>white key</b>: a chord over the reels, into the echoes. <b>FX</b> (<kbd>1</kbd>) opens the echoes'
+      pages; press it again for the next one.</li>
+    <li>The <b>black keys</b>: the first four work the echoes (THROW, HOLD, REVERSE, PURGE). Hold one of the next five
+      and turn the knobs for a performance macro.</li>
   </ol>
   <p>Every button and knob is in the <a href="../manual/">manual</a>.
     Presets you save (SAVE) stay in this browser.</p>
 </section>
-<section aria-labelledby="keys">
+<section id="s-keys" aria-labelledby="keys">
   <h2 id="keys">THE COMPUTER'S KEYS</h2>
   <table>
     <tr><th>KEYS</th><td><kbd>Z</kbd> to <kbd>/</kbd> and <kbd>S</kbd> to <kbd>'</kbd> from F3, <kbd>Q</kbd> to <kbd>O</kbd> on up to G5</td></tr>
@@ -151,7 +159,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   <p id="midiin" hidden><label><input type="checkbox" id="midion">MIDI IN: a keyboard or controller plays the simulator
     (notes, CCs 12-27 as on the FM-1, MIDI clock)</label></p>
 </section>
-<section aria-labelledby="fm1">
+<section id="s-fm1" aria-labelledby="fm1">
   <h2 id="fm1">YOUR FM-1, AND FILMING</h2>
   <p id="fm1panel" hidden><label><input type="checkbox" id="fm1on">AN FM-1 ON USB plays the simulator: its knobs, buttons
     and keys (Reel with PANEL on the FM-1)</label><br>
@@ -166,7 +174,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   <p><button type="button" id="rec">RECORD</button> <span id="recstate">The screen at four times its size and the sound,
     as a video file, and a take: the simulator as it was and every input since, to render it again exactly. Switch on first.</span></p>
 </section>
-<section aria-labelledby="not">
+<section id="s-not" aria-labelledby="not">
   <h2 id="not">NOT HERE</h2>
   <p>The browser has no FM-1 timing: the load in the corner reads 0 % and one core. USB and TRS MIDI are the page's MIDI in.
     The pitch is right at 44.1 kHz; a browser that plays at another rate is slightly off.</p>
@@ -204,34 +212,6 @@ const mixLin = (a, b, s) => toHex(toLin(a).map((v, i) => v + (toLin(b)[i] - v) *
 const LEVEL = { "--btn-dim": ["btn", .2], "--btn-breath": ["btn", .75], "--btn-lo": ["btn", .47], "--slit-dim": ["slit", .08],
                 "--slit-breath": ["slit", .74], "--slit-lo": ["slit", .49], "--slit-mid": ["slit", .35], "--slit-midlo": ["slit", .24] };
 
-/* day and night, as on the project page (the same choice); the FM-1 drawn stays black */
-const sw = document.getElementById("theme");
-const named = () => { sw.textContent = document.documentElement.className === "night" ? "DAY" : "NIGHT"; };
-named();
-sw.addEventListener("click", () => {
-  document.documentElement.className = document.documentElement.className === "night" ? "" : "night";
-  try { localStorage.setItem("reel-theme", document.documentElement.className || "day"); } catch (e) {}
-  named(); dustPaint(0);
-});
-
-/* dust, as on the project page: single pixels, a 2 x 2 screen pixel each, a few that flicker (seeded: the same every visit) */
-const dust = document.getElementById("dust"), dx = dust.getContext("2d");
-let ds = 382, specks = [];
-const drnd = () => ((ds = (ds * 1664525 + 1013904223) >>> 0) / 4294967296);
-function dustPaint(f) {
-  dx.clearRect(0, 0, dust.width, dust.height);
-  dx.fillStyle = document.documentElement.className === "night" ? "rgba(232,224,204,0.5)" : "rgba(8,8,8,0.4)";
-  for (const [x, y, fl, sz] of specks) if (!fl || ((x * 7 + y + (f >> 4)) % 5)) dx.fillRect(x, y, sz, sz);
-}
-function dustLay() {
-  const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
-  dust.width = w; dust.height = h; ds = 382; specks = [];
-  for (let i = 0, n = Math.floor(w * h / 1400); i < n; i++) specks.push([Math.floor(drnd() * w), Math.floor(drnd() * h), drnd() < 0.12, drnd() < 0.08 ? 2 : 1]);
-  dustPaint(0);
-}
-dustLay();
-addEventListener("resize", dustLay);
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { let f = 0; setInterval(() => dustPaint(f += 16), 260); }
 function shellVars(sh) {
   const v = { "--body": sh.body, "--tray": sh.tray, "--btn": sh.btn, "--btn-edge": sh.edge, "--key": sh.btn, "--key-edge": sh.edge,
     "--btn-ink": sh.btnInk, "--lit-ink": sh.litInk, "--slit": sh.slit, "--label": sh.label, "--lit": sh.lit, "--rec": sh.rec };
@@ -779,5 +759,6 @@ async function switchOn() {
 document.getElementById("go").addEventListener("click", switchOn);
 document.addEventListener("visibilitychange", () => send({ type: "visible", on: !document.hidden }));
 </script>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </body>
 </html>

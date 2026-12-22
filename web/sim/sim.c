@@ -87,7 +87,7 @@ EXPORT void web_boot(void)
 }
 
 /* input, by the printed labels (Tessera's panel.c: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+) and
- * the matrix ids Soft Wax reads (panel.c's PANEL_DEFAULT); keys bit k = key k (F3 .. G5); encoders by role
+ * the matrix ids Reel reads (panel.c's PANEL_DEFAULT); keys bit k = key k (F3 .. G5); encoders by role
  * (SELECT ALGORITHM PRESETS KNOB 1..4) to their matrix encoders */
 static const uint8_t BTN_ID[14] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1};
 static const uint8_t ENC_ID[7] = {0, 1, 6, 2, 3, 4, 5};

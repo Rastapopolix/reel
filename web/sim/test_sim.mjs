@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The web simulator in Node (no browser): reel.wasm needs no imports, switches on, draws the record, sounds when a
+// The web simulator in Node (no browser): reel.wasm needs no imports, switches on, draws the deck, sounds when a
 // key is played and when PLAY runs the groove, lights PLAY, keeps a preset in the flash the page keeps and boots
 // with it again, and plays a MIDI note.   node web/sim/test_sim.mjs [build/sim/reel.wasm]
 import fs from "fs";
@@ -30,10 +30,10 @@ const quiet = level(ex, 1);
 ok(quiet < -90, `silent at power-on (${quiet.toFixed(1)} dB)`);
 ok(ex.web_screen_draws() > 10, "draws the screen");
 const fb = new Uint16Array(ex.memory.buffer, ex.web_screen(), 240 * 240);
-ok(new Set(fb).size >= 2, "the record: ink and paper");
-tap(ex, ex.web_keys, 1 << 7);                       // C4: a stab
-const stab = level(ex, 1);
-ok(stab > -50, `a key: a chord (${stab.toFixed(1)} dB)`);
+ok(new Set(fb).size >= 2, "the deck: more than one colour");
+tap(ex, ex.web_keys, 1 << 7);                       // C4: a chord
+const chord = level(ex, 1);
+ok(chord > -50, `a key: a chord (${chord.toFixed(1)} dB)`);
 tap(ex, ex.web_buttons, 1 << 10);                   // PLAY
 const groove = level(ex, 3);
 ok(groove > -45 && ex.web_playing() === 1, `PLAY: the groove (${groove.toFixed(1)} dB)`);
