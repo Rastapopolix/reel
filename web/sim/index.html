@@ -179,8 +179,12 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
     <span id="pr-state">The seven presets and the FADERS links as a <code>.syx</code> file, the same file as the
     <a href="../install/">install page's</a> BACK UP: RESTORE puts it on your FM-1, and an FM-1's backup loads here.
     Switch on first.</span></p>
-  <p><button type="button" id="rec">RECORD</button> <span id="recstate">The screen at four times its size and the sound,
-    as a video file, and a take: the simulator as it was and every input since, to render it again exactly. Switch on first.</span></p>
+  <p><button type="button" id="rec">RECORD</button>
+    <label><input type="radio" name="recwhat" value="screen" checked>THE SCREEN</label>
+    <label><input type="radio" name="recwhat" value="panel">THE WHOLE FM-1</label><br>
+    <span id="recstate">The screen at four times its size, or the whole FM-1 as drawn here (its lights, the keys and
+    buttons you press, the knobs you turn, the screen in its place), with the sound, as a video file; and a take: the
+    simulator as it was and every input since, to render it again exactly. Switch on first.</span></p>
 </section>
 <section id="s-not" aria-labelledby="not">
   <h2 id="not">NOT HERE</h2>
