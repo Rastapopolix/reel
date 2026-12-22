@@ -125,6 +125,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_VOICES 10                    /* a 6-note chord and the last one's release (the PC has 16) */
 #define SW_HOT __attribute__((noinline, section(".audio_text"), aligned(16)))
 #define SW_POOL __attribute__((section(".pool")))   /* (dsp.h: buffers set before they are read, out of the full .bss) */
+#define DSP_POOL __attribute__((section(".pool")))   /* the dsp's big tables (SIN_T) out of .bss: zeroed at start-up as .bss is */
 #include "../dsp/chord.c"
 #include "../dsp/delay.c"
 #include "../dsp/space.c"
@@ -145,7 +146,7 @@ static uint32_t rl_auto_bars(uint32_t rate) { return 32u - rate * 3u / 2u; }   /
 static void rl_place_turn(int32_t st);
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
-static Engine E;
+static Engine E REC_POOL;                               /* (the pool, not .bss: 57 KB; zeroed at start-up as .bss is; CPU1 reads it as it reads the reels') */
 static Record REC;                                      /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
 
@@ -220,7 +221,7 @@ static uint32_t rl_was_down;
 /* REC onto an empty reel at REC LENGTH BEATS or FREE: the loop is open, its notes kept here, timed from the first, till
  * REC again closes it there (BEATS: up to the next whole beat) */
 #define RL_OPEN_N 32u
-static struct { float at, len; uint8_t note, open; } rl_open[RL_OPEN_N];
+static struct { float at, len; uint8_t note, open; } rl_open[RL_OPEN_N] REC_POOL;
 static uint32_t rl_open_on, rl_open_n;                  /* open (onto the reel at rl_arm), its notes */
 static float rl_open_t0;                                /* its first note's time on rl_clock (-1: none yet) */                            /* the keys down last frame (ADD hears them let go) */             /* a key recording: which (+ 1), its start (ticks), its note */
 
@@ -1785,7 +1786,7 @@ static void sw_init(void)
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
 enum { UN_NONE, UN_INIT, UN_CLEAR, UN_KEEP };
 static uint8_t un_kind;                                 /* what the buffer undoes */
-static uint8_t un_buf[PR_SND_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
+static uint8_t un_buf[PR_SND_LEN] REC_POOL;                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
 _Static_assert(UN_LOOP <= PR_SND_LEN, "the loop fits the undo's buffer");
 static void un_loop_out(uint8_t *b)                     /* the loop into b (UN_LOOP bytes) */

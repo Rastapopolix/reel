@@ -16,7 +16,10 @@ static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the cou
 
 /* a sine table, phase in cycles: FM and ORGAN read it (no sinf per sample, as on the FM-1) */
 #define SIN_N 4096
-static float SIN_T[SIN_N + 1];
+#ifndef DSP_POOL
+#define DSP_POOL                                        /* (the FM-1: app.c puts big tables in the pool) */
+#endif
+static float SIN_T[SIN_N + 1] DSP_POOL;
 SW_INLINE float sin_t(float ph)
 {
     /* the nearest of 4096 entries, no interpolation (its error, under -60 dB, goes on into the voice's low-pass).
