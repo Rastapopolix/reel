@@ -164,7 +164,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <p class="shot"><img class="pix" src="../img/screen-day.png" alt="The deck in the DAY look: the spools and belts on paper"></p>
 <p><b>Day and night:</b> hold <b>SAVE</b> and press <b>GLO</b> to change the screen's look: NIGHT (on black) or DAY (on paper). The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone. (Three more steps, Soft Wax's coloured record pressings, are still in the cycle and change nothing on the deck.)</p>
 <h2 id="the-reels">The reels</h2>
-<p>The reels have <b>ARP</b>'s pages: REEL, REEL 2, REEL 3, AUTO, then LOAD. REEL, REEL 2 and REEL 3 always show and set the reel at the top. Turn RING and they show the next one's. None of their knobs is a setting of its own: they show the tape, and the tape is what a preset keeps.</p>
+<p>The reels have <b>ARP</b>'s pages: REEL, REEL 2, REEL 3, REC, AUTO, then LOAD. REEL, REEL 2 and REEL 3 always show and set the reel at the top. Turn RING and they show the next one's. None of their knobs is a setting of its own: they show the tape, and the tape is what a preset keeps.</p>
 <h3 id="reel-choose-and-write-notes">REEL: choose, and write notes</h3>
 <p class="shot"><img class="pix" src="../img/screen-ring.png" alt="The REEL page while RING turns: the chosen reel swinging to the top, the others dimmed, the dials RING, HEAD, PTCH and NLEN in the corners"></p>
 <div class="tbl"><table>
@@ -177,8 +177,14 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <p><b>Each reel's own length:</b> a reel that gets its first note takes its own length in beats, A 13, B 17, C 19, D 23, E 29 and F 31. They are primes, so no two ever line up, yet they follow the tempo and a MIDI clock. At 70 BPM, 17 beats is 14.6 seconds and 31 beats 26.6.</p>
 <h3 id="recording-onto-a-reel">Recording onto a reel</h3>
 <p class="shot"><img class="pix" src="../img/screen-rec.png" alt="Recording: REC armed onto the reel at the top, its lamp on the capstan"></p>
-<p>On REEL, REEL 2 or REEL 3, <b>REC</b> arms the reel at the top. Its LED lights, the corner reads <code>REC</code> and a lamp shows on the capstan. If the reel is empty it takes its own length, and PLAY starts if it was stopped. Now every white key you play goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key. It comes back on the next pass. Recording onto a reel that has notes adds to them. <b>REC</b> again stops recording (from any page). The keys play the chord voice as ever while you record.</p>
+<p>On REEL, REEL 2 or REEL 3, <b>REC</b> arms the reel at the top. Its LED lights, the corner reads <code>REC</code> and a lamp shows on the capstan. If the reel is empty it takes its own length (or, with REC LENGTH on BEATS or FREE, the length you record: <a href="#rec-how-long-a-new-loop-is">REC</a>), and PLAY starts if it was stopped. Now every white key you play goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key. It comes back on the next pass. Recording onto a reel that has notes adds to them. <b>REC</b> again stops recording (from any page). The keys play the chord voice as ever while you record.</p>
 <p>On every other page, REC records into the LOOP as before (<a href="#loops">Loops</a>).</p>
+<h3 id="rec-how-long-a-new-loop-is">REC: how long a new loop is</h3>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>REC LENGTH</td><td>What an empty reel's loop becomes when REC records onto it. <b>ODD</b>: its own length (A 13 … F 31 beats), as at power-on. <b>BEATS</b>: the loop is open while you record; it starts at your first note and ends where you press REC again, rounded up to the next whole beat. <b>FREE</b>: the same, just as played. Its spool grows as you record.</td></tr>
+<tr><td>2</td><td>TWIN DRIFT</td><td>How fast TWIN's copy runs against the reel it copies (0.1 % at power-on; IN STEP: not at all).</td></tr></table></div>
+<p>The other two places are free. Both are kept in a preset.</p>
 <h3 id="reel-2-speed-drift-wear-sound">REEL 2: speed, drift, wear, sound</h3>
 <p class="shot"><img class="pix" src="../img/screen-reel2.png" alt="The REEL 2 page: SPD, DRFT, WEAR and SND"></p>
 <div class="tbl"><table>
@@ -225,7 +231,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td>3 (A#)</td><td>OP3</td><td><b>REVERSE</b></td><td>All four lines play backwards. Press again to stop. Lit while on.</td></tr>
 <tr><td>4 (C#)</td><td>OP4</td><td><b>PURGE</b></td><td>The delay fades out and empties. With <b>SAVE</b> held: INIT (see below).</td></tr>
 <tr><td>5-9</td><td>OP5, OP6, PIT, GLO, MONO</td><td><b>Macros</b></td><td>SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs (<a href="#performance-macros">Performance macros</a>).</td></tr>
-<tr><td>10 (D#)</td><td>POLY</td><td><b>TWIN</b></td><td>The reel at the top copied onto a free reel (or the most worn), running a little fast, so the two drift apart and back: Reich's phasing. With <b>SAVE</b> held: <b>ADD</b>, what you just played (the last stretch as long as the reel's own length) becomes a loop, on the reel at the top if it is empty, else on a free one, placed as you played it. Reel always listens, armed or not.</td></tr>
+<tr><td>10 (D#)</td><td>POLY</td><td><b>TWIN</b></td><td>The reel at the top copied onto a free reel (or the most worn), running a little fast (TWIN DRIFT, on REC), so the two drift apart and back: Reich's phasing. With <b>SAVE</b> held: <b>ADD</b>, what you just played (the last stretch as long as the reel's own length) becomes a loop, on the reel at the top if it is empty, else on a free one, placed as you played it. Reel always listens, armed or not.</td></tr>
 <tr><td>11 (F#)</td><td>(none, the last)</td><td><b>FREEZE</b></td><td>The reel at the top stops ageing, or ages again. Lit while it is frozen. With <b>SAVE</b> held: <b>ERASE</b>, the reel at the top emptied.</td></tr></table></div>
 <h2 id="buttons-and-knobs">Buttons and knobs</h2>
 <blockquote><p><b>In short:</b> each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to pick one. Hold OCT+ and turn a knob to read what that knob does.</p></blockquote>
@@ -247,7 +253,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
 <tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS: the chord voice's notes</td></tr>
-<tr><td><b>ARP</b></td><td>REEL, REEL 2, REEL 3, AUTO, LOAD: the reels (<a href="#the-reels">The reels</a>)</td></tr>
+<tr><td><b>ARP</b></td><td>REEL, REEL 2, REEL 3, REC, AUTO, LOAD: the reels (<a href="#the-reels">The reels</a>)</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV: the chord voice's envelopes</td></tr>
 <tr><td><b>LFO</b></td><td>LFO, LFO 2: the chord voice's movement</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, ABOUT</td></tr>
