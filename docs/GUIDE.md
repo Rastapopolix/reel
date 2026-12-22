@@ -180,7 +180,8 @@ Each pass, a reel ages by its WEAR: at 100 % it is worn out in about 40 passes, 
 this order more and more:
 
 1. **Tone loss:** its notes darken. FM's bell dulls, FILTER's filter closes, PAD's saws soften towards a sine.
-2. **Wow and flutter:** each note comes in a little out of tune, more as it ages.
+2. **Wow and flutter:** each note comes in a little out of tune and wavers as it holds, a slow sway with a faster
+   flutter on it, more as it ages.
 3. **Dropouts:** notes go missing or are cut short, as oxide flakes off.
 4. **Print-through:** past a quarter of its life, a faint ghost of each note sounds a beat early.
 5. **Gone:** it fades, and when it is worn out the reel is erased and free again.

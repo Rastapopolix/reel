@@ -175,6 +175,21 @@ int main(void)
             }
             printf("  WEAR: age %u after ten passes; the last note heard at brightness %.2f, velocity %.2f\n", a10, br, vel);
             ok(br < 0.8f && vel < 0.6f, "worn: darker and quieter");
+            {   /* WOW: a worn reel's held note wavers as it holds; a new reel's is steady */
+                Reels W; reels_init(&W); W.cap = 8;
+                int k1 = reels_note_at(&W, 60.0f, 0.5f, 3.0f, RS_SINE, 0.0f, 1.0f), k2 = reels_note_at(&W, 60.0f, 0.5f, 3.0f, RS_SINE, 0.0f, 1.0f);
+                float l[BLOCK], rr[BLOCK], vv[BLOCK], lo1 = 1e9f, hi1 = 0.0f, lo2 = 1e9f, hi2 = 0.0f;
+                W.v[k1].wd = 0.4f;
+                for (int b = 0; b < 1500; b++) {
+                    for (int j = 0; j < BLOCK; j++) l[j] = rr[j] = vv[j] = 0.0f;
+                    reels_block(&W, l, rr, vv, BLOCK);
+                    if (W.v[k1].inc[0] < lo1) lo1 = W.v[k1].inc[0]; if (W.v[k1].inc[0] > hi1) hi1 = W.v[k1].inc[0];
+                    if (W.v[k2].inc[0] < lo2) lo2 = W.v[k2].inc[0]; if (W.v[k2].inc[0] > hi2) hi2 = W.v[k2].inc[0];
+                }
+                float c1 = 1200.0f * log2f(hi1 / lo1), c2 = 1200.0f * log2f(hi2 / lo2);
+                printf("  WOW: a worn note swings %.0f cents as it holds, a new one %.1f\n", c1, c2);
+                ok(c1 > 40.0f && c1 < 150.0f && c2 < 0.5f, "a worn reel's held note wavers (wow and flutter); a new reel's doesn't");
+            }
             ok(rl_reel[1].age == f10, "FROZEN: no older");
             run(4.0f * sw_step_s * 20.0f); frame(); frame();
             ok(!rl_reel[0].len && !rl_reel[0].n && rl_reel[1].len, "worn out: the reel gone, free again (the frozen one stays)");
