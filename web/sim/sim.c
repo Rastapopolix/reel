@@ -117,6 +117,30 @@ EXPORT uint32_t web_midi(uint32_t status, uint32_t d1, uint32_t d2)
     return (uint32_t)midi_enqueue(cin | (status & 0xFFu) << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24, 1u);
 }
 
+/* the presets' file (presets.c pr_sysex: F0 7D 'S' 'W' ..), as the install page sends it to an FM-1 over USB: a whole
+ * message in (0: the last one isn't handled yet, send it again), and the firmware's SysEx out since the last call, as
+ * bytes. The page's SAVE and LOAD PRESETS speak it, so a file from here restores on an FM-1, and an FM-1's here */
+static uint8_t sx_in[80], sx_out[256];
+EXPORT uint8_t *web_sx_in(void) { return sx_in; }
+EXPORT uint8_t *web_sx_out(void) { return sx_out; }
+EXPORT uint32_t web_sysex(uint32_t n)
+{
+    uint32_t i;
+    if (sw_sx_n || n > sizeof sx_in) return 0;
+    for (i = 0; i < n; i++) app_sysex_byte(sx_in[i]);
+    return 1;
+}
+EXPORT uint32_t web_sysex_out(void)
+{
+    uint32_t n = 0;
+    while (so_r != so_w && n + 3u <= sizeof sx_out) {   /* (USB-MIDI's packets: CIN 4 three bytes on; 5, 6, 7 the end) */
+        uint32_t p = sx_out_q[so_r % (sizeof sx_out_q / sizeof sx_out_q[0])], cin = p & 15u, k = cin == 5u ? 1u : cin == 6u ? 2u : 3u, j;
+        for (j = 0; j < k; j++) sx_out[n++] = (uint8_t)(p >> (8u + 8u * j));
+        so_r++;
+    }
+    return n;
+}
+
 /* the LEDs: bit b = the button labelled b, keys bit k (Tessera's tess_core.c, from the same matrix) */
 static uint32_t led_on(const uint8_t *l, uint32_t id)
 {

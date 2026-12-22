@@ -158,6 +158,11 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
     <label><input type="checkbox" id="fm1only">ONLY THE SIMULATOR: the FM-1 stops and plays this page alone (SIM CONTROL).
     Hold FX + GLO on the FM-1 for a second to take it back</label><br>
     <b id="fm1state" hidden></b></p>
+  <p><button type="button" id="pr-save">SAVE PRESETS</button> <button type="button" id="pr-load">LOAD PRESETS</button>
+    <input type="file" id="pr-file" accept=".syx" hidden aria-label="Reel presets (.syx)">
+    <span id="pr-state">The seven presets and the FADERS links as a <code>.syx</code> file, the same file as the
+    <a href="../install/">install page's</a> BACK UP: RESTORE puts it on your FM-1, and an FM-1's backup loads here.
+    Switch on first.</span></p>
   <p><button type="button" id="rec">RECORD</button> <span id="recstate">The screen at four times its size and the sound,
     as a video file, and a take: the simulator as it was and every input since, to render it again exactly. Switch on first.</span></p>
 </section>
@@ -587,6 +592,96 @@ function saveFlash(sectors) {
 }
 
 
+// ------------------------------------------------------------------ SAVE / LOAD PRESETS: the install page's file
+// The firmware's own backup (app/presets.c pr_sysex), as the install page speaks it to an FM-1 over USB: F0 7D 'S' 'W'
+// cmd .. F7. 01 asks: 10 n, then n chunks 11 i. A file is the restore's messages, 02 i .. each, then 03; the firmware
+// answers 12 i to each and 13 r at the end (0 written; 1 not whole or not sound, nothing written).
+const sx = (() => {
+  const HDR = [0xF0, 0x7D, 0x53, 0x57], say = (t) => { document.getElementById("pr-state").textContent = t; };
+  const ours = (m, cmd) => m && m.length >= 6 && HDR.every((b, i) => m[i] === b) && m[4] === cmd;
+  let inbox = [], acks = [], part = [], busy = false;
+  const wait = async (pick, ms) => {
+    const end = performance.now() + ms;
+    for (;;) {
+      const i = pick();
+      if (i !== undefined) return i;
+      if (performance.now() > end) return null;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+  };
+  const answer = (cmd, ms = 2000) => wait(() => { const i = inbox.findIndex((m) => ours(m, cmd)); return i < 0 ? undefined : inbox.splice(i, 1)[0]; }, ms);
+  async function put(m) {                                         // a message in: again while the last isn't handled
+    for (let t = 0; t < 50; t++) {
+      acks = []; send({ type: "sysex", data: new Uint8Array(m) });
+      const a = await wait(() => acks.shift(), 1000);
+      if (a === null) throw new Error("The simulator didn't answer. Reload the page and try again.");
+      if (a.ok) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("The simulator is busy. Try again.");
+  }
+  function got(m) {
+    if (m.type === "sysex_ack") { acks.push(m); return; }
+    for (const b of m.data) {                                     // whole messages out of the bytes
+      if (b === 0xF0) part = [b];
+      else if (part.length) { part.push(b); if (b === 0xF7) { inbox.push(part); part = []; } }
+    }
+  }
+  async function save() {
+    if (!node) { say("Switch on first."); return; }
+    if (busy) return;
+    busy = true; inbox = [];
+    try {
+      await put([...HDR, 0x01, 0xF7]);
+      const head = await answer(0x10);
+      if (!head) throw new Error("The simulator didn't answer. Reload the page and try again.");
+      const n = head[5];
+      if (!n) throw new Error("No presets saved here yet: SAVE, then turn KNOB 3 right twice to keep one.");
+      const chunks = [];
+      for (let i = 0; i < n; i++) {
+        const m = await answer(0x11);
+        if (!m || m[5] !== i) throw new Error(`The file stopped at part ${i + 1} of ${n}. Try again.`);
+        chunks.push(m);
+      }
+      const out = chunks.flatMap((m) => [...HDR, 0x02, ...m.slice(5)]).concat([...HDR, 0x03, 0xF7]);
+      const a = document.createElement("a"), day = new Date().toISOString().slice(0, 10);
+      a.href = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/octet-stream" }));
+      a.download = `reel-presets-${day}.syx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      say(`Saved: reel-presets-${day}.syx, in your downloads. RESTORE on the install page puts it on an FM-1.`);
+    } catch (e) { say(e.message); }
+    busy = false;
+  }
+  async function load(f) {
+    if (!node) { say("Switch on first."); return; }
+    if (busy) return;
+    const b = new Uint8Array(await f.arrayBuffer()), msgs = [];
+    for (let i = 0; i < b.length; i++) if (b[i] === 0xF0) { const j = b.indexOf(0xF7, i); if (j < 0) break; msgs.push(Array.from(b.slice(i, j + 1))); i = j; }
+    const parts = msgs.filter((m) => ours(m, 0x02));
+    if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => m[5] !== i || m.length !== 71)) { say(`${f.name}: not a Soft Wax presets file.`); return; }
+    if (!confirm(`Load ${f.name}? It replaces all seven presets and the FADERS links in the simulator.`)) return;
+    busy = true; inbox = [];
+    try {
+      for (let i = 0; i < parts.length; i++) {
+        await put(parts[i]);
+        const a = await answer(0x12, 1000);
+        if (!a || a[5] !== i) throw new Error(`The simulator didn't take part ${i + 1} of ${parts.length}. Nothing was changed.`);
+      }
+      await put(msgs[msgs.length - 1]);
+      const r = await answer(0x13, 4000);
+      const WHY = [`Loaded ${f.name}: the presets are in the simulator, kept in this browser. LOAD on PRESETS plays one.`,
+        `${f.name} is damaged. Nothing was changed.`, "The simulator's memory refused the write. Reload and try again.",
+        "The simulator has no memory to write to."];
+      say(r ? WHY[r[5]] || `The simulator answered ${r[5]}.` : "The simulator didn't confirm. Load a preset to see whether they arrived.");
+    } catch (e) { say(e.message); }
+    busy = false;
+  }
+  document.getElementById("pr-save").addEventListener("click", save);
+  const file = document.getElementById("pr-file");
+  document.getElementById("pr-load").addEventListener("click", () => { file.value = ""; file.click(); });
+  file.addEventListener("change", () => file.files[0] && load(file.files[0]));
+  return { got };
+})();
+
 // ------------------------------------------------------------------ Web MIDI in
 // Off until the box is ticked (remembered): every input and channel then plays the firmware, as USB MIDI does on
 // the FM-1 (notes, the CCs, clock and transport). Reel uses CCs 12-27 itself, so none of them turn the panel here.
@@ -653,6 +748,7 @@ async function switchOn() {
         if (m.type === "ready") res();
         else if (m.type === "error") rej(new Error(m.message));
         else if (m.type === "take") fm1.take(m);                  // (RECORD's take: panel.js)
+        else if (m.type === "sysex" || m.type === "sysex_ack") sx.got(m);   // (SAVE / LOAD PRESETS)
         else if (m.type === "frame") {
           if (m.fb) drawScreen(m.fb);
           if (m.leds) drawLights(lastLeds = m.leds, m.anim);
