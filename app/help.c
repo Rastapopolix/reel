@@ -49,8 +49,8 @@ static const char *const HELP_V[ENG_TYPES][4] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
-                                "DICE:\nTHROW: THE TIMES\nREVERSE: SYNTH";   /* (two cards: SELECT turns to the second) */
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\nARP: AUTO\nPOLY: ADD\nLAST: ERASE\n"
+                                "OP1: DICE TIMES\nOP3: DICE SYNTH";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
  * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)
@@ -94,15 +94,15 @@ static uint32_t help_wrap(const char *s)
 /* OCT+ held and a black key pressed: what that key does, under the label printed on the FM-1 (Theo: find a key
  * without the manual). In the keys' order: THROW HOLD REVERSE PURGE, the five macros, two free (Reel: DRUMS and BASS went) */
 static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: PURGE", "OP5: SPIRAL", "OP6: FILTER",
-    "PIT: SPACE", "GLO: DIRT", "MONO: DARK", "POLY: FREE", "LAST: FREE"};
+    "PIT: SPACE", "GLO: DIRT", "MONO: DARK", "POLY: TWIN", "LAST: FREEZE"};
 static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
     "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
     "", "", "", "", "",                                 /* (the macros: written from their settings, help_key) */
-    "Free in Reel for now (Soft Wax muted its drums here).",
-    "Free in Reel for now (Soft Wax muted its bass here)."};
+    "TWIN: the reel at the top copied onto a free reel, a little fast, so they drift apart. With SAVE held: ADD, what you just played becomes a loop.",
+    "FREEZE: the reel at the top stops ageing, or ages again. With SAVE held: ERASE, the reel at the top emptied."};
 static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */
 {
     static char t[160];                                 /* a macro's: its four settings, as PERFORM has them now */

@@ -56,7 +56,7 @@ int main(void)
     CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && !strcmp(REC.h_line[5], "HOLD: INSTANT") && !strcmp(REC.h_line[6], "PLAY: BRAKE") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[5], REC.h_foot);
     { uint32_t pg0 = sw_page;
       select_by(1); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD") && sw_page == pg0, "SELECT: the card turns, the page stays");
-      CHECK(!strcmp(REC.h_line[0], "SEQ: USB HOST") && !strcmp(REC.h_line[1], "DICE:") && !strcmp(REC.h_line[2], "THROW: THE TIMES") && !strcmp(REC.h_line[3], "REVERSE: SYNTH") && !REC.h_line[4][0] && !strcmp(REC.h_foot, "2/2"), "the second: DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[2], REC.h_foot);
+      CHECK(!strcmp(REC.h_line[0], "SEQ: USB HOST") && !strcmp(REC.h_line[1], "ARP: AUTO") && !strcmp(REC.h_line[2], "POLY: ADD") && !strcmp(REC.h_line[3], "LAST: ERASE") && !strcmp(REC.h_line[4], "OP1: DICE TIMES") && !strcmp(REC.h_line[5], "OP3: DICE SYNTH") && !REC.h_line[6][0] && !strcmp(REC.h_foot, "2/2"), "the second: the reels' and DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[4], REC.h_foot);
       select_by(3); CHECK(!strcmp(REC.h_line[0], "SEQ: USB HOST"), "no further than the last");
       select_by(-1); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "back to the first"); select_by(-2); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && sw_page == pg0, "and no further back");
       select_by(1); up(9); down(9); frames(40); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "held again: from the first card"); up(9); sw_page = pg0; frames(3); }

@@ -102,3 +102,59 @@ static void rl_erase(uint32_t r)                        /* reel r empty, its set
     while (r < RL_REELS && rl_reel[r].n) rl_del(r, rl_reel[r].n - 1u);
     if (r < RL_REELS) rl_blank(&rl_reel[r]);
 }
+static volatile float rl_clock;                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
+/* ADD (the design: "the phrase just played becomes a loop, after the fact: the last bars are always listened to"):
+ * the keys' last notes, kept whether anything records or not */
+#define RL_HEARD 48u
+static struct { float on, len; uint8_t note, open; } rl_heard[RL_HEARD] REC_POOL;
+static uint32_t rl_heard_at;
+static void rl_hear_on(uint32_t note)
+{
+    uint32_t k = rl_heard_at++ % RL_HEARD;
+    rl_heard[k].on = rl_clock; rl_heard[k].len = 0.0f; rl_heard[k].note = (uint8_t)note; rl_heard[k].open = 1;
+}
+static void rl_hear_off(uint32_t note)                  /* (every one still open of that note) */
+{
+    uint32_t k;
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].open && rl_heard[k].note == note) { rl_heard[k].open = 0; rl_heard[k].len = rl_clock - rl_heard[k].on; }
+}
+static uint32_t rl_free_reel(uint32_t not)             /* a reel for a new loop: an empty one (not `not`), else the most worn */
+{
+    uint32_t i, best = RL_REELS;
+    for (i = 0; i < RL_REELS; i++) if (i != not && !rl_reel[i].len) return i;
+    for (i = 0; i < RL_REELS; i++) if (i != not && (best == RL_REELS || rl_reel[i].age > rl_reel[best].age)) best = i;
+    return best;
+}
+static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the notes heard in its own length's time, placed as played */
+{
+    float now = rl_clock, L, start = -1.0f;
+    uint32_t k, n = 0;
+    if (r >= RL_REELS) return 0;
+    L = (float)(RL_LEN[r] * RL_TPB);
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && now - rl_heard[k].on < L && (start < 0.0f || rl_heard[k].on < start)) start = rl_heard[k].on;
+    if (start < 0.0f) return 0;                         /* (nothing played lately) */
+    rl_erase(r);
+    rl_reel[r].len = (uint16_t)L;
+    for (k = 0; k < RL_HEARD; k++)
+        if (rl_heard[k].note && now - rl_heard[k].on < L) {
+            float len = rl_heard[k].open ? now - rl_heard[k].on : rl_heard[k].len;
+            n += (uint32_t)rl_add(r, (uint32_t)(rl_heard[k].on - start), len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, 22u);
+        }
+    rl_ph[r] = (now - start) - (float)(uint32_t)((now - start) / L) * L;   /* (going on from where the phrase is) */
+    return (int)n;
+}
+static void rl_twin(uint32_t src, uint32_t dst, uint32_t drift)   /* TWIN: reel src copied onto dst, a little fast */
+{
+    uint32_t f, k;
+    if (src >= RL_REELS || dst >= RL_REELS || src == dst || !rl_reel[src].len) return;
+    rl_erase(dst);
+    rl_reel[dst] = rl_reel[src]; rl_reel[dst].n = 0; rl_reel[dst].age = 0;
+    rl_reel[dst].drift = (uint8_t)drift; rl_reel[dst].flags = (uint8_t)((rl_reel[src].flags & ~RLF_FROZEN) | RLF_TWIN);
+    f = rl_first(src);
+    for (k = 0; k < rl_reel[src].n && f + k < RL_NOTES; k++) {
+        const RlNote e = rl_note[f + k];
+        if (!rl_add(dst, e.at, e.len, e.note, e.vel)) break;
+        if (dst < src) f++;                             /* (dst's notes come before src's in the store) */
+    }
+    rl_ph[dst] = rl_ph[src];                            /* (in step at first: DRIFT moves it apart) */
+}

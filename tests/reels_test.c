@@ -214,6 +214,37 @@ int main(void)
             knob[K_AU_ON] = 0; knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; frame();
             sw_groove = 0; run(0.1f); rl_clear(); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
         }
+        {   /* the reels' keys: POLY TWIN, SAVE + POLY ADD, the last FREEZE, SAVE + it ERASE; SAVE + ARP: AUTO */
+            uint32_t poly = 0, last = 0, w;
+            for (w = 0; w < 27u; w++) if (sw_key_black(w)) { if (sw_key_place(w) == MV_COUNT + MACROS) poly = w; if (sw_key_place(w) == MV_COUNT + MACROS + 1u) last = w; }
+            #define TAPK(k) do { fm1_in.notes |= 1u << (k); fm1_in.notes_pressed |= 1u << (k); frame(); fm1_in.notes_pressed = 0; fm1_in.notes &= ~(1u << (k)); frame(); } while (0)
+            #define SAVEON() do { fm1_in.buttons |= 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; frame(); } while (0)
+            #define SAVEOFF() do { fm1_in.buttons &= ~(1u << SW_BTN_SAVE); fm1_in.released |= 1u << SW_BTN_SAVE; frame(); } while (0)
+            sw_groove = 0; run(0.1f); rl_clear(); knob[K_RL_RING] = 1; frame();
+            rl_reel[1].len = 17u * RL_TPB; (void)rl_add(1, 0, RL_TPB, 60, 20); (void)rl_add(1, 30, RL_TPB, 64, 20);
+            TAPK(poly);
+            ok(rl_reel[0].len == 17u * RL_TPB && rl_reel[0].n == 2u && rl_reel[0].drift == 2u && (rl_reel[0].flags & RLF_TWIN) && rl_reel[1].n == 2u && !strcmp(rl_said, "TWIN A"), "POLY: TWIN, B copied onto A, a little fast");
+            ok(rl_note[0].note == 60u && rl_note[1].note == 64u && rl_note[2].note == 60u && rl_note[3].note == 64u, "both reels' notes whole");
+            TAPK(last); ok((rl_reel[1].flags & RLF_FROZEN) && !strcmp(rl_said, "FROZEN"), "the last key: FREEZE the reel at the top");
+            SAVEON(); TAPK(last); SAVEOFF(); ok(!rl_reel[1].len && !rl_reel[1].n && rl_reel[0].n == 2u && !strcmp(rl_said, "ERASED"), "SAVE + the last: ERASE it, the twin stays");
+            {   /* ADD: what was just played, a loop, placed as played */
+                uint32_t k1 = 0, k2; while (sw_key_black(k1)) k1++; k2 = k1 + 2u; while (sw_key_black(k2)) k2++;
+                fm1_in.notes |= 1u << k1; fm1_in.notes_pressed |= 1u << k1; frame(); fm1_in.notes_pressed = 0; run(4.0f * sw_step_s * 1.0f);
+                fm1_in.notes &= ~(1u << k1); frame(); run(4.0f * sw_step_s * 1.0f);
+                fm1_in.notes |= 1u << k2; fm1_in.notes_pressed |= 1u << k2; frame(); fm1_in.notes_pressed = 0; run(4.0f * sw_step_s * 0.5f);
+                fm1_in.notes &= ~(1u << k2); frame();
+                SAVEON(); TAPK(poly); SAVEOFF();
+                ok(rl_reel[1].len == 17u * RL_TPB && rl_reel[1].n == 2u && !strcmp(rl_said, "ADD B"), "SAVE + POLY: ADD, the two notes just played a loop on the (now empty) reel at the top");
+                uint32_t f = rl_first(1);
+                printf("  ADD: %u at %u (%u long), %u at %u (%u long)\n", rl_note[f].note, rl_note[f].at, rl_note[f].len, rl_note[f + 1].note, rl_note[f + 1].at, rl_note[f + 1].len);
+                ok(rl_note[f].at == 0u && fabsf((float)rl_note[f + 1].at - 2.0f * RL_TPB) < 4.0f && fabsf((float)rl_note[f].len - RL_TPB) < 4.0f && rl_note[f].note == 41u + k1 && rl_note[f + 1].note == 41u + k2,
+                   "placed as played: the second two beats after the first, each as long as held");
+            }
+            knob[K_AU_ON] = 0; SAVEON(); fm1_in.buttons |= 1u << PB_ID[4]; fm1_in.pressed |= 1u << PB_ID[4]; frame(); fm1_in.buttons &= ~(1u << PB_ID[4]); frame(); SAVEOFF();
+            ok(knob[K_AU_ON] == 1u && !strcmp(rl_said, "AUTO ON"), "SAVE + ARP: AUTO on, from any page");
+            knob[K_AU_ON] = 0; frame(); rl_clear(); knob[K_RL_RING] = 0; frame();
+            sw_groove = 0; run(0.1f); rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31); sw_groove = 1;
+        }
         rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");
