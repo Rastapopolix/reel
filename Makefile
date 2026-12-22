@@ -9,10 +9,6 @@ build/render: host/render.c $(SRC) dsp/*.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -o $@ host/render.c $(SRC) -lm
 
-build/record_preview: tools/record_preview.c app/record.c
-	@mkdir -p build
-	$(CC) $(CFLAGS) -o $@ tools/record_preview.c -lm
-
 demos: build/render
 	@mkdir -p out
 	./build/render out
@@ -89,7 +85,6 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
-	python3 tools/gen_dust.py --check
 	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)

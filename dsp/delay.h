@@ -88,7 +88,6 @@ typedef struct {
     /* the safety net: each line's loudness over the last seconds (sum this block, mean square), its feedback's gain */
     float ease_sum[LINES], ease_ms[LINES], ease[LINES];
     float hiss[LINES];      /* TAPE's hiss now: it follows the echoes, so silence is silent */
-    float vis[LINES]; int vis_n;    /* each line's output energy since the screen last read it */
     Rng rng;
 } Delay;
 

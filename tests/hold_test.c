@@ -209,7 +209,6 @@ int main(void)
     knob[K_CHARACTER] = DC_DIGITAL; hold_down(); hold_up(); CHECK(strcmp(sw_knob_name(K_LTIME), "SPEED"), "DIGITAL has no speed"); hold_down(); hold_up();
     knob[K_CHARACTER] = DC_TAPE; frames(2);
     turn(4, 4); CHECK(!strcmp(val(K_LREV), "BURN") && ln_held() == 2u && E.delay.p.l[1].burn && !E.delay.p.l[0].burn, "KNOB 4: B BURNs (%s)", val(K_LREV));
-    frames(2); CHECK(REC.burn == 2u, "B's letter on the record: B (%u)", REC.burn);
     turn(4, 1); CHECK(!strcmp(val(K_LREV), "BURN+R") && ln_rev[1], "BURN+R");
     hold_down(); hold_up(); frames(1); CHECK(!ln_held() && !E.delay.p.l[1].burn && !strcmp(val(K_LREV), "REVERSE"), "let go: no BURN left (%s)", val(K_LREV));
     turn(4, -1); CHECK(!strcmp(val(K_LREV), "NORMAL"), "%s", val(K_LREV));
