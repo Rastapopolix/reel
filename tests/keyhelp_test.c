@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: OCT+ held and a black key pressed: that key's card, the key doing nothing (no THROW, no mute, no macro
+ * Reel: OCT+ held and a black key pressed: that key's card, the key doing nothing (no move, no mute, no macro
  * held), and OCT+ let go: no octave. Every key's card fits the disc; a macro's names its four settings as PERFORM has
  * them. A macro's kept moves: SAVE + OCT- (UNDO) puts its four settings back, again (REDO) keeps them once more
  * (app_host.py; make test). */
@@ -38,21 +38,21 @@ int main(void)
         CHECK(help_key(j), "black key %u: its card fits the disc", j);
     }
     help_key(MV_COUNT + 1u);
-    CHECK(same(REC.h_title, "OP6: FILTER") && card_has("CUTOFF") && card_has("RESO"), "FILTER's card: its settings (%s)", REC.h_title);
+    CHECK(same(REC.h_title, "OP6: TAPE") && card_has("WARP") && card_has("WOBBLE"), "TAPE's card: its settings (%s)", REC.h_title);
 
     {   int ov = sw_octv; uint32_t said = rl_said_ms;
         down(SW_BTN_OCTUP); key_down(MV_COUNT + MACROS);    /* POLY, OCT+ held */
-        CHECK(REC.help && same(REC.h_title, "POLY: TWIN"), "OCT+ held, POLY: its card, TWIN (%s)", REC.h_title);
-        CHECK(rl_said_ms == said, "and no TWIN made");
+        CHECK(REC.help && same(REC.h_title, "POLY: MUTE"), "OCT+ held, POLY: its card (%s)", REC.h_title);
+        CHECK(rl_said_ms == said && !rl_mute, "and nothing muted");
         key_up(MV_COUNT + MACROS);
         key_down(MV_COUNT + 1u);
-        CHECK(same(REC.h_title, "OP6: FILTER") && !mc_held, "OP6: FILTER's card, the macro not held");
+        CHECK(same(REC.h_title, "OP6: TAPE") && !mc_held, "OP6: TAPE's card, the macro not held");
         up(SW_BTN_OCTUP);
         CHECK(!REC.help, "OCT+ let go: the card gone");
         CHECK(!mc_held, "the key still down from before: still no macro");
         key_up(MV_COUNT + 1u);
         CHECK(sw_octv == ov, "OCT+ let go after a card: no octave (%d)", sw_octv);
-        key_down(MV_COUNT + 1u); CHECK(mc_held == 2u, "then pressed alone: FILTER held as ever"); key_up(MV_COUNT + 1u);
+        key_down(MV_COUNT + 1u); CHECK(mc_held == 2u, "then pressed alone: TAPE held as ever"); key_up(MV_COUNT + 1u);
         frames(40);
     }
 
@@ -60,11 +60,11 @@ int main(void)
         for (j = 0; j < 4u; j++) { k[j] = mc_dest[1][j]; v0[j] = knob[k[j]]; }
         key_down(MV_COUNT + 1u);
         for (j = 0; j < 4u; j++) turn(j, 8);
-        key_down(MV_HOLD); key_up(MV_HOLD);
+        key_down(MV_FREEZE); key_up(MV_FREEZE);
         key_up(MV_COUNT + 1u); frames(40);
         int moved = 0;
         for (j = 0; j < 4u; j++) { v1[j] = knob[k[j]]; moved |= v1[j] != v0[j]; }
-        CHECK(moved, "FILTER kept: its settings moved");
+        CHECK(moved, "TAPE kept: its settings moved");
         down(SW_BTN_SAVE); down(SW_BTN_OCTDN); up(SW_BTN_OCTDN); up(SW_BTN_SAVE); frames(10);
         for (j = 0; j < 4u; j++) CHECK(knob[k[j]] == v0[j], "UNDO: setting %u back (%u, was %u)", j, knob[k[j]], v0[j]);
         down(SW_BTN_SAVE); down(SW_BTN_OCTDN); up(SW_BTN_OCTDN); up(SW_BTN_SAVE); frames(10);

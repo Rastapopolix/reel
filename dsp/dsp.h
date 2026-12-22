@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: dub chords and a four-line delay for the M-VAVE FM-1.
+ * Reel (from Soft Wax): tape loops for the M-VAVE FM-1.
  * dsp.h: shared constants and small helpers. Float, and no libm: the maths is Tessera's fastmath.h (the FM-1 links
  * no libm), on the PC too, so a host render computes what the device does (build it with -ffp-contract=off).
- *   SW_HOT        on the FM-1, the audio's hot functions run from RAM (.audio_text), not from flash
- *   SW_VOICES     the chord voice's voices (16 on the PC; fewer on the FM-1 for its CPU) */
-#ifndef SOFTWAX_DSP_H
-#define SOFTWAX_DSP_H
+ *   SW_HOT        on the FM-1, the audio's hot functions run from RAM (.audio_text), not from flash */
+#ifndef REEL_DSP_H
+#define REEL_DSP_H
 #include <stdint.h>
 /* On the FM-1 the build optimises for size and inlines nothing by itself, so a helper left out of line stays in flash
  * and the RAM code calls out to it every sample (slow XIP). SW_INLINE forces it in; Tessera's fastmath.h is included

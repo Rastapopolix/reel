@@ -20,7 +20,6 @@
 
 typedef struct {
     volatile uint16_t pos;              /* where the bar is: 65536 = a bar (the audio, each block) */
-    uint8_t purge;                      /* PURGE: its word in the corner */
     char tempo[12];                     /* in the capstan */
     uint16_t pos_drawn;                 /* pos as the frame began (sw_draw): both strips drawn from the one turn */
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
@@ -350,7 +349,7 @@ static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink
             rec_strip_box(px, y0, h, (int)(C + 109.0f * fm_sinf(a)), (int)(C - 109.0f * fm_cosf(a)), 2, 2, hit);
         }
     }
-    rec_strip_text(px, y0, h, REC_C - 11, REC_C - 3, "LOOP", word);
+    rec_strip_text(px, y0, h, REC_C - 14, REC_C - 3, "PULSE", word);
 }
 static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {

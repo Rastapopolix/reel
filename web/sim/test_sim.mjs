@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The web simulator in Node (no browser): reel.wasm needs no imports, switches on, draws the deck, sounds when a
-// key is played and when PLAY runs the groove, lights PLAY, keeps a preset in the flash the page keeps and boots
+// key is played and when PLAY runs the loop ADD made of it, lights PLAY, keeps a preset in the flash the page keeps and boots
 // with it again, and plays a MIDI note.   node web/sim/test_sim.mjs [build/sim/reel.wasm]
 import fs from "fs";
 import { storeSectors, restoreSectors } from "./worklet.js";
@@ -24,19 +24,21 @@ function level(ex, sec) {
   }
   return 10 * Math.log10(sum / n + 1e-12);
 }
-const tap = (ex, f, mask) => { f(mask); level(ex, 0.05); f(0); };
+const tap = (ex, f, mask, sec = 0.05) => { f(mask); level(ex, sec); f(0); };
 let ex = await boot({});
 const quiet = level(ex, 1);
 ok(quiet < -90, `silent at power-on (${quiet.toFixed(1)} dB)`);
 ok(ex.web_screen_draws() > 10, "draws the screen");
 const fb = new Uint16Array(ex.memory.buffer, ex.web_screen(), 240 * 240);
 ok(new Set(fb).size >= 2, "the deck: more than one colour");
-tap(ex, ex.web_keys, 1 << 7);                       // C4: a chord
+tap(ex, ex.web_keys, 1 << 7, 0.5);                       // C4
 const chord = level(ex, 1);
-ok(chord > -50, `a key: a chord (${chord.toFixed(1)} dB)`);
+ok(chord > -50, `a key: a note (${chord.toFixed(1)} dB)`);
+tap(ex, ex.web_keys, 1 << 1); level(ex, 0.1);        // ADD: the note just played, a loop
+level(ex, 4);                                        // (its tail gone)
 tap(ex, ex.web_buttons, 1 << 10);                   // PLAY
-const groove = level(ex, 3);
-ok(groove > -45 && ex.web_playing() === 1, `PLAY: the groove (${groove.toFixed(1)} dB)`);
+const groove = level(ex, 14);                        // (once round: 13 beats at 72)
+ok(groove > -50 && ex.web_playing() === 1, `PLAY: the loop comes round (${groove.toFixed(1)} dB)`);
 ok(ex.web_lit_buttons() & (1 << 10), "PLAY lit");
 ex.web_enc(3, 5); level(ex, 0.3);                    // KNOB 1 turned: the screen still draws
 tap(ex, ex.web_buttons, 1 << 7); level(ex, 0.3);     // SAVE tapped: PRESETS
@@ -52,7 +54,7 @@ ok(level(ex, 0.5) < -90, "boots again with the kept flash");
 ok(ex.web_playing() === 0, "(not playing at power-on)");
 ok(ex.web_midi(0x90, 60, 100) === 1, "a MIDI note queued");
 const midi = level(ex, 1);
-ok(midi > -50, `a MIDI note: a chord (${midi.toFixed(1)} dB)`);
+ok(midi > -50, `a MIDI note: heard (${midi.toFixed(1)} dB)`);
 
 // SAVE / LOAD PRESETS (the page's sx): the presets out as the install page's file, into a fresh, empty simulator
 const HDR = [0xF0, 0x7D, 0x52, 0x4C], num = (m) => m[5] << 7 | m[6];

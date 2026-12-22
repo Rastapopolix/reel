@@ -10,27 +10,25 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/cheatsheet/index.html"
 BUTTONS = ["FX", "EDIT", "HOME", "SEL", "ARP", "ENV", "LFO", "GLO", "SEQ"]   # PB_LIST's order (the guide's table)
 KNOBS_BY_HAND = {                                       # pages whose knobs are not settings of their own
-    "VOICE": ["the ENGINE's", "own four:", "page 1", ""],
     "PERFORM": ["MACRO KEY", "WHICH KNOB", "SETTING", "DEPTH"],
     "ABOUT": ["< MARK · MANUAL >", "", "", ""],
 }
-BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the lines loop; held + KNOB 1-4: one line"),
-         ("3", "REVERSE", "the lines backwards"), ("4", "PURGE", "the delay fades and empties"),
-         ("5-9", "MACROS", "SPIRAL FILTER SPACE DIRT DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
-         ("11", "BASS", "mute, on the next bar")]
-SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
-        ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
-        ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
-        ("SEQ", "USB HOST on / off: gear follows"), ("PLAY", "BRAKE: the echoes wind down in a beat"), ("HOLD DRUMS BASS", "at once, not on the beat or bar")]
-ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DECAY · FM FB"), ("ORGAN", "8' · 4' · 2 2/3' · PERC"),
-           ("PHASE", "WAVE · BEND · B DECAY · DETUNE"), ("RESON", "MATERIAL · BRIGHT · RING · STRIKE"),
-           ("WAVE", "TABLE · POSITION · MOTION · DETUNE")]
+BLACK = [("1", "ADD", "what you just played, a loop"), ("2", "FREEZE", "the top reel stops ageing; again: ages"),
+         ("3", "TWIN", "a copy, a little fast"), ("4", "ERASE", "the top reel's tape off"),
+         ("5-9", "MACROS", "AGE TAPE SPACE SPEED DARK: hold + turn"), ("10", "MUTE", "the reels"),
+         ("11", "TWINS", "mute the twins alone")]
+SAVE = [("REC", "TAP tempo"), ("OCT-", "UNDO / REDO"), ("ERASE", "INIT; twice: an empty tape (UNDO brings it back)"),
+        ("FREEZE", "every reel frozen / thawed"), ("ARP", "AUTO on / off"), ("PLAY", "BRAKE: all winds down in a beat"),
+        ("GLO", "NIGHT / DAY"), ("OCT+", "the next palette"), ("a controller", "MIDI LEARN the knob last turned"),
+        ("SEQ", "USB HOST on / off: gear follows")]
+SOUNDS = [("PAD", "two detuned saws"), ("SINE", "a sine"), ("FM", "an electric piano"), ("FILTER", "saws, each note's filter moving"),
+          ("ORGAN", "drawbars"), ("BELL", "a struck bell"), ("REED", "a harmonium")]
 HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob", "FINE: eighths of a step"),
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
-        ("Macro key + HOLD", "keep the moves")]
-OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "ENGINE, from any page"),
-         ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
+        ("Macro key + FREEZE", "keep the moves")]
+OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "the top reel's SOUND, from any page"),
+         ("MASTER", "volume"), ("PLAY", "the reels and the pulse on / off"), ("REC", "onto the top reel (PULSE, STEPS: the pulse); again: stop"),
          ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "tapped: an octave down / up")]
 
 
@@ -66,7 +64,7 @@ def page(d):
     groups.append('<section class="btn"><h2>SAVE</h2><div class="pgs"><div class="pg"><h3>PRESETS</h3><ol>'
                   + "".join(f"<li>{e(k)}</li>" for k in pr) + "</ol></div></div></section>")
     return TEMPLATE.replace("@BUILD@", e(d["build"])).replace("@BUTTONS@", btn).replace("@BLACK@", black) \
-        .replace("@SAVE@", rows(SAVE)).replace("@HELD@", rows(HELD)).replace("@OTHER@", rows(OTHER)).replace("@ENGINES@", rows(ENGINES)) \
+        .replace("@SAVE@", rows(SAVE)).replace("@HELD@", rows(HELD)).replace("@OTHER@", rows(OTHER)).replace("@SOUNDS@", rows(SOUNDS)) \
         .replace("@PAGES@", "\n".join(groups))
 
 
@@ -132,8 +130,8 @@ p { margin: 0 0 1.5mm; }
 <header><h1>REEL</h1><span>CHEAT SHEET · @BUILD@ · 1/2</span></header>
 <div class="cols">
 <div class="box"><h2>THE KEYS</h2>
-<p><b>White keys:</b> a chord on that root. PLAY on with a PATTERN other than HAND: the key sets the groove's chord.
-NOTES mode (SEL > KEYS > KEYS MODE): the scale's notes; a hand held is the chord.</p>
+<p><b>White keys:</b> the scale's notes, in the sound of the reel at the top. SEL > KEYS > KEYS MODE: NOTES (as printed)
+or CHORDS. On PULSE and STEPS: the pulse's sound.</p>
 <table>
 @BLACK@
 </table></div>
@@ -157,14 +155,16 @@ NOTES mode (SEL > KEYS > KEYS MODE): the scale's notes; a hand held is the chord
 </div>
 <div class="cols">
 <div class="box"><h2>A LOOP</h2>
-<p>REC (lit): PATTERN goes to LOOP and PLAY starts. Play roots in time; each lands on the nearest QUANTISE place. REC again:
-it plays on. A key over it moves the whole loop. SEQ > LOOP: BARS, QUANTISE, SHIFT, CLEAR (right twice). STEPS edits a place.</p></div>
-<div class="box"><h2>EDIT > VOICE, BY ENGINE</h2>
+<p><b>Play, then ADD:</b> what you just played goes round, on the top reel if it is empty, else on a free one. <b>REC:</b> onto
+the top reel as you play; again: stop. <b>By hand:</b> stopped, ARP > REEL: HEAD to a place, PITCH, NOTE LENGTH.
+<b>AUTO</b> (SAVE + ARP): Reel makes them. An empty reel's length: A 13, B 17, C 19, D 23, E 29, F 31 beats, or as played
+(SEQ > REC > REC LENGTH). RING (ARP, KNOB 1) brings a reel to the top.</p></div>
+<div class="box"><h2>THE SOUNDS</h2>
 <table>
-@ENGINES@
+@SOUNDS@
 </table></div>
-<div class="box"><h2>KEEP A SOUND</h2>
-<p>Tap SAVE: PRESETS. KNOB 1 picks a slot (1-7 yours, A-J built in). KNOB 2 right: LOADED. KNOB 3 right, then right
+<div class="box"><h2>KEEP A PIECE</h2>
+<p>Tap SAVE: PRESETS. KNOB 1 picks a slot (1-7 yours, A-J built in). KNOB 2 right: LOADED, its reels too. KNOB 3 right, then right
 again within 1.5 s: SAVED. KNOB 4: LAST or INIT at power-on. What isn't saved is gone at power-off.</p></div>
 </div>
 <div class="foot"><span>rastapopolix.github.io/reel/manual</span><span>Reel · GPL-3.0 · built on Tessera</span></div>

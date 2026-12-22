@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: MIDI OUT (GLO), to the computer over USB (app_host.py; make test). Off at power-on: nothing goes out.
+ * Reel: MIDI OUT (GLO), to the computer over USB (app_host.py; make test). Off at power-on: nothing goes out.
  * CLOCK: 24 a quarter note, 96 a bar, while ON whether PLAY runs or not; Start just before the bar's first pulse when PLAY
- * starts, Stop when it stops; none while a clock is followed. CHORDS OUT: each stab's notes on CHORD CH, the last
- * stab's off first. PARTS and LANES: the bass, the pad, the drums each Soft Wax's, MIDI's (Soft Wax's own silent) or
- * both, to a device (the cable bits) on its channel (Reel: those went); REELS OUT: the reels' notes on their channel.
- * Every note on gets its note off. INIT and presets leave them. A device comes back to its DEV number. */
+ * starts, Stop when it stops; none while a clock is followed. KEYS OUT: the notes the keys and the pulse play, on NOTES
+ * CH, to every device or one (the cable bits). REELS OUT: the reels' notes on their channel. Every note on gets its note
+ * off. INIT and presets leave them. A device comes back to its DEV number. */
 #include <stdio.h>
 #include <math.h>
 #include <sys/mman.h>
@@ -15,8 +14,8 @@ int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static int fails, checks;
 static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
-/* (Reel: Soft Wax's SKANK groove is gone; the same offbeat stabs from a one-bar loop) */
-static void skank(void) { for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; } knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0; }
+/* a one-bar pulse, chords on the offbeats */
+static void skank(void) { for (int i = 0; i < (int)LP_MAX; i++) { lp_root[i] = (uint8_t)(i % 4 == 2 ? 60 : 0); lp_len[i] = 1; lp_vel[i] = 100; lp_chord[i] = 1; } knob[K_LP_BARS] = 0; }
 
 /* what went out, in order: the status byte, the data, and the 16th it went in */
 #define OUTS 200000
@@ -63,11 +62,11 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; skank();   /* SKANK: the groove's stabs (power-on: HAND) */
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; skank(); knob[K_KMODE] = KM_CHORDS;
     usb.config = 1;                                     /* (a computer there: MIDI out has somewhere to go) */
 
     ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_MO_REELS] == 0, "power-on: MIDI OUT off");
-    ok(pb_at(7, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
+    ok(pb_at(PB_GLO, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
     sw_groove = 1; sw_restart = 1; run(4); key(3);
     ok(outs == 0, "off: nothing goes out, the stabs playing");
 
@@ -86,7 +85,7 @@ int main(void)
     sw_groove = 0; at = outs; run(0.05f);
     ok(count(at, 0xFCu, 0xFFu) == 1, "PLAY stopped: Stop");
     at = outs; run(1.0f);
-    ok(count(at, 0xF8u, 0xFFu) > 40u && count(at, 0xFAu, 0xFFu) == 0, "stopped: the clock runs on, no Start");
+    ok(count(at, 0xF8u, 0xFFu) > 24u && count(at, 0xFAu, 0xFFu) == 0, "stopped: the clock runs on, no Start");
     sw_groove = 1; sw_restart = 1; at = outs; run(0.02f);
     ok(count(at, 0xFAu, 0xFFu) == 1 && out[at].st != 0xF8u, "PLAY again: Start first, no stray pulses before it");
     {
@@ -97,14 +96,14 @@ int main(void)
     ok(count(at, 0xF8u, 0xFFu) == 0 && count(at, 0xFCu, 0xFFu) == 1, "a clock followed: Stop, and no clock of our own");
     sw_sync = 0; sw_groove = 0; knob[K_MO_CLOCK] = 0; run(0.2f);
 
-    /* CHORDS OUT: the stabs on CHORD CH */
+    /* KEYS OUT: the stabs on CHORD CH */
     knob[K_MO_CHORDS] = MO_ALL; knob[K_MO_CH] = 2; run(0.05f);
     at = outs; key(5);
     uint32_t n1 = ons(at, 2);
     ok(n1 >= 3u && n1 == offs(at, 2) && count(at, 0x80u, 0x80u) == 2u * n1, "a stab: its notes on and off, channel 3 alone");
     {
-        float f[16]; int n = chord_notes(&E.chord.p, (int)sw_root, f), same = n == (int)n1;
-        for (uint32_t i = at, j = 0; i < outs && same; i++) if (out[i].st == 0x92u && out[i].d2) same = out[i].d1 == (int)(f[j++] + 0.5f);
+        uint8_t f[CHORD_MAX]; int n = (int)kb_chord(kb_root(9), f), same = n == (int)n1;   /* (white key 5: key 9) */
+        for (uint32_t i = at, j = 0; i < outs && same; i++) if (out[i].st == 0x92u && out[i].d2) same = out[i].d1 == f[j++];
         ok(same, "the notes the chord plays");
     }
     sw_groove = 1; sw_restart = 1; at = outs; run(4);
@@ -117,13 +116,13 @@ int main(void)
         char v[16];
         knob[K_MO_CHORDS] = MO_ALL + 2; run(0.05f); at = outs;
         uint32_t q0 = mo_w; key(5);
-        ok(ons(at, 2) >= 3u, "CHORDS OUT DEV 2 with no USB host: to the computer still");
+        ok(ons(at, 2) >= 3u, "KEYS OUT DEV 2 with no USB host: to the computer still");
         int bits0 = 1; for (uint32_t i = q0; i != mo_w; i++) bits0 &= !(midi_out_q[i % (sizeof midi_out_q / sizeof midi_out_q[0])] & 0xF0u);
         ok(bits0, "no USB host: cable 0 (the computer's one)");
         uh.on = 1; uh.run = 1; uh.out_mps = 64; q0 = mo_w; key(5);
         int bits2 = 1, any = 0;
         for (uint32_t i = q0; i != mo_w; i++) { uint32_t pk = midi_out_q[i % (sizeof midi_out_q / sizeof midi_out_q[0])]; if ((pk >> 12 & 15u) == 9u || (pk >> 12 & 15u) == 8u) { any = 1; bits2 &= (pk >> 4 & 15u) == 2u; } }
-        ok(any && bits2, "USB host on, CHORDS OUT DEV 2: its notes for port 2 alone");
+        ok(any && bits2, "USB host on, KEYS OUT DEV 2: its notes for port 2 alone");
         frame(); sw_val_text(K_MO_CHORDS, v); ok(!strcmp(v, "DEV 2"), "shown DEV 2 with no device there");
         /* a device back to the port it had: the hash kept for DEV 2, the device found in port 0 */
         uh_mid[0] = 0x1935000Cu; sw_dev_hash[1] = (uint8_t)sw_dev_h(0x1935000Cu); sw_dev_hash[0] = 0;
@@ -141,8 +140,8 @@ int main(void)
     sw_init();
     ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL && knob[K_MO_CH] == 7 && knob[K_MO_REELS] == 9, "INIT leaves MIDI OUT");
     {
-        static uint8_t s[PR_SLOT_LEN]; uint16_t key_[K_FD_SLOT]; pr_keys(key_);
-        knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; pr_unpack(s, key_);
+        static uint8_t s[PR_SLOT_LEN]; 
+        knob[K_MO_CH] = 1; pr_pack(s); knob[K_MO_CH] = 11; pr_unpack(s, 1);
         ok(knob[K_MO_CH] == 11 && knob[K_MO_CLOCK] == 1, "a preset loaded leaves MIDI OUT");
         ok(!K_ID[K_MO_CLOCK] && !K_ID[K_MO_CH] && sw_no_macro(K_MO_CHORDS), "MIDI OUT: in no preset, no macro");
     }

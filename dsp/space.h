@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the space after the delay: reverb (four all-pass diffusers into a four-line feedback network), a
+ * Reel (from Soft Wax): the space after the delay: reverb (four all-pass diffusers into a four-line feedback network), a
  * stereo chorus, and the tape stage (wow, flutter, saturation, hiss) with a limiter at the end. */
-#ifndef SOFTWAX_SPACE_H
-#define SOFTWAX_SPACE_H
+#ifndef REEL_SPACE_H
+#define REEL_SPACE_H
 #include "dsp.h"
 
 enum { RV_ROOM, RV_PLATE, RV_HALL, RV_TYPES };
@@ -10,10 +10,9 @@ enum { RV_ROOM, RV_PLATE, RV_HALL, RV_TYPES };
 typedef struct { float size, decay, damp; int type; } ReverbParams;   /* size 0..1, decay seconds, damp Hz */
 typedef struct { float rate, depth, mix; } ChorusParams;              /* Hz, 0..1, 0..1 */
 typedef struct {
-    float drive, wow, flutter, hiss, crackle;           /* 0..1 each */
-    float rev_hz;           /* the record's turns a second: WARP sways once a turn (-1: its own 0.55 Hz) */
-    float turn;             /* the record's speed, 0 still .. 1 as PLAY turns it: the needle's crackle follows it */
-    uint32_t tick;          /* counted on: the needle ticks once (a place passed under it) */
+    float drive, wow, flutter, hiss;                    /* 0..1 each */
+    float rev_hz;           /* the deck's turns a second: WARP sways once a turn (-1: its own 0.55 Hz) */
+    uint32_t tick;          /* counted on: the head ticks once (a place passed under it, STEPS) */
 } TapeParams;
 
 #define RV_AP 4
@@ -45,14 +44,12 @@ typedef struct {
     TapeParams p;
     float b[2][TP_MAX]; int w; Phasor wow, flut;
     float hp[2], lp[2], hx[2];
-    float env, ck, ckf[2];
+    float env;
     uint32_t tick_seen; float tk;   /* the needle's tick: the last counted, its burst's level now */
     Rng rng;
-    /* SURFACE's crackle and hiss: recordings (surface_samples.h), each channel two grains crossfading, each from a
-     * random place (and, the crackle, one of three records) */
-    uint32_t sf_t[2][2];    /* a grain's place in its window (output samples) */
-    uint32_t sf_at[2][2][2];   /* [crackle, hiss][channel][grain]: where in the recording it started */
-    uint8_t sf_src[2][2];   /* the crackle's record a grain plays */
+    /* HISS: a recording (surface_samples.h), each channel two grains crossfading, each from a random place */
+    uint32_t sf_t[2][2];    /* [channel][grain]: a grain's place in its window (output samples) */
+    uint32_t sf_at[2][2];   /* where in the recording it started */
 } Tape;
 
 void reverb_init(Reverb *r);

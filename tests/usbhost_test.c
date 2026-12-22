@@ -22,9 +22,9 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
     frames(200);
     ok(!uh.want, "power-on: a device (never saved)");
-    sw_page = PG_DUB; frames(2);
+    sw_page = PG_DECK; frames(2);
     press(SW_BTN_SAVE); press(SW_BTN_SEQ); let(SW_BTN_SEQ); let(SW_BTN_SAVE);
-    ok(uh.want && sw_page == PG_DUB, "SAVE + SEQ: USB HOST asked for, the page stays (not SEQ's, not PRESETS)");
+    ok(uh.want && sw_page == PG_DECK, "SAVE + SEQ: USB HOST asked for, the page stays (not SEQ's, not PRESETS)");
     uh.msg = UH_MSG_ON; app_usb_host(); frames(3);
     ok(!strcmp(REC.corner[3], "HOST ON"), "the corner: HOST ON");
     ok(!strcmp(REC.corner_br2, "HOST: NONE"), "the foot: no device yet");
@@ -34,11 +34,11 @@ int main(void)
     ok(strcmp(REC.corner[3], "MIDI OK") != 0, "the message gone after 2 s");
     uh.run = 0;
     press(SW_BTN_SAVE); press(SW_BTN_SEQ); let(SW_BTN_SEQ); let(SW_BTN_SAVE);
-    ok(!uh.want && sw_page == PG_DUB, "SAVE + SEQ again: back to a device");
+    ok(!uh.want && sw_page == PG_DECK, "SAVE + SEQ again: back to a device");
     uh.msg = UH_MSG_OFF; app_usb_host(); frames(3);
     if (strcmp(REC.corner[3], "NO HOST") || REC.corner_br2[0]) printf("  corner %s, foot %s\n", REC.corner[3], REC.corner_br2);
     ok(!strcmp(REC.corner[3], "NO HOST") && !REC.corner_br2[0], "NO HOST, the foot clear");
-    press(SW_BTN_SEQ); let(SW_BTN_SEQ); ok(sw_page == PG_GROOVE && !uh.want, "SEQ alone: its page, as ever");
+    press(SW_BTN_SEQ); let(SW_BTN_SEQ); ok(sw_page == PG_RCREC && !uh.want, "SEQ alone: its page, as ever");
     printf("usbhost_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
