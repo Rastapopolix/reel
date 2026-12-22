@@ -78,6 +78,26 @@ int main(void)
     ok(held_n() == 0, "STOP: every note let go");
     run(15.0f);
     ok(E.reels->sounding == 0, "and then silent: nothing to make");
+    ok(rl_reel[5].len == 31u * RL_TPB && rl_reel[5].n == 8u && rl_count() == 48u, "REELS and STACK wrote the test reels into the tape");
+    {   /* the tape: a note at a reel's start sounds once a pass, at its pitch with SPEED, held its length */
+        int passes = 0, was = 0; float pitch = 0.0f;
+        knob[K_RT_REELS] = 0; frame(); rl_clear();
+        rl_reel[2].len = 4u * RL_TPB; rl_reel[2].speed = RL_SPEED0 + 7u; (void)rl_add(2, 0, RL_TPB, 48, 31);
+        sw_groove = 1; sw_restart = 1;
+        for (int b = 0; b < (int)(8.0f * 4.0f * 4.0f * sw_step_s * 44100.0f / BLOCK); b++) {   /* (eight passes of four beats) */
+            if (blocks++ % 23u == 0u) frame();
+            block();
+            int g = held_n();
+            if (g && !was) { passes++; for (int k = 0; k < RL_V; k++) if (E.reels->v[k].gate > 0.0f) pitch = E.reels->v[k].note; }
+            was = g;
+        }
+        ok(passes >= 7 && passes <= 9, "a reel of four beats, one note: it sounds once a pass");
+        ok(pitch == 55.0f, "SPEED +7: the note a fifth up");
+        printf("  a reel of 4 beats over 8 passes: %d notes, at %.0f\n", passes, pitch);
+        rl_reel[2].flags = RLF_MUTE; most = 0; run(4.0f); ok(!most || held_n() == 0, "MUTE: the reel silent");
+        sw_groove = 0; run(0.2f);
+        ok(!rl_pos[2], "STOP: the reels wound back to their start");
+    }
     {   double b0 = cost(RS_PAD, 1) / 1.0;
         static const char *const N[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER"};
         printf("  here on the PC, a block's reels (one note = 1):\n");

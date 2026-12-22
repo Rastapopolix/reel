@@ -1666,6 +1666,7 @@ static void sw_init(void)
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "tape.c"                                       /* the reels' loops of notes */
+static void rl_test_frame(void);
 #include "presets.c"
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
@@ -1764,6 +1765,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
     if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
     pr_frame();
+    rl_test_frame();
     {   /* REC: arms recording into the LOOP (its LED lit): PATTERN goes to LOOP and PLAY starts; again: disarmed.
          * SAVE held + REC: TAP, the tempo */
         if ((press >> SW_BTN_TAP) & 1u) {
@@ -2434,29 +2436,59 @@ static void sw_groove_stab(uint32_t accent)
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
 static void sw_stab_step(uint32_t pat);
-/* LOAD TEST: the reels' clock. Each reel its own length in beats, a note (or a stack) twice a pass, each held to the
- * next, so the notes overlap as a tape loop's would; the lengths prime, so they never line up (the load at its worst
- * when several turn over together) */
-static const uint8_t RL_LEN[6] = {13, 17, 19, 23, 29, 31};
-static const int8_t RL_NOTE[6][2] = {{0, 7}, {12, 10}, {3, 5}, {-5, -2}, {15, 19}, {7, 14}};
-static const int8_t RL_STACK[4] = {0, 7, 12, 19};
-static uint32_t rl_beat[6];
+/* the reels, played from the tape (tape.c): each its own playhead, a 16th of ticks on at each 16th; a note sounds in the
+ * 16th its start falls in (to the 16th for now: notes between are on the grid), held its length, let go over the
+ * release. SPEED shifts the pitch (HALF and DOUBLE an octave; the time not yet); LEVEL scales the velocity. STOP lets
+ * all go and winds every reel back to its start */
 static void rl_step(void)
 {
     static uint32_t on;
-    uint32_t i, n = sw_kv[K_RT_REELS] > 6u ? 6u : sw_kv[K_RT_REELS];
-    if (!sw_groove || !n) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < 6u; i++) rl_beat[i] = 0; } return; }
+    uint32_t i, k, q = RL_TPB / 4u;
+    if (!sw_groove) { if (on) { on = 0; reels_off(E.reels); for (i = 0; i < RL_REELS; i++) rl_pos[i] = 0; } return; }
     on = 1;
-    if (sw_step & 3u) return;                           /* on the beat */
-    for (i = 0; i < n; i++) {
-        uint32_t len = RL_LEN[i], half = (len + 1u) / 2u, at = rl_beat[i]++ % len, s;
-        if (at != 0u && at != half) continue;
-        {
-            float hold = (float)(at ? len - half : half) * 4.0f * sw_step_s;
-            int base = (int)sw_root + RL_NOTE[i][at ? 1 : 0];
-            for (s = 0; s <= sw_kv[K_RT_STACK] && s < 4u; s++) reels_note(E.reels, (float)(base + RL_STACK[s]), 0.7f, hold);
-        }
+    for (i = 0; i < RL_REELS; i++) {
+        const RlReel *r = &rl_reel[i];
+        uint32_t len = r->len, p = rl_pos[i], f = rl_first(i);
+        if (!len) continue;
+        if (p >= len) p = 0;
+        if (!(r->flags & RLF_MUTE))
+            for (k = 0; k < r->n && f + k < RL_NOTES; k++) {
+                const RlNote *e = &rl_note[f + k];
+                uint32_t d = (e->at + len - p) % len;   /* (ticks from the playhead) */
+                if (d < q) {
+                    int sp = r->speed == 25u ? -12 : r->speed == 26u ? 12 : (int)r->speed - (int)RL_SPEED0;
+                    float v = (0.15f + 0.85f * (float)e->vel / (float)RL_VEL) * (float)r->level / 16.0f;
+                    reels_note(E.reels, (float)((int)e->note + sp), v, (float)e->len * sw_step_s / (float)q);
+                }
+            }
+        rl_pos[i] = (uint16_t)((p + q) % len);
     }
+}
+/* LOAD TEST (2026-12-21): REELS and STACK write the test reels into the tape (main loop: a change of either): each its
+ * own length in beats, a note (or a stack) twice a pass, each held to the next, so the notes overlap as a tape loop's
+ * would; the lengths prime, so they never line up (the load at its worst when several turn over together). REELS OFF
+ * leaves the tape as it is */
+static const uint8_t RL_LEN[6] = {13, 17, 19, 23, 29, 31};
+static const int8_t RL_NOTE[6][2] = {{0, 7}, {12, 10}, {3, 5}, {-5, -2}, {15, 19}, {7, 14}};
+static const int8_t RL_STACK[4] = {0, 7, 12, 19};
+static void rl_test_fill(uint32_t n, uint32_t stack)
+{
+    uint32_t i, h, s;
+    rl_clear();
+    for (i = 0; i < n && i < RL_REELS; i++) {
+        uint32_t len = RL_LEN[i], half = (len + 1u) / 2u;
+        rl_reel[i].len = (uint16_t)(len * RL_TPB);
+        for (h = 0; h < 2u; h++)
+            for (s = 0; s <= stack && s < 4u; s++)
+                (void)rl_add(i, h ? half * RL_TPB : 0u, (h ? len - half : half) * RL_TPB, (uint32_t)((int)sw_root + RL_NOTE[i][h] + RL_STACK[s]), 22u);
+    }
+}
+static void rl_test_frame(void)                         /* main loop */
+{
+    static uint8_t seen[2] = {0, 0};
+    if (knob[K_RT_REELS] == seen[0] && knob[K_RT_STACK] == seen[1]) return;
+    seen[0] = knob[K_RT_REELS]; seen[1] = knob[K_RT_STACK];
+    if (seen[0]) rl_test_fill(seen[0] > 6u ? 6u : seen[0], seen[1]);
 }
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
@@ -2465,7 +2497,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (!sw_step) sw_bars++;
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
     if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
-    rl_step();                                          /* LOAD TEST */
+    rl_step();                                          /* the reels */
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; return; }
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
     sw_stab_step(pat);

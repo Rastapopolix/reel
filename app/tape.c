@@ -30,6 +30,7 @@ typedef struct {
 
 static RlReel rl_reel[RL_REELS] REC_POOL;
 static RlNote rl_note[RL_NOTES] REC_POOL;
+static uint16_t rl_pos[RL_REELS];                       /* each reel's playhead, ticks (app.c rl_step; the screen turns its spool by it) */
 
 static void rl_blank(RlReel *r)                         /* an empty reel, its settings as at power-on */
 {
