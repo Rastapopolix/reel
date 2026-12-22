@@ -20,7 +20,6 @@
 
 typedef struct {
     volatile uint16_t pos;              /* where the bar is: 65536 = a bar (the audio, each block) */
-    uint8_t purge;                      /* PURGE: its word in the corner */
     char tempo[12];                     /* in the capstan */
     uint16_t pos_drawn;                 /* pos as the frame began (sw_draw): both strips drawn from the one turn */
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */

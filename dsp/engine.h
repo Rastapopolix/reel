@@ -1,56 +1,43 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: the whole signal path, a block at a time.
- *   chord voice -> chorus -> dry
- *                         -> delay send (+ THROW: the next stab at full send) -> four-line delay
- *   dry + delay -> reverb send -> reverb
- *   pad (the stab's chord, held) -> dry, and its own send into the reverb (not the delay)
- *   dry + delay + reverb -> tape (wow, flutter, saturation, hiss) -> limiter -> out */
-#ifndef SOFTWAX_ENGINE_H
-#define SOFTWAX_ENGINE_H
-#include "chord.h"
+ * Reel: the whole signal path, a block at a time.
+ *   the voices (reels.h: the six reels, the keys, the pulse) -> chorus -> dry
+ *                                       their echo sends (and USB IN's) -> the tape echo (delay.h)
+ *                            their reverb sends, the echoes and USB IN's -> the reverb
+ *   dry + echoes + reverb -> the deck's tape (warp, jitter, saturation, hiss) -> limiter -> out */
+#ifndef REEL_ENGINE_H
+#define REEL_ENGINE_H
+#include "notes.h"
 #include "delay.h"
 #include "space.h"
 #include "reels.h"
 
 typedef struct {
-    float dry;              /* 0..1 */
-    float send;             /* the delay's send, 0..1 */
-    float wet;              /* the delay's return */
-    float rv_dry, rv_wet;   /* reverb sends from the dry chord and from the delay */
-    float rv_level;
+    float echo;             /* HOME's ECHO: every send into the echoes, 0 .. */
+    float wet;              /* the echoes' return */
+    float rv_wet;           /* the echoes into the reverb */
+    float rv_level;         /* HOME's REVERB: its return */
     float master;           /* into the tape stage: how hard it saturates */
-    float brake;            /* the BRAKE: the dry parts' level, 1 .. 0 as the record winds down (the echoes slow down) */
+    float brake;            /* BRAKE: the level, 1 .. 0 as the deck stops */
 } MixParams;
 
 typedef struct {
-    Chord chord;
     Chorus chorus;
     Delay delay;
     Reverb reverb;
     Tape tape;
-    Reels *reels;           /* Reel: the reels' voices (in the pool: engine.c's) */
+    Reels *reels;           /* (in the pool: engine.c's) */
     MixParams m;
-    int throw_armed;        /* THROW pressed: the next stab goes in at full send */
-    float throw_g;          /* the throw's send now (held until the next stab) */
-    float send_now;
     float brake_now;        /* MixParams.brake, smoothed (no zipper) */
-    float fb_top;                                         /* FEEDBACK's top: an LFO on it goes no further */
+    float echo_now;
     /* an outside input (the FM-1: the computer's audio over USB), BLOCK samples, into the echoes and the reverb (USB IN).
      * Filled before each block; zeros when nothing plays. in_hp: the low cut's coefficient (0: none) */
     float in_l[BLOCK], in_r[BLOCK], in_send, in_rev, in_hp, in_hy[2];
 } Engine;
 
 void engine_init(Engine *e, int16_t *pool, int pool_samples);   /* pool: the delay's memory */
-void engine_stab(Engine *e, int root, float vel);      /* a chord on root */
-void engine_release(Engine *e);
-void engine_throw(Engine *e);
-void engine_block(Engine *e, float *L, float *R);      /* BLOCK samples */
-/* after the chord (cl, cr: the voices' sum, GRIT done): chorus, delay, reverb, tape into L, R.
- * engine_block = chord_block + engine_post; the FM-1 splits the voices over its two cores between them. */
-void engine_post(Engine *e, float *cl, float *cr, float *L, float *R);
-int engine_held(const Engine *e);                        /* (the pad's hold: read before CPU1 takes the voices) */
-void engine_side(Engine *e, int held);                   /* the last block's reverb and tape: CPU1's */
+void engine_block(Engine *e, float *L, float *R);        /* BLOCK samples, on one core. The FM-1 splits it: reels_prep;
+                                                          * the odd voices and engine_side on CPU1, the even here; engine_main */
+void engine_side(Engine *e);                             /* the last block's reverb and tape: CPU1's */
 void engine_side_lost(void);
-void engine_main(Engine *e, float *cl, float *cr, float *L, float *R);   /* chorus, echoes, the mix: CPU0's */
-
+void engine_main(Engine *e, float *L, float *R);         /* the voices summed, chorus, echoes, the mix: CPU0's */
 #endif
