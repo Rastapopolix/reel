@@ -75,7 +75,7 @@ _Static_assert(PS_NOTE + RL_NOTES * PS_NOTE_LEN <= PR_SLOT_LEN, "a slot's tape")
 static const uint8_t RL_ORDER[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 33, 34, 35, 36,
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
-    67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134};
+    67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146};
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID; VOICE 1 is FINE on ORGAN
  * and RESON) */
@@ -144,7 +144,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, LOAD TEST,
- * FADERS, PRESETS). Next free: 143. Soft Wax's, kept for the settings Reel took from it, so the macros' targets read
+ * FADERS, PRESETS). Next free: 147. Soft Wax's, kept for the settings Reel took from it, so the macros' targets read
  * the same; IDs of settings Soft Wax has and Reel hasn't (the pad, the bass, the drums, ANSWER, the spring) are not
  * used again */
 static const uint8_t K_ID[K_COUNT] = {
@@ -169,6 +169,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_ST_STEP] = 72,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
     [K_LFO_SHAPE] = 134,
+    [K_AU_ON] = 143, [K_AU_RATE] = 144, [K_AU_DENS] = 145, [K_AU_RANGE] = 146,   /* (Reel, 2026-12-22: AUTO) */
 };
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
