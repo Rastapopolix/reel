@@ -305,6 +305,14 @@ int main(void)
         sw_groove = 0; run(0.2f);
         ok(rl_ph[2] == 0.0f, "STOP: the reels wound back to their start");
     }
+    {   /* the rollers: each lit as its reel plays a note, for a moment; a reel with none never */
+        int on2 = 0, off2 = 0, other = 0;
+        rl_clear(); rl_reel[2].len = 4u * RL_TPB; (void)rl_add(2, 0, RL_TPB / 2u, 60, 31); rl_reel[5].len = 13u * RL_TPB;
+        sw_groove = 1;
+        for (int k = 0; k < 200; k++) { run(0.03f); if (REC.dk_lit & 4u) on2++; else off2++; if (REC.dk_lit & ~4u) other++; }
+        sw_groove = 0; run(0.2f); rl_clear();
+        ok(on2 > 0 && off2 > on2 && !other, "a roller lit as its reel plays, then dark; the reel with no notes never");
+    }
     {   double b0 = cost(RS_PAD, 1) / 1.0;
         static const char *const N[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER"};
         printf("  here on the PC, a block's reels (one note = 1):\n");
