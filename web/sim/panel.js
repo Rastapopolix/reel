@@ -8,7 +8,9 @@
 // on channel 16 its buttons (CC 80..93 by printed label), keys (notes 0..26), knobs (CC 20..26, relative, sign bit)
 // and MASTER (CC 27), which press, turn and set this panel. Its other messages are left out, so a key plays once.
 //
-// RECORD: the screen, enlarged pixel for pixel, and this page's sound as one video file (WebM), and beside it a take
+// RECORD: the screen, enlarged pixel for pixel (SCREEN), or the whole FM-1 as drawn here, its lights, keys going down,
+// knobs turning and the screen in place (WHOLE FM-1: paintPanel, the drawing's own colours each frame), and this
+// page's sound, as one video file (WebM), and beside it a take
 // (.take.gz): the whole device as it was when RECORD was pressed (the wasm's memory) and every input since, from the
 // FM-1, this page and MIDI IN, at the frame it arrived. tools/replay.mjs plays a take again through the same wasm, so
 // a performance renders again exactly, at any size and frame rate, from a file of a few MB.
@@ -116,6 +118,55 @@ export function fm1Panel(api) {
 
   // ---------------------------------------------------------------- RECORD: the screen and the sound, as one file
   const rec = document.getElementById("rec"), recState = document.getElementById("recstate");
+  const panelSvg = document.getElementById("panel");
+  // the panel's drawing (rect, circle, line, text, g with a rotate) into a 2D context, each element in the colours the
+  // page shows it in now (getComputedStyle: the lights, a breath half way, a key held), then the screen in its place
+  function paintNode(cx, n) {
+    const tag = n.tagName, st = getComputedStyle(n), a = (k) => parseFloat(n.getAttribute(k) || "0");
+    if (st.display === "none" || st.visibility === "hidden") return;
+    if (tag === "g") {
+      cx.save();
+      const t = /rotate\(([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\)/.exec(n.getAttribute("transform") || "");
+      if (t) { cx.translate(+t[2], +t[3]); cx.rotate(+t[1] * Math.PI / 180); cx.translate(-t[2], -t[3]); }
+      for (const c of n.children) paintNode(cx, c);
+      cx.restore();
+      return;
+    }
+    const fill = st.fill, stroke = st.stroke, sw = parseFloat(st.strokeWidth) || 0;
+    const paint = (c) => c && c !== "none" && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+    cx.save();
+    const sh = /drop-shadow\((rgba?\([^)]*\))\s+[-\d.]+px\s+[-\d.]+px\s+([\d.]+)px\)/.exec(st.filter || "")
+            || /drop-shadow\([-\d.]+px\s+[-\d.]+px\s+([\d.]+)px\s+(rgba?\([^)]*\))\)/.exec(st.filter || "");
+    if (sh) { const col = sh[1].startsWith("rgb") ? sh[1] : sh[2], blur = sh[1].startsWith("rgb") ? sh[2] : sh[1]; cx.shadowColor = col; cx.shadowBlur = +blur * 2; }
+    if (tag === "text") {
+      cx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+      if ("letterSpacing" in cx) cx.letterSpacing = st.letterSpacing === "normal" ? "0px" : st.letterSpacing;
+      cx.textAlign = n.getAttribute("text-anchor") === "middle" ? "center" : "left";
+      cx.textBaseline = "alphabetic";
+      if (paint(fill)) { cx.fillStyle = fill; cx.fillText(n.textContent, a("x"), a("y")); }
+      cx.restore();
+      return;
+    }
+    cx.beginPath();
+    if (tag === "rect") cx.roundRect(a("x"), a("y"), a("width"), a("height"), a("rx"));
+    else if (tag === "circle") cx.arc(a("cx"), a("cy"), a("r"), 0, 2 * Math.PI);
+    else if (tag === "line") { cx.moveTo(a("x1"), a("y1")); cx.lineTo(a("x2"), a("y2")); cx.lineCap = st.strokeLinecap || "butt"; }
+    if (tag !== "line" && paint(fill)) { cx.fillStyle = fill; cx.fill(); }
+    if (paint(stroke) && sw) { cx.shadowBlur = 0; cx.strokeStyle = stroke; cx.lineWidth = sw; cx.stroke(); }
+    cx.restore();
+  }
+  function paintPanel(cx, w, h) {
+    const vb = panelSvg.viewBox.baseVal, k = w / vb.width;
+    cx.fillStyle = getComputedStyle(document.body).backgroundColor || "#000";
+    cx.fillRect(0, 0, w, h);
+    cx.save();
+    cx.scale(k, k);
+    for (const c of panelSvg.children) paintNode(cx, c);
+    cx.restore();
+    const pc = (v) => parseFloat(v) / 100;                         // the screen: where the page puts it (% of the drawing)
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(canvas, pc(canvas.style.left) * w, pc(canvas.style.top) * h, pc(canvas.style.width) * w, pc(canvas.style.height) * h);
+  }
   let recorder = null, film = null, raf = 0;
   function stamp() {
     const d = new Date(), p = (n) => String(n).padStart(2, "0");
@@ -147,12 +198,20 @@ export function fm1Panel(api) {
   function start() {
     const audio = api.audio();
     if (!audio || !window.MediaRecorder) { recState.textContent = "This browser can't record the page."; return; }
-    const scale = 4, size = 240 * scale;                          // the screen at 4x: each pixel 4 x 4, no smoothing
+    const whole = document.querySelector('input[name="recwhat"][value="panel"]')?.checked && !!panelSvg;
     film = document.createElement("canvas");
-    film.width = film.height = size;
     const fx = film.getContext("2d");
-    fx.imageSmoothingEnabled = false;
-    const draw = () => { fx.drawImage(canvas, 0, 0, size, size); raf = requestAnimationFrame(draw); };
+    let draw;
+    if (whole) {                                                  // the whole FM-1: 1920 wide, the drawing's proportions
+      const vb = panelSvg.viewBox.baseVal;
+      film.width = 1920; film.height = Math.round(1920 * vb.height / vb.width / 2) * 2;
+      draw = () => { paintPanel(fx, film.width, film.height); raf = requestAnimationFrame(draw); };
+    } else {
+      const scale = 4, size = 240 * scale;                        // the screen at 4x: each pixel 4 x 4, no smoothing
+      film.width = film.height = size;
+      fx.imageSmoothingEnabled = false;
+      draw = () => { fx.drawImage(canvas, 0, 0, size, size); raf = requestAnimationFrame(draw); };
+    }
     draw();
     const stream = new MediaStream([...film.captureStream(60).getVideoTracks(), ...audio.stream.getAudioTracks()]);
     const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
@@ -171,7 +230,7 @@ export function fm1Panel(api) {
     pending = t;
     recorder.start(1000);
     rec.textContent = "STOP";
-    recState.textContent = "Recording the screen and the sound...";
+    recState.textContent = whole ? "Recording the whole FM-1 and the sound..." : "Recording the screen and the sound...";
   }
   function stop() { api.send({ type: "take_stop" }); recorder.stop(); }
   rec.addEventListener("click", () => { if (recorder) stop(); else start(); });
