@@ -226,6 +226,9 @@ static float rl_open_t0;                                /* its first note's time
 
 /* SENDS' THROW: what the THROW key (and CC 20) catches: the next stab, the next stab and the next snare, or the snare alone */
 /* MIDI OUT's NOTES: what goes to the computer, each adding to the last (the drums on channel 10, General MIDI's) */
+/* REELS OUT: 0 OFF, 1 .. 16 every reel on that channel, 17 .. 27 each reel on its own: A on N, .. F on N + 5 (N = 1 .. 11) */
+#define MO_REELS_EACH 16u
+#define MO_REELS_MAX (MO_REELS_EACH + 11u)
 /* MIDI OUT's places (kept by number). CHORDS OUT: OFF, ALL (every device, or the computer), DEV 1 .. 4 (the USB host's
  * ports). A part (PARTS, LANES): SOFT WAX (its own sound only), MIDI (to the device alone: Soft Wax's own silent, its
  * line still made), BOTH; each to ALL or DEV 1 .. 4. LANES: GM CH n (the drums on one channel, General MIDI's notes),
@@ -265,7 +268,7 @@ enum {
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the head */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
-    K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the reels' notes (OFF or a channel); the device's, not a preset's */
+    K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the reels' notes (OFF, a channel, or each its own); the device's, not a preset's */
     K_SF_CRACKLE, K_SF_HISS, K_SF_WARP, K_SF_JITTER,     /* SURFACE (FX, last): crackle, hiss, warp (slow wow), jitter (flutter); the device's, as MIDI OUT */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
@@ -369,7 +372,7 @@ static uint8_t K_MAX[K_COUNT] = {
     LP_MAX - 1, 48, 15, 20,
     20, 20, 20, 20,
     FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
-    1, MO_TO_N - 1, 15, 16,
+    1, MO_TO_N - 1, 15, MO_REELS_MAX,
     20, 20, 20, 20,
     PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
@@ -1132,7 +1135,12 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
     case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
     case K_MO_CH: fmt_int(v, (int32_t)k + 1); return;
-    case K_MO_REELS: if (!k) n = "OFF"; else { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
+    case K_MO_REELS:
+        if (!k) n = "OFF";
+        else if (k <= MO_REELS_EACH) { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)k); return; }
+        else { uint32_t b = k - MO_REELS_EACH, e;          /* each its own: "A-F 1-6", .. "A-F 11-16" */
+               str_cpy(v, "A-F ", 5); fmt_int(v + 4, (int32_t)b); e = str_len(v); v[e] = '-'; fmt_int(v + e + 1u, (int32_t)(b + 5u)); return; }
+        break;
     case K_FD_CC: if (k > 127u) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_FD_TGT: n = sw_knob_short(k < K_FD_SLOT ? k : 0u); break;
     case K_FD_IN:
@@ -2579,11 +2587,11 @@ static float rl_wow[RL_REELS];                          /* each reel's wow, a sl
 #define RL_MO_N 24u
 static struct { uint32_t blocks; uint8_t note, ch, to; } rl_mo[RL_MO_N];
 static void rl_mo_off(uint32_t k) { mo_send_to(rl_mo[k].to, 0x80u | rl_mo[k].ch, rl_mo[k].note, 0); rl_mo[k].blocks = 0; }
-static void rl_mo_on(uint32_t note, float vel, float hold_s)
+static void rl_mo_on(uint32_t reel, uint32_t note, float vel, float hold_s)
 {
-    uint32_t k, at = RL_MO_N, soon = 0, v = (uint32_t)(vel * 127.0f + 0.5f), ch = (sw_kv[K_MO_REELS] - 1u) & 15u;
+    uint32_t k, at = RL_MO_N, soon = 0, v = (uint32_t)(vel * 127.0f + 0.5f), ch = (sw_kv[K_MO_REELS] > MO_REELS_EACH ? sw_kv[K_MO_REELS] - MO_REELS_EACH + reel : sw_kv[K_MO_REELS]) - 1u;
     uint32_t to = sw_kv[K_MO_CHORDS] != MO_OFF ? mo_bits(sw_kv[K_MO_CHORDS] - 1u) : 0u;
-    if (!sw_kv[K_MO_REELS] || note > 127u) return;
+    if (!sw_kv[K_MO_REELS] || note > 127u || ch > 15u) return;
     for (k = 0; k < RL_MO_N; k++) {
         if (rl_mo[k].blocks && rl_mo[k].note == note && rl_mo[k].ch == ch) { rl_mo_off(k); at = k; break; }   /* (the same note again: off first) */
         if (!rl_mo[k].blocks && at == RL_MO_N) at = k;
@@ -2611,7 +2619,7 @@ static void rl_play(const RlReel *r, uint32_t i, const RlNote *e, float sec, flo
                               ((float)r->pan - (float)RL_MID) / (float)RL_MID, 1.0f - 0.85f * a);
         if (k >= 0) E.reels->v[k].wd = 0.4f * a;        /* (and it wavers as it holds, more as it ages) */
     }
-    if (ghost == 0.0f) rl_mo_on((uint32_t)((int)e->note + rl_semis(r->speed)), v > 1.0f ? 1.0f : v, hold);   /* (REELS OUT; no ghosts) */
+    if (ghost == 0.0f) rl_mo_on(i, (uint32_t)((int)e->note + rl_semis(r->speed)), v > 1.0f ? 1.0f : v, hold);   /* (REELS OUT; no ghosts) */
 }
 static void rl_block(uint32_t f)                        /* audio: a block of BLOCK frames; f: a 16th's frames, Q8 */
 {
