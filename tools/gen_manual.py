@@ -94,7 +94,10 @@ def convert(md):
                 for x in q[1:] + [""]:
                     if x: cur.append(x)
                     elif cur: paras.append(cur); cur = []
-                out.append('<aside class="warnbox" role="note">' + "".join("<p>" + inline(" ".join(p)) + "</p>" for p in paras) + "</aside>")
+                texts = [" ".join(p) for p in paras]    # (folded: its first words, the bold ones, are what shows; pressed, the rest)
+                m = re.match(r"(\*\*.+?\*\*)\s*(.*)", texts[0])
+                out.append('<details class="warnbox"><summary>' + inline(m.group(1)) + "</summary>" +
+                           "".join("<p>" + inline(t) + "</p>" for t in [m.group(2)] + texts[1:]) + "</details>")
                 continue
             out.append("<blockquote><p>" + inline(" ".join(q)) + "</p></blockquote>")
             continue
@@ -182,9 +185,11 @@ code, kbd { font: 14px var(--body); border: 1px solid var(--ink); padding: 0 4px
 blockquote { margin: 24px 0; padding: 16px 20px; border: 2px solid var(--blue); }
 blockquote p { margin: 0; }
 /* the warning box (GitHub's [!WARNING]): yellow on dark in both looks, as the installers' notices */
-.warnbox { margin: 24px 0 32px; padding: 16px 20px; background: #1b1a14; color: #f6f0e0; border: 3px solid #ffd020; }
+.warnbox { margin: 24px 0 32px; padding: 14px 20px; border: 3px solid var(--red); }   /* (the tape box's blue, the red leader round it) */
+.warnbox summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; } .warnbox summary::-webkit-details-marker { display: none; }
+.warnbox summary::after { content: "+"; font-weight: 700; } .warnbox[open] summary::after { content: "\\2212"; } .warnbox[open] summary { margin-bottom: 12px; }
 .warnbox p { margin: 0 0 12px; } .warnbox p:last-child { margin: 0; }
-.warnbox b { color: #ffd020; } .warnbox a { color: #ffd020; }
+.warnbox b { color: var(--tag); }
 .tbl { overflow-x: auto; margin: 16px 0 24px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
@@ -255,6 +260,7 @@ function mark() {
 }
 addEventListener("scroll", mark, { passive: true });
 mark();
+addEventListener("beforeprint", () => document.querySelectorAll("details.warnbox").forEach((d) => { d.open = true; }));   // (on paper: open)
 </script>
 <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </body>
