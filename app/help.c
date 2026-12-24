@@ -6,7 +6,7 @@ static const char *const HELP[K_COUNT] = {
     /* DECK */ "Every reel's speed at once, as the deck's: pitch and time. The keys stay as they are.", "Opens or darkens every reel's TONE.", "How much goes into the echoes, from every reel and the keys.", "How loud the reverb is.",
     /* MIX */ "All six reels' level.", "The pulse's level: the short loop under the reels.", "The level of the notes you play.", "How loud the computer's sound is as it comes in over USB.",
     /* REEL */ "How loud the top reel plays.", "Turns that reel's tape past its playhead, at the capstan. Stopped: picks the place to write. Playing: slips the loop against the others.", "The note at the head. Turned from NONE: a note there. Back to NONE: gone.", "How long the note at the head is held, in 16ths.",
-    /* REEL 2 */ "The top reel's speed, as a tape's: pitch and time together. HALF, an octave down and twice as long; DOUBLE, up and half.", "Runs the reel a little fast, up to 1 %, so it slides against the others.", "The top reel's loop, in beats. Its notes stretch or squeeze with it.", "",
+    /* REEL 2 */ "The top reel's speed, as a tape's: pitch and time together. HALF, an octave down and twice as long; DOUBLE, up and half.", "Runs the reel a little fast, up to 1 %, so it slides against the others.", "The top reel's loop, in beats. Its notes stretch or squeeze with it.", "REVERSE: the reel plays backwards, each note swelling in over its RELEASE and stopping short, as a tape turned round.",
     /* REEL 3 */ "Where the reel sits, left to right.", "How much of the reel goes into the echoes. ECHO on DECK turns them all.", "How much of the reel goes into the reverb.", "Turns the ring, as ALGORITHM does from any page: the reel you want comes to the top. The keys play its sound.",
     /* VOICE */ "The top reel's sound, and what the keys play.", "How bright it is.", "How slowly each note comes in.", "How long each note takes to fade.",
     /* WEAR */ "How fast the top reel ages each pass. OFF: it never wears.", "How worn the reel is now. Turn it back and the tape is newer again.", "FROZEN: the reel stops ageing where it is, and no new loop takes its place.", "Makes every reel sound older than it is. Turned back, they are as they were.",
@@ -79,7 +79,7 @@ static const char *const KEY_TITLE[11] = {"OP1: ADD", "OP2: FREEZE", "OP3: TWIN"
 static const char *const KEY_HELP[11] = {
     "What you just played becomes a loop, as you played it: on the top reel if empty, else a free one. Lit when there is some. With SAVE held: forgotten, for a new take.",
     "The top reel stops ageing, or ages again. With SAVE held: all of them.",
-    "The top reel copied onto a free reel, a little fast, so the two drift apart.",
+    "The top reel copied onto a free reel, a little fast, so the two drift apart. With SAVE held: the copy runs backwards.",
     "Takes the tape off the top reel. Its sound stays. UNDO brings it back. With SAVE held: INIT, twice: an empty tape.",
     "", "", "", "", "",                                 /* (the macros: written from their settings, help_key) */
     "Every reel falls silent, or comes back. They run on meanwhile.",
