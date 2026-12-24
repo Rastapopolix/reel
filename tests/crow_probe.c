@@ -201,7 +201,7 @@ int main(void)
     knob[K_SW_DEPTH] = 20; knob[K_SW_RATE] = 20; knob[K_TEMPO] = 200;
     for (pass = 0; pass < 2; pass++) {
         if (pass) { cw_jf = 1; cw_wt = 1; cw_out[0] = CO_SWAY; cw_out[1] = CO_PITCH; cw_out[2] = CO_GATE; cw_out[3] = CO_REEL; cw_in[0] = CI_SPEED; cw_in[1] = CI_ADD; }
-        sw_groove = 1; run(1.0f); drain(); bytes = lines = pk = 0;
+        sw_groove = 1; run(1.0f); drain(); bytes = lines = pk = worst_q = sn = 0;
         for (i = 0; i < 20000; i++) { struct timespec a, b; if (i % 23 == 0) { frame(); if (pass) crow_in((const uint8_t *)"^^stream(1,1.25)\n\r", 18); }
             clock_gettime(CLOCK_MONOTONIC, &a); cw_block(); clock_gettime(CLOCK_MONOTONIC, &b); block(); drain();
             T[pass][i] = (b.tv_sec - a.tv_sec) * 1e9 + (b.tv_nsec - a.tv_nsec); }

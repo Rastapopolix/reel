@@ -68,7 +68,7 @@ static void cw_jf_block(void)                           /* the voices let go whe
     uint32_t i, j;
     if (cw_jf && !cw.jf) { if (cr_room() < 64u) return; d = cr_s(d, "ii.pullup(true) ii.jf.mode(1)"); cr_line(b, d); cw.jf = 1; d = b; }
     if (!cw_jf && cw.jf) { if (cr_room() < 64u) return; d = cr_s(d, "ii.jf.play_voice(0,0,0) ii.jf.mode(0)"); cr_line(b, d); cw.jf = 0; cw.nev = 0; memset(cw.hold_on, 0, 6); return; }
-    for (i = 0; i < 6u; i++) if (cw.hold_on[i] && (!sw_groove || !--cw.hold[i])) { cw.hold_on[i] = 0; cw_ev(i + 1u, cw.mv[i], 0); }
+    for (i = 0; i < 6u; i++) if (cw.hold_on[i] && (!sw_groove || !--cw.hold[i])) { cw.hold_on[i] = 0; if (cw.jf) cw_ev(i + 1u, cw.mv[i], 0); }
     if (++cw.tb >= 2u) { cw.tb = 0; cw.used -= cw.used > 0; }
     for (i = j = 0; i < cw.nev; i++) {
         char c[40], *e = c; uint32_t n;
