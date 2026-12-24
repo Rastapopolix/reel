@@ -195,14 +195,14 @@ static uint8_t sw_dev_hash[4];                          /* DEV 1 .. 4: a hash of
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
 /* the settings, four a page, in the pages' order. A name with no text is an empty place: nothing drawn, nothing kept.
- * From K_RL_RING to K_RL_FRZ they show the reel at the top and, turned, set it: the tape is what a preset keeps */
+ * From K_RL_LEVEL to K_RL_FRZ they show the reel at the top and, turned, set it: the tape is what a preset keeps */
 enum { AW_RANDOM, AW_WALK, AW_REPLY, AW_COUNT };        /* AUTO 2's WRITE (kept by number: new ones at the end) */
 enum {
     K_DK_SPEED, K_DK_TONE, K_ECHO, K_REVERB,             /* DECK (HOME): every reel at once */
     K_MX_REELS, K_MX_PULSE, K_MX_KEYS, K_IN_DRY,         /* MIX (HOME again) */
-    K_RL_RING, K_RL_PLACE, K_RL_PITCH, K_RL_LEN,         /* REEL: the reel at the top, the head's place, the note there, its length */
+    K_RL_LEVEL, K_RL_PLACE, K_RL_PITCH, K_RL_LEN,        /* REEL: the top reel's level, the head's place, the note there, its length */
     K_RL_SPEED, K_RL_DRIFT, K_RL_LOOP, K_R2_SPARE,       /* REEL 2 */
-    K_RL_LEVEL, K_RL_PAN, K_RL_ECHO, K_RL_REV,           /* REEL 3 */
+    K_RL_PAN, K_RL_ECHO, K_RL_REV, K_RL_RING,            /* REEL 3; which reel is at the top (ALGORITHM, from any page) */
     K_RL_SOUND, K_RL_TONE, K_RL_ATT, K_RL_REL,           /* VOICE (EDIT): the top reel's sound; the keys play it too */
     K_RL_WEAR, K_RL_AGE, K_RL_FRZ, K_DK_AGE,             /* WEAR (ENV): the top reel's, and age added to every reel's */
     K_AG_TONE, K_AG_WAVER, K_AG_DROP, K_AG_GHOST,        /* AGEING (ENV again): what age does, on every reel */
@@ -230,9 +230,9 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN from the first rel
                                                      * Never change one; a new setting adds its name */
     "DECK SPEED", "DECK TONE", "ECHO", "REVERB",
     "MIX REELS", "MIX PULSE", "MIX KEYS", "USB DRY",
-    "REEL RING", "REEL PLACE", "REEL PITCH", "REEL LENGTH",
+    "REEL LEVEL", "REEL PLACE", "REEL PITCH", "REEL LENGTH",
     "REEL SPEED", "REEL DRIFT", "REEL LOOP", "SPARE REEL 2",
-    "REEL LEVEL", "REEL PAN", "REEL ECHO", "REEL REVERB",
+    "REEL PAN", "REEL ECHO", "REEL REVERB", "REEL RING",
     "REEL SOUND", "REEL TONE", "REEL ATTACK", "REEL RELEASE",
     "REEL WEAR", "REEL AGE", "REEL FREEZE", "DECK AGE",
     "TONE LOSS", "WAVER", "DROPOUTS", "GHOST",
@@ -254,9 +254,9 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN from the first rel
 static const char *const K_NAME[K_COUNT] = {
     "DECK SPEED", "DECK TONE", "ECHO", "REVERB",
     "REELS LEVEL", "PULSE LEVEL", "KEYS LEVEL", "USB LEVEL",
-    "RING", "HEAD", "PITCH", "NOTE LENGTH",
+    "REEL LEVEL", "HEAD", "PITCH", "NOTE LENGTH",
     "REEL SPEED", "DRIFT", "LOOP LENGTH", "",
-    "REEL LEVEL", "REEL PAN", "ECHO SEND", "REVERB SEND",
+    "REEL PAN", "ECHO SEND", "REVERB SEND", "RING",
     "REEL SOUND", "TONE", "ATTACK", "RELEASE",
     "WEAR", "AGE", "FREEZE", "DECK AGE",
     "TONE LOSS", "WAVER", "DROPOUTS", "GHOST",
@@ -278,9 +278,9 @@ static const char *const K_NAME[K_COUNT] = {
 static uint8_t K_MAX[K_COUNT] = {
     24, 20, 20, 20,
     20, 20, 20, 20,
-    RL_REELS - 1, 255, 73, 63,
+    20, 255, 73, 63,
     24, 20, 169, 0,
-    20, 20, 20, 20,
+    20, 20, 20, RL_REELS - 1,
     RS_COUNT - 1, 20, 20, 20,
     20, 19, 1, 20,
     20, 20, 20, 20,
@@ -302,9 +302,9 @@ static uint8_t K_MAX[K_COUNT] = {
 static uint8_t knob[K_COUNT] = {                        /* at power-on */
     RL_SPEED0, 10, 14, 10,
     16, 12, 16, 20,
-    0, 0, 0, 3,                                         /* (REEL: A at the top; PITCH none; LENGTH a beat) */
+    16, 0, 0, 3,                                        /* (REEL: PITCH none; LENGTH a beat) */
     RL_SPEED0, 0, 15, 0,                                /* (REEL 2 .. WEAR: the top reel's, shown) */
-    16, RL_MID, RL_ECHO0, RL_REV0,
+    RL_MID, RL_ECHO0, RL_REV0, 0,                       /* (RING: A at the top) */
     RS_PAD, RL_TONE0, RL_ATT0, RL_REL0,
     0, 0, 0, 0,
     10, 10, 10, 10,
@@ -351,9 +351,9 @@ static const char *const SOUND_NAME[RS_COUNT] = {"PAD", "SINE", "FM", "FILTER", 
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's; no two alike */
     "DSPD", "DTON", "ECHO", "REVB",
     "RLS", "PULS", "KLVL", "USB",
-    "RING", "HEAD", "PTCH", "NLEN",
+    "LVL", "HEAD", "PTCH", "NLEN",
     "SPD", "DRFT", "LOOP", "",
-    "LVL", "PAN", "ESND", "RSND",
+    "PAN", "ESND", "RSND", "RING",
     "SND", "TONE", "ATK", "REL",
     "WEAR", "AGE", "FRZ", "DAGE",
     "TLOS", "WAVR", "DROP", "GHST",
@@ -449,7 +449,7 @@ static uint32_t sw_br_len(void)                         /* one beat, ms (a quart
 static int sw_spare(uint32_t k) { return !K_NAME[k][0]; }   /* an empty place on a page: nothing drawn, nothing kept */
 static int sw_no_macro(uint32_t k)                      /* (the top reel's are the tape's; the rest: not to be swept) */
 {
-    return (k >= K_RL_RING && k <= K_RL_FRZ) || k == K_SW_DEST || k == K_EC_TIME || (k >= K_TEMPO && k <= K_ST_VEL && k != K_LP_SHIFT) ||
+    return (k >= K_RL_LEVEL && k <= K_RL_FRZ) || k == K_SW_DEST || k == K_EC_TIME || (k >= K_TEMPO && k <= K_ST_VEL && k != K_LP_SHIFT) ||
            (k >= K_KMODE && k <= K_NOTES) || k >= K_FD_SLOT || sw_spare(k);
 }
 
@@ -746,6 +746,7 @@ static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pr
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t sw_ptime_ms;                            /* SAVE + SEL pressed at: PAGE TIME shown 1.5 s */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
+static uint32_t rl_ring_ms;                              /* the ring last turned at: the others dimmed, the foot names the reel, 1.5 s */
 static uint32_t rl_said_ms; static char rl_said[10];   /* a move's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
 static void rl_say(const char *w);
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
@@ -1056,7 +1057,7 @@ static uint32_t sw_cc_turned;                           /* sw_turned as a CC las
 static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
 {
     uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 0xFFFFFFFFu, j;   /* (none: no knob's; 99 was KIT's PERC) */
-    if (tk == K_CHORD || tk == K_RL_SOUND || pg >= PAGES) { if (tk >= K_COUNT) return; if (tk / 4u != pg) k0 = tk & ~3u; }   /* (ABOUT has none of its own: a CC's knob) */
+    if (tk == K_RL_SOUND || pg >= PAGES) { if (tk >= K_COUNT) return; if (tk / 4u != pg) k0 = tk & ~3u; }   /* (ABOUT has none of its own: a CC's knob) */
     else if (sw_turned && sw_turned == sw_cc_turned && tk < K_PR_SLOT && tk / 4u != pg && pg != PG_FADERS)
         k0 = tk & ~3u;                                  /* (moved by a CC, on another page: that page's four, it marked, its name at the foot) */
     for (j = 0; j < 4u; j++) {
@@ -1225,6 +1226,12 @@ static void sw_draw(void)
     } else if (REC.panel_on && (sw_page != PG_ABOUT || sw_turned)) {
         sw_corner_dials();
     }
+    if (REC.knobs_on && !mc_held && !pb_down && rl_ring_ms && now - rl_ring_ms < 1500u) {   /* the ring just turned under a page's dials: which reel, its sound */
+        uint32_t r = knob[K_RL_RING] % RL_REELS;
+        str_cpy(REC.k_tabs[0], "REEL A", 9); REC.k_tabs[0][5] = (char)('A' + r);
+        str_cpy(REC.k_tabs[1], SOUND_NAME[rl_reel[r].sound % RS_COUNT], 14);
+        REC.k_tab_n = 2; REC.k_tab_on = 0;
+    }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
     if (REC.tabs_on) sw_tabs(sw_page);
     REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_FADERS);
@@ -1299,7 +1306,7 @@ static void sw_draw(void)
             REC.dk_ring = (uint16_t)(at * (65536.0f / 6.0f));
             REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
-            REC.dk_dim = (uint8_t)(sw_turned == K_RL_RING + 1u && now - sw_turned_ms < 1500u);
+            REC.dk_dim = (uint8_t)(rl_ring_ms && now - rl_ring_ms < 1500u);
             if (REC.help || REC.big || REC.lw_on) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
         }
         {   static uint32_t lit_ms[RL_REELS];               /* a reel's roller lit 120 ms from each note it plays */
@@ -1342,7 +1349,7 @@ static void sw_init(void)
 {
     uint32_t i;
     for (i = 0; i < K_COUNT; i++) {                     /* (the top reel's: the tape's; the device's MIDI and the PRESETS page: kept) */
-        if ((i >= K_RL_RING && i <= K_RL_FRZ) || i >= K_MO_CLOCK) continue;
+        if ((i >= K_RL_LEVEL && i <= K_RL_FRZ) || i >= K_MO_CLOCK) continue;
         knob[i] = knob0[i];
     }
     memcpy(mc_dest, mc_dest0, sizeof mc_dest); memcpy(mc_depth, mc_depth0, sizeof mc_depth);
@@ -1447,6 +1454,12 @@ static void rl_say(const char *w)                       /* (the corners' dials m
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
 /* CHORD's knobs turned while the keys play single notes: the keys play chords (else the knob would do nothing), unless
  * the pulse has chords to hear it on */
+static void rl_ring_turn(int32_t st)                    /* RING: round and round; the ring turns the way the knob does (Theo:
+                                                         * left, the ring left, so the next reel anticlockwise comes up) */
+{
+    knob[K_RL_RING] = (uint8_t)(((int32_t)knob[K_RL_RING] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
+    rl_ring_ms = fm1_ms ? fm1_ms : 1u;
+}
 static void sw_chord_turned(uint32_t k)
 {
     uint32_t i;
@@ -1824,7 +1837,7 @@ static void app_frame(uint32_t m)
             if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
                 oc_used = 1;
                 if (!(i < 4u && (sw_page == PG_ABOUT || (sw_page < PAGES && sw_spare(sw_page * 4u + i))))) { /* (no settings to explain: ABOUT, an empty place) */
-                    uint32_t h = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_RL_SOUND);
+                    uint32_t h = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_RL_RING : K_RL_SOUND);
                     if (h == pb_help) {                 /* the same knob turned on: its next card, or back */
                         int32_t c = (int32_t)hp_card + st;
                         hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
@@ -1833,6 +1846,7 @@ static void app_frame(uint32_t m)
                 }
                 continue;
             }
+            if (i == 4u) { rl_ring_turn(st); continue; }   /* ALGORITHM: the ring, whatever shows (Theo 2026-12-24) */
             sw_turned_ms = fm1_ms;
             if (i < 4u && mc_held) {                    /* a macro key held: its move */
                 uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held);
@@ -1857,16 +1871,15 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_RL_SOUND;
+            k = i < 4u ? sw_page * 4u + i : K_RL_SOUND;
             if (k < K_COUNT && sw_spare(k)) { sw_turned = 0; continue; }   /* (an empty place) */
             if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u) od_used = 1;   /* (OCT- held to turn: no octave) */
             if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
                 v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
                 v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);
-            } else if (k == K_RL_RING) {   /* RING: round and round; the ring turns the way the knob does (Theo:
-                                            * left, the ring left, so the next reel anticlockwise comes up) */
-                knob[k] = (uint8_t)(((int32_t)knob[k] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
+            } else if (k == K_RL_RING) {
+                rl_ring_turn(st);
             } else if (k == K_RL_PLACE) {  /* PLACE: the head moved, or the loop slipped (rl_place_turn) */
                 rl_place_turn(st);
             } else if (k == K_ST_STEP) {   /* STEP: round the record, past the last place to 1:1 */

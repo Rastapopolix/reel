@@ -27,7 +27,7 @@ HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob"
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
         ("Macro key + FREEZE", "keep the moves")]
-OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "the top reel's SOUND, from any page"),
+OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the ring: which reel is at the top"), ("PRESETS", "the top reel's SOUND, from any page"),
          ("MASTER", "volume"), ("PLAY", "the reels and the pulse on / off"), ("REC", "onto the top reel (PULSE, STEPS: the pulse); again: stop"),
          ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "tapped: an octave down / up")]
 
@@ -158,7 +158,7 @@ or CHORDS. On PULSE and STEPS: the pulse's sound.</p>
 <p><b>Play, then ADD:</b> what you just played goes round, on the top reel if it is empty, else on a free one. <b>REC:</b> onto
 the top reel as you play; again: stop. <b>By hand:</b> stopped, ARP > REEL: HEAD to a place, PITCH, NOTE LENGTH.
 <b>AUTO</b> (SAVE + ARP): Reel makes them. An empty reel's length: A 13, B 17, C 19, D 23, E 29, F 31 beats, or as played
-(SEQ > REC > REC LENGTH). RING (ARP, KNOB 1) brings a reel to the top.</p></div>
+(SEQ > REC > REC LENGTH). ALGORITHM turns the ring: which reel is at the top.</p></div>
 <div class="box"><h2>THE SOUNDS</h2>
 <table>
 @SOUNDS@
