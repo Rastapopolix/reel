@@ -964,7 +964,7 @@ static void sw_dial(uint32_t j, float f)               /* a dial's stroke: 0 .. 
 static void sw_tabs(uint32_t pg)                        /* the foot: the pages of the button that has this one */
 {
     uint32_t b, n = 0;
-    REC.k_tab_n = 0; REC.k_tab_on = 0;
+    REC.k_tab_n = 0; REC.k_tab_on = 0; REC.k_name = 0;
     for (b = 0; b < PB_COUNT && !REC.k_tab_n; b++)       /* the first button with this page: its pages */
         if (pb_at(b, pg))
             for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) {
@@ -1119,14 +1119,15 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
+    REC.k_page = (uint8_t)(k0 / 4u == PG_REEL ? 0u : 1u);   /* (MOSAIC: REEL has the chosen reel large) */
     if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
-        REC.k_tab_n = 2; REC.k_tab_on = 1;
+        REC.k_tab_n = 2; REC.k_tab_on = 1; REC.k_name = 1;
     }
 #if MELODEE_USB_HOST
     else if ((k0 / 4u == PG_CROW || k0 / 4u == PG_JF) && !pb_down) {   /* whether a crow is there at all */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], uh_crow ? "CROW FOUND" : uh.want ? "NO CROW" : "USB HOST OFF", 14);
-        REC.k_tab_n = 2; REC.k_tab_on = 0;
+        REC.k_tab_n = 2; REC.k_tab_on = 0; REC.k_name = 1;
     }
 #endif
     REC.knobs_on = 1; REC.k_outline = 1;
@@ -1143,6 +1144,7 @@ static int sw_word(uint32_t now)                        /* a word in the deck's 
 }
 /* the page's dials away at once (a word wants the corner); under STAY they are back after it */
 static void sw_dials_off(void) { sw_turned_ms = sw_ptime == 2u && sw_turned_ms ? (fm1_ms > 6001u ? fm1_ms - 6000u : 1u) : 0u; }
+#include "rings.c"                                      /* the MOSAIC look */
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -1273,7 +1275,7 @@ static void sw_draw(void)
         REC.k_mark = 0;
         str_cpy(REC.k_tabs[0], MACRO_NAME[mm], 8);
         str_cpy(REC.k_tabs[1], (mc_keep >> mm) & 1u ? "KEPT" : "FREEZE: KEEP", 14);   /* (Theo: say what keeps the moves, where it's used) */
-        REC.k_tab_n = 2u; REC.k_tab_on = 0;
+        REC.k_tab_n = 2u; REC.k_tab_on = 0; REC.k_name = 1; REC.k_page = 0xFF;
         REC.knobs_on = 1; REC.k_outline = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {
         sw_perform_dials();
@@ -1284,7 +1286,7 @@ static void sw_draw(void)
         uint32_t r = knob[K_RL_RING] % RL_REELS;
         str_cpy(REC.k_tabs[0], "REEL A", 9); REC.k_tabs[0][5] = (char)('A' + r);
         str_cpy(REC.k_tabs[1], SOUND_NAME[rl_reel[r].sound % RS_COUNT], 14);
-        REC.k_tab_n = 2; REC.k_tab_on = 0;
+        REC.k_tab_n = 2; REC.k_tab_on = 0; REC.k_name = 1;
     }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
     if (REC.tabs_on) sw_tabs(sw_page);
@@ -1331,6 +1333,8 @@ static void sw_draw(void)
         REC.pos_drawn = (uint16_t)(REC.pos + rv_lead16((d > 250u ? 250u : d) * 3u / 4u));
         fr_at = st;
     }
+    REC.rg_run = sw_groove != 0;
+    REC.rg_open = (uint16_t)(rl_open_on && rl_arm && rl_open_t0 >= 0.0f ? (uint32_t)(rl_clock - rl_open_t0) & 0xFFFu : 0u);
     REC.lw_on = (uint8_t)(sw_page == PG_STEPS || sw_page == PG_PULSE);   /* PULSE and STEPS: the loop wheel over the deck */
     {
         uint32_t i, k, q = RL_TPB / 4u;
@@ -1344,8 +1348,10 @@ static void sw_draw(void)
                 uint32_t b = (uint32_t)(rl_clock - rl_open_t0) / RL_TPB;
                 REC.dk_r[i] = (uint8_t)(b <= 13u ? 10u : b >= 31u ? 27u : 10u + (b - 13u) * 17u / 18u);
             }
+            REC.rg_ph[i] = 0;
             if (!len) { REC.dk_turn[i] = 0; continue; }
             p = sw_groove ? (uint32_t)(rl_ph[i] < 0.0f ? 0.0f : rl_ph[i]) % len : i == knob[K_RL_RING] % RL_REELS ? (uint32_t)rl_cur[i] * q % len : 0u;
+            REC.rg_ph[i] = (uint16_t)p;
             if (e->flags & RLF_REV) {                   /* REVERSE: its spool turns the other way, the notes where they sound */
                 REC.dk_turn[i] = (uint16_t)((((len - p) % len) << 16) / len);
                 for (k = 0; k < e->n && k < 16u && first + k < RL_NOTES; k++) {

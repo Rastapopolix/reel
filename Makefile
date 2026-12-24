@@ -33,6 +33,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/mark_test
 	python3 tests/app_host.py tests/record_test.c build/record_test
 	./build/record_test
+	python3 tests/app_host.py tests/mosaic_test.c build/mosaic_test
+	./build/mosaic_test
 	python3 tests/app_host.py tests/usbin_test.c build/usbin_test
 	./build/usbin_test
 	python3 tests/app_host.py tests/keys_test.c build/keys_test

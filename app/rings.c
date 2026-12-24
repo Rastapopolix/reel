@@ -1,0 +1,344 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Reel: the MOSAIC look (Theo 2026-12-25: more abstract and functional, nearer Tessera's). The deck is six rings under
+ * one head, A outside; a knob page is Tessera's: a row of four dials over the tape, a strip a reel running past the head.
+ * Each reel in its own ink, the page in the chosen reel's, the value turned in ACCENT (Tessera's MOSAIC, two inks more).
+ *
+ * Everything sits on Tessera's 120 x 120 grid, a cell 2 x 2 px. What is to come is on the right of the head (a ring of a
+ * reel in REVERSE turns the other way). PULSE and STEPS, the cards and the setup pages are record.c's still.
+ * Drawn from the tape itself (tape.c), so it needs that and record.c; r->rg_ph is each reel's place, one for both strips. */
+
+#define RG_N 120
+#define RG_CX 60
+#define RG_CY 61
+#define RG_HX 42                                        /* the pages' head */
+#define RG_TOP 52                                       /* .. and their tape: rows 52 .. 107 */
+enum { RG_NONE, RG_LINE, RG_DIM, RG_SPLICE, RG_NOTE, RG_LIVE };
+
+static uint16_t rg_ink(const Record *r, int s, int dim)   /* reel s's ink (6: ACCENT); dim: five sixths of it (Tessera's DIM) */
+{
+    uint32_t c = s >= 6 ? (r->day ? 0x222222u : 0xF0F0F0u) : DK_PAL[0].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
+    int k;
+    if (!dim) return dk_rgb(c, 0);
+    for (k = 0; k < 24; k += 8) o |= (((c >> k & 255u) * 5u + (g >> k & 255u)) / 6u) << k;
+    return dk_rgb(o, 0);
+}
+static void rg_cell(uint16_t *px, int y0, int h, int x, int y, uint16_t c)
+{
+    uint16_t *p;
+    y = 2 * y - y0;
+    if (x < 0 || x >= RG_N || y < 0 || y >= h) return;    /* (the strips begin on an even row) */
+    p = px + y * 240 + 2 * x;
+    p[0] = p[1] = p[240] = p[241] = c;
+}
+static void rg_box(uint16_t *px, int y0, int h, int x, int y, int w, int hh, uint16_t c) { rec_strip_box(px, y0, h, 2 * x, 2 * y, 2 * w, 2 * hh, c); }
+static void rg_text(uint16_t *px, int y0, int h, int x, int y, const char *s, uint16_t c) { rec_strip_text2(px, y0, h, 2 * x, 2 * y, s, c); }
+static void rg_tag(uint16_t *px, int y0, int h, int x, int y, const char *s, uint16_t c, uint16_t bg)   /* inverted, a cell round it */
+{
+    rg_box(px, y0, h, x - 1, y - 1, 6 * (int)rec_slen(s) + 1, 9, c);
+    rg_text(px, y0, h, x, y, s, bg);
+}
+static void rg_mid(uint16_t *px, int y0, int h, int cx, int y, const char *s, uint16_t c)   /* centred on px cx; past five letters: */
+{   /* half as wide, as tall, so a long value is whole and still easy to read */
+    char t[12];
+    int n = (int)rec_slen(s), i, b, q;
+    if (n == 5 || n == 6) {                             /* (a space before the unit goes if that keeps it large: 7BARS, 31BT) */
+        for (i = 0, q = 0; i < n; i++) if (s[i] != ' ' || (i && (s[i - 1] < '0' || s[i - 1] > '9'))) t[q++] = s[i];
+        t[q] = 0;
+        if (q <= 5) { s = t; n = q; }
+    }
+    if (n <= 5) { rec_strip_text2(px, y0, h, cx + 1 - 6 * n, 2 * y, s, c); return; }
+    for (i = 0; i < n; i++) {
+        uint32_t ch = (uint8_t)s[i];
+        if (ch < 32u || ch > 122u) ch = '?';
+        for (q = 0; q < 7; q++) for (b = 0; b < 5; b++)
+            if (MO_FONT[ch - 32u][q] & (16u >> b)) rec_strip_box(px, y0, h, cx - 3 * n + 6 * i + b, 2 * (y + q), 1, 2, c);
+    }
+}
+/* the head: a line in the chosen reel's ink, dark where a sounding note is under it; three cells wide in REC */
+static void rg_head(const Record *r, uint16_t *px, int y0, int h, int x, int y, int n, uint16_t c, uint16_t bg)
+{
+    int w = r->dk_rec ? 1 : 0, i, j;
+    for (j = y; j < y + n; j++) {
+        int yy = 2 * j - y0;
+        if (yy < 0 || yy >= h) continue;
+        for (i = -w; i <= w; i++) rg_cell(px, y0, h, x + i, j, px[yy * 240 + 2 * (x + i)] == bg ? c : bg);
+    }
+    rg_box(px, y0, h, x - 2 - w, y, 5 + 2 * w, 1, c);
+    rg_box(px, y0, h, x - 1 - w, y + 1, 3 + 2 * w, 1, c);
+}
+
+/* reel s's note k as it sounds: from .. to in ticks. (Stopped: as written, where HEAD and PITCH find it) */
+static void rg_note(const Record *r, uint32_t s, uint32_t k, float *at, float *len)
+{
+    const RlReel *e = &rl_reel[s];
+    const RlNote *n = &rl_note[rl_first(s) + k];
+    int rev = (e->flags & RLF_REV) && r->rg_run;
+    float tail = rev ? rl_tail[s] : 0.0f;
+    *at = rev ? rl_rev_at(e, n, (float)e->len, tail) : (float)n->at;
+    *len = (float)n->len + tail;
+    if (*len > (float)e->len) *len = (float)e->len;
+}
+
+/* ---- the deck ---- */
+/* where each cell of an eighth of the rings is, worked out once (3.3 KB): its angle off the axis (bits 0-7: 256 a quarter
+ * turn), its ring (8-10), how far it is from the ring's line (11-13: 0 on it, 1 under a cell, 2 one and a half, 3 2.6; 4 off) */
+static uint16_t rg_at[1653] REC_POOL;
+static void rg_init(void)
+{
+    int lo, hi;
+    for (hi = 0; hi <= 56; hi++) for (lo = 0; lo <= hi; lo++) {
+        float d = fm_sqrtf((float)(hi * hi + lo * lo)), t;
+        int s = d < 21.0f || d >= 57.0f ? 0 : 5 - (int)((d - 21.0f) * (1.0f / 6.0f));
+        t = d - (float)(54 - 6 * s); if (t < 0.0f) t = -t;
+        rg_at[hi * (hi + 1) / 2 + lo] = (uint16_t)((hi ? (int)(rec_atan((float)lo / (float)hi) * (256.0f / 1.5707963f) + 0.5f) : 0) | s << 8 |
+            (t < 0.5f ? 0 : t < 1.0f ? 1 : t < 1.5f ? 2 : t < 2.6f ? 3 : 4) << 11);
+    }
+}
+static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    static uint8_t map[6][344] REC_POOL;                /* round each ring, a byte a cell of its tape: what is there */
+    static const uint16_t LEN[6] = {339, 302, 264, 226, 188, 151};
+    static uint16_t ink[6], dim[6];
+    static int16_t at[6];
+    static uint8_t wide[6], have;                       /* how far from each ring's line anything of it is (rg_at's steps) */
+    int s, x, y, i, sel = r->dk_sel;
+    if (!have) { have = 1; rg_init(); }
+    for (s = 0; s < 6 && y0 == 0; s++) {                /* (the top strip is drawn first: the lower one has what it found) */
+        const RlReel *e = &rl_reel[s];
+        const int n = LEN[s];
+        uint8_t *m = map[s];
+        uint32_t k;
+        ink[s] = rg_ink(r, s, 0); dim[s] = rg_ink(r, s, 1); at[s] = 0;
+        wide[s] = !e->len ? 0 : s == sel || sel > 5 ? 2 : 1;
+        if (!e->len) {                                  /* empty: twelve faint dots; an open loop: the tape so far, back from the head */
+            for (i = 0; i < n; i++) m[i] = RG_NONE;
+            for (i = 0; i < 12; i++) m[(2 * i * n + 12) / 24 % n] = RG_DIM;
+            if (r->rg_open && r->dk_rec == s + 1) {
+                int w = (int)((uint32_t)r->rg_open * (uint32_t)n / (32u * RL_TPB));
+                for (i = 0; i < n && i <= w; i++) m[(n - i) % n] = RG_LINE;
+            }
+            continue;
+        }
+        at[s] = (int16_t)((uint32_t)r->rg_ph[s] * (uint32_t)n / e->len % (uint32_t)n);
+        for (i = 0; i < n; i++) m[i] = s == sel || (e->n <= 8u && i % 3 == 0) ? RG_LINE : RG_NONE;   /* (the others dotted; full ones, their notes alone) */
+        m[0] = RG_SPLICE;
+        for (k = 0; k < e->n && rl_first(s) + k < RL_NOTES; k++) {
+            float a, l;
+            int i0, w, hd;
+            rg_note(r, (uint32_t)s, k, &a, &l);
+            i0 = (int)(a * (float)n / (float)e->len); w = (int)(l * (float)n / (float)e->len) - 1;   /* (a cell short: two notes in a row stay two) */
+            if (w < 1) w = 1;
+            hd = at[s] - i0; if (hd < 0) hd += n;
+            if (r->rg_run && hd < w && !(r->dk_dim && s != sel)) wide[s] = 3;
+            for (i = 0; i < w; i++) { uint8_t *q = &m[(i0 + i) % n]; if (*q != RG_LIVE) *q = r->rg_run && hd < w ? RG_LIVE : RG_NOTE; }
+        }
+        if (e->age) for (i = 0; i < n; i++)             /* worn: the tape's oxide gone in places, which travel with it */
+            if (m[i] != RG_LIVE && (rec_hash((uint32_t)i / 3u, (uint32_t)s) >> 24) * 3u < (uint32_t)r->dk_age[s] * 2u) m[i] = RG_NONE;
+    }
+    for (y = y0 / 2; y < (y0 + h) / 2; y++) {
+        const int dy = y - RG_CY, ay = dy < 0 ? -dy : dy;
+        if (ay > 56) continue;
+        for (x = RG_CX - 56; x <= RG_CX + 56; x++) {
+            const int dx = x - RG_CX, ax = dx < 0 ? -dx : dx, hi = ax > ay ? ax : ay, lo = ax > ay ? ay : ax;
+            const uint32_t w = rg_at[hi * (hi + 1) / 2 + lo];
+            const int t = (int)(w >> 11), clamp = ax <= 1 && dy > 0 && t < 4;
+            int a = (int)(w & 255u), v, on = 0;
+            s = (int)(w >> 8 & 7u);
+            if (t > wide[s] && !(clamp && r->dk_frz)) continue;
+            if (ax > ay) a = 256 - a;                   /* clockwise from the head, 1024 a turn */
+            if (dy > 0) a = 512 - a;
+            if (dx < 0) a = (1024 - a) & 1023;
+            i = (a * LEN[s] + 512) >> 10;
+            if (i >= LEN[s]) i -= LEN[s];
+            if ((rl_reel[s].flags & RLF_REV) && r->rg_run && i) i = LEN[s] - i;   /* (REVERSE: this ring turns the other way) */
+            i += at[s]; if (i >= LEN[s]) i -= LEN[s];
+            v = map[s][i];
+            if (r->dk_dim && s != sel && v >= RG_NOTE) v = RG_LINE;   /* (choosing: the other reels thin) */
+            if (v == RG_LIVE) on = t < 4;               /* (sounding: thickest; the chosen reel's notes thicker than the others') */
+            else if (v == RG_NOTE || v == RG_SPLICE) on = t <= (s == sel || sel > 5 ? 2 : 1);
+            else if (v != RG_NONE) on = t == 0;
+            if (!on && clamp && (r->dk_frz >> s & 1u) && rl_reel[s].len) on = 1;   /* FROZEN: a clamp at the foot */
+            if (on) rg_cell(px, y0, h, x, y, v == RG_DIM ? dim[s] : ink[s]);
+        }
+    }
+    if (sel > 5) return;                                /* (under a card or the wheel: the rings alone) */
+    rg_head(r, px, y0, h, RG_CX, 2, 40, ink[sel], bg);
+    rg_box(px, y0, h, 2, RG_CY - 5, 38, 11, bg);        /* the letters, each on its ring; the chosen one inverted, a frozen one barred */
+    for (s = 0; s < 6; s++) {
+        char c[2] = {(char)('A' + s), 0};
+        x = RG_CX - 56 + 6 * s;
+        if (s != sel) rg_text(px, y0, h, x, RG_CY - 3, c, rl_reel[s].len ? ink[s] : dim[s]);
+        if ((r->dk_frz >> s) & 1u) { rg_box(px, y0, h, x, RG_CY - 5, 5, 1, ink[s]); rg_box(px, y0, h, x, RG_CY + 5, 5, 1, ink[s]); }
+    }
+    {
+        char c[2] = {(char)('A' + sel), 0};
+        rg_tag(px, y0, h, RG_CX - 56 + 6 * sel, RG_CY - 3, c, ink[sel], bg);
+    }
+    if (r->dk_rec) dk_disc(px, y0, h, 121.0f, 123.0f, 35.0f, 0.0f, ink[sel]);   /* REC: the middle filled */
+    {   /* the middle: the chosen reel large, its sound under it */
+        const uint8_t *g = MO_FONT['A' + sel - 32];
+        for (y = 0; y < 7; y++) for (x = 0; x < 5; x++)
+            if (g[y] & (16u >> x)) rg_box(px, y0, h, RG_CX - 5 + 2 * x, (r->dk_rec ? 54 : 50) + 2 * y, 2, 2, r->dk_rec ? bg : ink[sel]);
+        if (!r->dk_rec) rec_strip_text2(px, y0, h, 122 - 6 * (int)rec_slen(r->corner[1]), 134, r->corner[1], ink[sel]);
+    }
+}
+static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)   /* the deck's words: the page, the tempo, the bar, what happens */
+{
+    const uint16_t c = rg_ink(r, r->dk_sel, 0), d = rg_ink(r, r->dk_sel, 1);
+    int k, w = 12 * (int)rec_slen(r->corner[3]) - 2;
+    rec_strip_text2(px, y0, h, 0, 2, r->corner[0], c);
+    rec_strip_text(px, y0, h, 12 * (int)rec_slen(r->corner[0]) + 2, 9, r->corner2, c);
+    rec_strip_text2(px, y0, h, 242 - 12 * (int)rec_slen(r->tempo), 2, r->tempo, c);
+    if (r->map_on)                                      /* what the four knobs do, small, always */
+        for (k = 0; k < 4; k++) {
+            int x = k & 1 ? 239 - rec_text_w(r->k_map[k], 1) : 0, y = k < 2 ? 18 : 214;
+            rec_strip_halo(px, y0, h, x, y, r->k_map[k], 1, bg);
+            rec_strip_text(px, y0, h, x, y, r->k_map[k], d);
+        }
+    rec_strip_text2(px, y0, h, 0, 224, r->dk_count, c);
+    if (r->corner_inv && w > 0) {
+        rec_strip_box(px, y0, h, 238 - w, 222, w + 2, 18, c);
+        rec_strip_text2(px, y0, h, 240 - w, 224, r->corner[3], bg);
+    } else rec_strip_text2(px, y0, h, 240 - w, 224, r->corner[3], c);
+    if (r->corner_br2[0]) {
+        rec_strip_halo(px, y0, h, 235 - w - rec_text_w(r->corner_br2, 1), 231, r->corner_br2, 1, bg);
+        rec_strip_text(px, y0, h, 235 - w - rec_text_w(r->corner_br2, 1), 231, r->corner_br2, c);
+    }
+}
+
+/* ---- the pages ---- */
+typedef struct { float at[16], len[16]; int n; } rg_row_t;
+static void rg_row(const Record *r, uint32_t s, rg_row_t *w)
+{
+    uint32_t k;
+    for (k = 0, w->n = 0; k < rl_reel[s].n && k < 16u && rl_first(s) + k < RL_NOTES; k++, w->n++) rg_note(r, s, k, &w->at[k], &w->len[k]);
+}
+static int rg_hit(const rg_row_t *w, float u, float st, float len)   /* the note in the cell from u, st ticks wide; -1: none */
+{
+    int k;
+    for (k = 0; k < w->n; k++) {
+        float d = u - w->at[k];
+        if (d < -st) d += len;                          /* (round the splice) */
+        if (d > -st && d < w->len[k]) return k;
+    }
+    return -1;
+}
+/* one strip: reel s along row y, kc cells a beat of its own time (its SPEED counted: what meets under the head sounds
+ * together). big: 2 the chosen reel's (its notes five cells high, at their pitch), 1 of six, 0 a thin one */
+static void rg_tape(const Record *r, uint16_t *px, int y0, int h, uint32_t s, int y, int kc, int big, uint16_t c, uint16_t d)
+{
+    const RlReel *e = &rl_reel[s];
+    const float len = (float)e->len, st = rl_rate(e) * (float)RL_TPB / (float)kc;
+    const int half = big, chosen = s == r->dk_sel;
+    rg_row_t w;
+    int x, k, live = -1, k0, lo = 127, hi = 0;
+    if (!e->len) { for (x = 13; x < RG_N; x += 8) rg_cell(px, y0, h, x, y, d); return; }
+    rg_row(r, s, &w);
+    for (k = 0; k < w.n; k++) { int p = rl_note[rl_first(s) + (uint32_t)k].note; if (p < lo) lo = p; if (p > hi) hi = p; }
+    while (hi - lo < 12) { hi++; if (hi - lo < 12) lo--; }   /* (an octave at the least) */
+    k0 = (int)((float)r->rg_ph[s] / st);
+    if (r->rg_run) live = rg_hit(&w, (float)r->rg_ph[s], 0.01f, len);
+    for (x = 13; x < RG_N; x++) {
+        int q = k0 + x - RG_HX, n, dx = x < RG_HX ? RG_HX - x : x - RG_HX;
+        float u = (float)q * st;
+        while (u < 0.0f) u += len;
+        while (u >= len) u -= len;
+        n = rg_hit(&w, u, st, len);
+        if (big == 2) {                                 /* the ruler: beats, and 16ths when stopped (HEAD's steps) */
+            float bt = u - (float)RL_TPB * (float)(int)(u * (1.0f / (float)RL_TPB)), sx = bt - 6.0f * (float)(int)(bt * (1.0f / 6.0f));
+            rg_cell(px, y0, h, x, y + 13, c);
+            if (bt < st) { rg_cell(px, y0, h, x, y + 11, c); rg_cell(px, y0, h, x, y + 12, c); }
+            else if (!r->rg_run && sx < st) rg_cell(px, y0, h, x, y + 12, d);
+            if (u < st) for (k = y - 15; k < y + 13; k += 2) rg_cell(px, y0, h, x, k, c);
+        } else if (big && u < st) {                     /* the splice; REVERSE: an arrow back */
+            for (k = -2; k <= 2; k++) rg_cell(px, y0, h, e->flags & RLF_REV ? x + (k < 0 ? -k : k) : x, y + k, c);
+        }
+        if (e->age && !(n >= 0 && n == live) && (rec_hash((uint32_t)(u * (1.0f / 12.0f)), s) >> 24) * 5u < (uint32_t)r->dk_age[s] * 4u) continue;
+        if (n >= 0) {
+            const int now = n == live && (float)dx * st <= w.len[n] + st, p = rl_note[rl_first(s) + (uint32_t)n].note;
+            float a = u - w.at[n];
+            int end, yy = y;
+            if (a < -st) a += len;
+            end = a < 0.5f * st || a + st >= w.len[n];
+            if (big == 2) yy = y - 11 + 18 - (18 * (p - lo) + (hi - lo) / 2) / (hi - lo);
+            else if (big) yy = y + 1 - (2 * (p - lo) + (hi - lo) / 2) / (hi - lo);
+            for (k = big ? -half : now ? -1 : 0; k <= (big ? half : 1); k++)   /* to come: an outline; sounding: solid; played: dither */
+                if (now || (x > RG_HX || !r->rg_run ? !big || end || k == -half || k == half : ((q + k) & 1))) rg_cell(px, y0, h, x, yy + k, c);
+        } else if (big < 2 && ((big && chosen) || (q & 0xFFFF) % (big ? 3 : 4) == 0)) rg_cell(px, y0, h, x, y, c);
+    }
+}
+static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
+    int k, x, y;
+    if (y0 < 104) {                                     /* the top: the page, the reel and its sound; the four knobs */
+        char rl[2] = {(char)('A' + sel), 0}, nm[8];
+        const char *t = r->k_name ? r->k_tabs[0] : r->k_tabs[r->k_tab_on];
+        int tw = 6 * (int)rec_slen(t), sw = r->dk_rec ? 18 : 6 * (int)rec_slen(r->corner[1]);
+        rg_text(px, y0, h, 1, 1, t, c);
+        if (r->dk_rec) { rg_text(px, y0, h, 92, 1, rl, c); rg_tag(px, y0, h, 102, 1, "REC", c, bg); }
+        else { rg_tag(px, y0, h, 112 - sw, 1, rl, c, bg); rg_text(px, y0, h, 120 - sw, 1, r->corner[1], c); }
+        if (!r->k_name && r->k_tab_n > 1 && tw + 24 < 112 - sw) {
+            nm[0] = (char)('1' + r->k_tab_on); nm[1] = '/'; nm[2] = (char)('0' + r->k_tab_n); nm[3] = 0;
+            x = 54; if (x < tw + 4) x = tw + 4; if (x > 112 - sw - 20) x = 112 - sw - 20;
+            rg_text(px, y0, h, x, 1, nm, d);
+        }
+        rg_box(px, y0, h, 0, 9, RG_N, 1, c);
+        for (k = 0; k < 4; k++) {
+            const int cx = 15 + 30 * k, on = r->k_mark == k + 1, tx = cx - 3 * (int)rec_slen(r->k_label[k]) + 1;
+            const uint16_t kc = on ? acc : c;
+            float a = ((float)r->k_f[k] * (1.0f / 250.0f) - 0.5f) * 4.712389f, sa, ca;
+            if (!r->k_label[k][0] && !r->k_val[k][0]) continue;   /* (an empty place) */
+            if (on) rg_tag(px, y0, h, tx, 12, r->k_label[k], acc, bg); else rg_text(px, y0, h, tx, 12, r->k_label[k], d);
+            for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { int q = 4 * (x * x + y * y); if (q > 169 && q < 225) rg_cell(px, y0, h, cx + x, 28 + y, kc); }
+            sa = fm_sinf(a); ca = fm_cosf(a);
+            for (y = 0; y <= 6; y++) rg_cell(px, y0, h, (int)((float)cx + 0.5f + (float)y * sa), (int)(28.5f - (float)y * ca), kc);
+            rg_mid(px, y0, h, 2 * cx, 39, r->k_val[k], kc);
+        }
+        for (x = 0; x < RG_N; x += 2) rg_cell(px, y0, h, x, 50, d);
+    }
+    if (y0 + h <= 104) return;
+    if (r->k_page == 0) {                               /* REEL: the chosen reel large, the other five thin under it */
+        char rl[2] = {(char)('A' + sel), 0};
+        int row = 0;
+        rg_tag(px, y0, h, 3, 64, rl, c, bg);
+        rg_tape(r, px, y0, h, (uint32_t)sel, 70, 8, 2, c, d);
+        for (k = 0; k < 6; k++) if (k != sel) rg_tape(r, px, y0, h, (uint32_t)k, 88 + 4 * row++, 8, 0, rg_ink(r, k, 0), rg_ink(r, k, 1));
+    } else for (k = 0; k < 6; k++) {                    /* any other: all six */
+        char rl[2] = {(char)('A' + k), 0};
+        const uint16_t ic = rg_ink(r, k, 0), id = rg_ink(r, k, 1);
+        y = RG_TOP + (28 * k + 1) / 3 + 4;
+        if (k == sel) rg_tag(px, y0, h, 3, y - 3, rl, ic, bg); else rg_text(px, y0, h, 3, y - 3, rl, rl_reel[k].len ? ic : id);
+        if ((r->dk_frz >> k) & 1u) { rg_box(px, y0, h, 1, y - 3, 1, 7, ic); rg_box(px, y0, h, 9, y - 3, 1, 7, ic); }
+        rg_tape(r, px, y0, h, (uint32_t)k, y, 3, 1, ic, id);
+    }
+    rg_head(r, px, y0, h, RG_HX, RG_TOP, 56, c, bg);
+    if (r->k_page == 0 && !r->rg_run) {                 /* stopped: where PITCH and NOTE LENGTH write */
+        rg_box(px, y0, h, RG_HX - 3, 55, 7, 1, acc); rg_box(px, y0, h, RG_HX - 3, 81, 7, 1, acc);
+        rg_box(px, y0, h, RG_HX - 3, 55, 1, 27, acc); rg_box(px, y0, h, RG_HX + 3, 55, 1, 27, acc);
+    }
+    rg_box(px, y0, h, 0, 109, RG_N, 1, c);              /* the foot: the knob turned, in full; else the button's pages */
+    if (r->k_name) { x = 60 - 3 * (int)rec_slen(r->k_tabs[1]); rg_text(px, y0, h, x < 0 ? 0 : x, 112, r->k_tabs[1], r->k_mark ? acc : c); return; }
+    {
+        int w = 0, n = r->k_tab_n, a = 0, cut;
+        for (k = 0; k < n; k++) w += 6 * (int)rec_slen(r->k_tabs[k]) + 2;
+        cut = w > 118;                                  /* (too long: four at a time, four letters each) */
+        if (cut) { a = r->k_tab_on - 2; if (a > n - 4) a = n - 4; if (a < 0) a = 0; }
+        if (cut) { w = 0; for (k = a; k < n && k < a + 4; k++) w += 28; }
+        x = 60 - w / 2 + 1;
+        for (k = a; k < n && (!cut || k < a + 4); k++) {
+            char t[14];
+            int j;
+            for (j = 0; r->k_tabs[k][j] && j < (cut ? 4 : 13); j++) t[j] = r->k_tabs[k][j];
+            t[j] = 0;
+            if (cut && rec_slen(r->k_tabs[k]) == 6u && r->k_tabs[k][4] == ' ') t[3] = r->k_tabs[k][5];   /* (AUTO 2: AUT2) */
+            if (k == r->k_tab_on) rg_tag(px, y0, h, x, 112, t, c, bg); else rg_text(px, y0, h, x, 112, t, d);
+            x += cut ? 28 : 6 * j + 2;
+        }
+        for (k = 0; k < 3; k++) {
+            if (cut && a > 0) rg_box(px, y0, h, 2 - k, 113 + k, 1, 5 - 2 * k, d);
+            if (cut && a + 4 < n) rg_box(px, y0, h, 117 + k, 113 + k, 1, 5 - 2 * k, d);
+        }
+    }
+}

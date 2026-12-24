@@ -71,6 +71,8 @@ typedef struct {
     uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
+    uint8_t rg_run, k_page, k_name;     /* MOSAIC (rings.c): PLAY runs; the knob page's place under ARP (0: REEL); the foot is one name, not pages */
+    uint16_t rg_ph[6], rg_open;         /* .. each reel's place in its loop, an open loop's length so far: ticks */
     uint8_t pal, day;                   /* the deck's palette (DK_PAL), and DAY: its colours for a paper ground */
 } Record;
 
@@ -254,8 +256,10 @@ static uint16_t dk_rgb(uint32_t rgb, int dim)           /* 0xRRGGBB as the panel
  * place), for NIGHT and for DAY (darker, and no white on paper) */
 #define DK_PALS 4u
 static const struct { const char *name; uint32_t lead[2][6]; } DK_PAL[DK_PALS] = {
-    {"LEADER", {{0xF2C14Eu, 0xE8603Cu, 0x5FBF8Fu, 0x4FA3D9u, 0xE9E4D4u, 0xC77DD9u},
-                {0xD39A12u, 0xCC4426u, 0x2A9464u, 0x2A78B8u, 0x4A4640u, 0x9A4FB2u}}},
+    /* Tessera's MOSAIC (yellow, blue, hot pink, green) and two more of its inks (lilac, teal); on paper sepia, navy,
+     * crimson, forest, plum, teal. With it the deck is rings and the pages are tape (rings.c) */
+    {"MOSAIC", {{0xFFD020u, 0x88C0FFu, 0xFF58B0u, 0x60FF80u, 0xC096FFu, 0x40E0D0u},
+                {0x643C08u, 0x1E328Cu, 0x8C102Eu, 0x105422u, 0x642882u, 0x005054u}}},
     {"FADED",  {{0xD9C38Au, 0xD49482u, 0x9CC2A8u, 0x9BB5CFu, 0xD8D2C4u, 0xBBA5CCu},
                 {0xA88A44u, 0xAE5E4Au, 0x5A8A6Eu, 0x5A7A9Cu, 0x6E675Cu, 0x86699Au}}},
     {"OXIDE",  {{0xE0A04Au, 0xC0583Eu, 0xA4A84Eu, 0x62A69Cu, 0xE6D3A8u, 0xB07084u},
@@ -453,11 +457,20 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
     }
 }
 
+static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);      /* rings.c: the MOSAIC look */
+static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
     int s, i;
     (void)frame;
-    rec_deck(r, px, y0, h, ink, bg);                    /* the deck; the loop wheel; a card or a setup page's label over them */
+    if (r->pal == 0u) {
+        const int bare = !r->lw_on && !r->help && !r->big;
+        if (bare && r->knobs_on) { rg_page(r, px, y0, h, bg); return; }
+        if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card, the wheel: they cover it) */
+        if (bare && !r->tabs_on) { rg_corners(r, px, y0, h, bg); return; }
+    } else rec_deck(r, px, y0, h, ink, bg);                    /* the deck; the loop wheel; a card or a setup page's label over them */
     if (r->lw_on && !r->help && !r->big) rec_wheel(r, px, y0, h, ink, bg);
     if (r->help || r->big) {
         float R = (float)r->big + 0.5f;

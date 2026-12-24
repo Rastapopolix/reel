@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Reel: the MOSAIC look (app/rings.c): the deck's rings, the pages' tape, with six full, worn reels too; and how long a
+ * frame takes beside the old deck's, on the PC. */
+#include <stdio.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+extern int fork(void); extern void _exit(int);
+extern void *memcpy(void *, const void *, unsigned);
+static uint8_t *nor;
+static uint16_t fb[240 * 240];
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t off) { memset(nor + off, 0xFF, 4096); return 0; }
+int sim_prog(uint32_t off, const uint8_t *p, uint32_t n) { while (n--) nor[off++] &= *p++; return 0; }
+int sim_read(uint32_t off, uint8_t *p, uint32_t n) { memcpy(p, nor + off, n); return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
+{
+    for (uint32_t r = 0; r < h; r++) for (uint32_t c = 0; c < w; c++) fb[(y + r) * 240u + x + c] = p[r * w + c];
+}
+static void run(uint32_t ms)                            /* the main loop and the audio, side by side */
+{
+    static int32_t out[2 * BLOCK];
+    static float owed;
+    uint32_t end = fm1_ms + ms;
+    while ((int32_t)(end - fm1_ms) > 0) {
+        uint32_t t = fm1_ms;
+        sw_cores = 2; sw_cpu_q8 = sw_cpu_peak_q8 = 182u;
+        app_frame(fm1_ms);
+        for (owed += (float)(fm1_ms - t) * 44.1f; owed >= (float)BLOCK; owed -= (float)BLOCK) app_audio_block(out, BLOCK, 0);
+    }
+}
+static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; run(40); fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; run(16); }
+static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; run(16); }
+static void key(uint32_t k, uint32_t ms) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; run(ms); fm1_in.notes &= ~(1u << k); run(16); }
+static void to(uint32_t step) { while (sw_step_now() != step) run(16); }
+
+static int checks, fails;
+static void ok(int c, const char *w) { checks++; if (!c) { fails++; printf("FAIL %s\n", w); } }
+static void fill(uint32_t each, uint32_t len, int worn)   /* every reel its own length, each notes apiece (88 in all at most) */
+{
+    for (uint32_t r = 0; r < 6; r++) {
+        rl_erase(r); rl_reel[r].len = (uint16_t)(RL_LEN[r] * RL_TPB); rl_reel[r].age = (uint16_t)(worn ? 9000u * r + 6000u : 0u);
+        for (uint32_t k = 0; k < each; k++) (void)rl_add(r, k * rl_reel[r].len / each, len, 48u + (k * 7u + r) % 30u, 20u);
+    }
+}
+static uint32_t count(uint16_t c, int x0, int y0, int x1, int y1) { uint32_t n = 0; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) n += fb[y * 240 + x] == c; return n; }
+static uint16_t ink(int s) { return rg_ink(&REC, s, 0); }
+extern long clock(void);
+static double frame_us(uint32_t pal) { static uint16_t b[240 * 120]; long t; REC.pal = (uint8_t)pal; t = clock(); for (int i = 0; i < 400; i++) { memset(b, 0, sizeof b); rec_strip(&REC, b, 0, 120, 1, 0, 0); memset(b, 0, sizeof b); rec_strip(&REC, b, 120, 120, 1, 0, 0); } t = clock() - t; REC.pal = sw_pal; return (double)t / 400.0; }
+int main(void)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    uint32_t i, n;
+    for (i = 0; i < 3u; i++) if (mmap((void *)(uintptr_t)IO[i][0], IO[i][1], PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) return 2;
+    nor = mmap(0, 0x100000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    memset(nor, 0xFF, 0x100000);
+    fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(5000);
+    ok(!sw_pal && !strcmp(DK_PAL[0].name, "MOSAIC"), "MOSAIC at power-on");
+    fill(2, 48, 0); press(SW_BTN_PLAY); run(300);        /* each reel's note at 0 sounds */
+    for (i = 0; i < 6u; i++) ok(count(ink((int)i), 124, 14 + 12 * (int)i - 4, 134, 14 + 12 * (int)i + 6) > 60u, "a sounding note: its ring thick just past the head");
+    ok(count(ink(0), 100, 100, 140, 150) > 100u && !count(ink(1), 90, 90, 150, 150), "the middle: the chosen reel, in its ink");
+    knob[K_RL_RING] = 3; run(200);
+    ok(count(ink(3), 100, 100, 140, 150) > 100u && count(ink(3), 0, 222, 60, 240) > 40u, "D chosen: the middle and the words in D's ink");
+    sw_page = PG_REEL; turn(1, 1); run(300);
+    ok(REC.knobs_on && !REC.k_page && count(rg_ink(&REC, 6, 0), 0, 22, 60, 94) > 150u, "REEL: the knob turned in ACCENT");
+    ok(count(ink(3), 26, 104, 240, 170) > 200u, "REEL: the chosen reel large"); 
+    for (n = 0, i = 0; i < 6u; i++) if (i != 3u) n += count(ink((int)i), 26, 174, 240, 216) > 30u;
+    ok(n == 5u, "REEL: the other five under it");
+    sw_page = PG_REEL2; turn(1, 1); run(300);
+    for (n = 0, i = 0; i < 6u; i++) n += count(ink((int)i), 26, 104 + (int)i * 56 / 3, 240, 118 + (int)i * 56 / 3) > 60u;
+    ok(n == 6u && REC.k_page, "REEL 2: all six strips, each on its row");
+    knob[K_RL_RING] = 0; sw_page = PG_DECK; run(9000);
+    fill(14, 30, 1); rl_reel[2].flags |= RLF_REV; rl_reel[4].speed = 26; rl_reel[5].flags |= RLF_FROZEN;
+    for (i = 0; i < 40u; i++) { sw_page = i & 1u ? PG_REEL : i & 2u ? PG_WEAR : PG_DECK; if (sw_page != PG_DECK) turn(1 + (i >> 2) % 4u, i & 8u ? 3 : -3); run(700); }   /* (anything out of bounds: the sanitizers') */
+    for (i = 0; i < 6u; i++) { rl_erase(i); rl_reel[i].len = i & 1u ? 1u : RL_TICKS; rl_reel[i].speed = 25u + (i & 1u); (void)rl_add(i, 0, i & 1u ? 1u : RL_TICKS, 127, 31); }
+    sw_page = PG_REEL; turn(1, 1); run(500); sw_page = PG_WEAR; turn(1, 1); run(500);
+    ok(1, "a loop of one tick, one of 170 beats, at DOUBLE and HALF: drawn");
+    sw_page = PG_DECK; fill(14, 30, 1); run(9000);
+    ok(!REC.knobs_on, "the deck again");
+    {   double a = frame_us(0), b = frame_us(1), c; REC.knobs_on = 1; REC.k_page = 0; c = frame_us(0); REC.k_page = 1; { double d = frame_us(0); REC.knobs_on = 0;
+        printf("  a frame on this PC, six full reels: rings %.0f us, REEL %.0f, six strips %.0f; the old deck %.0f\n", a, c, d, b); } }
+    printf("mosaic_test: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
