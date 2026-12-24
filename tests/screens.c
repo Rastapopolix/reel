@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     memset(nor, 0xFF, 0x100000);
     
     SCENE(demo(6); press(SW_BTN_PLAY); run(9000); shot("screen-deck");
-          sw_page = PG_REEL; turn(1, 1); run(250); shot("screen-ring");
+          sw_page = PG_REEL; turn(1, 1); turn(1, -1); fm1_in.enc_steps[1] += 1; run(266); shot("screen-ring");
           run(2500); press(SW_BTN_PLAY); run(800); turn(2, 9); run(400); shot("screen-head");
           sw_page = PG_REEL2; turn(2, 4); run(300); shot("screen-reel2");
           sw_page = PG_REEL3; turn(3, 4); run(300); shot("screen-reel3");

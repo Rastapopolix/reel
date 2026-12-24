@@ -33,7 +33,7 @@ power-on screen, on the ABOUT page (the last under GLO) and at the foot of the P
 The install page shows the newest one's. Give the number when you report something.
 
 > **In short:** play a phrase and press the first black key (**ADD**): it is a loop. Play another, press ADD again.
-> Or hold **SAVE** and press **ARP** (AUTO) and press PLAY for a piece that plays itself. RING (ARP, KNOB 1) brings a
+> Or hold **SAVE** and press **ARP** (AUTO) and press PLAY for a piece that plays itself. ALGORITHM turns the ring and brings a
 > reel to the top, and the pages show and set that one. Tap **SAVE** to keep it all.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The deck](#the-deck) ·
@@ -74,9 +74,9 @@ Your presets stay when you install a newer Reel.
    length of its own, so the two never line up the same way twice.
 3. **Or let it play itself.** Hold **SAVE** and press **ARP**: `AUTO ON`. With PLAY running, a loop appears at once and
    another every 8 bars, a note or two each, from the same scale.
-4. **Choose a reel.** Press **ARP** for the REEL page and turn KNOB 1 (RING). The ring swings round and the reel you
+4. **Choose a reel.** Turn **ALGORITHM**, on any page. The ring swings round and the reel you
    choose comes to the top, under the head. The pages under ARP, EDIT and ENV now show that reel, and the keys play
-   its sound. Turning RING changes nothing you hear from the reels.
+   its sound. Turning the ring changes nothing you hear from the reels, and the page you are on stays.
 5. **Shape it.** Press **EDIT** for its SOUND, TONE, ATTACK and RELEASE. ARP twice for REEL 2: SPEED plays the reel
    slower and lower or faster and higher, as a tape does, and DRIFT lets it slide slowly against the others.
 6. **Let it wear.** Press **ENV**: WEAR ages the reel each pass. It grows darker and less steady, drops notes, and
@@ -303,7 +303,7 @@ home, playing his flute.
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on, stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | CHORD, from any page. |
+| **ALGORITHM** | Turns the ring of reels, from any page, the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the head. The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
 | **PRESETS** | The SOUND of the reel at the top, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |
@@ -351,7 +351,7 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 
 Each page has four knobs, KNOB 1 to KNOB 4 from left to right.
 
-**Whose setting is it?** The pages under ARP, EDIT and ENV's WEAR show and set the **reel at the top**: turn RING and they
+**Whose setting is it?** The pages under ARP, EDIT and ENV's WEAR show and set the **reel at the top**: turn ALGORITHM and they
 show the next one's. DECK AGE and every other page are for the whole deck. FREEZE, AGE and the rest of a reel's own
 settings are part of the tape, and a preset keeps them with it.
 
@@ -379,11 +379,11 @@ The deck as a whole, at power-on's page.
 
 ### ARP: REEL
 
-<p align="center"><img src="img/screen-ring.png" width="240" alt="The REEL page while RING turns: the chosen reel swinging to the top, the others dimmed, the dials RING, HEAD, PTCH and NLEN in the corners"></p>
+<p align="center"><img src="img/screen-ring.png" width="240" alt="The REEL page while ALGORITHM turns the ring: the chosen reel swinging to the top, the others dimmed, the dials LVL, HEAD, PTCH and NLEN in the corners"></p>
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | RING | Turns the ring the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the head. It never changes the reels' sound. The keys then play as that reel sounds. |
+| 1 | REEL LEVEL | How loud the reel at the top plays. ALGORITHM picks the reel. |
 | 2 | HEAD | Stopped: winds the top reel's tape past the head, a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
 | 3 | PITCH | The note at the head. Turned up from NONE it writes a note there, at the last pitch you wrote (C4 at first); then it is that note's pitch. Back to NONE: the note is gone. |
 | 4 | NOTE LENGTH | How long the note at the head is held, in 16ths. |
@@ -400,14 +400,14 @@ The deck as a whole, at power-on's page.
 
 ### ARP a third time: REEL 3
 
-<p align="center"><img src="img/screen-reel3.png" width="240" alt="The REEL 3 page: LVL, PAN, ESND and RSND"></p>
+<p align="center"><img src="img/screen-reel3.png" width="240" alt="The REEL 3 page: PAN, ESND, RSND and RING"></p>
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | REEL LEVEL | How loud the reel plays. |
-| 2 | REEL PAN | Where it sits, from L10 to MID to R10. |
-| 3 | ECHO SEND | How much of it goes into the echoes. |
-| 4 | REVERB SEND | How much of it goes into the reverb. |
+| 1 | REEL PAN | Where it sits, from L10 to MID to R10. |
+| 2 | ECHO SEND | How much of it goes into the echoes. |
+| 3 | REVERB SEND | How much of it goes into the reverb. |
+| 4 | RING | The reel at the top, as ALGORITHM picks it. It is here so that a MIDI controller can turn it (FADERS). |
 
 ### EDIT: VOICE
 
@@ -550,7 +550,7 @@ it passes, and where it comes to rest the note there plays.
 
 ### SEL again: CHORD
 
-What a key plays in CHORDS mode. ALGORITHM turns CHORD from any page. Turn one of these while the keys play single notes
+What a key plays in CHORDS mode. Turn one of these while the keys play single notes
 and KEYS MODE goes to CHORDS (unless the pulse has chords, which then change).
 
 | Knob | Setting | What it does |
@@ -754,7 +754,7 @@ replaces all seven in the simulator. A damaged file changes nothing.
 
 - **Ambient from nothing:** SAVE + ARP, PLAY, DENSITY 1 or 2, one reel on SINE and one on BELL, REVERB up. Leave it
   running.
-- **Six sounds:** set each reel's SOUND, TONE and PAN once (turn RING, then EDIT and REEL 3). They stay with the reel
+- **Six sounds:** set each reel's SOUND, TONE and PAN once (turn ALGORITHM, then EDIT and REEL 3). They stay with the reel
   when its loop is erased or AUTO replaces it, so a piece keeps its colours.
 - **Plucks and pads:** a note sounds as long as it is held, then fades by RELEASE. For plucks: BELL or FM, ATTACK all the way
   down, RELEASE around 0.5 to 1 s, and *tap* the keys as you record (or set NOTE LENGTH on REEL to a 16th). For pads: PAD or
@@ -762,7 +762,7 @@ replaces all seven in the simulator. A damaged file changes nothing.
   play the loop yourself; REPLY keeps the lengths you played.
 - **Phasing:** play a short phrase, ADD, then TWIN. The last black key drops the twin out and back in. Or slip a loop by
   hand with HEAD while it plays.
-- **Play over what is there:** the keys play as the reel at the top sounds. Turn RING to an empty reel to give your
+- **Play over what is there:** the keys play as the reel at the top sounds. Turn ALGORITHM to an empty reel to give your
   line a sound of its own.
 - **Let a piece age:** WEAR on every reel, FREEZE the one you want to keep. The others thin out and fall away.
 - **An old tape:** hold the AGE macro and turn all four knobs a little. FREEZE keeps it.

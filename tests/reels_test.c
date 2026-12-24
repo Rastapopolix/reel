@@ -75,9 +75,12 @@ int main(void)
         char v[16];
         ok(!K_ID[K_RL_RING] && !K_ID[K_RL_PLACE] && !K_ID[K_RL_PITCH] && !K_ID[K_RL_LEN] && sw_no_macro(K_RL_PITCH), "REEL's knobs: not settings (the tape is saved), no macro aims there");
         sw_page = PG_REEL; frame();
-        fm1_in.enc_steps[2] = 1; frame(); fm1_in.enc_steps[2] = 0; frame();
+        sw_page = PG_SPACE; sw_turned = K_CHORUS + 1u; sw_turned_ms = fm1_ms; frame(); fm1_in.enc_steps[1] = 1; frame(); fm1_in.enc_steps[1] = 0; frame(); frame(); frame();
+        ok(sw_page == PG_SPACE && sw_turned == K_CHORUS + 1u && REC.knobs_on && !strcmp(REC.k_tabs[0], "REEL F") && REC.dk_dim, "ALGORITHM: the ring, from any page; the page and its dials stay, the foot names the reel");
+        for (int q = 0; q < 100; q++) frame();
+        ok(!REC.dk_dim && !strcmp(REC.k_tabs[0], "SPACE"), "a moment later: the page's foot again"); sw_page = PG_REEL; frame();
         ok(knob[K_RL_RING] == 5u, "RING right: the ring turns right (clockwise), F comes up from the left, round past A");
-        fm1_in.enc_steps[2] = -3; frame(); fm1_in.enc_steps[2] = 0; frame();
+        fm1_in.enc_steps[1] = -3; frame(); fm1_in.enc_steps[1] = 0; frame();
         ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING left three: the ring turns left, C at the top");
         sw_val_text(K_RL_PLACE, v); ok(!strcmp(v, "EMPTY"), "an empty reel: PLACE EMPTY");
         knob[K_RL_PITCH] = 1; frame(); frame();
