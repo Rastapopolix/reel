@@ -248,7 +248,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td><b>FX</b></td><td>ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix</td></tr>
 <tr><td><b>SEQ</b></td><td>REC, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse</td></tr>
 <tr><td><b>SEL</b></td><td>KEYS, CHORD: what the keys play</td></tr>
-<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, ABOUT</td></tr>
+<tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, CROW, JF, ABOUT</td></tr>
 <tr><td><b>PLAY</b></td><td>The reels and the pulse on and off. Lit while they run.</td></tr>
 <tr><td><b>REC</b></td><td>Records onto the reel at the top (<a href="#rec-record-onto-the-reel-at-the-top">REC</a>). On PULSE and STEPS: into the pulse.</td></tr>
 <tr><td><b>SAVE</b> (tapped)</td><td>The PRESETS page; tapped again, back to the page before (<a href="#presets">Presets</a>). Lit while it shows.</td></tr></table></div>
@@ -415,8 +415,8 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td>2</td><td>SPREAD</td><td>CLOSE, DROP 2, OPEN or WIDE: how far apart its notes are.</td></tr>
 <tr><td>3</td><td>INVERSION</td><td>Moves the lowest notes up an octave, one a step.</td></tr>
 <tr><td>4</td><td>NOTES</td><td>How many notes a SCALE chord has, 1 to 6. Turning it sets CHORD to SCALE.</td></tr></table></div>
-<h3 id="glo-perform-faders-usb-in-and-midi-out">GLO: PERFORM, FADERS, USB IN and MIDI out</h3>
-<p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>). MIDI (GLO a fourth time) sends Reel's clock and notes to other gear: see <a href="#midi-out">MIDI out</a>.</p>
+<h3 id="glo-perform-faders-usb-in-midi-out-crow-and-jf">GLO: PERFORM, FADERS, USB IN, MIDI out, CROW and JF</h3>
+<p>PERFORM sets the macros (<a href="#performance-macros">Performance macros</a>). FADERS links a MIDI controller (<a href="#midi">MIDI</a>). MIDI (GLO a fourth time) sends Reel's clock and notes to other gear: see <a href="#midi-out">MIDI out</a>. CROW and JF, after it, play a eurorack: see <a href="#crow-and-just-friends">crow and Just Friends</a>.</p>
 <p><b>USB IN</b> (GLO a third time) puts a computer's audio through the echoes, the reverb and the tape. Connected over USB, the FM-1 shows up as a sound device: play into <b>Reel In</b> (a drum loop, a vocal, a whole track) and it comes out of the FM-1 with them. The computer can also record Reel from <b>Reel Out</b>.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -486,6 +486,31 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <h3 id="usb-host">USB HOST</h3>
 <p>Hold <b>SAVE</b> and press <b>SEQ</b>: the USB-C port becomes the host of a USB MIDI device (a synth, a drum machine, a USB-to-MIDI cable into DIN or TRS gear), as Tessera's USB HOST does. MIDI OUT's clock and notes then go to that device instead of a computer, so Reel is the clock master; the device's own MIDI (notes, a clock) comes in as from a computer. Up to four devices, on a powered hub: KEYS OUT names the one the notes go to. The corner says what the port found: <code>HOST ON</code>, <code>MIDI OK</code> (a device found), <code>NO MIDI</code> (it isn't a USB MIDI device), <code>LOW SPD</code> (too old a device: not supported) or <code>LOST</code>, and the foot reads <code>USB HOST</code> while one is connected (<code>HOST: NONE</code> before). <b>SAVE + SEQ</b> again: <code>NO HOST</code>, back to the computer.</p>
 <ul><li><b>Power:</b> the FM-1 doesn't power the device. Give it its own supply or batteries, or use a powered USB hub: the FM-1 into the hub's upstream port, the devices into the others, the hub's supply charging the FM-1 too. Up to four devices, behind up to two hubs.</li><li><b>Never kept:</b> every start is a device again, so the computer, the install page and updates always find the FM-1.</li><li><b>No computer meanwhile:</b> USB IN, Reel Out and USB CLOCK need the computer and are off while the port is a host. A computer is a host too: with USB HOST on, don't plug the FM-1 into one.</li></ul>
+<h3 id="crow-and-just-friends">crow and Just Friends</h3>
+<p class="shot"><img class="pix" src="../img/screen-crow.png" alt="CROW: OUT1 PITCH, OUT2 GATE, OUT3 ROUND A, OUT4 SWAY"> <img class="pix" src="../img/screen-jf.png" alt="JF: REELS, no transpose, level 20, HELD"></p>
+<p>With a monome <b>crow</b> in your modular, Reel sends control voltages from its reels, and plays <b>Just Friends</b> over crow's ii bus. It is new, and not yet tried with every setup.</p>
+<ol><li>Patch nothing yet. Connect the FM-1 to a <b>powered</b> USB hub's upstream port, and crow's USB to the hub.</li><li>For Just Friends, join crow and Just Friends with an ii cable (check which side is ground on both). Set its switch to <b>sound</b>, not shape: on shape the same command starts another mode. Listen at MIX.</li><li>Hold <b>SAVE</b> and press <b>SEQ</b> for USB HOST. The corner says <code>CROW OK</code>.</li><li>Press <b>GLO</b> until <b>CROW</b> or <b>JF</b> shows. The foot reads <code>CROW FOUND</code>, or <code>NO CROW</code>, or <code>USB HOST OFF</code>.</li></ol>
+<p>Setting the first of these takes crow over: its own script stops until crow is powered off and on. While all of them are OFF, Reel sends crow nothing.</p>
+<p><b>CROW</b>: KNOB 1-4 are crow's outputs 1-4, each one of these:</p>
+<div class="tbl"><table>
+<tr><th>Setting</th><th>What the output sends</th></tr>
+<tr><td>OFF</td><td>Nothing (0 V).</td></tr>
+<tr><td>SWAY</td><td>SWAY's slow wave, -5 to 5 V with SWAY DEPTH all the way up.</td></tr>
+<tr><td>CLOCK, BEAT</td><td>A 5 V pulse each 16th, or each beat, while PLAY runs.</td></tr>
+<tr><td>START</td><td>One pulse when PLAY starts, to reset a sequencer.</td></tr>
+<tr><td>PITCH</td><td>The reel's latest note at 1 V an octave, C3 (MIDI note 48) at 0 V, with the reel's SPEED and a worn tape's waver.</td></tr>
+<tr><td>GATE</td><td>5 V while a note of the reel sounds. Notes that overlap hold it up: use TRIG to hear each.</td></tr>
+<tr><td>TRIG</td><td>A short pulse at each note.</td></tr>
+<tr><td>ROUND</td><td>A short pulse each time the reel comes round to its start. Six reels of different lengths make six clocks that drift against each other.</td></tr></table></div>
+<p>PITCH, GATE, TRIG and ROUND alone follow the reel at the top, so ALGORITHM changes which reel your patch hears. With a letter (<b>PITCH A</b> to <b>PITCH F</b>, and so on) they stay with that reel.</p>
+<p><b>JF</b>: the reels on Just Friends, reel A on its first voice (IDENTITY), F on its sixth.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>JUST FRIENDS</td><td><b>REELS</b> puts Just Friends in its synth mode and plays the reels' notes on it. <b>OFF</b> gives it back.</td></tr>
+<tr><td>2</td><td>JF TRANSPOSE</td><td>Up to two octaves down or up, in semitones.</td></tr>
+<tr><td>3</td><td>JF LEVEL</td><td>How loud it plays, OFF to 20.</td></tr>
+<tr><td>4</td><td>JF NOTES</td><td><b>HELD</b>: each note is let go when the reel lets it go. <b>PLUCK</b>: it only strikes, and Just Friends lets the note fall.</td></tr></table></div>
+<ul><li><b>One voice a reel:</b> when a reel plays two notes at once, Just Friends plays the last. Put a chord's notes on different reels.</li><li><b>Only the modular:</b> turn REELS LEVEL down on MIX. What crow and Just Friends get doesn't change.</li><li>A dropout on a worn tape drops the note for crow and Just Friends too, and STOP and the mutes let everything go. A note that is already sounding doesn't follow DECK SPEED; the next one does.</li><li>The keys and the pulse go to neither. They have <a href="#midi-out">MIDI out</a>.</li><li>These settings belong to the FM-1, as MIDI's do: kept at power-off, in no preset.</li></ul>
 <h2 id="filming-it-the-simulator-and-your-fm-1">Filming it: the simulator and your FM-1</h2>
 <p>The <a href="../sim/">simulator</a> runs the whole of Reel in the browser, and your FM-1 can play it. Plug the FM-1 into the computer, switch the simulator on and tick <b>AN FM-1 ON USB</b>: its knobs, buttons and keys play the page as well as the FM-1 itself (PANEL, Tessera's platform; the page asks once a second and the FM-1 answers).</p>
 <ul><li><b>ONLY THE SIMULATOR</b> (SIM CONTROL): the FM-1 stops and plays only the page. Its screen says so. To take it back, hold FX + GLO for a second and let go; closing the page or unplugging does it too. Never kept: every start without it.</li><li><b>RECORD</b> films the page: the screen at four times its size, pixel for pixel, and the sound, as a video file. Beside it comes a <b>take</b> (<code>.take.gz</code>, under a MB): the simulator exactly as it was when you pressed RECORD, and everything played since, from the FM-1, the page or MIDI IN. <code>node tools/replay.mjs TAKE.take.gz OUT.mp4</code> (in this repository) plays it again through the same code: the same screens and sound, to the bit, at any size or frame rate. Send the take, not the video.</li></ul>

@@ -314,7 +314,7 @@ home, playing his flute.
 | **FX** | ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix |
 | **SEQ** | REC, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse |
 | **SEL** | KEYS, CHORD: what the keys play |
-| **GLO** | PERFORM, FADERS, USB IN, MIDI, ABOUT |
+| **GLO** | PERFORM, FADERS, USB IN, MIDI, CROW, JF, ABOUT |
 | **PLAY** | The reels and the pulse on and off. Lit while they run. |
 | **REC** | Records onto the reel at the top ([REC](#rec-record-onto-the-reel-at-the-top)). On PULSE and STEPS: into the pulse. |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
@@ -560,10 +560,10 @@ and KEYS MODE goes to CHORDS (unless the pulse has chords, which then change).
 | 3 | INVERSION | Moves the lowest notes up an octave, one a step. |
 | 4 | NOTES | How many notes a SCALE chord has, 1 to 6. Turning it sets CHORD to SCALE. |
 
-### GLO: PERFORM, FADERS, USB IN and MIDI out
+### GLO: PERFORM, FADERS, USB IN, MIDI out, CROW and JF
 
 PERFORM sets the macros ([Performance macros](#performance-macros)). FADERS links a MIDI controller ([MIDI](#midi)).
-MIDI (GLO a fourth time) sends Reel's clock and notes to other gear: see [MIDI out](#midi-out).
+MIDI (GLO a fourth time) sends Reel's clock and notes to other gear: see [MIDI out](#midi-out). CROW and JF, after it, play a eurorack: see [crow and Just Friends](#crow-and-just-friends).
 
 **USB IN** (GLO a third time) puts a computer's audio through the echoes, the reverb and the tape. Connected over USB, the FM-1 shows up as a sound
 device: play into **Reel In** (a drum loop, a vocal, a whole track) and it comes out of
@@ -726,6 +726,54 @@ device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot rea
 - **Never kept:** every start is a device again, so the computer, the install page and updates always find the FM-1.
 - **No computer meanwhile:** USB IN, Reel Out and USB CLOCK need the computer and are off while the port is a host.
   A computer is a host too: with USB HOST on, don't plug the FM-1 into one.
+
+### crow and Just Friends
+
+<p align="center"><img src="img/screen-crow.png" width="240" alt="CROW: OUT1 PITCH, OUT2 GATE, OUT3 ROUND A, OUT4 SWAY"> <img src="img/screen-jf.png" width="240" alt="JF: REELS, no transpose, level 20, HELD"></p>
+
+With a monome **crow** in your modular, Reel sends control voltages from its reels, and plays **Just Friends** over
+crow's ii bus. It is new, and not yet tried with every setup.
+
+1. Patch nothing yet. Connect the FM-1 to a **powered** USB hub's upstream port, and crow's USB to the hub.
+2. For Just Friends, join crow and Just Friends with an ii cable (check which side is ground on both). Set its switch to
+   **sound**, not shape: on shape the same command starts another mode. Listen at MIX.
+3. Hold **SAVE** and press **SEQ** for USB HOST. The corner says `CROW OK`.
+4. Press **GLO** until **CROW** or **JF** shows. The foot reads `CROW FOUND`, or `NO CROW`, or `USB HOST OFF`.
+
+Setting the first of these takes crow over: its own script stops until crow is powered off and on. While all of them are
+OFF, Reel sends crow nothing.
+
+**CROW**: KNOB 1-4 are crow's outputs 1-4, each one of these:
+
+| Setting | What the output sends |
+| --- | --- |
+| OFF | Nothing (0 V). |
+| SWAY | SWAY's slow wave, -5 to 5 V with SWAY DEPTH all the way up. |
+| CLOCK, BEAT | A 5 V pulse each 16th, or each beat, while PLAY runs. |
+| START | One pulse when PLAY starts, to reset a sequencer. |
+| PITCH | The reel's latest note at 1 V an octave, C3 (MIDI note 48) at 0 V, with the reel's SPEED and a worn tape's waver. |
+| GATE | 5 V while a note of the reel sounds. Notes that overlap hold it up: use TRIG to hear each. |
+| TRIG | A short pulse at each note. |
+| ROUND | A short pulse each time the reel comes round to its start. Six reels of different lengths make six clocks that drift against each other. |
+
+PITCH, GATE, TRIG and ROUND alone follow the reel at the top, so ALGORITHM changes which reel your patch hears. With a
+letter (**PITCH A** to **PITCH F**, and so on) they stay with that reel.
+
+**JF**: the reels on Just Friends, reel A on its first voice (IDENTITY), F on its sixth.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | JUST FRIENDS | **REELS** puts Just Friends in its synth mode and plays the reels' notes on it. **OFF** gives it back. |
+| 2 | JF TRANSPOSE | Up to two octaves down or up, in semitones. |
+| 3 | JF LEVEL | How loud it plays, OFF to 20. |
+| 4 | JF NOTES | **HELD**: each note is let go when the reel lets it go. **PLUCK**: it only strikes, and Just Friends lets the note fall. |
+
+- **One voice a reel:** when a reel plays two notes at once, Just Friends plays the last. Put a chord's notes on different reels.
+- **Only the modular:** turn REELS LEVEL down on MIX. What crow and Just Friends get doesn't change.
+- A dropout on a worn tape drops the note for crow and Just Friends too, and STOP and the mutes let everything go. A note
+  that is already sounding doesn't follow DECK SPEED; the next one does.
+- The keys and the pulse go to neither. They have [MIDI out](#midi-out).
+- These settings belong to the FM-1, as MIDI's do: kept at power-off, in no preset.
 
 ## Filming it: the simulator and your FM-1
 

@@ -27,6 +27,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/reels_test
 	python3 tests/app_host.py tests/midiout_test.c build/midiout_test
 	./build/midiout_test
+	python3 tests/app_host.py tests/crow_test.c build/crow_test
+	./build/crow_test
 	python3 tests/app_host.py tests/mark_test.c build/mark_test
 	./build/mark_test
 	python3 tests/app_host.py tests/record_test.c build/record_test
