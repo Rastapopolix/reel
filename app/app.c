@@ -23,7 +23,7 @@
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Reel out to it */
 #define UH_NAME8_TEST 1                     /* (usb_host.c uh_name8: the devices' names in 8 letters, as Tessera MIDI shows them) */
 #ifndef CW_STAGE
-#define CW_STAGE 2
+#define CW_STAGE 3
 #endif
 #define UH_CDC 1
 #define UH_MULTI 1                          /* (the host: up to four devices on a hub at once, each part to its own: PARTS, LANES) */
