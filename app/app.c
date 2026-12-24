@@ -22,6 +22,10 @@
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Reel out to it */
 #define UH_NAME8_TEST 1                     /* (usb_host.c uh_name8: the devices' names in 8 letters, as Tessera MIDI shows them) */
+#ifndef CW_STAGE
+#define CW_STAGE 1
+#endif
+#define UH_CDC 1
 #define UH_MULTI 1                          /* (the host: up to four devices on a hub at once, each part to its own: PARTS, LANES) */
 #define MELODEE_USB_HOST 1                  /* SAVE + SEQ: the USB-C port as the host of a USB MIDI device (Reel the clock
                                              * and notes master); never saved: every start talks to a computer first */
@@ -2182,8 +2186,10 @@ static float rl_rndf(void) { return (float)(rl_rnd() >> 8) * (1.0f / 16777216.0f
 static float rl_wow[RL_REELS];                          /* each reel's wow, a slow wobble's phase */
 /* REELS OUT (MIDI's fourth): the reels' notes out on that channel (or each reel on its own), to where KEYS OUT sends
  * (else to all), each held as long as it sounds; STOP sends every one's off */
+#include "crow.c"
 static void rl_mo_on(uint32_t reel, uint32_t note, float vel, float hold_s)
 {
+    cw_note(reel, note, vel, mo_blocks(hold_s));
     uint32_t c = sw_kv[K_MO_REELS];
     if (c) mo_note((c > MO_REELS_EACH ? c - MO_REELS_EACH + reel : c) - 1u, sw_kv[K_MO_CHORDS] != MO_OFF ? mo_bits(sw_kv[K_MO_CHORDS] - 1u) : 0u, note, vel, mo_blocks(hold_s), 0);
 }
@@ -2262,6 +2268,7 @@ static void rl_block(uint32_t f)                        /* audio: a block of BLO
         }
         rl_wow[i] += 6.2831853f * 0.3f * (float)BLOCK / 44100.0f;
         if (rl_wow[i] > 6.2831853f) rl_wow[i] -= 6.2831853f;
+        if (p1 >= fl) cw_round(i);
         while (p1 >= fl) p1 -= fl;
         rl_ph[i] = p1;
     }
@@ -2283,8 +2290,10 @@ static void rl_place_turn(int32_t st)
 /* REEL: PITCH and LENGTH show the note at the head of the reel at the top and, turned, write it: PITCH from NONE puts
  * a note there (the last pitch written, held a beat; an empty reel gets its own ODD length first: 13 .. 31 beats);
  * PITCH back to NONE takes it away */
+static void cw_frame(void);
 static void rl_head_frame(void)                         /* main loop */
 {
+    cw_frame();
     static uint8_t kp, kl, last = 37u;                  /* (the knobs as last shown or written; the last pitch, C4) */
     static uint32_t shown = 0xFFFFFFFFu;
     uint32_t r = knob[K_RL_RING] % RL_REELS, q = RL_TPB / 4u, at = r << 16 | rl_cur[r], f;
@@ -2748,7 +2757,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             }
         }
         mo_block();
-        rl_block(f);                                    /* the reels */
+        rl_block(f); cw_block();                                    /* the reels */
         usb_in_take(j);
         sw_render();
         sw_vis_turn(f);
