@@ -182,7 +182,7 @@ int main(int argc, char **argv)
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
     BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == dk_rgb(0x6B4A2Eu, 0); ok(k > 3000u, "power-on: the deck, its reels of brown tape");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
-    BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 500u && k < 15000u, "then the main screen"));
+    BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == rg_ink(&REC, 0, 0); ok(k > 500u && k < 15000u, "then the main screen, in reel A's ink"));
     {   /* DAY: on a chip with nothing saved, then beside presets (below) */
         static uint8_t blank[0x100000]; memcpy(blank, C->nor, sizeof blank);
         BOOT(S[0] = snap(); sw_page = PG_AGEING; frames(150); uint16_t night = fb[0];
