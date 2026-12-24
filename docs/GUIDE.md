@@ -162,7 +162,7 @@ and a knob is FINE, OCT+ and a knob its help. A quick tap (under 0.4 s) moves th
 | --- | --- | --- | --- |
 | 1 (F#) | OP1 | **ADD** | What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. With **SAVE** held: what it heard is forgotten, for a new take. |
 | 2 (G#) | OP2 | **FREEZE** | The reel stops ageing where it is, or ages again. Lit while it is frozen. With **SAVE** held: all of them. |
-| 3 (A#) | OP3 | **TWIN** | The reel copied onto a free one, running a little fast (TWIN DRIFT, on REC), so the two drift apart and back. |
+| 3 (A#) | OP3 | **TWIN** | The reel copied onto a free one, running a little fast (TWIN DRIFT, on REC), so the two drift apart and back. With **SAVE** held: the copy runs the other way ([REVERSE](#reverse)). |
 | 4 (C#) | OP4 | **ERASE** | The reel's tape taken off. Its sound, level and pan stay for the next loop. With **SAVE** held: INIT ([below](#buttons-and-knobs)). |
 | 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | AGE, TAPE, SPACE, SPEED, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **MUTE** | Every reel falls silent, or comes back. They run on meanwhile, and the keys and the pulse still sound. |
@@ -333,6 +333,7 @@ home, playing his flute.
 | ADD (OP1) | Forget what ADD heard: the next take starts clean (`FORGOT`) |
 | ERASE (OP4) | INIT; twice: a new, empty tape |
 | FREEZE (OP2) | Every reel frozen, or all thawed |
+| TWIN (OP3) | A twin running the other way (`RTWIN`, [REVERSE](#reverse)) |
 | ARP | AUTO on or off |
 | PLAY (while it runs) | BRAKE |
 | GLO | The other look: NIGHT or DAY |
@@ -396,13 +397,27 @@ The deck as a whole, at power-on's page.
 
 ### ARP again: REEL 2
 
-<p align="center"><img src="img/screen-reel2.png" width="240" alt="The REEL 2 page: SPD, DRFT and LOOP"></p>
+<p align="center"><img src="img/screen-reel2.png" width="240" alt="The REEL 2 page: SPD, DRFT, LOOP and DIR"></p>
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | REEL SPEED | The reel's speed, as a tape's: pitch and time together. HALF is an octave down and twice as long, DOUBLE an octave up and half as long, and the steps between are semitones. NORMAL in the middle. A reel at another speed has passes of another length, so it moves against the others. |
 | 2 | DRIFT | Runs the reel a little fast, up to 1 %, so it slides slowly against the others. OFF: in step. |
 | 3 | LOOP LENGTH | The reel's loop, 1 to 170 beats. Its notes stretch or squeeze with it. On an empty reel: just its length. |
+| 4 | DIRECTION | FORWARD, or REVERSE: the reel plays backwards, as a tape turned round ([below](#reverse)). |
+
+#### REVERSE
+
+A reversed reel plays its loop as a mirror: the last note first, each note's end where its start was. And each note is
+turned round as a tape's would be: it swells in over what was its RELEASE (up to 4 seconds, starting that much early)
+and stops as quickly as it began, so a bell or a piano comes back as that sucked-in, backwards sound. The spool turns the
+other way on the deck. The keys still play the reel's sound forwards.
+
+- **REC** onto a reversed reel writes each note at the mirror, so it comes back when you played it, swelling in. **ADD**
+  puts your phrase on as you played it, and a reversed reel then plays it backwards: play a phrase, ADD it, turn
+  DIRECTION to REVERSE.
+- DIRECTION belongs to the reel, as its sound does: ERASE keeps it, and a preset saves it.
+- **SAVE + TWIN** makes a twin running the other way: the loop and its mirror together, drifting apart and back.
 
 ### ARP a third time: REEL 3
 

@@ -17,7 +17,7 @@
 #define RL_SPEEDS 27u                                   /* SPEED: 0 .. 24 the semitones -12 .. +12 (12: as played), 25 HALF, 26 DOUBLE */
 #define RL_SPEED0 12u
 #define RL_AGE_MAX 0xFFFFu
-enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_ALL = 7 };
+enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_REV = 8, RLF_ALL = 15 };   /* (REV: DIRECTION, it plays backwards) */
 static const uint8_t RL_LEN[RL_REELS] = {13, 17, 19, 23, 29, 31};   /* the ODD lengths, in beats: a reel's own (A .. F), primes so none line up */
 
 typedef struct { uint16_t at, len; uint8_t note, vel; } RlNote;  /* at: from the loop's start; len: held; note: MIDI */
@@ -33,6 +33,7 @@ typedef struct {
 static RlReel rl_reel[RL_REELS] REC_POOL;
 static RlNote rl_note[RL_NOTES] REC_POOL;
 static uint16_t rl_cur[RL_REELS] REC_POOL;               /* REEL's PLACE: where each reel's head is when stopped, in 16ths */
+static volatile float rl_tail[RL_REELS];               /* REVERSE: each reel's swell before a note, ticks (app.c rl_block; the screen's marks) */
 static volatile float rl_ph[RL_REELS];                  /* each reel's playhead, ticks, 0 .. its length (app.c rl_block: the audio's;
                                                          * the screen turns its spool by it, HEAD slips it) */
 /* SPEED: a tape's, pitch and time together. 0 .. 24: -12 .. +12 semitones (2^(s/12)), 25 HALF, 26 DOUBLE */
@@ -106,13 +107,13 @@ static int rl_at_head(uint32_t r)                      /* the place in reel r's 
     return -1;
 }
 /* reel r's tape taken off: no loop, no notes, new again, at the speed it is played. What belongs to the reel and not
- * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends and WEAR, so the next loop on it sounds as you set it */
+ * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends, WEAR and DIRECTION, so the next loop on it sounds as you set it */
 static void rl_erase(uint32_t r)
 {
     RlReel *e = &rl_reel[r % RL_REELS];
     while (r < RL_REELS && e->n) rl_del(r, e->n - 1u);
     if (r >= RL_REELS) return;
-    e->len = 0; e->age = 0; e->flags = 0; e->speed = RL_SPEED0; e->drift = 0;
+    e->len = 0; e->age = 0; e->flags &= RLF_REV; e->speed = RL_SPEED0; e->drift = 0;
 }
 static volatile float rl_clock;                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
 static volatile uint32_t rl_pulses;                     /* a MIDI clock's pulses followed (24 a beat: a reel's ticks) */
