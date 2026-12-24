@@ -187,9 +187,11 @@ function drawReels(pct) {
       dc.fillStyle = c; dc.beginPath(); dc.arc(sx, sy, Math.max(hub, r1 - 2), 0, Math.PI * 2); dc.fill();
       if (w >= 1 && !going) for (const f of TICKS[i]) {               /* the notes, once a reel is whole */
         const b = th + ph + (Math.PI * 2 - 2 * ph) * f;
-        dc.strokeStyle = INK; dc.lineWidth = 1.8; dc.beginPath();
-        dc.moveTo(sx + (r1 + 1.5) * Math.cos(b), sy + (r1 + 1.5) * Math.sin(b));
-        dc.lineTo(sx + (r1 + 5.5) * Math.cos(b), sy + (r1 + 5.5) * Math.sin(b)); dc.stroke();
+        for (const [col, wide] of [[BG, 6], [INK, 3.6]]) {              /* (a band across the tape, edged in the ground) */
+          dc.strokeStyle = col; dc.lineWidth = wide; dc.beginPath();
+          dc.moveTo(sx + (r1 - 1.8) * Math.cos(b), sy + (r1 - 1.8) * Math.sin(b));
+          dc.lineTo(sx + (r1 + 1.8) * Math.cos(b), sy + (r1 + 1.8) * Math.sin(b)); dc.stroke();
+        }
       }
     }
     dc.fillStyle = BG; dc.beginPath(); dc.arc(sx, sy, hub, 0, Math.PI * 2); dc.fill();

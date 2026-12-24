@@ -75,7 +75,7 @@ Your presets stay when you install a newer Reel.
 3. **Or let it play itself.** Hold **SAVE** and press **ARP**: `AUTO ON`. With PLAY running, a loop appears at once and
    another every 8 bars, a note or two each, from the same scale.
 4. **Choose a reel.** Turn **ALGORITHM**, on any page. The ring swings round and the reel you
-   choose comes to the top, under the head. The pages under ARP, EDIT and ENV now show that reel, and the keys play
+   choose comes to the top, under the pointer. The pages under ARP, EDIT and ENV now show that reel, and the keys play
    its sound. Turning the ring changes nothing you hear from the reels, and the page you are on stays.
 5. **Shape it.** Press **EDIT** for its SOUND, TONE, ATTACK and RELEASE. ARP twice for REEL 2: SPEED plays the reel
    slower and lower or faster and higher, as a tape does, and DRIFT lets it slide slowly against the others.
@@ -92,19 +92,19 @@ tape.
 
 ## The deck
 
-<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six spools round a capstan, each with a coloured belt round its own roller, white ticks for notes, a counter in the capstan, the page and the reel at the top in the corners"></p>
+<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six spools round a capstan, each with a coloured belt round its own roller, white bands on the tape for notes, a counter in the capstan, the page and the reel at the top in the corners"></p>
 
 The main screen is a tape deck seen from above: six spools in a ring round one capstan.
 
 | What you see | What it means |
 | --- | --- |
-| **The pointer** (top) | The head. The reel under it is the one the pages show and set, the one the keys play like, and the one REC records onto. |
-| **A spool** | A reel. The longer its loop, the bigger the spool. It turns once a pass, so a long loop turns slowly. A small spool with no belt is an empty reel. |
+| **The pointer** (top) | The reel under it is the one the pages show and set, the one the keys play like, and the one REC records onto. |
+| **A spool** | A reel. The longer its loop, the bigger the spool. The tape goes once round its loop each pass, so a long loop moves slowly. A small spool with no belt is an empty reel. |
 | **Its belt** | Its loop of leader tape, round the spool and its own roller by the capstan, in the reel's colour (in the LEADER palette: A amber, B red-orange, C green, D blue, E cream, F violet). |
-| **White ticks** round a spool | Its notes. A note plays as its tick reaches the top of its spool. |
+| **White bands** on the tape | Its notes. They travel with the tape, off the spool and along the loop, and each plays as it passes the reel's roller at the capstan. Every reel plays there, not only the one at the top. |
 | **Gaps in a belt** | Wear: the tape fraying as the reel ages. Many gaps: it will soon be gone. |
 | **A brake** against a spool | That reel is FROZEN: it doesn't age. |
-| **The capstan** | The counter (bars played) and the tempo. Each reel's roller lights for a moment as the reel plays a note; the reel at the top has its spoke lit, and a red lamp under it while REC is armed. |
+| **The capstan** | The counter (bars played) and the tempo. Each reel's roller is its playhead, and lights for a moment as the reel plays a note; the reel at the top has its spoke lit, and a red lamp under it while REC is armed. |
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The reel at the top and its sound: what the keys play. On PULSE and STEPS, the pulse's sound. |
 | **Bottom left** | The tempo, upright. |
@@ -219,7 +219,7 @@ played.
 
 <p align="center"><img src="img/screen-head.png" width="240" alt="The REEL page stopped: HEAD at 1:10, the reel at the top wound to that place"></p>
 
-With PLAY stopped, the [REEL page](#arp-reel)'s HEAD winds the tape past the head a 16th a click. PITCH writes a note
+With PLAY stopped, the [REEL page](#arp-reel)'s HEAD winds the tape past its playhead (the roller at the capstan) a 16th a click. PITCH writes a note
 there and NOTE LENGTH sets how long it is held.
 
 ### AUTO: a piece with no hands
@@ -308,7 +308,7 @@ home, playing his flute.
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on, stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | Turns the ring of reels, from any page, the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the head. The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
+| **ALGORITHM** | Turns the ring of reels, from any page, the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the pointer. The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
 | **PRESETS** | The SOUND of the reel at the top, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |
@@ -390,7 +390,7 @@ The deck as a whole, at power-on's page.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | REEL LEVEL | How loud the reel at the top plays. ALGORITHM picks the reel. |
-| 2 | HEAD | Stopped: winds the top reel's tape past the head, a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
+| 2 | HEAD | Stopped: winds the top reel's tape past its playhead (its roller at the capstan), a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
 | 3 | PITCH | The note at the head. Turned up from NONE it writes a note there, at the last pitch you wrote (C4 at first); then it is that note's pitch. Back to NONE: the note is gone. |
 | 4 | NOTE LENGTH | How long the note at the head is held, in 16ths. |
 

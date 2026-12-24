@@ -10,11 +10,12 @@ LENS = [13, 17, 19, 23, 29, 31]; ANG = [-90, -30, 30, 90, 150, 210]
 HX = HY = 120; HR = 24; ORB = 74; RR = 4.5
 G = ' shape-rendering="geometricPrecision"'
 
-def reel_svg(fg, bg, uid, size=480, off=0.0, sel=None, pointer=False, ticks=True, label=None):
+def reel_svg(fg, bg, uid, size=480, off=0.0, sel=None, pointer=False, ticks=True, label=None, place=False):
     """layout D, bold: each loop a belt of its colour, each spool solid colour with a hub; reel E ink on paper, cream on black"""
     cols = list(LC)
     if bg == "#e8e0cc": cols[4] = "#080808"
     if bg == WHITE: cols[4] = NAVY                        # (the site by day: cream would vanish on white)
+    band = WHITE if bg != WHITE else NAVY                 # (the notes: bands across the tape, edged in the ground)
     def spool(i):
         a = math.radians(ANG[i] + off); r = 12 + (LENS[i] - 13) * 0.8
         return HX + ORB * math.cos(a), HY + ORB * math.sin(a), r, a
@@ -37,10 +38,13 @@ def reel_svg(fg, bg, uid, size=480, off=0.0, sel=None, pointer=False, ticks=True
             b = math.radians(-90 + 120 * k + 20 * i)
             o.append(f'<line x1="{sx + h*0.9*math.cos(b):.1f}" y1="{sy + h*0.9*math.sin(b):.1f}" x2="{sx + (r1-4)*math.cos(b):.1f}" y2="{sy + (r1-4)*math.sin(b):.1f}" stroke="{bg}" stroke-width="2"{G}/>')
         o.append(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="1.4" fill="{fg}"{G}/>')
+        if place and sel == i:                            # (its roller lit: a note at the playhead)
+            o.append(f'<circle cx="{qx:.1f}" cy="{qy:.1f}" r="3.4" fill="{fg}"{G}/>')
         if ticks:
             for f in ((0.2, 0.7), (0.1, 0.45, 0.8), (0.3, 0.6), (0.15, 0.5, 0.85), (0.25, 0.55, 0.9), (0.4, 0.75))[i]:
                 b = th + ph + (2 * math.pi - 2 * ph) * f
-                o.append(f'<line x1="{sx + (r1+1.5)*math.cos(b):.1f}" y1="{sy + (r1+1.5)*math.sin(b):.1f}" x2="{sx + (r1+5.5)*math.cos(b):.1f}" y2="{sy + (r1+5.5)*math.sin(b):.1f}" stroke="{fg}" stroke-width="1.8"{G}/>')
+                o.append(f'<line x1="{sx + (r1-1.8)*math.cos(b):.1f}" y1="{sy + (r1-1.8)*math.sin(b):.1f}" x2="{sx + (r1+1.8)*math.cos(b):.1f}" y2="{sy + (r1+1.8)*math.sin(b):.1f}" stroke="{bg}" stroke-width="6"{G}/>')
+                o.append(f'<line x1="{sx + (r1-1.8)*math.cos(b):.1f}" y1="{sy + (r1-1.8)*math.sin(b):.1f}" x2="{sx + (r1+1.8)*math.cos(b):.1f}" y2="{sy + (r1+1.8)*math.sin(b):.1f}" stroke="{band}" stroke-width="3.6"{G}/>')
         o.append('</g>')
     o.append(f'<circle cx="{HX}" cy="{HY}" r="{HR}" fill="{bg}" stroke="{fg}" stroke-width="2"{G}/>')
     o.append(f'<rect x="{HX-17}" y="{HY-8}" width="34" height="14" fill="{fg}"/>')
@@ -61,7 +65,7 @@ def main():
         "reel-icon.svg": reel_svg(WHITE, NAVY, "icon", 64, ticks=False, label="Reel"),
         "screen-reels.svg": reel_svg(SCR, "#000000", "a", 240, label="The screen: six reels round the capstan"),
         "screen-choose.svg": reel_svg(SCR, "#000000", "b", 240, off=-120, sel=2, pointer=True, label="Choosing a reel: the ring turned, the green reel under the pointer"),
-        "screen-place.svg": reel_svg(SCR, "#000000", "c", 240, off=-120, sel=2, pointer=True, label="Placing: the chosen reel's tape turned under the pointer"),
+        "screen-place.svg": reel_svg(SCR, "#000000", "c", 240, off=-120, sel=2, pointer=True, place=True, label="Placing: a note of the chosen reel turned to its playhead at the capstan"),
     }
     for name, svg in out.items():
         (img / name).write_text(svg + "\n")
