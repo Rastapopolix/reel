@@ -28,15 +28,16 @@ out. So a loop can be 30 seconds or a minute long.
 ## The screen
 
 The screen is the tape deck: six spools turning round one capstan, each loop a belt of coloured leader tape. A longer
-loop means a bigger spool, turning slower. The notes are white ticks on the tape, and a worn belt frays.
+loop means a bigger spool, turning slower. The notes are white bands on the tape, each playing
+as it passes the capstan, and a worn belt frays.
 
 <img src="docs/img/screen-deck.png" width="200" alt="The deck: six spools round the capstan, their belts in leader-tape colours"> <img src="docs/img/screen-ring.png" width="200" alt="The ring turned: the chosen reel swinging to the top, the others dimmed"> <img src="docs/img/screen-worn.png" width="200" alt="Worn reels: belts frayed into gaps, a brake on a frozen spool">
 
-There are two ways to turn (ARP's REEL page):
+There are two ways to turn:
 
-- **The ring.** KNOB 1 turns the six spools round the capstan to bring a reel to the head at the top. That is the one
+- **The ring.** ALGORITHM turns the six spools round the capstan, from any page, to bring a reel to the pointer at the top. That is the one
   you record onto, edit and shape.
-- **The tape.** KNOB 2 winds the chosen loop past the head to a place; KNOB 3 writes a note there and KNOB 4 sets its
+- **The tape.** On ARP's REEL page, KNOB 2 winds the chosen loop past its playhead, the roller at the capstan, to a place; KNOB 3 writes a note there and KNOB 4 sets its
   length. While it plays, the same turn slips the loop against the others: Reich's phasing, by hand.
 
 ## State
