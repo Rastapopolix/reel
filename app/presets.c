@@ -90,8 +90,12 @@ _Static_assert(16u + 3u * FD_SLOTS <= 112u, "the FADERS' links fit");
 #define PR_MO 112u                                      /* MIDI OUT's four */
 #define PR_DH 120u                                      /* DEV 1 .. 4's devices: a hash of each VID:PID (1 .. 255; 0: none) */
 _Static_assert(PR_DH + 4u <= PR_SLOT0, "the device's settings fit the header");
-#define PR_MKN 4u
-static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS};
+#define PR_MKN 12u                                      /* MIDI's four, CROW's and JF's: each its byte in the header (value + 1; 0: none
+                                                         * kept, an image from before it) and its record in the log (pr_code) */
+static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD};
+static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : PR_DH + 4u + i - 8u; }   /* (either side of the devices' four) */
+_Static_assert(PR_MO + 8u == PR_DH && PR_DH + 8u <= PR_SLOT0, "CROW's and JF's bytes fit the header");
+static uint32_t pr_code(uint32_t w) { return w < 4u ? 0x22u + w : w < PR_MKN ? 0x40u + w - 4u : 0x26u + w - PR_MKN; }   /* setting w, or device w - PR_MKN. FIXED */
 static uint8_t pr_mk[PR_MKN], pr_dh[4];                 /* MIDI OUT and the devices as kept */
 static uint32_t pr_mo_ms;
 
@@ -323,9 +327,8 @@ static void pr_seal(uint8_t *im)                        /* MAIN's header and log
     uint32_t i;
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
     im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3);   /* (PAGE TIME: bits 3, 4; 0 in an image from before it) */ im[15] = 1;
-    for (i = 0; i < PR_MKN; i++) { im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
+    for (i = 0; i < PR_MKN; i++) { im[pr_mk_at(i)] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
     memcpy(im + PR_DH, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
-    memset(im + PR_MO + PR_MKN, 0, PR_DH - PR_MO - PR_MKN); memset(im + PR_DH + 4u, 0, PR_SLOT0 - PR_DH - 4u);
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
@@ -361,9 +364,9 @@ static void pr_note(uint32_t v)                         /* a byte into the log (
 }
 static void pr_rec(uint32_t which, uint32_t v)          /* MIDI OUT or a device into the log (no room: kept at the next save) */
 {
-    if (!pr_at) { pr_note(0x22u + which); return; }      /* (nothing saved yet: pr_note writes the whole image, this in it) */
+    if (!pr_at) { pr_note(pr_code(which)); return; }      /* (nothing saved yet: pr_note writes the whole image, this in it) */
     if (pr_log_n + 3u > PR_LOG_N) return;
-    pr_note(0x22u + which); pr_note(0x70u | (v >> 4 & 15u)); pr_note(0x70u | (v & 15u));
+    pr_note(pr_code(which)); pr_note(0x70u | (v >> 4 & 15u)); pr_note(0x70u | (v & 15u));
 }
 
 /* power-on, before the audio: what the sectors hold. Only read: nothing is written at power-on but a log half full */
@@ -387,9 +390,10 @@ static void pr_boot(void)
     for (i = 0; i < PR_MKN + 4u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
         uint32_t v = im[PR_LOG + i];
-        if (v >= 0x22u && v < 0x22u + PR_MKN + 4u) {    /* a record: which, then two nibbles */
+        uint32_t w = v >= 0x22u && v < 0x26u ? v - 0x22u : v >= 0x26u && v < 0x2Au ? v - 0x26u + PR_MKN : v >= 0x40u && v < 0x40u + PR_MKN - 4u ? v - 0x40u + 4u : 0xFFu;
+        if (w != 0xFFu) {                               /* a record: which, then two nibbles */
             if (i + 2u < PR_LOG_N && (im[PR_LOG + i + 1u] & 0xF0u) == 0x70u && (im[PR_LOG + i + 2u] & 0xF0u) == 0x70u)
-                rec[v - 0x22u] = (int16_t)((im[PR_LOG + i + 1u] & 15u) << 4 | (im[PR_LOG + i + 2u] & 15u));
+                rec[w] = (int16_t)((im[PR_LOG + i + 1u] & 15u) << 4 | (im[PR_LOG + i + 2u] & 15u));
             i += 2u;
             continue;
         }
@@ -401,7 +405,7 @@ static void pr_boot(void)
     }
     pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;
     for (i = 0; i < PR_MKN; i++) {
-        uint32_t k = PR_MK[i], v = rec[i] >= 0 ? (uint32_t)rec[i] : im[PR_MO + i] ? im[PR_MO + i] - 1u : knob[k];
+        uint32_t k = PR_MK[i], v = rec[i] >= 0 ? (uint32_t)rec[i] : im[pr_mk_at(i)] ? im[pr_mk_at(i)] - 1u : knob[k];
         knob[k] = (uint8_t)(v > K_MAX[k] ? K_MAX[k] : v);
         pr_mk[i] = knob[k];
     }
@@ -640,7 +644,7 @@ static void pr_frame(void)
     if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
     {   /* MIDI OUT: kept once a change has rested 1.5 s (a channel turned through: one record, not sixteen); the
          * devices' numbers at once */
-        static uint8_t seen[PR_MKN] = {0xFF, 0xFF, 0xFF, 0xFF};
+        static uint8_t seen[PR_MKN] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
         uint8_t cur[PR_MKN];
         uint32_t i;
         for (i = 0; i < PR_MKN; i++) cur[i] = knob[PR_MK[i]];

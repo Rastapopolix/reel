@@ -221,6 +221,13 @@ int main(int argc, char **argv)
         { uint8_t *im = C->nor + PR_MAIN; im[14] &= 7u; memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG)); }
         BOOT(ok(sw_ptime == 1u && pr_used == 2u, "presets from before PAGE TIME: 8 S, all there"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
+        /* CROW and JF: kept the same way, in the log, then the header; an image from before them: OFF */
+        memcpy(C->nor, blank, sizeof blank); C->erases = 0;
+        BOOT(frames(5); knob[K_MO_CH] = 3; frames(120); knob[K_CR_1] = 9; knob[K_CR_4] = 32; knob[K_JF] = 1; knob[K_JF_TR] = 12; knob[K_JF_HOLD] = 1; sw_pal = 0; sw_dev_hash[3] = 0x5C; frames(120));
+        BOOT(ok(knob[K_CR_1] == 9 && !knob[K_CR_2] && knob[K_CR_4] == 32 && knob[K_JF] == 1 && knob[K_JF_TR] == 12 && knob[K_JF_LEV] == 20 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C, "CROW, JF kept at power-off (the log)"); ui_save(5); frames(120));
+        BOOT(ok(knob[K_CR_1] == 9 && knob[K_CR_4] == 32 && knob[K_JF_TR] == 12 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C, "and in the header after a save"));
+        { uint8_t *im = C->nor + PR_MAIN; memset(im + 116, 0, 4); memset(im + 124, 0, 4); memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG)); }
+        BOOT(ok(!knob[K_CR_1] && !knob[K_JF] && knob[K_JF_TR] == 24 && knob[K_JF_LEV] == 20 && knob[K_MO_CH] == 3 && pr_used, "presets from before CROW: OFF, all there"));
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
         BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_MO_REELS] = 9; frames(120);
