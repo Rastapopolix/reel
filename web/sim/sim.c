@@ -167,5 +167,38 @@ EXPORT uint32_t web_lit_keys(void) { return led_keys(fm1_led); }
 EXPORT uint32_t web_dim_buttons(void) { return 0; }
 EXPORT uint32_t web_dim_keys(void) { return 0; }
 EXPORT uint32_t web_dim_level(void) { return 0; }
+/* the page's four knobs in words, beside the screen's four-letter labels (the page's KNOBS IN WORDS): the page's name, then
+ * a line a knob, its full name, its value and what it does (help.c's text), tabs between; a page without knobs: its name
+ * alone. While a macro key is down: its name and its four moves */
+static char words[1200];
+static uint32_t wn;
+static void wput(const char *s) { while (*s && wn + 1u < sizeof words) words[wn++] = *s++; words[wn] = 0; }
+static void wline(const char *name, const char *val, const char *what) { wput("\n"); wput(name); wput("\t"); wput(val); wput("\t"); wput(what); }
+static void wknob(uint32_t k, const char *what)
+{
+    char v[24];
+    if (k < K_COUNT && sw_spare(k)) { wline("", "", ""); return; }
+    sw_val_text(k, v);
+    wline(sw_knob_name(k), v, what ? what : HELP[k]);
+}
+EXPORT const char *web_words(void)
+{
+    uint32_t j;
+    wn = 0; words[0] = 0;
+    if (mc_held) {
+        uint32_t m = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held);
+        wput(MACRO_NAME[m]);
+        for (j = 0; j < 4u; j++) wknob(mc_dest[m][j], "While you hold the key: the macro's move. Let go and it glides back.");
+    } else if (sw_page == PG_PERFORM) {
+        wput("PERFORM");
+        sw_perform_dials();
+        for (j = 0; j < 4u; j++) wline(HELP_P_NAME[j], j == 2u ? sw_knob_name(mc_dest[mc_edit_key][mc_edit_slot]) : REC.k_val[j], HELP_P[j]);
+    } else {
+        wput(sw_page < K_COUNT / 4u ? PAGE_NAME[sw_page] : "ABOUT");
+        if (sw_page < K_COUNT / 4u) for (j = 0; j < 4u; j++) wknob(sw_page * 4u + j, 0);
+    }
+    return words;
+}
+EXPORT uint32_t web_words_len(void) { return wn; }
 EXPORT uint32_t web_breath_buttons(void) { return 0; }
 EXPORT uint32_t web_breath_keys(void) { return 0; }

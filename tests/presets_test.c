@@ -203,6 +203,23 @@ int main(int argc, char **argv)
              for (i = 0; i < 3u; i++) { press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); }
              ok(sw_pal == 0u, "round the four palettes"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); frames(100));
         BOOT(ok(!sw_day && !sw_pal, "NIGHT and LEADER again"));
+        /* PAGE TIME (Soft Wax's): 8 S at first; SAVE + SEL: STAY, 2.5 S, 8 S; not over REC or a word; kept as the look */
+#define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
+        BOOT(frames(150); sw_page = PG_SPACE; turn(1, 1); frames(440); ok(sw_ptime == 1u && REC.panel_on && REC.knobs_on, "8 S from the start: a page up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");
+             fm1_in.notes = 1u << 13; fm1_in.notes_pressed |= 1u << 13; frames(4); ok(mc_held && REC.panel_on, "a macro key: its four"); fm1_in.notes = 0; frames(170); ok(!REC.panel_on, "let go: gone at 2.7 s, not 8");
+             sw_cc_knob[K_RL_TONE] = 100u + 1u; frames(4); ok(REC.knobs_on && !strcmp(REC.k_label[K_RL_TONE & 3u], sw_knob_short(K_RL_TONE)) && REC.k_mark == (K_RL_TONE & 3u) + 1u && sw_page == PG_SPACE, "a CC on another page: that page's four, it marked"); frames(170); ok(!REC.panel_on, "and gone");
+             PTIME(); ok(sw_ptime == 2u && sw_page == PG_SPACE, "SAVE + SEL: STAY, the page stays the page"); frames(10);
+             ok(!REC.panel_on && !strcmp(REC.corner[3], "STAY") && !strcmp(REC.corner_br2, "PAGE TIME"), "the corner says it"); frames(100);
+             turn(1, 1); frames(4000); ok(REC.panel_on && REC.k_mark == 1u, "STAY: up after a minute, KNOB 1 marked");
+             rl_say("ADD C"); frames(4); ok(!REC.panel_on && !strcmp(REC.corner[3], "ADD C"), "a move's word: seen"); frames(100); ok(REC.panel_on, "then the page");
+             rl_arm = 1; frames(4); ok(!REC.panel_on, "REC armed: the deck"); rl_arm = 0; frames(4); ok(REC.panel_on, "and back");
+             sw_page = PG_ABOUT; sw_turned = 0; frames(200); ok(!REC.panel_on, "ABOUT: its card"); ok(pr_used == 2u, "the presets untouched"));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_pal && pr_used == 2u, "STAY kept at power-off (the log)"); char v[16]; ui_save(1); sw_val_text(K_PR_SLOT, v); ok(!strcmp(v, "2 LOADED"), "saved: LOADED"); knob[K_PR_SLOT] = 0; frames(2); sw_val_text(K_PR_SLOT, v); ok(!strcmp(v, "1"), "another: not"));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_pal, "and in a save (the header), the look as it was"); PTIME(); ok(!sw_ptime, "2.5 S");
+             frames(100); sw_page = PG_SPACE; turn(1, 1); frames(125); ok(REC.panel_on, "2.5 S: up at 2 s"); frames(45); ok(!REC.panel_on, "gone at 2.7 s"));
+        BOOT(ok(!sw_ptime, "2.5 S kept"); ui_save(1));
+        { uint8_t *im = C->nor + PR_MAIN; im[14] &= 7u; memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG)); }
+        BOOT(ok(sw_ptime == 1u && pr_used == 2u, "presets from before PAGE TIME: 8 S, all there"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));

@@ -115,6 +115,26 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
 .start button:hover, .start button:focus-visible { background: #FFFFFF; border-color: #FFFFFF; outline: none; }
 .start button:disabled { opacity: .5; cursor: progress; }
 .start p { margin: 0; max-width: 32em; text-align: center; color: #fff; }
+/* the page's four knobs in words (web_words in sim.c), under the FM-1: they stay when the screen goes back to the deck */
+.words { margin: 16px 0 0; }
+.words[hidden] { display: none; }
+.words h2 { margin: 0 0 8px; }
+.words ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--ink); background: var(--bg); }
+.words li { padding: 12px; border-left: 2px solid var(--ink); min-width: 0; }
+.words li:first-child { border-left: 0; }
+.words li > span { display: block; }
+.words .n { font: 13px/1.4 var(--mono); }
+.words .k { font: 16px/1.25 var(--px); overflow-wrap: anywhere; }
+.words .v { font: 16px/1.25 var(--px); min-height: 1.25em; margin-bottom: 6px; }
+.words .w { font-size: 13px; line-height: 1.45; }
+.words li { border-top: 6px solid var(--l1); } .words li:nth-child(2) { border-top-color: var(--l2); } .words li:nth-child(3) { border-top-color: var(--l3); } .words li:nth-child(4) { border-top-color: var(--l4); }
+.words .k, .words .v { color: var(--ink); }
+.words li.on .k { background: var(--l1); color: var(--on); box-shadow: 0 0 0 3px var(--l1); }
+.words p { margin: 8px 0 0; font-size: 13px; }
+@media (max-width: 700px) {
+  .words ol { grid-template-columns: 1fr 1fr; }
+  .words li:nth-child(3) { border-left: 0; }
+}
 .channels { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 14px 0 0; font: 14px/1 var(--pixel); }
 .channels > span { margin-right: 4px; }
 .channels a { padding: 6px 10px 5px; border: 2px solid transparent; text-decoration: none; }
@@ -132,6 +152,9 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
   <canvas id="screen" width="240" height="240" role="img" aria-label="The screen"></canvas>
   <div class="start" id="start"><button id="go" type="button">SWITCH ON</button><p id="status" hidden></p></div>
 </div>
+<section class="words" id="words" aria-labelledby="words-page" style="border:0;padding:0" hidden>
+  <h2 id="words-page"></h2><ol id="words-knobs"></ol><p id="words-none" hidden>No knobs to set on this page.</p>
+</section>
 <!-- as on Tessera's simulator page, which links here -->
 <nav class="channels" aria-label="Which firmware"><span>FIRMWARE</span>
   <a href="https://rastapopolix.github.io/tessera/webapp/sim/">TESSERA</a><a href="./" aria-current="page">REEL</a></nav>
@@ -152,6 +175,8 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
       (<kbd>5</kbd>) is how that reel sounds, and the keys play as it does.</li>
     <li>The next <b>black keys</b> work on that reel: FREEZE, TWIN (a copy that drifts), ERASE. Hold one of the five after
       them and turn the knobs for a performance macro.</li>
+    <li><b>KNOB 1 to 4</b> set the page's four settings, in full words under the FM-1 here. A page stays on the screen for 8
+      seconds. To keep it there, <kbd>Shift</kbd>-click SAVE, then click SEL (PAGE TIME: STAY). Click SAVE again to let it go.</li>
   </ol>
   <p>Every button and knob is in the <a href="../manual/">manual</a>.
     Presets you save (SAVE) stay in this browser.</p>
@@ -562,6 +587,38 @@ function drawLights([litB, litK, dimB, dimK, dimLo = 0, brB = 0, brK = 0, midK =
   });
 }
 
+// ------------------------------------------------------------------ the page's knobs in words
+// (sim.c web_words: the page's name, then a line a knob: name, value, what it does.) The knob last changed is marked
+const wordsBox = document.getElementById("words"), wordsAt = document.getElementById("words-page"), wordsList = document.getElementById("words-knobs");
+let wordsWas = [];
+function drawWords(text) {
+  const [page, ...rows] = text.split("\n"), now = rows.map((r) => r.split("\t")), same = wordsAt.textContent === page && wordsWas.length === now.length;
+  const moved = now.findIndex((c, i) => same && wordsWas[i][0] === c[0] && wordsWas[i][1] !== c[1]);
+  const on = moved >= 0 ? moved : same ? [...wordsList.children].findIndex((li) => li.className) : -1;
+  wordsAt.textContent = page;
+  wordsList.replaceChildren(...now.map((c, i) => {
+    const li = document.createElement("li");
+    li.className = i === on ? "on" : "";
+    [["n", `KNOB ${i + 1}`], ["k", c[0] || "\u2013"], ["v", c[1]], ["w", c[2]]].forEach(([cls, t]) => {
+      const s = document.createElement("span"), inner = cls === "k" ? document.createElement("b") : null;
+      if (inner) { inner.style.fontWeight = 400; s.append(inner); }
+      (inner || s).textContent = t; if (inner) inner.className = cls; else s.className = cls;
+      li.append(s);
+    });
+    return li;
+  }));
+  wordsList.hidden = !now.length;
+  document.getElementById("words-none").hidden = !!now.length;
+  wordsBox.hidden = false;
+  wordsWas = now;
+  for (const k of knobs) {                                      // (a screen reader, or the pointer resting on it: the knob's name now)
+    const i = "KNOB 1 KNOB 2 KNOB 3 KNOB 4".indexOf(k.name) / 7, c = k.name.startsWith("KNOB") ? now[i] : null;
+    if (!k.name.startsWith("KNOB") || !k.hit) continue;
+    const t = c && c[0] ? `${k.name}: ${c[0]}, ${c[1]}` : k.name;
+    k.hit.setAttribute("aria-label", t); k.hit.title = t;
+  }
+}
+
 // ------------------------------------------------------------------ the flash, kept in this browser
 function loadFlash() {
   try {
@@ -744,6 +801,7 @@ async function switchOn() {
         else if (m.type === "sysex" || m.type === "sysex_ack") sx.got(m);   // (SAVE / LOAD PRESETS)
         else if (m.type === "frame") {
           if (m.fb) drawScreen(m.fb);
+          if (m.words) drawWords(m.words);
           if (m.leds) drawLights(lastLeds = m.leds, m.anim);
           if (m.sectors && !saveFlash(m.sectors) && !warned) {
             warned = true;

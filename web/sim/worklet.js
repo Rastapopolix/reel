@@ -119,6 +119,12 @@ if (typeof registerProcessor === "function") {
         msg.load = this.busy / (this.frames / 44.1);
         this.busy = this.frames = 0;
       }
+      if (ex.web_words) {                              // the page's knobs in words, when they change
+        const at = ex.web_words(), b = new Uint8Array(mem, at, ex.web_words_len());
+        let w = "";
+        for (let i = 0; i < b.length; i++) w += String.fromCharCode(b[i]);
+        if (w !== this.sentWords) msg.words = this.sentWords = w;
+      }
       const transfer = [];
       const draws = ex.web_screen_draws();
       if (draws !== this.sentDraws) {
@@ -131,7 +137,7 @@ if (typeof registerProcessor === "function") {
         this.sentWrites = writes;
         msg.sectors = storeSectors(new Uint8Array(mem, ex.web_nor(), ex.web_nor_size()));
       }
-      if (msg.leds || msg.fb || msg.sectors || msg.load !== undefined) this.port.postMessage(msg, transfer);
+      if (msg.leds || msg.fb || msg.sectors || msg.load !== undefined || msg.words) this.port.postMessage(msg, transfer);
     }
 
     // A click's down and up can arrive within one render quantum, but the FM-1's contacts never close for less than

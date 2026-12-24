@@ -322,7 +322,7 @@ static void pr_seal(uint8_t *im)                        /* MAIN's header and log
 {
     uint32_t i;
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1); im[15] = 1;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3);   /* (PAGE TIME: bits 3, 4; 0 in an image from before it) */ im[15] = 1;
     for (i = 0; i < PR_MKN; i++) { im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
     memcpy(im + PR_DH, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     memset(im + PR_MO + PR_MKN, 0, PR_DH - PR_MO - PR_MKN); memset(im + PR_DH + 4u, 0, PR_SLOT0 - PR_DH - 4u);
@@ -382,6 +382,7 @@ static void pr_boot(void)
     pr_at = PR_MAIN;
     for (i = PR_LOW_N; i < PR_SLOTS; i++) if (pr_is_slot(im + pr_slot_off(i))) pr_used |= 1u << i;
     sw_day = im[14] & 1u; sw_pal = (uint8_t)((im[14] >> 1) % DK_PALS);
+    if ((im[14] >> 3) & 3u) sw_ptime = (uint8_t)(((im[14] >> 3) & 3u) - 1u);
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_MKN + 4u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
@@ -395,6 +396,7 @@ static void pr_boot(void)
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
+        else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME */
         else if ((v & 0xFCu) == 0x30u) sw_pal = (uint8_t)((v & 3u) % DK_PALS);
     }
     pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;
@@ -609,7 +611,7 @@ static void pr_frame(void)
 {
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
-    if (pr_wait) { pr_wait = 0; (void)pr_load(slot); un_kind = UN_NONE; }  /* POWER ON: LAST (nothing to undo) */
+    if (pr_wait) { pr_wait = 0; if (pr_load(slot)) pr_cur = (uint8_t)slot; un_kind = UN_NONE; }  /* POWER ON: LAST (nothing to undo) */
     pr_pend_frame();
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
@@ -619,6 +621,7 @@ static void pr_frame(void)
         if (!again && (!own || (pr_used >> slot & 1u))) {
             if (own) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
             else { un_load(); snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
+            if (pr_msg == PM_LOADED) pr_cur = (uint8_t)slot;
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }
@@ -627,7 +630,7 @@ static void pr_frame(void)
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
         if (!again && own) {
-            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
+            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; if (r) pr_cur = (uint8_t)slot; }
             else pr_msg = PM_SURE;
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;
