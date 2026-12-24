@@ -625,6 +625,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
     return PB_LIST[b][to < 0 ? 0 : to >= (int32_t)n ? (int32_t)n - 1 : to];
 }
 #define SW_BTN_HOME 8u
+#define SW_BTN_PTIME 3u                                  /* SEL, SAVE held: PAGE TIME */
 #define SW_BTN_LOOK 7u                                   /* GLO, SAVE held: the next look (HOME before: too close to SAVE) */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, INIT, UNDO, the look, MIDI LEARN, AUTO .. */
 #define SW_BTN_SEQ 11u
@@ -658,6 +659,11 @@ static void sw_tap(void)
 #define SW_BLACK RGB(8, 8, 8)
 #define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
 static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
+/* PAGE TIME (SAVE + SEL; the device's, as the look; Soft Wax's, 2026-12-24): how long a page's four dials stay up after the
+ * last turn, before the deck alone again. STAY: until it is changed back */
+#define PTIMES 3u
+static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
+static uint8_t sw_ptime = 1u;                            /* (8 S) */
 static uint8_t sw_pal;                                  /* the deck's palette (record.c DK_PAL), in NIGHT and DAY */
 static void sw_theme(void)
 {
@@ -738,6 +744,7 @@ static volatile uint32_t sw_cores = 1;                  /* the cores the last au
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
+static uint32_t sw_ptime_ms;                            /* SAVE + SEL pressed at: PAGE TIME shown 1.5 s */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t rl_said_ms; static char rl_said[10];   /* a move's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
 static void rl_say(const char *w);
@@ -753,6 +760,7 @@ static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's tu
  * first frame; what LOAD and SAVE show, and since when */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER };   /* (LATER: saved while playing, written on stop) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
+static uint8_t pr_cur = 0xFF;                            /* the preset last loaded or saved (PRESET shows LOADED); 0xFF: none, or undone */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
 static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
@@ -776,7 +784,7 @@ static void mo_to_text(char *v, uint32_t dev, const char *pre)
 #if MELODEE_USB_HOST
     {
         uint32_t s = uh_port_slot(dev - 1u);
-        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char b[9]; uh_name8(b, uh_d[s].name); if (b[0]) { str_cpy(v + str_len(v), b, 9); v[8] = 0; return; } }
+        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char b[9]; uh_name8(b, uh_d[s].name); if (b[0]) { str_cpy(v + str_len(v), b, 9); v[9] = 0; return; } }
     }
 #endif
     str_cpy(v + str_len(v), "DEV ", 5); fmt_int(v + str_len(v), (int32_t)dev);
@@ -876,7 +884,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         else { uint32_t b = k - MO_REELS_EACH, e;          /* each its own: "A-F 1-6", .. "A-F 11-16" */
                str_cpy(v, "A-F ", 5); fmt_int(v + 4, (int32_t)b); e = str_len(v); v[e] = '-'; fmt_int(v + e + 1u, (int32_t)(b + 5u)); return; }
         break;
-    case K_PR_SLOT: if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1); return;   /* (used or empty: on the label) */
+    case K_PR_SLOT:                                     /* (used or empty: on the label); the one last loaded or saved: LOADED */
+        if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1);
+        if (k == pr_cur) str_cpy(v + str_len(v), " LOADED", 8);
+        return;
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
         if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
@@ -1041,18 +1052,20 @@ static void sw_perform_dials(void)                      /* PERFORM's corners: KE
     sw_tabs(PG_PERFORM);
     REC.knobs_on = 1; REC.k_outline = 1;
 }
+static uint32_t sw_cc_turned;                           /* sw_turned as a CC last set it: the corners show that setting's page (a faderbank) */
 static void sw_corner_dials(void)                       /* the page's four knobs in the corners, its button's tabs */
 {
     uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 0xFFFFFFFFu, j;   /* (none: no knob's; 99 was KIT's PERC) */
     if (tk == K_CHORD || tk == K_RL_SOUND || pg >= PAGES) { if (tk >= K_COUNT) return; if (tk / 4u != pg) k0 = tk & ~3u; }   /* (ABOUT has none of its own: a CC's knob) */
+    else if (sw_turned && sw_turned == sw_cc_turned && tk < K_PR_SLOT && tk / 4u != pg && pg != PG_FADERS)
+        k0 = tk & ~3u;                                  /* (moved by a CC, on another page: that page's four, it marked, its name at the foot) */
     for (j = 0; j < 4u; j++) {
         uint32_t k = k0 + j;
         char v[16];
         str_cpy(REC.k_label[j], sw_knob_short(k), 8);
-        sw_val_text(k, v); v[8] = 0;
-        str_cpy(REC.k_val[j], v, 10);
+        sw_val_text(k, v); v[9] = 0;
+        str_cpy(REC.k_val[j], v, 10);                   /* (past seven letters: drawn small, whole) */
         REC.k_list[j] = (uint8_t)sw_is_list(k);
-        if (REC.k_list[j] && str_len(REC.k_val[j]) > 7u) REC.k_val[j][7] = 0;    /* (boxed: 7 fit) */
         sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
@@ -1063,11 +1076,25 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.knobs_on = 1; REC.k_outline = 1;
 }
+static int sw_word(uint32_t now)                        /* a word in the deck's corner for a moment (UNDO, ADD C, AUTO ON, INIT, the look ..) */
+{
+    const uint32_t at[5] = {un_shown, sw_init_ms, sw_look_ms, sw_ptime_ms, rl_said_ms};
+    uint32_t i;
+    for (i = 0; i < 5u; i++) if (at[i] && now - at[i] < 1500u) return 1;
+#if MELODEE_USB_HOST
+    if (uh_said_ms && now - uh_said_ms < 2000u) return 1;
+#endif
+    return 0;
+}
+/* the page's dials away at once (a word wants the corner); under STAY they are back after it */
+static void sw_dials_off(void) { sw_turned_ms = sw_ptime == 2u && sw_turned_ms ? (fm1_ms > 6001u ? fm1_ms - 6000u : 1u) : 0u; }
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
     static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     static uint32_t seen_page = 0xFFu, seen_list, seen_help;
+    static uint32_t key_ms;                             /* sw_turned_ms as a held macro key last left it (PAGE TIME, below) */
+    if (mc_held) key_ms = sw_turned_ms;                 /* (every UI frame: a quick tap seen too) */
     uint32_t moved = sw_page != seen_page || pb_list != seen_list || pb_help != seen_help;   /* a page, the list, a card */
     if (now - sw_frame_ms < (moved ? 8u : 33u)) return; /* about 30 frames a second; a move drawn at once (the next UI frame) */
     seen_page = sw_page; seen_list = pb_list; seen_help = pb_help;
@@ -1139,6 +1166,15 @@ static void sw_draw(void)
         if (st) { sw_turned_ms = now; if (!sw_turned) sw_turned = K_ST_STEP + 1u; }   /* (its dials stay) */
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) ? 6000u : 2500u));
+    {   /* PAGE TIME: up longer, but not over REC armed or a word in the corner. What only passed by (another page's four, by a
+         * CC or PRESETS' knob; a macro key's) goes at 2.5 s as ever; STAY then shows the page's own */
+        const uint32_t other = sw_turned && (sw_turned - 1u) / 4u != sw_page;
+        if (!REC.panel_on && sw_turned_ms && sw_page != PG_ABOUT && !lp_arm && !rl_arm && !sw_word(now) &&
+            (sw_ptime == 2u || (sw_ptime && now - sw_turned_ms < 8000u && !other && sw_turned_ms != key_ms))) {
+            if (other) sw_turned = 0;
+            REC.panel_on = 1;
+        }
+    }
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
         if (pb_list) sw_list_label(); else if (want) sw_big_label();
@@ -1172,8 +1208,8 @@ static void sw_draw(void)
             {   /* the setting as it is now, the push in it (Theo: CUT showed 0 %, the push, while the FILTER page said
                  * 800 Hz); the dial: how far the push has gone */
                 char v[16];
-                sw_val_text(k, v); v[8] = 0;
-                str_cpy(REC.k_val[j], v, 9);
+                sw_val_text(k, v); v[9] = 0;
+                str_cpy(REC.k_val[j], v, 10);
             }
             (void)pct;
             REC.k_list[j] = 0;
@@ -1223,6 +1259,10 @@ static void sw_draw(void)
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and the palette */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, DK_PAL[sw_pal % DK_PALS].name, 12);
+    }
+    if (sw_ptime_ms && fm1_ms - sw_ptime_ms < 1500u) {  /* PAGE TIME, just picked */
+        str_cpy(REC.corner[3], PTIME_NAME[sw_ptime % PTIMES], 8); REC.corner_inv = 0;
+        str_cpy(REC.corner_br2, "PAGE TIME", 12);
     }
     t = fm1_ms;
     {   /* one turn for both strips (the audio moves pos meanwhile), drawn ahead by 3/4 of the frame's expected time */
@@ -1337,7 +1377,7 @@ static void un_tape_swap(void)
 static void un_load(void) { un_tape(); pr_pack(un_buf); un_kind = UN_LOAD; }   /* a preset about to come in */
 static void un_init(void)                               /* INIT, undoable */
 {
-    pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0;
+    pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0; pr_cur = 0xFF;
     sw_init();
 }
 static void un_clear(void)                              /* the pulse's CLEAR, undoable */
@@ -1352,6 +1392,7 @@ static void un_swap(void)                               /* UNDO, or REDO after o
     uint32_t j;
     un_ms = fm1_ms ? fm1_ms : 1u;
     if (un_kind == UN_INIT || un_kind == UN_LOAD) {
+        pr_cur = 0xFF;
         pr_pack(now);
         pr_unpack(un_buf, un_kind == UN_LOAD);          /* (INIT: the pulse as it is now, INIT never touches it) */
         memcpy(un_buf, now, PR_SND_LEN);
@@ -1400,7 +1441,7 @@ static uint32_t sw_keys_pulse(void) { return lp_arm || (!rl_arm && (sw_page == P
 static void rl_say(const char *w)                       /* (the corners' dials make way for it) */
 {
     str_cpy(rl_said, w, sizeof rl_said); rl_said_ms = fm1_ms ? fm1_ms : 1u;
-    sw_turned_ms = 0;
+    sw_dials_off();
 }
 /* ---- REC. On PULSE and STEPS: into the pulse. On any other page: onto the reel at the top (an empty one gets its loop:
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
@@ -1607,7 +1648,14 @@ static void app_frame(uint32_t m)
         press &= ~(1u << SW_BTN_LOOK);
         sw_day = !sw_day; pr_note(0x20u | sw_day);
         sw_theme();
-        sw_look_ms = fm1_ms;
+        sw_look_ms = fm1_ms; sw_ptime_ms = 0;
+    }
+    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 8 S, STAY, 2.5 S, and round */
+        press &= ~(1u << SW_BTN_PTIME);
+        sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
+        pr_note(0x34u + sw_ptime);
+        sw_ptime_ms = fm1_ms; sw_look_ms = 0; rl_said_ms = 0;
+        sw_turned_ms = sw_turned_ms && sw_ptime ? fm1_ms - 2500u : 0u;   /* (the corner says it now; then the page, if it stays) */
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
@@ -1637,10 +1685,10 @@ static void app_frame(uint32_t m)
     }
     static uint32_t od_ms;                              /* OCT- down at: only a tap (under 0.4 s) moves the octave */
     if ((press >> SW_BTN_OCTDN) & 1u) { od_used = 0; od_ms = fm1_ms; }   /* OCT-: an octave down when let go, unless held for FINE */
-    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; sw_turned_ms = 0; }   /* SAVE + OCT-: UNDO */
+    if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; sw_dials_off(); }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
-    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; }   /* SAVE + OCT+: the next palette, kept (no octave) */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; sw_ptime_ms = 0; }   /* SAVE + OCT+: the next palette, kept (no octave) */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
@@ -1870,7 +1918,7 @@ static void app_frame(uint32_t m)
         if (i == K_NOTES) knob[K_CHORD] = CH_SCALE;
         sw_chord_turned(i);
         if (i == K_RL_PLACE) { uint32_t tr = knob[K_RL_RING] % RL_REELS, n = rl_reel[tr].len / (RL_TPB / 4u); if (n && !sw_groove) rl_cur[tr] = (uint16_t)((v - 1u) * (n - 1u) / 127u); }   /* (HEAD: along the loop, stopped) */
-        sw_turned = i + 1u; sw_turned_ms = fm1_ms;
+        sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned;
     }
     if (sw_cc_move) { uint32_t m = sw_cc_move - 1u; sw_cc_move = 0; rl_move(m, 0); }
     {   /* TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
@@ -2516,7 +2564,7 @@ static void rl_move(uint32_t which, uint32_t save)
             for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
             st_shown = 999u;
             rl_say("NEW TAPE");
-        } else { un_init(); sw_turned_ms = 0; }
+        } else { un_init(); sw_dials_off(); }
     }
     else {
         if (!rl_reel[r].len) { rl_say("EMPTY"); return; }

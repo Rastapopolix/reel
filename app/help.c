@@ -25,11 +25,11 @@ static const char *const HELP[K_COUNT] = {
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of it goes into the reverb.", "Keeps its lows out of the echoes and the reverb.", "",
     /* FADERS */ "One of 32 links from a MIDI controller to a setting.", "The CC that moves this link's setting.", "The setting the CC moves.", "The last CC that came in and its value.",
     /* MIDI */ "ON: Reel's clock goes out, with Start and Stop.", "Sends the notes you play and the pulse to every device, or one.", "The channel those notes go out on.", "Sends the reels' notes out on one channel, or each reel on its own: A on the first, F the sixth.",
-    /* PRESETS */ "Your seven slots, then ten built in.", "Turn right to load this preset, its reels too. UNDO brings back what you had.", "Turn right twice to save here. While playing, it is written when you stop.", "What switching on brings: the LAST preset, or INIT."};
+    /* PRESETS */ "Your seven slots, then ten built in. LOADED: the one you last loaded or saved.", "Turn right to load this preset, its reels too. UNDO brings back what you had.", "Turn right twice to save here. While playing, it is written when you stop.", "What switching on brings: the LAST preset, or INIT."};
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL REELS\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL REELS\nSEL: PAGE TIME\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
  * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)

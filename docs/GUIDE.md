@@ -111,9 +111,16 @@ The main screen is a tape deck seen from above: six spools in a ring round one c
 | **Bottom right** | `PLAY`, `REC` (inverted, with the reel it records onto), `MUTED`, what a black key just did (`ADD B`, `TWIN C`, `FROZEN`, `ERASED`), `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. `NO LOOPS`: you pressed PLAY and there is nothing on the tape yet. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. Turning one shows the big dials instead for a moment. |
 
-**While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
+**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a brush
 stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full
 name at the foot (the button's pages as tabs when you change page). The deck keeps turning behind them.
+
+**Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
+**8 S**; each press steps on: **STAY**, **2.5 S** (the deck back sooner), and round again; the corner names it for a
+moment. With STAY the page's knobs are on the screen all the time. What only passes by (a macro key's four knobs, a
+setting moved by a MIDI controller from another page) still goes after 2.5 seconds. The deck comes back by itself while REC
+is armed, and for a moment when a corner has something to say (`ADD B`, `UNDO`). It is kept at power-off, as the look
+is; presets and INIT leave it alone.
 
 When PLAY stops, every reel winds back to its start, and PLAY starts them all together again.
 
@@ -578,7 +585,7 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). |
+| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). The one you last loaded or saved reads `LOADED`. |
 | 2 | LOAD | Turn right: the preset comes in (`LOADED`), its reels in place of yours. UNDO brings yours back. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in one it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: an empty tape does. |
@@ -669,6 +676,10 @@ REEL SOUND, TONE, ATTACK and RELEASE are the reel at the top's, as are CC 20-23.
 faders) are on REELS LEVEL, PULSE LEVEL, KEYS LEVEL, ECHO, REVERB, FEEDBACK, ECHO TONE, DECK TONE, DECK SPEED, DECK AGE,
 SWAY DEPTH, SWAY RATE, WARP, HISS, DECAY and CHORUS. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
 received. A FADERS link wins over a fixed CC.
+
+**What a CC moves:** when a CC moves a setting that isn't on the page showing, the corners show that setting's page for a
+moment: its four dials, the one moved marked, its whole name at the foot. Then the page you were on comes back. So with
+a faderbank you see what each fader sets as you move it.
 
 **MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
 

@@ -519,9 +519,21 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 if (r->k_outline) rec_strip_halo(px, y0, h, tx, by + 1, r->k_label[s], 2, bg);
                 rec_strip_text2(px, y0, h, tx, by + 1, r->k_label[s], ink);
             }
-            r->k_val[s][7] = 0;
-            tw = 12 * (int)rec_slen(r->k_val[s]) - 2;
-            tx = right ? 211 - tw : 28;
+            r->k_val[s][9] = 0;
+            {   /* longer than seven letters (a USB device's name, A-F 11-16): the small type, whole, never cut */
+                int small = rec_slen(r->k_val[s]) > 7u;
+                tw = small ? rec_text_w(r->k_val[s], 1) : 12 * (int)rec_slen(r->k_val[s]) - 2;
+                tx = right ? 211 - tw : 28;
+                if (small) {
+                    if (r->k_list[s]) {
+                        if (r->k_outline) rec_strip_box(px, y0, h, tx - 3, by + 15, tw + 6, 20, bg);
+                        rec_strip_box(px, y0, h, tx - 2, by + 16, tw + 4, 18, ink);
+                        rec_strip_box(px, y0, h, tx - 1, by + 17, tw + 2, 16, bg);
+                    } else if (r->k_outline) rec_strip_box(px, y0, h, tx - 2, by + 19, tw + 4, 11, bg);
+                    rec_strip_text(px, y0, h, tx, by + 21, r->k_val[s], ink);
+                    goto dial;
+                }
+            }
             if (r->k_outline && !r->k_list[s]) rec_strip_halo(px, y0, h, tx, by + 18, r->k_val[s], 2, bg);
             if (r->k_list[s]) {                                     /* a list value: boxed, a clear pixel inside */
                 if (r->k_outline) rec_strip_box(px, y0, h, tx - 3, by + 15, tw + 6, 20, bg);
@@ -529,6 +541,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
                 rec_strip_box(px, y0, h, tx - 1, by + 17, tw + 2, 16, bg);
             }
             rec_strip_text2(px, y0, h, tx, by + 18, r->k_val[s], ink);
+dial:
             {
                 /* the dial: a brush stroke round to the value, thick to thin, its bristles drying towards the end;
                  * the rest of the way round a dotted groove */

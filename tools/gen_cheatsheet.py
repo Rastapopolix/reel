@@ -19,7 +19,7 @@ BLACK = [("1", "ADD", "what you just played, a loop"), ("2", "FREEZE", "the top 
          ("11", "TWINS", "mute the twins alone")]
 SAVE = [("REC", "TAP tempo"), ("OCT-", "UNDO / REDO"), ("ERASE", "INIT; twice: an empty tape (UNDO brings it back)"),
         ("FREEZE", "every reel frozen / thawed"), ("ARP", "AUTO on / off"), ("PLAY", "BRAKE: all winds down in a beat"),
-        ("GLO", "NIGHT / DAY"), ("OCT+", "the next palette"), ("a controller", "MIDI LEARN the knob last turned"),
+        ("GLO", "NIGHT / DAY"), ("OCT+", "the next palette"), ("SEL", "PAGE TIME: 8 S, STAY, 2.5 S"), ("a controller", "MIDI LEARN the knob last turned"),
         ("SEQ", "USB HOST on / off: gear follows")]
 SOUNDS = [("PAD", "two detuned saws"), ("SINE", "a sine"), ("FM", "an electric piano"), ("FILTER", "saws, each note's filter moving"),
           ("ORGAN", "drawbars"), ("BELL", "a struck bell"), ("REED", "a harmonium")]
