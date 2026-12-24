@@ -543,22 +543,25 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
             rec_strip_text2(px, y0, h, tx, by + 18, r->k_val[s], ink);
 dial:
             {
-                /* the dial: a brush stroke round to the value, thick to thin, its bristles drying towards the end;
-                 * the rest of the way round a dotted groove */
-                int dx, dy, f = r->k_f[s] < 8 ? 8 : r->k_f[s];
+                /* the dial: a VU meter's (Theo 2026-12-25: Reel's own, not Soft Wax's ensō): a thin scale round from
+                 * the lower left over the top to the lower right, ticks at each eighth, its last quarter in the lamp's
+                 * red; a red needle from the pivot to the value */
+                int dx, dy, f = r->k_f[s] * 250 / 255;
+                const uint16_t red = dk_tone(r, DT_LAMP);
                 for (dy = -13; dy <= 13; dy++) {
                     if (yc + dy < y0 || yc + dy >= y0 + h) continue;
                     for (dx = -13; dx <= 13; dx++) {
-                        int at = (dy + 13) * 27 + dx + 13, q = rec_dial_r[at], p = rec_dial_s[at], on = 0;
+                        int at = (dy + 13) * 27 + dx + 13, q = rec_dial_r[at], p = rec_dial_s[at], c = 0, d;   /* c: 1 ink, 2 red */
                         if (q > 211) continue;                      /* (13.2 px) */
-                        if (p <= f) {
-                            int t = p * 256 / (f < 14 ? 14 : f), b = q * 7 / 80;      /* along the stroke; the bristle */
-                            int ro = 196 + (int)(rec_hash((uint32_t)p >> 5, (uint32_t)s + 40u) >> 29) , ri = ro - 83 + t * 42 / 256;
-                            on = q >= ri && q <= ro;
-                            if (on && t > 140 && (int)(rec_hash((uint32_t)b, (uint32_t)s + 5u) >> 24) < (t - 128) * 5 / 4 &&
-                                rec_hash((uint32_t)p / 9u, (uint32_t)b + 70u) >> 31) on = 0;
-                        } else on = p != 255 && q >= 163 && q < 179 && (p / 12) & 1;
-                        if (on || r->k_outline) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, on ? ink : bg);
+                        if (p != 255) {
+                            int tk = p * 8 % 250;                   /* (how far past an eighth's tick) */
+                            if (q >= 184 && q < 200) c = p > 187 ? 2 : 1;                          /* the scale */
+                            if (q >= 152 && q < 200 && (tk < 8 || tk > 242)) c = p > 187 ? 2 : 1;   /* its ticks */
+                            d = p > f ? p - f : f - p;
+                            if (q < 176 && d * q <= 420) c = 2;     /* the needle, a pixel wide at any radius */
+                        }
+                        if (q < 24) c = 1;                          /* the pivot */
+                        if (c || r->k_outline) rec_strip_box(px, y0, h, dc + dx, yc + dy, 1, 1, c == 2 ? red : c ? ink : bg);
                     }
                 }
             }

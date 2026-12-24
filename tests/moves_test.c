@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Reel: the black keys, recording and UNDO (app_host.py; make test). ADD, FREEZE, TWIN, ERASE on the reel at the top,
- * with SAVE: every reel frozen, INIT. The macros move and go back, or stay (FREEZE while held). POLY and the last mute.
+ * with SAVE: every reel frozen, INIT; SAVE + ADD forgets what was heard. The macros move and go back, or stay (FREEZE while held). POLY and the last mute.
  * What is heard is what the tape gets: at another SPEED or DECK SPEED it plays back at the pitch and time it was played.
  * A FROZEN reel is never taken. UNDO (SAVE + OCT-) takes back each, and again brings it back. */
 #include <stdio.h>
@@ -52,6 +52,15 @@ int main(void)
     undo(); ok(!rl_reel[0].len && !rl_count(), "UNDO: gone"); undo(); ok(rl_reel[0].n == 2u, "REDO: back");
     play(4, 0.5f); black(MV_ADD); ok(said("ADD B") && knob[K_RL_RING] == 1u && rl_reel[1].len, "the top reel taken: onto the next free one, which comes to the top");
     ok(rl_reel[1].n == 1u, "with only what was played since the last ADD"); black(MV_ADD); ok(said("NOTHING"), "the same notes aren't added twice");
+    {   /* SAVE + ADD: what was heard forgotten, so a new take starts clean (Theo 2026-12-25) */
+        uint32_t r0 = knob[K_RL_RING];
+        saveblack(MV_ADD); ok(said("NOTHING"), "SAVE + ADD with nothing heard: NOTHING");
+        play(6, 0.5f); play(7, 0.5f); saveblack(MV_ADD); ok(said("FORGOT") && !rl_heard_any(2), "SAVE + ADD: FORGOT, and ADD has nothing to take");
+        ok(rl_reel[2].len == 0u && knob[K_RL_RING] == r0, "nothing put on a reel by it");
+        black(MV_ADD); ok(said("NOTHING"), "ADD after it: NOTHING");
+        play(3, 0.5f); black(MV_ADD); ok(said("ADD C") && rl_reel[2].n == 1u, "the next take alone, without the forgotten one");
+        undo(); ok(!rl_reel[2].len, "(UNDO: that take off again)"); knob[K_RL_RING] = (uint8_t)r0; frame();
+    }
     knob[K_RL_RING] = 0; frame(); rl_reel[0].sound = RS_BELL; rl_reel[0].tone = 13; frame(); play(5, 0.5f); black(MV_ADD); ok(said("ADD C") && rl_reel[2].sound == RS_BELL && rl_reel[2].tone == 13u, "it sounds as it was played"); undo(); ok(!rl_reel[2].len && rl_reel[2].sound == RS_PAD, "UNDO: that reel's own sound back"); knob[K_RL_RING] = 1; frame();
     rl_reel[1].drift = 0; black(MV_TWIN); ok(said("TWIN C") && rl_reel[2].n == rl_reel[1].n && rl_reel[2].drift == 2u && (rl_reel[2].flags & RLF_TWIN) && knob[K_RL_RING] == 1u, "TWIN: a copy, a little fast");
     knob[K_RL_RING] = 2; frame(); black(MV_TWIN); ok(said("TWIN D") && rl_reel[3].drift == 4u, "a twin's twin: faster again, so they slide too");

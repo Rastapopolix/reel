@@ -2576,7 +2576,7 @@ static void rl_open_close(void)                         /* REC again on an open 
 }
 /* the four moves (the first black keys, CC 20 .. 23), on the reel at the top:
  *   ADD: what you just played, armed or not, becomes a loop: on this reel if it is empty, else on a free one (else the
- *        most worn), which comes to the top
+ *        most worn), which comes to the top. SAVE: what was heard is forgotten, for a new take
  *   FREEZE: it stops ageing, or ages again. SAVE: all of them
  *   TWIN: a copy on a free reel, a little fast (TWIN DRIFT), so the two slide apart
  *   ERASE: its tape off. SAVE: INIT, and again at once: all the tape off (a new piece)
@@ -2585,7 +2585,9 @@ static void rl_move(uint32_t which, uint32_t save)
 {
     uint32_t r = knob[K_RL_RING] % RL_REELS, d, i;
     char w[8];
-    if (which == MV_ADD) {
+    if (which == MV_ADD && save) {                      /* SAVE + ADD: forget what was heard, for a clean take (Theo 2026-12-25) */
+        rl_say(rl_forget() ? "FORGOT" : "NOTHING");
+    } else if (which == MV_ADD) {
         d = rl_reel[r].len ? rl_free_reel(r) : r;
         if (d >= RL_REELS) { rl_say("NO REEL"); return; }
         if (!rl_heard_any(d)) { rl_say("NOTHING"); return; }

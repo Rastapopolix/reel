@@ -77,7 +77,7 @@ static uint32_t help_wrap(const char *s)
 static const char *const KEY_TITLE[11] = {"OP1: ADD", "OP2: FREEZE", "OP3: TWIN", "OP4: ERASE", "OP5: AGE", "OP6: TAPE",
     "PIT: SPACE", "GLO: SPEED", "MONO: DARK", "POLY: MUTE", "LAST: TWINS"};
 static const char *const KEY_HELP[11] = {
-    "What you just played becomes a loop, sounding as you played it. On the top reel if it is empty, else on a free one. Lit when there is something to add.",
+    "What you just played becomes a loop, as you played it: on the top reel if empty, else a free one. Lit when there is some. With SAVE held: forgotten, for a new take.",
     "The top reel stops ageing, or ages again. With SAVE held: all of them.",
     "The top reel copied onto a free reel, a little fast, so the two drift apart.",
     "Takes the tape off the top reel. Its sound stays. UNDO brings it back. With SAVE held: INIT, twice: an empty tape.",
