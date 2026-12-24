@@ -111,8 +111,8 @@ The main screen is a tape deck seen from above: six spools in a ring round one c
 | **Bottom right** | `PLAY`, `REC` (inverted, with the reel it records onto), `MUTED`, what a black key just did (`ADD B`, `TWIN C`, `FROZEN`, `ERASED`), `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. `NO LOOPS`: you pressed PLAY and there is nothing on the tape yet. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. Turning one shows the big dials instead for a moment. |
 
-**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a brush
-stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full
+**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a VU
+meter whose red needle swings further round as you turn it up (the one you turned has its name inverted), and its page and full
 name at the foot (the button's pages as tabs when you change page). The deck keeps turning behind them.
 
 **Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
@@ -160,7 +160,7 @@ and a knob is FINE, OCT+ and a knob its help. A quick tap (under 0.4 s) moves th
 
 | Key | Printed | Name | What it does |
 | --- | --- | --- | --- |
-| 1 (F#) | OP1 | **ADD** | What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. |
+| 1 (F#) | OP1 | **ADD** | What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. With **SAVE** held: what it heard is forgotten, for a new take. |
 | 2 (G#) | OP2 | **FREEZE** | The reel stops ageing where it is, or ages again. Lit while it is frozen. With **SAVE** held: all of them. |
 | 3 (A#) | OP3 | **TWIN** | The reel copied onto a free one, running a little fast (TWIN DRIFT, on REC), so the two drift apart and back. |
 | 4 (C#) | OP4 | **ERASE** | The reel's tape taken off. Its sound, level and pan stay for the next loop. With **SAVE** held: INIT ([below](#buttons-and-knobs)). |
@@ -189,6 +189,11 @@ loop, placed as you played it, starting at your first note. It takes the sound, 
 place in the stereo field and its WEAR are the reel's own. Each note is added once: the next ADD is what you play
 next. The loop goes on from where the phrase is, so it comes round in
 time.
+
+**Didn't like the take?** Nothing goes on the tape until you press ADD, so just play again. But ADD takes all you played
+in the reel's length, so the end of the take you didn't want can come along. Hold **SAVE** and press **ADD** first: what
+it heard is forgotten (`FORGOT`, and its light goes out), and the next take starts clean. (AUTO's REPLY still answers
+your last phrase.)
 
 ### REC: record onto the reel at the top
 
@@ -325,6 +330,7 @@ home, playing his flute.
 | --- | --- |
 | REC | TAP: press in time, a few times, and the tempo follows (40-240 BPM). A MIDI clock overrides it. |
 | OCT- | UNDO, and again REDO |
+| ADD (OP1) | Forget what ADD heard: the next take starts clean (`FORGOT`) |
 | ERASE (OP4) | INIT; twice: a new, empty tape |
 | FREEZE (OP2) | Every reel frozen, or all thawed |
 | ARP | AUTO on or off |

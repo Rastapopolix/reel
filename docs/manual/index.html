@@ -165,7 +165,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td><b>Bottom left</b></td><td>The tempo, upright.</td></tr>
 <tr><td><b>Bottom right</b></td><td><code>PLAY</code>, <code>REC</code> (inverted, with the reel it records onto), <code>MUTED</code>, what a black key just did (<code>ADD B</code>, <code>TWIN C</code>, <code>FROZEN</code>, <code>ERASED</code>), <code>INIT</code>, <code>UNDO</code> or <code>REDO</code>; <code>USB CLOCK</code> or <code>TRS CLOCK</code> when a MIDI clock is followed. <code>NO LOOPS</code>: you pressed PLAY and there is nothing on the tape yet.</td></tr>
 <tr><td><b>The knob map</b> (small, inside each corner)</td><td>What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. Turning one shows the big dials instead for a moment.</td></tr></table></div>
-<p><b>While you turn a knob</b>, its page shows for 8 seconds: the four knobs in the screen's corners, each a brush stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The deck keeps turning behind them.</p>
+<p><b>While you turn a knob</b>, its page shows for 8 seconds: the four knobs in the screen's corners, each a VU meter whose red needle swings further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The deck keeps turning behind them.</p>
 <p><b>Longer, or shorter?</b> Hold <b>SAVE</b> and press <b>SEL</b> to change how long a page stays (PAGE TIME). It starts at <b>8 S</b>; each press steps on: <b>STAY</b>, <b>2.5 S</b> (the deck back sooner), and round again; the corner names it for a moment. With STAY the page's knobs are on the screen all the time. What only passes by (a macro key's four knobs, a setting moved by a MIDI controller from another page) still goes after 2.5 seconds. The deck comes back by itself while REC is armed, and for a moment when a corner has something to say (<code>ADD B</code>, <code>UNDO</code>). It is kept at power-off, as the look is; presets and INIT leave it alone.</p>
 <p>When PLAY stops, every reel winds back to its start, and PLAY starts them all together again.</p>
 <p><b>BRAKE:</b> hold SAVE and press PLAY while it runs, and the motor is cut. Over one beat the reels, the keys and the echoes slow and sink in pitch, fading, and only the reverb rings on. Press PLAY during the brake to catch it.</p>
@@ -185,7 +185,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <p><b>Black keys</b>, left to right, with the label printed on the FM-1 over each. The first four act on the reel at the top:</p>
 <div class="tbl"><table>
 <tr><th>Key</th><th>Printed</th><th>Name</th><th>What it does</th></tr>
-<tr><td>1 (F#)</td><td>OP1</td><td><b>ADD</b></td><td>What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add.</td></tr>
+<tr><td>1 (F#)</td><td>OP1</td><td><b>ADD</b></td><td>What you just played becomes a loop, sounding as you played it: on the reel at the top if it is empty, else on a free one, which comes to the top. Lit when there is something to add. With <b>SAVE</b> held: what it heard is forgotten, for a new take.</td></tr>
 <tr><td>2 (G#)</td><td>OP2</td><td><b>FREEZE</b></td><td>The reel stops ageing where it is, or ages again. Lit while it is frozen. With <b>SAVE</b> held: all of them.</td></tr>
 <tr><td>3 (A#)</td><td>OP3</td><td><b>TWIN</b></td><td>The reel copied onto a free one, running a little fast (TWIN DRIFT, on REC), so the two drift apart and back.</td></tr>
 <tr><td>4 (C#)</td><td>OP4</td><td><b>ERASE</b></td><td>The reel's tape taken off. Its sound, level and pan stay for the next loop. With <b>SAVE</b> held: INIT (<a href="#buttons-and-knobs">below</a>).</td></tr>
@@ -199,6 +199,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <p>All six reels share room for 88 notes. When it is full, a new note is left out and the corner says <code>FULL</code>.</p>
 <h3 id="add-keep-what-you-just-played">ADD: keep what you just played</h3>
 <p>Reel always listens. Press ADD and what you played in the last stretch, as long as the reel's own length, becomes a loop, placed as you played it, starting at your first note. It takes the sound, tone, level and sends you played it with; its place in the stereo field and its WEAR are the reel's own. Each note is added once: the next ADD is what you play next. The loop goes on from where the phrase is, so it comes round in time.</p>
+<p><b>Didn't like the take?</b> Nothing goes on the tape until you press ADD, so just play again. But ADD takes all you played in the reel's length, so the end of the take you didn't want can come along. Hold <b>SAVE</b> and press <b>ADD</b> first: what it heard is forgotten (<code>FORGOT</code>, and its light goes out), and the next take starts clean. (AUTO's REPLY still answers your last phrase.)</p>
 <h3 id="rec-record-onto-the-reel-at-the-top">REC: record onto the reel at the top</h3>
 <p class="shot"><img class="pix" src="../img/screen-rec.png" alt="Recording: REC armed onto the reel at the top, its lamp on the capstan"></p>
 <p><b>REC</b> arms the reel at the top, from any page (but PULSE and STEPS, where it records <a href="#the-pulse">the pulse</a>). Its LED lights, the corner reads <code>REC</code> and <code>REEL A</code>, and a lamp shows on the capstan. PLAY starts if it was stopped. Every note goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key, and comes back on the next pass. Recording onto a reel that has notes adds to them. <b>REC</b> again, or stopping PLAY, ends the take. UNDO takes the whole take back.</p>
@@ -257,6 +258,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><th>Press</th><th>What it does</th></tr>
 <tr><td>REC</td><td>TAP: press in time, a few times, and the tempo follows (40-240 BPM). A MIDI clock overrides it.</td></tr>
 <tr><td>OCT-</td><td>UNDO, and again REDO</td></tr>
+<tr><td>ADD (OP1)</td><td>Forget what ADD heard: the next take starts clean (<code>FORGOT</code>)</td></tr>
 <tr><td>ERASE (OP4)</td><td>INIT; twice: a new, empty tape</td></tr>
 <tr><td>FREEZE (OP2)</td><td>Every reel frozen, or all thawed</td></tr>
 <tr><td>ARP</td><td>AUTO on or off</td></tr>

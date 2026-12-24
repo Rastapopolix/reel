@@ -191,6 +191,12 @@ static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the 
     rl_ph[r] = start - (float)(uint32_t)(start / L) * L;   /* (going on from where the phrase is) */
     return (int)n;
 }
+static int rl_forget(void)                              /* SAVE + ADD: what was heard is forgotten (not REPLY's: it still answers the phrase). Was there any */
+{
+    uint32_t k; int any = 0;
+    for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note) { rl_heard[k].note = 0; any = 1; }
+    return any;
+}
 static void rl_twin(uint32_t src, uint32_t dst, uint32_t drift)   /* TWIN: reel src copied onto dst, that much faster than src (src as fast as it goes: slower, so they always slide) */
 {
     uint32_t f, k;
