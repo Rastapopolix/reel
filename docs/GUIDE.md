@@ -315,7 +315,7 @@ home, playing his flute.
 | **SELECT** | Steps through the pages of the button you're on, stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
 | **ALGORITHM** | Chooses the reel, from any page: right for A, B, C and on to F, then round again. (With the SUNSET and OCEAN palettes the ring of reels turns the way the knob does, and the reel you want comes to the top, under the pointer.) The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
-| **PRESETS** | The SOUND of the reel at the top, from any page. |
+| **PRESETS** | The SOUND of the reel at the top, from any page. VOICE's four dials show with it: turn one of KNOBS 1 to 4 while they are up and you are on VOICE. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |
 | **ARP** | REEL, REEL 2, REEL 3: the reel at the top |

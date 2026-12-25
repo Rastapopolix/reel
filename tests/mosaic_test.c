@@ -107,6 +107,22 @@ int main(void)
     run(3000); sw_cc_knob[K_FEEDBACK] = 60; run(60); ok(!strcmp(REC.k_tabs[1], "FEEDBACK"), "a CC with no hand on a knob: shown as before");
     press(4); run(60); ok(sw_page == PG_WEAR, "ENV again: WEAR"); press(6); run(60); ok(sw_page == PG_VOICE && REC.k_tab_n == 1, "EDIT: the same page, its own"); press(4); run(60); ok(sw_page == PG_WEAR, "ENV from there: where it was");
     fm1_in.enc_steps[0] -= 1; run(60); ok(sw_page == PG_VOICE, "SELECT: among ENV's");
+    /* SOUND's own knob shows VOICE's dials on any page: KNOB 1-4 then turn those (Theo 2026-12-26: ATTACK turned DECK's ECHO) */
+    for (i = 0; i < 4u; i++) {
+        static const uint32_t PG[] = {PG_DECK, PG_SPACE, PG_FADERS, PG_ABOUT};
+        uint32_t kn;
+        for (kn = 2; kn <= 4u; kn++) {
+            uint8_t was[K_COUNT];
+            sw_page = PG[i]; sw_turned = 0; run(12000);
+            fm1_in.enc_steps[6] += 1; run(60); ok(sw_page == PG[i] && REC.knobs_on && !strcmp(REC.k_label[2], "ATK"), "SOUND: VOICE's dials, the page the same");
+            memcpy(was, knob, K_COUNT); turn(kn, knob[K_RL_SOUND + kn - 1u] ? -1 : 1); run(60);
+            for (n = 0; n < K_COUNT && (n == K_RL_SOUND + kn - 1u ? knob[n] != was[n] : knob[n] == was[n]); n++) {}
+            ok(n == K_COUNT, "then a knob: the setting shown, and no other");
+            ok(sw_page == PG_VOICE && REC.k_mark == kn && pb_cur == PB_EDIT, "and VOICE stays");
+        }
+    }
+    sw_page = PG_DECK; sw_turned = 0; run(9000); fm1_in.enc_steps[6] += 1; run(3000); n = knob[K_ECHO]; turn(3, n ? -1 : 1);
+    ok(sw_page == PG_DECK && knob[K_ECHO] != n, "SOUND's dials gone again: DECK's own ECHO");
     knob[K_RL_RING] = 0; sw_page = PG_DECK; run(9000);
     fill(14, 30, 1); rl_reel[2].flags |= RLF_REV; rl_reel[4].speed = 26; rl_reel[5].flags |= RLF_FROZEN;
     for (i = 0; i < 40u; i++) { sw_page = i & 1u ? PG_REEL : i & 2u ? PG_WEAR : PG_DECK; if (sw_page != PG_DECK) turn(1 + (i >> 2) % 4u, i & 8u ? 3 : -3); run(700); }   /* (anything out of bounds: the sanitizers') */
