@@ -1,6 +1,6 @@
 # Reel
 
-<img src="docs/img/screen-deck.png" width="320" alt="Reel's deck on the FM-1's screen: six reels as coloured rings round the centre">
+<img src="docs/img/hero.png" width="320" alt="Reel's deck on the FM-1's screen: six reels as coloured rings round the centre">
 
 Tape loops for the M-VAVE FM-1. Play a phrase and it becomes a loop that never comes round the same way twice.
 

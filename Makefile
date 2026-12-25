@@ -73,7 +73,8 @@ screens: tests/app_host.py tests/screens.c app/*.c
 	python3 tests/app_host.py tests/screens.c build/screens
 	@mkdir -p build/shots
 	./build/screens build/shots
-	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('RGB').save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/*.ppm')]"
+	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('RGB').save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/screen-*.ppm')]"
+	python3 tools/gen_hero.py build/shots
 
 clean:
 	rm -rf build

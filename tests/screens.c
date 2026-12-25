@@ -43,6 +43,13 @@ static void shot(const char *name)                      /* as drawn, every colou
     for (uint32_t i = 0; i < 57600u; i++) { uint32_t c = swap16(fb[i]); fputc((int)((c >> 11) * 255u / 31u), f); fputc((int)(((c >> 5) & 63u) * 255u / 63u), f); fputc((int)((c & 31u) * 255u / 31u), f); }
     fclose(f);
 }
+static void hero(const char *name)                       /* the deck without its corners' dials: the project page's picture (Theo 2026-12-25) */
+{
+    REC.map_on = REC.knobs_on = 0;
+    for (int i = 0; i < 57600; i++) fb[i] = swap16(ux.bg);
+    for (int y = 0; y < 240; y += 120) rec_strip(&REC, fb + y * 240, y, 120, swap16(ux.theme), swap16(ux.bg), sw_frames);
+    shot(name);
+}
 /* (each scene from power-on) */
 #define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); __VA_ARGS__; _exit(0); } wait(0); } while (0)
 static void demo(uint32_t reels)                        /* reels with four notes each, their own lengths */
@@ -60,7 +67,7 @@ int main(int argc, char **argv)
     nor = mmap(0, 0x100000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     memset(nor, 0xFF, 0x100000);
     
-    SCENE(demo(6); press(SW_BTN_PLAY); run(9000); shot("screen-deck");
+    SCENE(demo(6); press(SW_BTN_PLAY); run(9000); shot("screen-deck"); hero("hero");
           sw_page = PG_REEL; turn(1, 1); turn(1, -1); fm1_in.enc_steps[1] += 1; run(266); shot("screen-ring");
           run(2500); press(SW_BTN_PLAY); run(800); turn(2, 9); run(400); shot("screen-head");
           sw_page = PG_REEL2; turn(2, 4); run(300); shot("screen-reel2");
@@ -83,7 +90,7 @@ int main(int argc, char **argv)
     SCENE(demo(6); press(SW_BTN_PLAY); run(6000); hold(PB_ID[PB_SEQ], 1); run(500); fm1_in.enc_steps[0] += 1; run(100); shot("screen-pages");
           hold(PB_ID[PB_SEQ], 0); run(100); sw_page = PG_ECHO; hold(SW_BTN_OCTUP, 1); run(50); turn(2, 1); run(100); shot("screen-help"));
     SCENE(demo(6); press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
-    SCENE(demo(6); run(100); sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-day"));
+    SCENE(demo(6); run(100); sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-day"); hero("hero-day"));
     SCENE(demo(6); knob[K_RL_RING] = 2; sw_pal = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-mono"));
     SCENE(demo(6); press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 1); run(300); shot("screen-midiout"));
     SCENE(demo(6); press(SW_BTN_PLAY); uh_crow = 1; knob[K_CR_1] = CO_REEL; knob[K_CR_2] = CO_REEL + 7u; knob[K_CR_3] = CO_REEL + 22u; knob[K_CR_4] = CO_SWAY; run(4000); sw_page = PG_CROW; turn(1, 1); turn(1, -1); sw_turned = 0; run(300); shot("screen-crow"));
