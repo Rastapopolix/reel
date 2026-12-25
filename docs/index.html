@@ -83,7 +83,8 @@ section p { max-width: 62ch; }
 .status .px { font-size: 16px; display: block; margin-bottom: 8px; color: var(--ink); }
 
 footer { padding: 48px 0 72px; border-top: 4px solid var(--lilac); font-size: 13px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
-footer img { width: 172px; height: 172px; display: block; border: 2px solid var(--ink); }
+footer img { width: 184px; height: 184px; display: block; border: 2px solid var(--ink); }
+footer .mk-day, :root.day footer .mk-night { display: none; } :root.day footer .mk-day { display: block; }
 footer .credit { flex: 1 1 320px; }
 footer .credit .px { font-size: 16px; display: block; margin-bottom: 8px; }
 footer .credit p { max-width: 48ch; margin: 16px 0 0; }
@@ -153,7 +154,8 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 </section>
 
 <footer>
-  <img src="img/mark.png" width="172" height="172" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, as a screen print in Reel's colours">
+  <img class="mk-night" src="img/mark.png" width="184" height="184" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, the ox made of tape rings in the six reels' colours">
+  <img class="mk-day" src="img/mark-day.png" width="184" height="184" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, the ox made of tape rings in the six reels' colours">
   <div class="credit">
     <span class="px">BY THEO DAINIS</span>
     Built from <a href="https://github.com/Rastapopolix/soft-wax">Soft Wax</a>, on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform and <a href="https://github.com/keremimo/melodee">Melodee</a>. GPL-3.0.

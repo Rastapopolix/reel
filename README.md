@@ -69,7 +69,7 @@ GitHub builds every change to `main`.
 
 ## By
 
-<img src="docs/img/mark.png" width="120" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, as a screen print">
+<img src="docs/img/mark.png" width="120" alt="Theo Dainis: a herder playing a flute on the back of an ox, riding home, the ox made of tape rings in the six reels' colours">
 
 Theo Dainis. GPL-3.0, as Soft Wax and Tessera. M-VAVE and FM-1 are trademarks of their respective owners; this
 project is not affiliated with or endorsed by them.
