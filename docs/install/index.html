@@ -80,7 +80,7 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <header class="top"><a class="brand" href="../"><img class="pix" src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
-  <canvas id="deck" class="deck" width="480" height="480" role="img" aria-label="Reel: six coloured rings, one a reel. While installing they fill one by one."></canvas>
+  <canvas id="deck" class="deck" width="480" height="480" role="img" aria-label="Reel: six coloured rings of dashes, one a reel. While installing they grow from dots and drift apart."></canvas>
   <div>
     <span class="tag">WOUND TO ORDER</span>
     <h1>INSTALL</h1>
@@ -151,63 +151,57 @@ const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go"
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* the deck in MOSAIC's look (2026-12-25): the six reels as rings round the centre, as the FM-1 draws them, each in
- * its ink, a dash a beat of its loop. At rest all whole; while installing they wind on one by one as the bar fills
- * (each its sixth of the write, its ring drawn round from the top), turning, the longer the slower; the centre the
- * percentage. At 100 % the rings slow to rest */
+/* the deck: PHASE, the FM-1's power-on (app/boot.c; Theo 2026-12-25), driven by the install. The six reels as rings
+ * where the deck has them, one dash a beat of each loop (13 .. 31). At rest: the power-on's last picture, REEL in the
+ * middle. Writing: the dashes grow from dots as the bar fills, the rings turning, each at its own speed, and drifting
+ * apart; the percentage in the middle. At 100 %: REEL again, the rings drift on a moment and slow to rest */
 const dc = $("deck").getContext("2d");
 const NIGHT = ["#FFD020", "#88C0FF", "#FF58B0", "#60FF80", "#C096FF", "#40E0D0"];
 const DAYS = ["#643C08", "#1E328C", "#8C102E", "#105422", "#642882", "#005054"];
-const LENS = [13, 17, 19, 23, 29, 31], HX = 120, HY = 120;
-let BG, INK, EMPTY, LC;                             /* the page's colours, night or day (theme.js) */
+const BEATS = [13, 17, 19, 23, 29, 31], HX = 120, HY = 122;
+let BG, INK, LC;                                    /* the page's colours, night or day (theme.js) */
 function inks() {
   const day = root.classList.contains("day");
   BG = day ? "#EEE2CD" : "#000000"; INK = day ? "#222222" : "#F0F0F0"; LC = day ? DAYS : NIGHT;
-  EMPTY = day ? "rgba(34, 34, 34, .25)" : "rgba(240, 240, 240, .22)";
 }
 inks();
 addEventListener("themechange", () => { inks(); if (!raf) drawReels(shown); });
-let shown = null, ring = 0, spin = 0, last = 0, easing = false, raf = 0;
+const REST = 1.76;                                  /* (s of turning: where the power-on leaves them) */
+let shown = null, turned = REST, speed = 0, last = 0, raf = 0;
 dc.scale(2, 2);                                     /* (drawn at 480, shown at 240: sharp on a fine screen) */
 function drawReels(pct) {
   const going = pct !== null && pct < 100;
+  const dash = going ? 0.06 + 0.56 * Math.min(1, pct / 97) : 0.62;
   dc.fillStyle = BG; dc.fillRect(0, 0, 240, 240);
   dc.lineCap = "butt";
   for (let i = 0; i < 6; i++) {
-    const r = 108 - i * 13, n = LENS[i], gap = 0.32, wide = i === 0 ? 6 : 4;
-    const w = going ? Math.max(0, Math.min(1, pct / 97 * 6 - i)) : 1;
-    const turn = (ring + spin * 40 * 13 / n) * Math.PI / 180 * (i % 2 ? -1 : 1);
+    const r = 108 - 12 * i, n = BEATS[i], spin = turned * 0.35 * 13 / n;
+    dc.strokeStyle = LC[i]; dc.lineWidth = i === 0 ? 4 : 2;
     for (let k = 0; k < n; k++) {
-      const a0 = -Math.PI / 2 + turn + k * Math.PI * 2 / n, a1 = a0 + (Math.PI * 2 / n) * (1 - gap);
-      const lit = (k + 0.5) / n <= w;
-      dc.strokeStyle = lit ? LC[i] : EMPTY; dc.lineWidth = lit ? wide : 1.5;
-      dc.beginPath(); dc.arc(HX, HY, r, a0, a1); dc.stroke();
+      const a0 = -Math.PI / 2 + ((k / n) + spin) * Math.PI * 2;
+      dc.beginPath(); dc.arc(HX, HY, r, a0, a0 + dash / n * Math.PI * 2); dc.stroke();
     }
   }
-  dc.fillStyle = INK; dc.beginPath(); dc.moveTo(HX - 5, 0); dc.lineTo(HX + 5, 0); dc.lineTo(HX, 7); dc.fill();   /* the head */
-  dc.fillRect(HX - 0.75, 6, 1.5, 22);
+  dc.fillStyle = INK;                               /* the head, as the deck's */
+  dc.fillRect(HX - 1, 2, 2, 40); dc.fillRect(HX - 5, 2, 10, 2); dc.fillRect(HX - 3, 4, 6, 2);
   dc.textAlign = "center";
   dc.fillStyle = LC[0]; dc.font = '28px "Tessera Mono", monospace';
-  dc.fillText(pct === null ? "A" : String(Math.floor(Math.min(100, pct))), HX, HY + 4);
-  dc.fillStyle = INK; dc.font = '10px "Tessera Mono", monospace';
-  dc.fillText(pct === null ? "REEL" : "%", HX, HY + 20);
+  dc.fillText(going ? String(Math.floor(pct)) : "REEL", HX, HY + 9);
+  if (going) { dc.fillStyle = INK; dc.font = '14px "Tessera Mono", monospace'; dc.fillText("%", HX, HY + 28); }
 }
 function tick(now) {
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
-  if (shown !== null && shown < 100) { ring += 9 * dt; spin += 2.4 * dt; }
-  else if (easing) {                                  /* slow to rest */
-    const to = Math.ceil(ring / 360) * 360, step = Math.max(0.4, (to - ring) * 3 * dt);
-    ring = Math.min(to, ring + step); spin += 1.2 * dt * (to - ring) / 60;
-    if (to - ring < 0.05) { ring = 0; easing = false; }
-  }
+  if (shown !== null && shown < 100) speed = 1;     /* writing: turning as on the FM-1 */
+  else speed = Math.max(0, speed - dt / 1.2);       /* done: slowing to rest over a second or so */
+  turned += speed * dt;
   drawReels(shown);
-  raf = (shown !== null && shown < 100) || easing ? requestAnimationFrame(tick) : 0;
+  raf = speed > 0 ? requestAnimationFrame(tick) : 0;
 }
 function cut(pct) {
-  const was = shown; shown = pct;
-  if (still) { ring = 0; drawReels(pct); return; }  /* (reduced motion: the winding, no turning) */
-  if (was !== null && was < 100 && (pct === null || pct >= 100)) easing = ring % 360 > 0.05;
-  if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+  shown = pct;
+  if (still) { drawReels(pct); return; }            /* (reduced motion: the growing, no turning) */
+  if (pct !== null && pct < 100) speed = 1;
+  if (!raf && speed > 0) { last = 0; raf = requestAnimationFrame(tick); } else if (!raf) drawReels(pct);
 }
 document.fonts.ready.then(() => drawReels(shown));
 drawReels(null);
