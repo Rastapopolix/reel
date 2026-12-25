@@ -21,7 +21,7 @@
 > goes on the list.
 
 Reel is an ambient tape-loop firmware for the M-VAVE FM-1. It has six reels, each a loop of notes of its own
-length, turning round one capstan. The lengths share no common measure, so the loops meet in ever-changing
+length, running past one tape head. The lengths share no common measure, so the loops meet in ever-changing
 combinations, as Brian Eno's *Music for Airports* was made. The loops wear as they play: they darken, waver, lose
 notes and fade, unless you freeze them. Reel can also make loops by itself (AUTO), and a short pulse can run under them.
 
@@ -74,9 +74,9 @@ Your presets stay when you install a newer Reel.
    length of its own, so the two never line up the same way twice.
 3. **Or let it play itself.** Hold **SAVE** and press **ARP**: `AUTO ON`. With PLAY running, a loop appears at once and
    another every 8 bars, a note or two each, from the same scale.
-4. **Choose a reel.** Turn **ALGORITHM**, on any page. The ring swings round and the reel you
-   choose comes to the top, under the pointer. The pages under ARP, EDIT and ENV now show that reel, and the keys play
-   its sound. Turning the ring changes nothing you hear from the reels, and the page you are on stays.
+4. **Choose a reel.** Turn **ALGORITHM**, on any page: right for A, B, C and on. The reel you
+   choose has its letter inverted, and the screen takes its colour. This guide calls it the **reel at the top**. The pages under ARP, EDIT and ENV now show that reel, and the keys play
+   its sound. Choosing changes nothing you hear from the reels, and the page you are on stays.
 5. **Shape it.** Press **EDIT** for its SOUND, TONE, ATTACK and RELEASE. ARP twice for REEL 2: SPEED plays the reel
    slower and lower or faster and higher, as a tape does, and DRIFT lets it slide slowly against the others.
 6. **Let it wear.** Press **ENV** twice: WEAR ages the reel each pass. It grows darker and less steady, drops notes, and
@@ -92,28 +92,35 @@ tape.
 
 ## The deck
 
-<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six spools round a capstan, each with a coloured belt round its own roller, white bands on the tape for notes, a counter in the capstan, the page and the reel at the top in the corners"></p>
+<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six rings, one inside the other, each in its own colour with its notes as thick arcs, one head from the top to the middle, the chosen reel's letter and sound in the centre"></p>
 
-The main screen is a tape deck seen from above: six spools in a ring round one capstan.
+The main screen is six rings under one tape head. Each ring is a reel.
 
 | What you see | What it means |
 | --- | --- |
-| **The pointer** (top) | The reel under it is the one the pages show and set, the one the keys play like, and the one REC records onto. |
-| **A spool** | A reel. The longer its loop, the bigger the spool. The tape goes once round its loop each pass, so a long loop moves slowly. A small spool with no belt is an empty reel. |
-| **Its belt** | Its loop of leader tape, round the spool and its own roller by the capstan, in the reel's colour (in the LEADER palette: A amber, B red-orange, C green, D blue, E cream, F violet). |
-| **White bands** on the tape | Its notes. They travel with the tape, off the spool and along the loop, and each plays as it passes the reel's roller at the capstan. Every reel plays there, not only the one at the top. |
-| **Gaps in a belt** | Wear: the tape fraying as the reel ages. Many gaps: it will soon be gone. |
-| **A brake** against a spool | That reel is FROZEN: it doesn't age. |
-| **The capstan** | The counter (bars played) and the tempo. Each reel's roller is its playhead, and lights for a moment as the reel plays a note; the reel at the top has its spoke lit, and a red lamp under it while REC is armed. |
-| **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
-| **Top right** | The reel at the top and its sound: what the keys play. On PULSE and STEPS, the pulse's sound. |
-| **Bottom left** | The tempo, upright. |
+| **A ring** | A reel's loop, from its splice (a mark across it) all the way round. A is the outermost, F the innermost, always. Each has its colour: A yellow, B blue, C pink, D green, E lilac, F teal. Every ring is one whole loop, so a long loop turns slowly. |
+| **The head** (the line from the top) | Where every reel plays. What is to come is on its right. A reel in REVERSE turns the other way. |
+| **Thick arcs** | Notes, as long as they last. A note is thickest while it sounds. On a DRUMS reel they are the hits. |
+| **The letters** on the left | Each on its own ring. The one inverted is the **reel at the top**: the one the pages show and set, the one the keys play like, and the one REC records onto. Its ring is a solid line, and the screen's words are in its colour. |
+| **The middle** | That reel's letter and its sound. Filled in while REC is armed. |
+| **Twelve faint dots** in place of a ring | An empty reel. |
+| **Gaps in a ring** | Wear: the tape going as the reel ages. Many gaps: it will soon be gone. |
+| **Bars at a letter**, a clamp at the ring's foot | That reel is FROZEN: it doesn't age. |
+| **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` with `LOAD` beside it (keep it under 100 %). |
+| **Top right** | The tempo. |
+| **Bottom left** | The counter: bars played. |
 | **Bottom right** | `PLAY`, `REC` (inverted, with the reel it records onto), `MUTED`, what a black key just did (`ADD B`, `TWIN C`, `FROZEN`, `ERASED`), `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. `NO LOOPS`: you pressed PLAY and there is nothing on the tape yet. |
-| **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. Turning one shows the big dials instead for a moment. |
+| **The knob map** (small, in each corner) | What the page's four knobs do and where they are: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. |
 
-**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a VU
-meter whose red needle swings further round as you turn it up (the one you turned has its name inverted), and its page and full
-name at the foot (the button's pages as tabs when you change page). The deck keeps turning behind them.
+**While you turn a knob**, its page shows for 8 seconds: the four knobs in a row, the one you turned in white with its name inverted, and
+its full name at the foot (the button's pages when you change page). A long value is shortened to four letters
+(`FWD`, `FILT`); while you turn its knob it is at the foot in full.
+
+<p align="center"><img src="img/screen-reel2.png" width="240" alt="The REEL 2 page: four dials in a row, and under them the six reels as strips of tape running past the head"></p>
+
+Under the knobs the rings are laid out as **tape**, a strip a reel, running past the same head: notes to come are outlines, a sounding note is
+solid, and those gone by are dithered. What meets under the head sounds together. On the REEL page the chosen reel is large, its
+notes at their pitch, with the other five thin beneath it.
 
 **Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
 **8 S**; each press steps on: **STAY**, **2.5 S** (the deck back sooner), and round again; the corner names it for a
@@ -127,12 +134,11 @@ When PLAY stops, every reel winds back to its start, and PLAY starts them all to
 **BRAKE:** hold SAVE and press PLAY while it runs, and the motor is cut. Over one beat the reels, the keys and the
 echoes slow and sink in pitch, fading, and only the reverb rings on. Press PLAY during the brake to catch it.
 
-<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the spools and belts on paper"></p>
+<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the rings in dark inks on paper"></p>
 
 **Day and night, and the palette:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY
-(on paper). Hold **SAVE** and press **OCT+** for the next palette, the reels' tape colours: LEADER (bright), FADED (soft),
-OXIDE (tape browns and greens) or SIGNAL (strong, for bright rooms). Each palette has its own colours for NIGHT and for
-DAY, and each reel keeps its place in it: reel 1 is always the yellow one, reel 2 the red one, and so on. The corner names
+(on paper). Hold **SAVE** and press **OCT+** for the next palette. **MOSAIC** is the one at power-on, described here. FADED, OXIDE and SIGNAL
+still have Reel's first deck: six spools in a ring round one capstan, with the knobs in the corners. The corner names
 the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
 
 ## The keys
@@ -197,10 +203,10 @@ your last phrase.)
 
 ### REC: record onto the reel at the top
 
-<p align="center"><img src="img/screen-rec.png" width="240" alt="Recording: REC armed onto the reel at the top, its lamp on the capstan"></p>
+<p align="center"><img src="img/screen-rec.png" width="240" alt="Recording: REC armed onto reel A, the middle filled in its colour, REC inverted in the corner"></p>
 
 **REC** arms the reel at the top, from any page (but PULSE and STEPS, where it records [the pulse](#the-pulse)). Its LED
-lights, the corner reads `REC` and `REEL A`, and a lamp shows on the capstan. PLAY starts if it was stopped. Every note
+lights, the corner reads `REC` and `REEL A`, and the middle of the deck fills in. PLAY starts if it was stopped. Every note
 goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key, and
 comes back on the next pass. Recording onto a reel that has notes adds to them. **REC** again, or stopping PLAY, ends
 the take. UNDO takes the whole take back.
@@ -213,14 +219,14 @@ played.
 - **ODD** (at power-on): its own length, A 13 to F 31 beats.
 - **BEATS**: open while you record. It starts at your first note and ends where you press REC again, rounded up to the
   next whole beat.
-- **FREE**: the same, just as played. Its spool grows as you record.
+- **FREE**: the same, just as played. Its ring draws itself as you record.
 
 ### Write it a note at a time
 
-<p align="center"><img src="img/screen-head.png" width="240" alt="The REEL page stopped: HEAD at 1:10, the reel at the top wound to that place"></p>
+<p align="center"><img src="img/screen-head.png" width="240" alt="The REEL page stopped: HEAD at 1:10, a white box on the tape where PITCH writes"></p>
 
-With PLAY stopped, the [REEL page](#arp-reel)'s HEAD winds the tape past its playhead (the roller at the capstan) a 16th a click. PITCH writes a note
-there and NOTE LENGTH sets how long it is held.
+With PLAY stopped, the [REEL page](#arp-reel)'s HEAD winds the tape past the head a 16th a click. PITCH writes a note
+in the white box and NOTE LENGTH sets how long it is held.
 
 ### AUTO: a piece with no hands
 
@@ -239,7 +245,7 @@ to note, and **REPLY** answers the last phrase you played with a changed copy of
 
 ### Wear
 
-<p align="center"><img src="img/screen-worn.png" width="240" alt="Worn reels: belts frayed into gaps, one spool with a brake"></p>
+<p align="center"><img src="img/screen-worn.png" width="240" alt="Worn reels: rings with gaps in them, F with the bars and the clamp of a frozen reel"></p>
 
 Each pass, a reel ages by its WEAR (ENV): at 100 % it is worn out in about 40 passes, at 5 % in about 800. As it ages,
 more and more:
@@ -250,19 +256,19 @@ more and more:
 4. **Ghosts:** past a quarter of its life, a faint ghost of each note sounds a beat early, as a tape's print-through does.
 5. **Gone:** it fades, and when it is worn out the reel is erased and free again. (Not while you record onto it.)
 
-The AGEING page sets how much of each. On the deck its belt frays into gaps. FREEZE stops the ageing, and AGE turned
+The AGEING page sets how much of each. On the deck its ring goes missing in places. FREEZE stops the ageing, and AGE turned
 back makes the tape newer again. The age is kept in a preset.
 
 ### The pulse
 
-<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording the pulse: the loop wheel over the deck, amber notches where it plays, the notes' letters beside them, REC inverted in the corner"></p>
+<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording the pulse: a row of sixteen places, a post for each note with its letter over it, REC inverted at the top and the foot"></p>
 
 The pulse is a short loop of 1, 2 or 4 bars under the long reels, on the beat, with a sound of its own. It is empty at
 power-on, and an empty pulse plays nothing.
 
-On the PULSE and STEPS pages (SEQ) the screen is the **loop wheel**: the bar on a dark disc over the deck, turning once
-a bar under the head. Its 16 places are round the rim, with an amber notch where the pulse plays and the note's letter
-where it changes.
+On the PULSE and STEPS pages (SEQ) the screen shows **all of the pulse**, in white: a row for each bar, sixteen places in each, a dash on
+every beat. A note is a post, as high as it is hard. The line along its foot is how long it lasts, and its letter is over it where the note
+changes (with 4 bars there is no room for letters). A small pointer under the row shows the place that plays; while you record it is a dotted line.
 
 1. Press **SEQ** until PULSE shows, then **REC**. PLAY starts.
 2. Play in time. Each note lands on the nearest QUANTISE place, one note a place, as long as you hold it.
@@ -386,12 +392,12 @@ The deck as a whole, at power-on's page.
 
 ### ARP: REEL
 
-<p align="center"><img src="img/screen-ring.png" width="240" alt="The REEL page while ALGORITHM turns the ring: the chosen reel swinging to the top, the others dimmed, the dials LVL, HEAD, PTCH and NLEN in the corners"></p>
+<p align="center"><img src="img/screen-ring.png" width="240" alt="The REEL page just after ALGORITHM chose reel B: the dials LVL, HEAD, PTCH and NLEN, B's tape large with its notes at their pitch, the other five thin under it"></p>
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | REEL LEVEL | How loud the reel at the top plays. ALGORITHM picks the reel. |
-| 2 | HEAD | Stopped: winds the top reel's tape past its playhead (its roller at the capstan), a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
+| 2 | HEAD | Stopped: winds the top reel's tape past the head, a 16th a click (past its end to its start), to the place you write. Playing: slips that loop a 16th a click against the others (`SLIP`), Reich's phasing by hand. |
 | 3 | PITCH | The note at the head. Turned up from NONE it writes a note there, at the last pitch you wrote (C4 at first); then it is that note's pitch. Back to NONE: the note is gone. |
 | 4 | NOTE LENGTH | How long the note at the head is held, in 16ths. |
 
@@ -410,7 +416,7 @@ The deck as a whole, at power-on's page.
 
 A reversed reel plays its loop as a mirror: the last note first, each note's end where its start was. And each note is
 turned round as a tape's would be: it swells in over what was its RELEASE (up to 4 seconds, starting that much early)
-and stops as quickly as it began, so a bell or a piano comes back as that sucked-in, backwards sound. The spool turns the
+and stops as quickly as it began, so a bell or a piano comes back as that sucked-in, backwards sound. Its ring turns the
 other way on the deck. The keys still play the reel's sound forwards.
 
 - **REC** onto a reversed reel writes each note at the mirror, so it comes back when you played it, swelling in. **ADD**
@@ -440,6 +446,8 @@ other way on the deck. The keys still play the reel's sound forwards.
 | 4 | RELEASE | How long each note takes to fade: 50 ms to 13 s. |
 
 ### DRUMS: a groove on a reel
+
+<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: BANK, DRX, DRY and DDEN, and the groove on the tape, a lane each for hats, percussion, snare and kick"></p>
 
 There are no drums in Reel until you ask for them. Turn a reel's SOUND all the way right to **DRUMS** and that reel plays a groove
 instead of notes, with its own quiet kit. Turn SOUND back and it is gone, and the reel's notes play again.
@@ -507,7 +515,7 @@ gets. The kick has none, so the low end stays clear.
 | --- | --- | --- |
 | 1 | WEAR | How fast the reel ages, each pass ([Wear](#wear)). OFF: it never does. |
 | 2 | AGE | How worn it is now, from NEW. Turn it up for an old tape at once, or back for a newer one. |
-| 3 | FREEZE | FROZEN: it stops ageing where it is (a brake shows against its spool), and no new loop takes its place. The same as the FREEZE key. |
+| 3 | FREEZE | FROZEN: it stops ageing where it is (bars show at its letter), and no new loop takes its place. The same as the FREEZE key. |
 | 4 | DECK AGE | Makes **every** reel sound older than it is. Turned back, they are as they were. |
 
 ### ENV a third time: AGEING
@@ -608,19 +616,17 @@ How AUTO writes each new loop.
 
 ### SEQ: STEPS
 
-<p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the loop wheel stopped with one place boxed under the head and its length as dots along the edge"></p>
+<p align="center"><img src="img/screen-steps.png" width="240" alt="The STEPS page: the pulse as a row of posts, PLACE boxed, the dials PLCE, NOTE, LEN and VEL over it"></p>
 
-STEPS edits the pulse a place at a time, as you played it (not moved by QUANTISE). Stopped, the wheel stops with the
-place under the head, boxed. With PLAY on it turns with the pulse; turn a knob or press a key and it stops at PLACE for
-2 seconds, so you see the place you're changing, then turns on. Turning PLACE stopped, the head ticks over each place
-it passes, and where it comes to rest the note there plays.
+STEPS edits the pulse a place at a time, as you played it (not moved by QUANTISE). The box is on PLACE, the one you are changing, and it stays there while PLAY
+runs on under the pointer. Turn PLACE while stopped, and where it comes to rest the note there plays.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PLACE | Turns the wheel a 16th a click. It goes round: past the last place to 1:1, and back. The line across the edge marks where the bar starts. |
+| 1 | PLACE | Moves the box a 16th a click, bar:16th. It goes round: past the last place to 1:1, and back. |
 | 2 | NOTE | The note here. Fully left: none. Turned up from NONE it starts at the last note you wrote. A white key sets it too, as the keys play it. |
-| 3 | LENGTH | How long it lasts, shown as amber dots along the edge. |
-| 4 | VELOCITY | How hard. |
+| 3 | LENGTH | How long it lasts: the line along its foot. |
+| 4 | VELOCITY | How hard: how high its post is. |
 
 ### SEL: KEYS
 
@@ -760,7 +766,7 @@ faders) are on REELS LEVEL, PULSE LEVEL, KEYS LEVEL, ECHO, REVERB, FEEDBACK, ECH
 SWAY DEPTH, SWAY RATE, WARP, HISS, DECAY and CHORUS. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
 received. A FADERS link wins over a fixed CC.
 
-**What a CC moves:** while your hand is on a knob the screen stays with it. Otherwise, when a CC moves a setting that isn't on the page showing, the corners show that setting's page for a
+**What a CC moves:** while your hand is on a knob the screen stays with it. Otherwise, when a CC moves a setting that isn't on the page showing, the screen shows that setting's page for a
 moment: its four dials, the one moved marked, its whole name at the foot. Then the page you were on comes back. So with
 a faderbank you see what each fader sets as you move it.
 

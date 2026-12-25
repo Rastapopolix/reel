@@ -67,8 +67,8 @@ int main(void)
         }
         for (n = 0, i = 0; i < K_COUNT; i++) { if (most[i] > 5u) n++; if ((i & 3u) != 3u && most[i] > 4u && most[i + 1u] > 4u) { n++; printf("  %s, %s\n", sw_knob_name(i), sw_knob_name(i + 1u)); } }
         ok(!n && !cut, "every value fits its place, with air beside it");
-        {   static const char *const T[][2] = {{"609 MS", ".61S"}, {"12.8 S", "13S"}, {"1.00%", "1.0%"}, {"0.20%", ".20%"}, {"1600HZ", "1.6K"}, {"PITCH F", "PT F"}, {"A-F 11-16", "11-16"}, {"120 BPM", "120"}};
-            for (n = 0, i = 0; i < 8u; i++) { char t[12]; (void)rg_short(T[i][0], t); if (strcmp(t, T[i][1])) { n++; printf("  %s: %s\n", T[i][0], t); } }
+        {   static const char *const T[][2] = {{"609 MS", ".61S"}, {"12.8 S", "13S"}, {"1.00%", "1.0%"}, {"0.20%", ".20%"}, {"1600HZ", "1.6K"}, {"PITCH F", "PT F"}, {"A-F 11-16", "11-16"}, {"120 BPM", "120"}, {"32 HITS", "32HIT"}};
+            for (n = 0, i = 0; i < 9u; i++) { char t[12]; (void)rg_short(T[i][0], t); if (strcmp(t, T[i][1])) { n++; printf("  %s: %s\n", T[i][0], t); } }
             ok(!n, "and says the same"); }
     }
     fill(2, 48, 0); press(SW_BTN_PLAY); run(300);        /* each reel's note at 0 sounds */
@@ -105,6 +105,21 @@ int main(void)
     ok(!REC.knobs_on, "the deck again");
     {   double a = frame_us(0), b = frame_us(1), c; REC.knobs_on = 1; REC.k_page = 0; c = frame_us(0); REC.k_page = 1; { double d = frame_us(0); REC.knobs_on = 0;
         printf("  a frame on this PC, six full reels: rings %.0f us, REEL %.0f, six strips %.0f; the old deck %.0f\n", a, c, d, b); } }
+    {   /* PULSE and STEPS: the pulse's own, white; every place where it is; the rows take the dials' room at rest */
+        const uint16_t w = ink(6);
+        fill(0, 24, 0); for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
+        knob[K_LP_BARS] = 0; knob[K_LP_QUANT] = 0; lp_root[4] = 60; lp_vel[4] = 127; lp_len[4] = 2; lp_root[8] = 60; lp_vel[8] = 40; lp_len[8] = 1;
+        if (sw_groove) press(SW_BTN_PLAY);
+        sw_page = PG_PULSE; sw_ptime = 1; run(12000);
+        ok(!REC.knobs_on && REC.lw_on, "PULSE at rest: no dials");
+        #define POST(j) count(w, 2 * (4 + 7 * (j) + 1), 28, 2 * (4 + 7 * (j) + 4), 204)
+        ok(POST(4) > POST(8) && POST(8) > 40u && POST(5) < 20u && !POST(12), "a post a note, as high as it is hard");
+        ok(!count(ink(0), 0, 0, 240, 240), "no reel's ink");
+        knob[K_LP_BARS] = 2; lp_root[63] = 62; lp_vel[63] = 127; lp_len[63] = 3; run(100);
+        ok(count(w, 2 * (4 + 7 * 15 + 1), 170, 2 * (4 + 7 * 15 + 4), 212) > 40u, "4 bars: the last place, on the last row");
+        sw_page = PG_STEPS; run(100); ok(REC.knobs_on, "STEPS: its dials stay");
+        for (i = 0; i < 64u; i++) { knob[K_ST_STEP] = (uint8_t)i; run(40); }
+        ok(count(w, 2 * (4 + 105 - 1), 180, 2 * (4 + 105), 212) > 20u, "PLACE boxed, on any row"); }
     printf("mosaic_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

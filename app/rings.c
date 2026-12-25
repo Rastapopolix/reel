@@ -64,6 +64,7 @@ static int rg_short(const char *v, char *o)
     for (k = 0; k < n && ((o[k] >= '0' && o[k] <= '9') || o[k] == '.'); k++) { if (o[k] == '.') dot = k + 1u; d++; }
     if (!d) { if (n > 5u) o[4] = 0; return n > 5u; }    /* (a word with no short form: mosaic_test.c looks for one) */
     if (n > 3u && o[k] == 'B' && o[k + 1u] == 'P') o[k] = 0;                                        /* 120BPM: 120 */
+    else if (o[k] == 'H' && o[k + 1u] == 'I') o[k + 3u] = 0;                                 /* 32HITS: 32HIT */
     else if (o[k] == 'N' && o[k + 1u] == 'O') o[k] = 0;                                             /* 2NOTES: 2 */
     else if (o[k] == 'B' && o[k + 1u] == 'A') o[k + 3u] = 0;                                 /* 16BARS: 16BAR */
     else if (o[k] == 'O' && o[k + 1u] == 'C') o[k + 3u] = 0;                                        /* 2OCTS: 2OCT */
@@ -326,26 +327,24 @@ static void rg_tape(const Record *r, uint16_t *px, int y0, int h, uint32_t s, in
         } else if (big < 2 && ((big && chosen) || (q & 0xFFFF) % (big ? 3 : 4) == 0)) rg_cell(px, y0, h, x, y, c);
     }
 }
-static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int rec, uint16_t bg)   /* the page, the reel (6: the pulse) and its sound */
 {
-    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
     const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
     int k, x, y;
-    if (y0 == 0) rg_groove();
-    if (y0 < 104) {                                     /* the top: the page, the reel and its sound; the four knobs */
+    if (y0 < 104) {
         char rl[2] = {(char)('A' + sel), 0}, nm[8];
-        const char *t = r->k_name ? r->k_tabs[0] : r->k_tabs[r->k_tab_on];
-        int tw = 6 * (int)rec_slen(t), sw = r->dk_rec ? 18 : 6 * (int)rec_slen(r->corner[1]);
+        const char *t = !r->knobs_on ? r->corner[0] : r->k_name ? r->k_tabs[0] : r->k_tabs[r->k_tab_on];   /* (the pulse at rest: no dials) */
+        int tw = 6 * (int)rec_slen(t), sw = rec ? 18 : 6 * (int)rec_slen(r->corner[1]);
         rg_text(px, y0, h, 1, 1, t, c);
-        if (r->dk_rec) { rg_text(px, y0, h, 92, 1, rl, c); rg_tag(px, y0, h, 102, 1, "REC", c, bg); }
-        else { rg_tag(px, y0, h, 112 - sw, 1, rl, c, bg); rg_text(px, y0, h, 120 - sw, 1, r->corner[1], c); }
-        if (!r->k_name && r->k_tab_n > 1 && tw + 24 < 112 - sw) {
+        if (rec) { if (sel < 6) rg_text(px, y0, h, 92, 1, rl, c); rg_tag(px, y0, h, 102, 1, "REC", c, bg); }
+        else { if (sel < 6) rg_tag(px, y0, h, 112 - sw, 1, rl, c, bg); rg_text(px, y0, h, 120 - sw, 1, r->corner[1], c); }
+        if (r->knobs_on && !r->k_name && r->k_tab_n > 1 && tw + 24 < 112 - sw) {
             nm[0] = (char)('1' + r->k_tab_on); nm[1] = '/'; nm[2] = (char)('0' + r->k_tab_n); nm[3] = 0;
             x = 54; if (x < tw + 4) x = tw + 4; if (x > 112 - sw - 20) x = 112 - sw - 20;
             rg_text(px, y0, h, x, 1, nm, d);
         }
         rg_box(px, y0, h, 0, 9, RG_N, 1, c);
-        for (k = 0; k < 4; k++) {
+        for (k = 0; k < 4 && r->knobs_on; k++) {        /* the four knobs */
             const int cx = 15 + 30 * k, on = r->k_mark == k + 1, tx = cx - 3 * (int)rec_slen(r->k_label[k]) + 1;
             const uint16_t kc = on ? acc : c;
             float a = ((float)r->k_f[k] * (1.0f / 250.0f) - 0.5f) * 4.712389f, sa, ca;
@@ -356,8 +355,17 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             for (y = 0; y <= 6; y++) rg_cell(px, y0, h, (int)((float)cx + 0.5f + (float)y * sa), (int)(28.5f - (float)y * ca), kc);
             rg_mid(px, y0, h, 2 * cx, 39, r->k_val[k], kc);
         }
-        for (x = 0; x < RG_N; x += 2) rg_cell(px, y0, h, x, 50, d);
+        for (x = 0; x < RG_N && r->knobs_on; x += 2) rg_cell(px, y0, h, x, 50, d);
     }
+}
+static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint16_t bg);
+static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
+    int k, y;
+    if (y0 == 0) rg_groove();
+    rg_top(r, px, y0, h, sel, r->dk_rec, bg);
     if (y0 + h <= 104) return;
     if (r->k_page == 0 || r->k_page == 2) {             /* REEL, and the drum pages: the chosen reel large, the other five thin under it */
         char rl[2] = {(char)('A' + sel), 0};
@@ -378,6 +386,12 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         rg_box(px, y0, h, RG_HX - 3, 55, 7, 1, acc); rg_box(px, y0, h, RG_HX - 3, 81, 7, 1, acc);
         rg_box(px, y0, h, RG_HX - 3, 55, 1, 27, acc); rg_box(px, y0, h, RG_HX + 3, 55, 1, 27, acc);
     }
+    rg_foot(r, px, y0, h, sel, bg);
+}
+static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint16_t bg)
+{
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
+    int k, x;
     rg_box(px, y0, h, 0, 109, RG_N, 1, c);              /* the foot: the knob turned, in full; else the button's pages */
     if (r->k_name) {
         const char *nm = r->k_tabs[1], *v = r->k_mark ? r->k_val[r->k_mark - 1] : "";
@@ -412,4 +426,60 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             if (cut && a + 4 < n) rg_box(px, y0, h, 117 + k, 113 + k, 1, 5 - 2 * k, d);
         }
     }
+}
+
+/* ---- PULSE and STEPS: the whole pulse, a row a bar, sixteen places in each ----
+ * A note is a post: as high as it is hard, its foot as long as it lasts, its letter over it where the note changes. PULSE
+ * shows it as QUANTISE plays it, STEPS as it was played. A pointer over the place that plays; STEPS boxes PLACE. In ACCENT:
+ * it is no reel's. At rest (PULSE) the rows take the dials' room */
+#define RG_PX 4                                         /* the first place; each 7 cells */
+static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const uint16_t c = rg_ink(r, 6, 0), d = rg_ink(r, 6, 1);
+    static uint32_t at;                                 /* (one place for both strips) */
+    const int steps = sw_page == PG_STEPS, bars = (int)lp_places() / 16, top = r->knobs_on ? 53 : 13, rh = (107 - top) / bars;
+    int b, j, k, x;
+    if (y0 == 0) at = sw_step_now();
+    rg_top(r, px, y0, h, 6, (int)lp_arm, bg);
+    for (b = 0; b < bars; b++) {
+        const int foot = top + (b + 1) * rh - 4, lt = bars < 4, high = lt ? (rh - 21 > 30 ? 30 : rh - 21) : rh - 7;   /* (lt: room for letters: not with 4 bars) */
+        uint32_t was = 0;
+        for (k = 16 * bars - 1; k >= 0 && !was; k--) { uint32_t i = (uint32_t)(b * 16 + k) % (16u * (uint32_t)bars); was = steps ? lp_root[i] : lp_root_at(i); }   /* (the last note before this bar) */
+        for (j = 0; j < 16; j++) {
+            const uint32_t i = (uint32_t)(b * 16 + j), src = steps ? i : lp_src(i), n = src < LP_MAX ? lp_root[src] : 0u;
+            x = RG_PX + 7 * j;
+            if (!n) { rg_box(px, y0, h, x + 2, foot, j & 3 ? 1 : 3, 1, d); }   /* empty: a dot, a dash on the beat */
+            else {
+                int hh = 3 + (int)lp_vel[src] * (high - 3) / 127, len = lp_len[src] ? lp_len[src] : 1;
+                rg_box(px, y0, h, x + 1, foot - hh + 1, 3, hh, c);
+                for (k = 0; k < len; k++) {             /* its foot: over the end of the row, on along the next */
+                    const uint32_t e = (i + (uint32_t)k) % (16u * (uint32_t)bars);
+                    rg_box(px, y0, h, RG_PX + 7 * (int)(e & 15u) + 1, top + ((int)(e >> 4) + 1) * rh - 3, k == len - 1 ? 4 : 7, 1, c);
+                }
+                if (lt && (n % 12u != was % 12u || !was)) {   /* its letter, the accidental under it */
+                    const char *nm = NOTE_NAME[n % 12u];
+                    const int two = nm[1] != 0, ty = foot - hh - (two ? 14 : 7);
+                    char q[2] = {nm[0], 0};
+                    rg_text(px, y0, h, x, ty, q, c);
+                    if (two) { q[0] = nm[1]; rg_text(px, y0, h, x, ty + 7, q, c); }
+                }
+                was = n;
+            }
+            if (sw_groove && i == at) {                 /* what plays: a pointer under it (REC: a bar right across) */
+                rg_box(px, y0, h, x + 2, foot + 2, 1, 1, c); rg_box(px, y0, h, x + 1, foot + 3, 3, 1, c);
+                if (lp_arm) for (k = top + b * rh + 1; k < foot; k += 2) rg_cell(px, y0, h, x + 2, k, c);
+            }
+            if (steps && i == knob[K_ST_STEP] % LP_MAX) {
+                const int t = top + b * rh;
+                rg_box(px, y0, h, x - 1, t, 7, 1, c); rg_box(px, y0, h, x - 1, foot + 2, 7, 1, c);
+                rg_box(px, y0, h, x - 1, t, 1, foot + 3 - t, c); rg_box(px, y0, h, x + 5, t, 1, foot + 3 - t, c);
+            }
+        }
+    }
+    if (r->knobs_on && !sw_word(fm1_ms)) { rg_foot(r, px, y0, h, 6, bg); return; }
+    rg_box(px, y0, h, 0, 109, RG_N, 1, c);              /* at rest: the bar, the tempo, what happens */
+    rg_text(px, y0, h, 1, 112, r->dk_count, c);
+    rg_text(px, y0, h, 60 - 3 * (int)rec_slen(r->tempo), 112, r->tempo, d);
+    if (r->corner_inv) rg_tag(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c, bg);
+    else rg_text(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c);
 }
