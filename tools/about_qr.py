@@ -3,7 +3,7 @@
 from pathlib import Path
 import segno
 
-URL = "https://rastapopolix.github.io/soft-wax/manual/"
+URL = "https://rastapopolix.github.io/reel/manual/"
 q = segno.make(URL, error="l", micro=False, boost_error=False)
 rows = [[int(c) for c in r] for r in q.matrix]
 n = len(rows)
