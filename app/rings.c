@@ -37,22 +37,50 @@ static void rg_tag(uint16_t *px, int y0, int h, int x, int y, const char *s, uin
     rg_box(px, y0, h, x - 1, y - 1, 6 * (int)rec_slen(s) + 1, 9, c);
     rg_text(px, y0, h, x, y, s, bg);
 }
-static void rg_mid(uint16_t *px, int y0, int h, int cx, int y, const char *s, uint16_t c)   /* centred on px cx; past five letters: */
-{   /* half as wide, as tall, so a long value is whole and still easy to read */
+/* a value short enough for its place, in the one face there is (Theo 2026-12-25: nothing squeezed; Tessera abbreviates):
+ * four letters, five where nothing beside it is as long. 1: a word was cut (the foot has it whole while its knob turns) */
+static int rg_short(const char *v, char *o)
+{
+    static const char *const W[][2] = {
+        {"NORMAL", "NORM"}, {"DOUBLE", "DBL"}, {"AS SET", "SET"}, {"FORWARD", "FWD"}, {"REVERSE", "REV"}, {"FILTER", "FILT"}, {"ORGAN", "ORGN"},
+        {"FROZEN", "FRZN"}, {"IN STEP", "STEP"}, {"RANDOM", "RAND"}, {"REPLY", "RPLY"}, {"CHORDS", "CHRD"}, {"NOTES", "NOTE"}, {"SCALE", "SCAL"},
+        {"MINOR", "MIN"}, {"DORIAN", "DOR"}, {"PHRYG", "PHRY"}, {"MAJOR", "MAJ"}, {"MIXOLYD", "MIXO"}, {"LYDIAN", "LYD"},
+        {"HARMMIN", "HMIN"}, {"PENTMIN", "PMIN"}, {"PENTMAJ", "PMAJ"}, {"QUARTAL", "QUAR"}, {"CLOSE", "CLOS"}, {"DROP 2", "DRP2"},
+        {"LEVEL", "LEVL"}, {"PITCH", "PTCH"}, {"CLOCK", "CLK"}, {"START", "STRT"}, {"ROUND", "RND"}, {"REELS", "ALL"}, {"PLUCK", "PLCK"},
+        {"FREEZE", "FRZE"}, {"ERASE", "ERAS"}, {"BEATS", "BEAT"}, {"CLEAR", "CLR"}, {"SURE?", "SURE"}, {"TURN >", "TURN"}, {"EMPTY", "NONE"}};
+    static const char *const R[][2] = {{"PITCH ", "PT "}, {"GATE ", "GT "}, {"TRIG ", "TR "}, {"ROUND ", "RN "}, {"REEL ", ""}};   /* (and the reel's letter) */
+    uint32_t i, n = 0, k, d = 0, dot = 0;
+    for (i = 0; i < sizeof W / sizeof W[0]; i++) { for (k = 0; v[k] && v[k] == W[i][0][k]; k++) {} if (!v[k] && !W[i][0][k]) { str_cpy(o, W[i][1], 6); return 1; } }
+    for (i = 0; i < sizeof R / sizeof R[0]; i++) {
+        for (k = 0; R[i][0][k] && v[k] == R[i][0][k]; k++) {}
+        if (!R[i][0][k] && v[k] && !v[k + 1u]) { str_cpy(o, R[i][1], 6); n = str_len(o); o[n] = v[k]; o[n + 1u] = 0; return 1; }
+    }
+    if (v[0] == 'A' && v[1] == '-' && v[2] == 'F' && v[3] == ' ') v += 4;   /* (REELS OUT: the channels) */
+    if (v[0] == 'C' && v[1] == 'C' && v[2] == ' ') v += 3;
+    for (i = 0; v[i] && n < 11u; i++) if (v[i] != ' ') o[n++] = v[i];   /* (a unit close to its number: 7BARS) */
+    o[n] = 0;
+    for (k = 0; k < n && ((o[k] >= '0' && o[k] <= '9') || o[k] == '.'); k++) { if (o[k] == '.') dot = k + 1u; d++; }
+    if (!d) { if (n > 5u) o[4] = 0; return n > 5u; }    /* (a word with no short form: mosaic_test.c looks for one) */
+    if (n > 3u && o[k] == 'B' && o[k + 1u] == 'P') o[k] = 0;                                        /* 120BPM: 120 */
+    else if (o[k] == 'N' && o[k + 1u] == 'O') o[k] = 0;                                             /* 2NOTES: 2 */
+    else if (o[k] == 'B' && o[k + 1u] == 'A') o[k + 3u] = 0;                                 /* 16BARS: 16BAR */
+    else if (o[k] == 'O' && o[k + 1u] == 'C') o[k + 3u] = 0;                                        /* 2OCTS: 2OCT */
+    else if (o[k] == 'M' && o[k + 1u] == 'S' && k == 3u) { uint32_t c = ((uint32_t)(o[0] - '0') * 100u + (uint32_t)(o[1] - '0') * 10u + (uint32_t)(o[2] - '0') + 5u) / 10u;   /* 609MS: .61S */
+        if (c > 99u) c = 99u;
+        o[0] = '.'; o[1] = (char)('0' + c / 10u); o[2] = (char)('0' + c % 10u); o[3] = 'S'; o[4] = 0; }
+    else if (o[k] == 'H' && o[k + 1u] == 'Z' && k == 4u) { o[3] = 'K'; o[2] = o[1]; o[1] = '.'; o[4] = 0; }   /* 1600HZ: 1.6K */
+    else if (n > 4u && dot && o[0] == '0') { for (i = 0; o[i]; i++) o[i] = o[i + 1u]; }             /* 0.20%: .20% */
+    else if (n > 4u && dot == 3u) {                     /* 12.8S: 13S */
+        uint32_t c = (uint32_t)(o[0] - '0') * 10u + (uint32_t)(o[1] - '0') + (o[3] >= '5');
+        o[0] = (char)('0' + c / 10u % 10u); o[1] = (char)('0' + c % 10u); o[2] = o[4]; o[3] = 0;
+    } else if (n > 4u && dot == 2u) { for (i = 3; o[i]; i++) o[i] = o[i + 1u]; }                     /* 1.00%: 1.0% */
+    return 0;
+}
+static void rg_mid(uint16_t *px, int y0, int h, int cx, int y, const char *s, uint16_t c)   /* centred on px cx */
+{
     char t[12];
-    int n = (int)rec_slen(s), i, b, q;
-    if (n == 5 || n == 6) {                             /* (a space before the unit goes if that keeps it large: 7BARS, 31BT) */
-        for (i = 0, q = 0; i < n; i++) if (s[i] != ' ' || (i && (s[i - 1] < '0' || s[i - 1] > '9'))) t[q++] = s[i];
-        t[q] = 0;
-        if (q <= 5) { s = t; n = q; }
-    }
-    if (n <= 5) { rec_strip_text2(px, y0, h, cx + 1 - 6 * n, 2 * y, s, c); return; }
-    for (i = 0; i < n; i++) {
-        uint32_t ch = (uint8_t)s[i];
-        if (ch < 32u || ch > 122u) ch = '?';
-        for (q = 0; q < 7; q++) for (b = 0; b < 5; b++)
-            if (MO_FONT[ch - 32u][q] & (16u >> b)) rec_strip_box(px, y0, h, cx - 3 * n + 6 * i + b, 2 * (y + q), 1, 2, c);
-    }
+    (void)rg_short(s, t);
+    rec_strip_text2(px, y0, h, cx + 1 - 6 * (int)rec_slen(t), 2 * y, t, c);
 }
 /* the head: a line in the chosen reel's ink, dark where a sounding note is under it; three cells wide in REC */
 static void rg_head(const Record *r, uint16_t *px, int y0, int h, int x, int y, int n, uint16_t c, uint16_t bg)
@@ -319,7 +347,16 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         rg_box(px, y0, h, RG_HX - 3, 55, 1, 27, acc); rg_box(px, y0, h, RG_HX + 3, 55, 1, 27, acc);
     }
     rg_box(px, y0, h, 0, 109, RG_N, 1, c);              /* the foot: the knob turned, in full; else the button's pages */
-    if (r->k_name) { x = 60 - 3 * (int)rec_slen(r->k_tabs[1]); rg_text(px, y0, h, x < 0 ? 0 : x, 112, r->k_tabs[1], r->k_mark ? acc : c); return; }
+    if (r->k_name) {
+        const char *nm = r->k_tabs[1], *v = r->k_mark ? r->k_val[r->k_mark - 1] : "";
+        char t[12];
+        int nw = (int)rec_slen(nm), vw = r->k_mark && rg_short(v, t) ? (int)rec_slen(v) : 0;
+        if (nw + vw + 1 > 20) vw = 0;
+        x = 60 - 3 * (nw + (vw ? vw + 1 : 0)); if (x < 0) x = 0;
+        rg_text(px, y0, h, x, 112, nm, r->k_mark ? acc : c);
+        if (vw) rg_text(px, y0, h, x + 6 * nw + 6, 112, v, c);   /* (a value cut short: whole here) */
+        return;
+    }
     {
         int w = 0, n = r->k_tab_n, a = 0, cut;
         for (k = 0; k < n; k++) w += 6 * (int)rec_slen(r->k_tabs[k]) + 2;

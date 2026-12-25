@@ -55,6 +55,22 @@ int main(void)
     memset(nor, 0xFF, 0x100000);
     fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(5000);
     ok(!sw_pal && !strcmp(DK_PAL[0].name, "MOSAIC"), "MOSAIC at power-on");
+    {   /* every value of every setting in Tessera's one face: five letters at most, never two such side by side, no word cut anyhow */
+        static uint8_t most[K_COUNT];
+        int cut = 0;
+        for (uint32_t k = 0; k < K_COUNT; k++) for (uint32_t c = 0; c < 2u && !sw_spare(k); c++) for (uint32_t x = 0; x <= K_MAX[k]; x++) {
+            uint8_t was = knob[k], ch = knob[K_CHORD]; char v[20], t[12];
+            knob[K_CHORD] = sw_kv[K_CHORD] = c ? 0 : CH_SCALE; knob[k] = sw_kv[k] = (uint8_t)x; sw_kf[k] = (float)x;
+            sw_val_text(k, v); v[9] = 0; n = (uint32_t)rg_short(v, t); if (n && strlen(v) > 5u && !strncmp(v, t, 4)) { for (i = 0; i < 4u && strcmp(t, ((const char *[]){"NORM", "FILT", "RAND", "MIXO"})[i]); i++) {} if (i == 4u && strcmp(t, "QUAR") && strcmp(t, "TURN")) { cut++; printf("  %s: %s\n", sw_knob_name(k), v); } }
+            if (strlen(t) > most[k]) most[k] = (uint8_t)strlen(t);
+            knob[k] = sw_kv[k] = was; sw_kf[k] = was; knob[K_CHORD] = sw_kv[K_CHORD] = ch;
+        }
+        for (n = 0, i = 0; i < K_COUNT; i++) { if (most[i] > 5u) n++; if ((i & 3u) != 3u && most[i] > 4u && most[i + 1u] > 4u) { n++; printf("  %s, %s\n", sw_knob_name(i), sw_knob_name(i + 1u)); } }
+        ok(!n && !cut, "every value fits its place, with air beside it");
+        {   static const char *const T[][2] = {{"609 MS", ".61S"}, {"12.8 S", "13S"}, {"1.00%", "1.0%"}, {"0.20%", ".20%"}, {"1600HZ", "1.6K"}, {"PITCH F", "PT F"}, {"A-F 11-16", "11-16"}, {"120 BPM", "120"}};
+            for (n = 0, i = 0; i < 8u; i++) { char t[12]; (void)rg_short(T[i][0], t); if (strcmp(t, T[i][1])) { n++; printf("  %s: %s\n", T[i][0], t); } }
+            ok(!n, "and says the same"); }
+    }
     fill(2, 48, 0); press(SW_BTN_PLAY); run(300);        /* each reel's note at 0 sounds */
     for (i = 0; i < 6u; i++) ok(count(ink((int)i), 124, 14 + 12 * (int)i - 4, 134, 14 + 12 * (int)i + 6) > 60u, "a sounding note: its ring thick just past the head");
     ok(count(ink(0), 100, 100, 140, 150) > 100u && !count(ink(1), 90, 90, 150, 150), "the middle: the chosen reel, in its ink");
