@@ -112,6 +112,15 @@ int main(void)
         ok(!REC.knobs_on && DIAL(7, 17) > 120u && DIAL(112, 17) > 120u && DIAL(7, 104) > 120u && DIAL(112, 104) > 120u && !count(w, 0, 0, 240, 240), "a dial in every corner");
         turn(2, 3); run(60); ok(REC.knobs_on && REC.k_mark == 2 && count(w, 170, 0, 240, 52) > 200u && !count(w, 0, 60, 240, 240) && count(ink(5), 60, 60, 180, 190) > 40u, "DECK: the turn in its corner, the rings there");
         sw_page = PG_VOICE; run(12000); turn(2, 1); run(60); ok(REC.k_page == 1 && !count(ink(0), 0, 190, 4, 216), "VOICE: its page opens"); }
+    {   /* MONO: the same screens, the chosen reel white, the others grey, nothing else */
+        uint32_t w, g, all;
+        fill(4, 60, 0); knob[K_RL_RING] = 2; sw_pal = 1; sw_theme(); sw_page = PG_DECK; run(12000);
+        ok(!strcmp(DK_PAL[1].name, "MONO") && ink(2) == ink(6) && ink(0) != ink(6) && ink(0) == ink(5), "MONO: two shades");
+        w = count(ink(2), 0, 0, 240, 240) + count(rg_ink(&REC, 2, 1), 0, 0, 240, 240); g = count(ink(0), 0, 0, 240, 240); all = count(fb[0], 0, 0, 1, 1);
+        (void)all; ok(w > 1500u && g > 1500u && w + g + count(swap16(SW_BLACK), 0, 0, 240, 240) == 57600u, "its deck: no colour");
+        knob[K_RL_RING] = 0; rl_ring_turn(1); ok(knob[K_RL_RING] == 1u, "ALGORITHM right: A, B, C, as in MOSAIC");
+        sw_page = PG_REEL; turn(1, 1); run(60); ok(count(ink(0), 8, 170, 22, 214) > 40u, "REEL: letters by the thin strips");
+        sw_pal = 0; sw_theme(); run(40); }
     {   /* PULSE and STEPS: the pulse's own, white; every place where it is; the rows take the dials' room at rest */
         const uint16_t w = ink(6);
         fill(0, 24, 0); for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;

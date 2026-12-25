@@ -199,10 +199,10 @@ int main(int argc, char **argv)
         BOOT(ok(!sw_day && !sw_pal && pr_used == 2u, "plain NIGHT kept"));
         BOOT(press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); ok(sw_pal == 1u && REC.pal == 1u && !sw_day, "SAVE + OCT+: the next palette, NIGHT stays");
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(sw_day && sw_pal == 1u && REC.day, "DAY keeps the palette"); frames(100));
-        BOOT(ok(sw_day && sw_pal == 1u, "DAY and FADED kept at power-off");
+        BOOT(ok(sw_day && sw_pal == 1u, "DAY and MONO kept at power-off");
              for (i = 0; i < 3u; i++) { press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); }
              ok(sw_pal == 0u, "round the four palettes"); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); frames(100));
-        BOOT(ok(!sw_day && !sw_pal, "NIGHT and LEADER again"));
+        BOOT(ok(!sw_day && !sw_pal, "NIGHT and MOSAIC again"));
         /* PAGE TIME (Soft Wax's): 8 S at first; SAVE + SEL: STAY, 2.5 S, 8 S; not over REC or a word; kept as the look */
 #define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
         BOOT(frames(150); sw_page = PG_SPACE; turn(1, 1); frames(440); ok(sw_ptime == 1u && REC.panel_on && REC.knobs_on, "8 S from the start: a page up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");

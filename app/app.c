@@ -1649,7 +1649,7 @@ static void rl_ring_turn(int32_t st)                    /* RING: round and round
                                                          * (Theo 2026-12-25). The old deck's ring turns the way the knob does (Theo: left,
                                                          * the ring left, so the next reel anticlockwise comes up) */
 {
-    if (!sw_pal) st = -(st % (int32_t)RL_REELS);
+    if (sw_pal < DK_RINGS) st = -(st % (int32_t)RL_REELS);
     knob[K_RL_RING] = (uint8_t)(((int32_t)knob[K_RL_RING] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
     rl_ring_ms = fm1_ms ? fm1_ms : 1u;
 }
