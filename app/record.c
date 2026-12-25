@@ -259,13 +259,15 @@ static uint16_t dk_rgb(uint32_t rgb, int dim)           /* 0xRRGGBB as the panel
 /* the palettes: each reel's leader tape (its colour is the reel's: the same reel in every palette is the same hue's
  * place), for NIGHT and for DAY (darker, and no white on paper) */
 #define DK_PALS 4u
+#define DK_RINGS 2u                                    /* the first two are rings and tape (rings.c): MOSAIC, MONO; the rest the spools */
 static const struct { const char *name; uint32_t lead[2][6]; } DK_PAL[DK_PALS] = {
     /* Tessera's MOSAIC (yellow, blue, hot pink, green) and two more of its inks (lilac, teal); on paper sepia, navy,
      * crimson, forest, plum, teal. With it the deck is rings and the pages are tape (rings.c) */
     {"MOSAIC", {{0xFFD020u, 0x88C0FFu, 0xFF58B0u, 0x60FF80u, 0xC096FFu, 0x40E0D0u},
                 {0x643C08u, 0x1E328Cu, 0x8C102Eu, 0x105422u, 0x642882u, 0x005054u}}},
-    {"FADED",  {{0xD9C38Au, 0xD49482u, 0x9CC2A8u, 0x9BB5CFu, 0xD8D2C4u, 0xBBA5CCu},
-                {0xA88A44u, 0xAE5E4Au, 0x5A8A6Eu, 0x5A7A9Cu, 0x6E675Cu, 0x86699Au}}},
+    /* one ink: the chosen reel in full (ACCENT), the others this grey (Theo 2026-12-25). In FADED's old place (kept by number) */
+    {"MONO",   {{0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu},
+                {0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u}}},
     {"OXIDE",  {{0xE0A04Au, 0xC0583Eu, 0xA4A84Eu, 0x62A69Cu, 0xE6D3A8u, 0xB07084u},
                 {0xB0741Eu, 0x92361Cu, 0x6A7024u, 0x33706Au, 0x7A6440u, 0x7C4458u}}},
     {"SIGNAL", {{0xFFD400u, 0xFF4436u, 0x2FD35Au, 0x2A8CFFu, 0xFFFFFFu, 0xFF3DB4u},
@@ -470,7 +472,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
 {
     int s, i;
     (void)frame;
-    if (r->pal == 0u) {
+    if (r->pal < DK_RINGS) {
         const int bare = !r->lw_on && !r->help && !r->big;
         if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
         if (bare && r->knobs_on && r->k_page != 3u) { rg_page(r, px, y0, h, bg); return; }
@@ -603,7 +605,7 @@ dial:
                  * the lower left over the top to the lower right, ticks at each eighth, its last quarter in the lamp's
                  * red; a red needle from the pivot to the value */
                 int dx, dy, f = r->k_f[s] * 250 / 255;
-                const uint16_t red = dk_tone(r, DT_LAMP);
+                const uint16_t red = r->pal == 1u ? ink : dk_tone(r, DT_LAMP);   /* (MONO: no red) */
                 for (dy = -13; dy <= 13; dy++) {
                     if (yc + dy < y0 || yc + dy >= y0 + h) continue;
                     for (dx = -13; dx <= 13; dx++) {

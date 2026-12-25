@@ -132,10 +132,11 @@ When PLAY stops, every reel winds back to its start, and PLAY starts them all to
 **BRAKE:** hold SAVE and press PLAY while it runs, and the motor is cut. Over one beat the reels, the keys and the
 echoes slow and sink in pitch, fading, and only the reverb rings on. Press PLAY during the brake to catch it.
 
-<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the rings in dark inks on paper"></p>
+<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the rings in dark inks on paper"> <img src="img/screen-mono.png" width="240" alt="The deck in MONO: reel C's ring in white, the others in grey"></p>
 
 **Day and night, and the palette:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY
-(on paper). Hold **SAVE** and press **OCT+** for the next palette. **MOSAIC** is the one at power-on, described here. FADED, OXIDE and SIGNAL
+(on paper). Hold **SAVE** and press **OCT+** for the next palette. **MOSAIC** is the one at power-on, described here.
+**MONO** is the same screen in one ink: the reel at the top in white, the other five in grey. OXIDE and SIGNAL
 still have Reel's first deck: six spools in a ring round one capstan, with a VU meter for each knob. The screen names
 the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
 
@@ -312,7 +313,7 @@ home, playing his flute.
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on, stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | Chooses the reel, from any page: right for A, B, C and on to F, then round again. (With the FADED, OXIDE and SIGNAL palettes the ring of reels turns the way the knob does, and the reel you want comes to the top, under the pointer.) The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
+| **ALGORITHM** | Chooses the reel, from any page: right for A, B, C and on to F, then round again. (With the OXIDE and SIGNAL palettes the ring of reels turns the way the knob does, and the reel you want comes to the top, under the pointer.) The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
 | **PRESETS** | The SOUND of the reel at the top, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |

@@ -84,6 +84,7 @@ int main(int argc, char **argv)
           hold(PB_ID[PB_SEQ], 0); run(100); sw_page = PG_ECHO; hold(SW_BTN_OCTUP, 1); run(50); turn(2, 1); run(100); shot("screen-help"));
     SCENE(demo(6); press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
     SCENE(demo(6); run(100); sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-day"));
+    SCENE(demo(6); knob[K_RL_RING] = 2; sw_pal = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-mono"));
     SCENE(demo(6); press(SW_BTN_PLAY); run(4000); sw_page = PG_MIDIOUT; turn(1, 1); turn(2, 1); run(300); shot("screen-midiout"));
     SCENE(demo(6); press(SW_BTN_PLAY); uh_crow = 1; knob[K_CR_1] = CO_REEL; knob[K_CR_2] = CO_REEL + 7u; knob[K_CR_3] = CO_REEL + 22u; knob[K_CR_4] = CO_SWAY; run(4000); sw_page = PG_CROW; turn(1, 1); turn(1, -1); sw_turned = 0; run(300); shot("screen-crow"));
     SCENE(demo(6); press(SW_BTN_PLAY); uh_crow = 1; run(4000); sw_page = PG_JF; turn(1, 1); sw_turned = 0; run(300); shot("screen-jf"));

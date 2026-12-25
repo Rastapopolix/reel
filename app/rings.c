@@ -16,7 +16,8 @@ enum { RG_NONE, RG_LINE, RG_DIM, RG_SPLICE, RG_NOTE, RG_LIVE };
 
 static uint16_t rg_ink(const Record *r, int s, int dim)   /* reel s's ink (6: ACCENT); dim: five sixths of it (Tessera's DIM) */
 {
-    uint32_t c = s >= 6 ? (r->day ? 0x222222u : 0xF0F0F0u) : DK_PAL[0].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
+    const int mono = r->pal == 1u;                      /* (MONO: the chosen reel in ACCENT, the others grey) */
+    uint32_t c = s >= 6 || (mono && s == r->dk_sel) ? (r->day ? 0x222222u : 0xF0F0F0u) : DK_PAL[mono].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
     int k;
     if (!dim) return dk_rgb(c, 0);
     for (k = 0; k < 24; k += 8) o |= (((c >> k & 255u) * 5u + (g >> k & 255u)) / 6u) << k;
@@ -209,7 +210,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             i += at[s]; if (i >= LEN[s]) i -= LEN[s];
             v = map[s][i];
             if (r->dk_dim && s != sel && v >= RG_NOTE) v = RG_LINE;   /* (choosing: the other reels thin) */
-            if (v == RG_LIVE) on = t < 4;               /* (sounding: thickest; the chosen reel's notes thicker than the others') */
+            if (v == RG_LIVE) on = t < (r->pal == 1u && s != sel ? 3 : 4);              /* (sounding: thickest, MONO's others a gap thinner; the chosen reel's notes thicker than the others') */
             else if (v == RG_NOTE || v == RG_SPLICE) on = t <= (s == sel || sel > 5 ? 2 : 1);
             else if (v != RG_NONE) on = t == 0;
             if (!on && clamp && (r->dk_frz >> s & 1u) && rl_reel[s].len) on = 1;   /* FROZEN: a clamp at the foot */
@@ -395,6 +396,10 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         rg_tag(px, y0, h, 3, 64, rl, c, bg);
         rg_tape(r, px, y0, h, (uint32_t)sel, 70, 8, 2, c, d);
         for (k = 0; k < 6; k++) if (k != sel) rg_tape(r, px, y0, h, (uint32_t)k, 88 + 4 * row++, 8, 0, rg_ink(r, k, 0), rg_ink(r, k, 1));
+        if (r->pal == 1u) for (k = 0, row = 0; k < 6; k++) if (k != sel) {   /* (no colour to tell them by: their letters, small) */
+            rl[0] = (char)('A' + k);
+            rec_strip_text(px, y0, h, 10, 2 * (88 + 4 * row++) - 3, rl, rg_ink(r, k, 0));
+        }
     } else for (k = 0; k < 6; k++) {                    /* any other: all six */
         char rl[2] = {(char)('A' + k), 0};
         const uint16_t ic = rg_ink(r, k, 0), id = rg_ink(r, k, 1);
