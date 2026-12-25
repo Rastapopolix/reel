@@ -70,7 +70,6 @@ void drums_hit(DrumKit *d, const DrumSet *s, int k, float vel, float rt)
     }
     v->on = 1;
 }
-int drums_on(const DrumKit *d) { return d->v[0].on | d->v[1].on | d->v[2].on | d->v[3].on; }
 
 SW_INLINE float dr_sin(float ph)                          /* (reels.c's rl_sin) */
 {

@@ -29,6 +29,6 @@ typedef struct {
 typedef struct { DrumVoice v[DR_N]; } DrumKit;
 
 void drums_hit(DrumKit *d, const DrumSet *s, int voice, float vel, float rt);   /* between blocks */
-int drums_on(const DrumKit *d);
+SW_INLINE int drums_on(const DrumKit *d) { return d->v[0].on | d->v[1].on | d->v[2].on | d->v[3].on; }
 void drums_block(DrumKit *d, Rng *g, float rt, float *L, float *R, float *X, int n);   /* added into L, R; X: the sends' */
 #endif
