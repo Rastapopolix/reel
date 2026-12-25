@@ -29,7 +29,7 @@ This guide is for **v0.1-dev**, the test build. Reel is young, and it changes of
 [preset](#presets): what you haven't saved is gone when you switch off.
 
 **Which build you have:** test builds are numbered, one up at every change. The number is in the corner of the
-power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example `BUILD 51`.
+power-on screen, on the ABOUT page (the last under GLO) and under the list on the PRESETS page, for example `BUILD 51`.
 The install page shows the newest one's. Give the number when you report something.
 
 > **In short:** play a phrase and press the first black key (**ADD**): it is a loop. Play another, press ADD again.
@@ -284,7 +284,7 @@ on MIX sets how loud it is, and OFF is its mute. STEPS edits it a place at a tim
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="SEQ held: the label turns dark and lists its pages, REC to STEPS"> <img src="img/screen-help.png" width="240" alt="OCT+ held and a knob turned: its card, what the setting does"></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="SEQ held: its pages in a list, REC to STEPS, and beside them the four knobs of the one chosen"> <img src="img/screen-help.png" width="240" alt="OCT+ held and a knob turned: its card, what the setting does"></p>
 
 Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
@@ -293,9 +293,9 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
   the octave: a plain tap moves it up as the button comes up.
 - **What does this black key do?** Hold **OCT+** and press it. Its card shows, titled with the label printed on the
   key (`OP1: ADD` to `POLY: MUTE`, and `LAST: TWINS` for the unlabelled one), and the key does nothing. A macro key's card names the four settings its knobs move, as PERFORM has them now.
-- **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages. Turn
-  **SELECT** or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a
-  paper label: dark is always the page menu.)
+- **What pages are there?** Hold the page's button for a moment. All its pages show in a list,
+  with the chosen one's four knobs beside it, as they are set. Turn
+  **SELECT** or any knob either way to pick one, and let go.
 - **What does SAVE do?** Hold it for half a second to see everything it does with the other controls. Turn **SELECT**
   to read on: there are two cards.
 - **More than fits:** when a card says `1/2 >` at the foot, there is more. Keep turning the same knob (SELECT on SAVE's
@@ -668,13 +668,13 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
 
 ## Presets
 
-<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners, the list on a label over the deck"></p>
+<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT as dials, the slots and sounds listed under them"></p>
 
 > **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves. After slot 7 come ten built-in ones to start from.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). The one you last loaded or saved reads `LOADED`. |
+| 1 | PRESET | 1 to 7, your own slots: the page lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). The one you last loaded or saved reads `LOADED`. |
 | 2 | LOAD | Turn right: the preset comes in (`LOADED`), its reels in place of yours. UNDO brings yours back. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in one it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: an empty tape does. |
@@ -717,11 +717,11 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 
 **Keep a move:** while a macro key is held, press **FREEZE** (OP2): the foot says `FREEZE: KEEP` as a reminder, then `KEPT`. (It doesn't freeze the reel then.) When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
-<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: a label over the deck, with the macro DARK's four moves listed on it"></p>
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: its four dials, and under them the macro's four moves, each a bar left or right of the middle"></p>
 
-**Change a macro:** open **PERFORM** (GLO). A label grows over the deck and lists the macro's four moves. KNOB 1 picks the
-key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
-+100 %). FADERS and PRESETS list their slots on the label in the same way.
+**Change a macro:** open **PERFORM** (GLO). Under the dials are the macro's four moves, each a bar as long as it pushes, to the left (down) or the right (up). KNOB 1 picks the
+key, KNOB 2 which of its four knobs (inverted in the list), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
++100 %). FADERS and PRESETS list their slots under the dials too.
 
 A reel's own settings can't be a macro's target: they belong to the tape.
 

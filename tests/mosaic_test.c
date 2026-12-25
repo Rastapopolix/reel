@@ -121,6 +121,18 @@ int main(void)
         knob[K_RL_RING] = 0; rl_ring_turn(1); ok(knob[K_RL_RING] == 1u, "ALGORITHM right: A, B, C, as in MOSAIC");
         sw_page = PG_REEL; turn(1, 1); run(60); ok(count(ink(0), 8, 170, 22, 214) > 40u, "REEL: letters by the thin strips");
         sw_pal = 0; sw_theme(); run(40); }
+    {   /* the setup pages, the page menu, a card: whole pages, no disc and no deck behind them; their dials in the corners at rest */
+        const uint16_t c = ink(0);
+        fill(4, 24, 0); knob[K_RL_RING] = 0; run(40);
+        for (i = 0; i < 2u; i++) {
+            sw_page = i ? PG_FADERS : PG_PRESETS; turn(1, 1); run(60);
+            ok(REC.big && REC.knobs_on && !count(ink(1), 0, 0, 240, 240) && !count(ink(5), 0, 0, 240, 240) && count(c, 0, 106, 240, 200) > 300u, i ? "FADERS: a page" : "PRESETS: a page"); }
+        sw_page = PG_PERFORM; turn(2, 1); run(60); ok(!count(ink(1), 0, 0, 240, 240) && count(c, 0, 106, 240, 214) > 300u, "PERFORM: its moves");
+        for (i = 0; i <= K_MAX[K_PR_SLOT]; i++) { knob[K_PR_SLOT] = (uint8_t)i; sw_page = PG_PRESETS; sw_turned_ms = fm1_ms; run(60); ok(count(c, 0, 106, 240, 124) + count(c, 0, 124, 240, 200) > 200u, "every slot in sight"); }
+        knob[K_PR_SLOT] = 0; sw_page = PG_CROW; run(12000); ok(!REC.knobs_on && REC.map_on && count(c, 0, 0, 30, 50) > 100u, "CROW at rest: its dials on the deck");
+        sw_page = PG_DECK; fm1_in.buttons |= 1u << PB_ID[PB_GLO]; fm1_in.pressed |= 1u << PB_ID[PB_GLO]; run(600);
+        ok(REC.b_inv && !count(ink(1), 0, 0, 240, 240) && count(c, 0, 26, 108, 214) > 900u, "GLO held: all its pages");
+        fm1_in.buttons &= ~(1u << PB_ID[PB_GLO]); fm1_in.released |= 1u << PB_ID[PB_GLO]; run(60); sw_page = PG_DECK; }
     {   /* PULSE and STEPS: the pulse's own, white; every place where it is; the rows take the dials' room at rest */
         const uint16_t w = ink(6);
         fill(0, 24, 0); for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;

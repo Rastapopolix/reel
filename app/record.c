@@ -50,7 +50,7 @@ typedef struct {
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
     char h_foot[26];                    /* small, under them */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
-    char h_title[14], h_line[HELP_LINES][18];
+    char h_title[14], h_line[HELP_LINES][20];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
     char k_map[4][16];
@@ -434,6 +434,9 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
 static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);      /* rings.c: the MOSAIC look */
 static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_card(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_menu(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_setup(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_mark(const Record *r, uint16_t *px, int y0, int h);
 
@@ -444,6 +447,8 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     if (r->help == 3u) { rg_mark(r, px, y0, h); return; }   /* the maker's mark: the whole screen, in every palette */
     if (r->pal < DK_RINGS) {
         const int bare = !r->lw_on && !r->help && !r->big;
+        if (r->help) { rg_card(r, px, y0, h, bg); return; }
+        if (r->big) { if (r->b_inv) rg_menu(r, px, y0, h, bg); else rg_setup(r, px, y0, h, bg); return; }
         if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
         if (bare && r->knobs_on && r->k_page != 3u) { rg_page(r, px, y0, h, bg); return; }
         if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card covers it) */

@@ -29,7 +29,7 @@ int main(void)
     CHECK(help_wrap(HELP_SAVE), "SAVE's card fits");
     { static const char LONG[] = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight";
       uint32_t n; hp_card = 0; n = help_wrap(LONG);
-      CHECK(n >= 3u && !strcmp(REC.h_line[0], "one two three") && !strcmp(REC.h_foot, "1/3 >"), "a long text: %u cards, the first (%s, %s)", n, REC.h_line[0], REC.h_foot);
+      CHECK(n >= 3u && !strcmp(REC.h_line[0], "one two three four") && !strcmp(REC.h_foot, "1/3 >"), "a long text: %u cards, the first (%s, %s)", n, REC.h_line[0], REC.h_foot);
       { char all[600] = ""; uint32_t c, j; for (c = 0; c < n; c++) { hp_card = c; help_wrap(LONG); for (j = 0; j < 7u; j++) if (REC.h_line[j][0]) { if (all[0]) strcat(all, " "); strcat(all, REC.h_line[j]); } }
         CHECK(!strcmp(all, LONG), "every word once, in order, over the cards"); }
       hp_card = 99; help_wrap(LONG); CHECK(REC.h_foot[0] == (char)('0' + n), "past the last: the last"); hp_card = 0; REC.h_foot[0] = 0; }
