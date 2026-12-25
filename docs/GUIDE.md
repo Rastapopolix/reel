@@ -55,10 +55,11 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
    file you downloaded (for example [reel.fwsc](https://github.com/Rastapopolix/reel/releases/download/dev/reel.fwsc)),
    pick it under **A file from this computer**. Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) takes the same file as a local file.
-4. The FM-1 restarts into Reel. A reel-to-reel deck winds on for two seconds, then the main screen comes. You can
+4. The FM-1 restarts into Reel. For two seconds the six reels appear as rings of dots under the head, grow into
+   dashes and drift apart, each at its own speed; then the main screen comes. You can
    play straight away: touch anything and the power-on ends.
 
-<p align="center"><img src="img/screen-boot.png" width="240" alt="The power-on: a reel-to-reel deck with two reels of brown tape, the head with its ERASE, REC and PLAY lamps, two VU meters, REEL"></p>
+<p align="center"><img src="img/screen-boot.png" width="240" alt="The power-on: the six reels as rings of coloured dashes under the head, drifting apart, REEL and the build in the middle"></p>
 
 The FM-1 can take another firmware over USB at any time, from Reel as from Tessera. If an install was cut off, or Reel
 doesn't start, hold **OCT-** alone while you switch on. The update mode starts (three short flashes of the key
