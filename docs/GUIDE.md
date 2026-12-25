@@ -69,7 +69,7 @@ Your presets stay when you install a newer Reel.
 ## First five minutes
 
 1. **Play something and keep it.** The white keys play the notes of a scale. Play a few, slowly, then press the first
-   black key (F#, printed OP1): **ADD**. The corner says `ADD A`. Press **PLAY** and what you played comes round again.
+   black key (F#, printed OP1): **ADD**. The middle of the screen says `ADD A`. Press **PLAY** and what you played comes round again.
 2. **Add another.** Play a second phrase over it and press ADD again. It goes onto the next free reel, `ADD B`, with a
    length of its own, so the two never line up the same way twice.
 3. **Or let it play itself.** Hold **SAVE** and press **ARP**: `AUTO ON`. With PLAY running, a loop appears at once and
@@ -92,7 +92,7 @@ tape.
 
 ## The deck
 
-<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six rings, one inside the other, each in its own colour with its notes as thick arcs, one head from the top to the middle, the chosen reel's letter and sound in the centre"></p>
+<p align="center"><img src="img/screen-deck.png" width="240" alt="The main screen: six rings, one inside the other, each in its own colour with its notes as thick arcs, one head from the top to the middle, the chosen reel's letter, sound and the bars played in the centre, a dial in each corner"></p>
 
 The main screen is six rings under one tape head. Each ring is a reel.
 
@@ -102,17 +102,15 @@ The main screen is six rings under one tape head. Each ring is a reel.
 | **The head** (the line from the top) | Where every reel plays. What is to come is on its right. A reel in REVERSE turns the other way. |
 | **Thick arcs** | Notes, as long as they last. A note is thickest while it sounds. On a DRUMS reel they are the hits. |
 | **The letters** on the left | Each on its own ring. The one inverted is the **reel at the top**: the one the pages show and set, the one the keys play like, and the one REC records onto. Its ring is a solid line, and the screen's words are in its colour. |
-| **The middle** | That reel's letter and its sound. Filled in while REC is armed. |
+| **The middle** | That reel's letter, its sound (what the keys play), and under it the bars played, or the tempo while stopped. The bars are inverted while Reel follows a MIDI clock. Filled in, with `REC`, while REC is armed. |
+| **A word in the middle**, inverted | What just happened, for a moment: `ADD B`, `TWIN C`, `FROZEN`, `ERASED`, `INIT`, `UNDO`, `REDO`. `MUTED` stays while the reels are. `NO LOOPS`: you pressed PLAY and there is nothing on the tape yet. When the audio's load gets high it shows there too, for example `91%` (keep it under 100 %). |
+| **The four corners** | The page's four knobs, a dial and its name each: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. |
 | **Twelve faint dots** in place of a ring | An empty reel. |
 | **Gaps in a ring** | Wear: the tape going as the reel ages. Many gaps: it will soon be gone. |
 | **Bars at a letter**, a clamp at the ring's foot | That reel is FROZEN: it doesn't age. |
-| **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` with `LOAD` beside it (keep it under 100 %). |
-| **Top right** | The tempo. |
-| **Bottom left** | The counter: bars played. |
-| **Bottom right** | `PLAY`, `REC` (inverted, with the reel it records onto), `MUTED`, what a black key just did (`ADD B`, `TWIN C`, `FROZEN`, `ERASED`), `INIT`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. `NO LOOPS`: you pressed PLAY and there is nothing on the tape yet. |
-| **The knob map** (small, in each corner) | What the page's four knobs do and where they are: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. |
 
-**While you turn a knob**, its page shows for 8 seconds: the four knobs in a row, the one you turned in white with its name inverted, and
+**While you turn a knob** on DECK or MIX, its name turns white in its corner, with the value beside the dial, and the rings stay.
+Any other page opens for 8 seconds: the four knobs in a row, the one you turned in white with its name inverted, and
 its full name at the foot (the button's pages when you change page). A long value is shortened to four letters
 (`FWD`, `FILT`); while you turn its knob it is at the foot in full.
 
@@ -123,10 +121,10 @@ solid, and those gone by are dithered. What meets under the head sounds together
 notes at their pitch, with the other five thin beneath it.
 
 **Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
-**8 S**; each press steps on: **STAY**, **2.5 S** (the deck back sooner), and round again; the corner names it for a
+**8 S**; each press steps on: **STAY**, **2.5 S** (the deck back sooner), and round again; the middle names it for a
 moment. With STAY the page's knobs are on the screen all the time. What only passes by (a macro key's four knobs, a
 setting moved by a MIDI controller from another page) still goes after 2.5 seconds. The deck comes back by itself while REC
-is armed, and for a moment when a corner has something to say (`ADD B`, `UNDO`). It is kept at power-off, as the look
+is armed, and for a moment when there is something to say (`ADD B`, `UNDO`). It is kept at power-off, as the look
 is; presets and INIT leave it alone.
 
 When PLAY stops, every reel winds back to its start, and PLAY starts them all together again.
@@ -138,7 +136,7 @@ echoes slow and sink in pitch, fading, and only the reverb rings on. Press PLAY 
 
 **Day and night, and the palette:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY
 (on paper). Hold **SAVE** and press **OCT+** for the next palette. **MOSAIC** is the one at power-on, described here. FADED, OXIDE and SIGNAL
-still have Reel's first deck: six spools in a ring round one capstan, with the knobs in the corners. The corner names
+still have Reel's first deck: six spools in a ring round one capstan, with a VU meter for each knob. The screen names
 the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
 
 ## The keys
@@ -186,7 +184,7 @@ There are four ways to put a loop on a reel: play it and keep it (ADD), record i
 E 29 and F 31. They are primes, so no two ever line up, yet they follow the tempo and a MIDI clock. At 70 BPM, 17 beats
 is 14.6 seconds and 31 beats 26.6.
 
-All six reels share room for 88 notes. When it is full, a new note is left out and the corner says `FULL`.
+All six reels share room for 88 notes. When it is full, a new note is left out and the screen says `FULL`.
 
 ### ADD: keep what you just played
 
@@ -203,10 +201,10 @@ your last phrase.)
 
 ### REC: record onto the reel at the top
 
-<p align="center"><img src="img/screen-rec.png" width="240" alt="Recording: REC armed onto reel A, the middle filled in its colour, REC inverted in the corner"></p>
+<p align="center"><img src="img/screen-rec.png" width="240" alt="Recording: REC armed onto reel A, the middle filled in its colour, REC under its letter"></p>
 
 **REC** arms the reel at the top, from any page (but PULSE and STEPS, where it records [the pulse](#the-pulse)). Its LED
-lights, the corner reads `REC` and `REEL A`, and the middle of the deck fills in. PLAY starts if it was stopped. Every note
+lights, and the middle of the deck fills in, with the reel's letter and `REC`. PLAY starts if it was stopped. Every note
 goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key, and
 comes back on the next pass. Recording onto a reel that has notes adds to them. **REC** again, or stopping PLAY, ends
 the take. UNDO takes the whole take back.
@@ -352,10 +350,10 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 - **FINE:** hold **OCT-** and turn KNOB 1-4. Smooth settings (levels, sends, tones, wear, sway, echo, reverb, tape) move
   in eighths of a step. The reel's own settings move in whole steps only. A plain turn moves whole steps again.
 - **INIT:** hold SAVE and press ERASE (OP4). Every setting goes back to power-on's. The reels, the pulse, the FADERS
-  links and your saved presets stay. Press ERASE again while the corner still says `INIT` and the reels and the pulse are
+  links and your saved presets stay. Press ERASE again while the screen still says `INIT` and the reels and the pulse are
   emptied too: `NEW TAPE`. UNDO brings it all back.
 - **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, preset load, ADD, TWIN, ERASE, recording, CLEAR of the
-  pulse, or macro move you kept, whichever came last, even after more playing. Press it again to redo. The corner shows
+  pulse, or macro move you kept, whichever came last, even after more playing. Press it again to redo. The screen shows
   `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only, and it is gone at power-off.
   Undoing a move on the tape puts all six reels back as they were just before it. (A note written with PITCH, or a
   knob turned, isn't a step of its own.)
@@ -739,7 +737,7 @@ into the **TRS MIDI input**.
 - **Clock:** Reel follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops,
   and Song Position is followed. The reels move a tick (1/24 beat) with each of the clock's pulses, so they stay in
   step with it however long they run, and a reel's SPEED and DRIFT move against it by their exact ratios. Start puts
-  every reel at its start; Song Position puts each where it would be by then. The corner shows `USB CLOCK` or `TRS CLOCK`.
+  every reel at its start; Song Position puts each where it would be by then. The bars in the middle of the deck are inverted while a clock is followed.
 - **Notes**, any channel: as the white keys, in the sound of the reel at the top, each at the pitch it is (moved by
   TRANSPOSE and the octave) and as hard as you play it. ADD and REC take them as they take the keys. In CHORDS mode each
   plays a chord. The sustain pedal (CC 64) holds them.
@@ -805,7 +803,7 @@ MIDI CONFIG > PORT CONFIG). Its own clock and notes come back to Reel too: set i
 Hold **SAVE** and press **SEQ**: the USB-C port becomes the host of a USB MIDI device (a synth, a drum machine, a
 USB-to-MIDI cable into DIN or TRS gear), as Tessera's USB HOST does. MIDI OUT's clock and notes then go to that
 device instead of a computer, so Reel is the clock master; the device's own MIDI (notes, a clock) comes in as from a
-computer. Up to four devices, on a powered hub: KEYS OUT names the one the notes go to. The corner says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
+computer. Up to four devices, on a powered hub: KEYS OUT names the one the notes go to. The screen says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
 device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot reads `USB HOST` while one is connected
 (`HOST: NONE` before). **SAVE + SEQ** again: `NO HOST`, back to the computer.
 
@@ -826,7 +824,7 @@ over crow's ii bus, and lets crow's two inputs move its settings. It is new, and
 1. Patch nothing yet. Connect the FM-1 to a **powered** USB hub's upstream port, and crow's USB to the hub.
 2. For Just Friends and W/, join them to crow with ii cables (check which side is ground on each). Set Just Friends' switch
    to **sound**, not shape: on shape the same command starts another mode. Listen at MIX. W/ plays its synth.
-3. Hold **SAVE** and press **SEQ** for USB HOST. The corner says `CROW OK`.
+3. Hold **SAVE** and press **SEQ** for USB HOST. The screen says `CROW OK`.
 4. Press **GLO** until **CROW**, **CROW IN**, **JF** or **W/** shows. The foot reads `CROW FOUND`, or `NO CROW`, or `USB HOST OFF`.
 
 Setting the first of these takes crow over: its own script stops until crow is powered off and on. While all of them are
@@ -913,7 +911,7 @@ replaces all seven in the simulator. A damaged file changes nothing.
 - **An old tape:** hold the AGE macro and turn all four knobs a little. FREEZE keeps it.
 - **Varispeed:** DECK SPEED a few semitones down and the piece is slower, lower and darker at once. What you play stays at
   its own pitch, so play in the new key by ear, or record: the tape plays back what you heard.
-- **Watch the load.** ABOUT shows the audio's load, and so does the top left corner once it is high. FM, BELL and ORGAN
+- **Watch the load.** ABOUT shows the audio's load, and so does the middle of the deck once it is high. FM, BELL and ORGAN
   cost about twice the others. At most 28 notes are held at once, tails included. If the load gets too high Reel lets
   the quietest go early, and takes them back when it is calm.
 - **Start a new piece:** hold SAVE and press ERASE twice: power-on's settings and an empty tape. Your saved presets aren't

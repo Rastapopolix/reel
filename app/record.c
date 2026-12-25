@@ -71,7 +71,7 @@ typedef struct {
     uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
     char dk_count[6];                   /* the counter, in the capstan */
-    uint8_t rg_run, k_page, k_name;     /* MOSAIC (rings.c): PLAY runs; the knob page's place under ARP (0: REEL); the foot is one name, not pages */
+    uint8_t rg_run, k_page, k_name;     /* MOSAIC (rings.c): PLAY runs; the knob page's place under ARP (0: REEL; 3: the deck with its corners); the foot is one name, not pages */
     uint16_t rg_ph[6], rg_open;         /* .. each reel's place in its loop, an open loop's length so far: ticks */
     uint8_t pal, day;                   /* the deck's palette (DK_PAL), and DAY: its colours for a paper ground */
 } Record;
@@ -473,7 +473,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     if (r->pal == 0u) {
         const int bare = !r->lw_on && !r->help && !r->big;
         if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
-        if (bare && r->knobs_on) { rg_page(r, px, y0, h, bg); return; }
+        if (bare && r->knobs_on && r->k_page != 3u) { rg_page(r, px, y0, h, bg); return; }
         if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card covers it) */
         if (bare && !r->tabs_on) { rg_corners(r, px, y0, h, bg); return; }
     } else rec_deck(r, px, y0, h, ink, bg);                    /* the deck; the loop wheel; a card or a setup page's label over them */
