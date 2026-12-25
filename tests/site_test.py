@@ -20,7 +20,7 @@ pages = sorted(DOCS.rglob("*.html")) + [SIM / "index.html"]
 for p in pages:
     at = DOCS / "sim" if p.parent == SIM else p.parent   # (where the page sits in the site)
     s = p.read_text()
-    if not re.search(r'<link rel="icon" href="[^"]*icon\.svg"', s):
+    if not re.search(r'<link rel="icon" href="[^"]*/reel-icon\.svg"', s):
         bad.append(f"{p.relative_to(ROOT)}: no icon")
     for u in re.findall(r'(?:src|href)="([^"#:]+)"|url\("([^":]+)"\)|from "(\./[^"]+)"', s):
         f = site(at / next(x for x in u if x))
