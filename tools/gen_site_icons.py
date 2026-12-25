@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The site's icon and link card in MOSAIC's look: the six reels as rings, A to F from the outside in, a dash a beat of
-each loop, as the FM-1 draws its deck. Writes docs/img/reel-icon.svg, favicon-32.png, icon-180.png and og.png (the
+"""The site's icon, Reel's logo (turquoise on black, one of Tessera's inks; the family's logos have one each), and the link
+card in MOSAIC's look. Writes docs/img/reel-icon.svg, favicon-32.png, icon-180.png and og.png (the
 deck, docs/img/hero.png from `make screens`, beside the name in the FM-1's letters).
 Run: python3 tools/gen_site_icons.py (needs cairosvg, Pillow)"""
 import io, math, pathlib, re
@@ -10,26 +10,30 @@ from PIL import Image, ImageDraw
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG = ROOT / "docs/img"
 INKS = ["#FFD020", "#88C0FF", "#FF58B0", "#60FF80", "#C096FF", "#40E0D0"]
-LENS = [13, 17, 19, 23, 29, 31]
 
 
-def rings(n_dash):
+LOGO = "#40E0D0"                                         # turquoise: Reel's ink in the family (one each, on black)
+
+
+def f(v):
+    return ("%.2f" % v).rstrip("0").rstrip(".")
+
+
+def logo():
+    """Reel's logo: four loops of tape round a hub, each its own number of dashes, so they never line up."""
     o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">',
-         '<!-- Made by tools/gen_site_icons.py: Reel, the six reels as MOSAIC\'s rings -->',
-         '<rect width="32" height="32" rx="4" fill="#000"/>']
-    for i in range(6):
-        r, w = 14.2 - i * 2.1, 1.5
-        n = n_dash[i]
+         "<!-- Made by tools/gen_site_icons.py: Reel's logo -->", '<rect width="32" height="32" fill="#000"/>']
+    for i, (r, n) in enumerate(((14, 13), (10.8, 11), (7.6, 7), (4.4, 5))):
+        d = ""
         for k in range(n):
-            a0 = -math.pi / 2 + 2 * math.pi * k / n + 0.45 * i
-            a1 = a0 + 2 * math.pi / n * 0.7
-            x0, y0, x1, y1 = 16 + r * math.cos(a0), 16 + r * math.sin(a0), 16 + r * math.cos(a1), 16 + r * math.sin(a1)
-            o.append(f'<path d="M{x0:.2f} {y0:.2f}A{r:.2f} {r:.2f} 0 0 1 {x1:.2f} {y1:.2f}" stroke="{INKS[i]}" stroke-width="{w}" fill="none"/>')
-    o.append('<circle cx="16" cy="16" r="2" fill="#F0F0F0"/></svg>\n')
+            a, b = ((k + i * .31 + e) * 2 * math.pi / n for e in (-.35, .35))
+            d += f"M{f(16 + r * math.cos(a))} {f(16 + r * math.sin(a))}A{f(r)} {f(r)} 0 0 1 {f(16 + r * math.cos(b))} {f(16 + r * math.sin(b))}"
+        o.append(f'<path d="{d}" stroke="{LOGO}" stroke-width="2" fill="none"/>')
+    o.append(f'<circle cx="16" cy="16" r="1.7" fill="{LOGO}"/></svg>\n')
     return "\n".join(o)
 
 
-svg = rings([10, 9, 8, 7, 6, 5])                         # (fewer dashes than the loops' beats: legible at 16 px)
+svg = logo()
 (IMG / "reel-icon.svg").write_text(svg)
 for size, name in ((32, "favicon-32.png"), (180, "icon-180.png")):
     Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size))).save(IMG / name)
