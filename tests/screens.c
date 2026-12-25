@@ -33,6 +33,7 @@ static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; run(16)
 static void key(uint32_t k, uint32_t ms) { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; run(ms); fm1_in.notes &= ~(1u << k); run(16); }
 static void to(uint32_t step) { while (sw_step_now() != step) run(16); }
 static const char *dir;
+static int day;                                         /* a second run, "day": the same scenes in DAY, for the site by day */
 static void shot(const char *name)                      /* as drawn, every colour (the deck's tapes) */
 {
     char n[512];
@@ -51,7 +52,7 @@ static void hero(const char *name)                       /* the deck without its
     shot(name);
 }
 /* (each scene from power-on) */
-#define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); __VA_ARGS__; _exit(0); } wait(0); } while (0)
+#define SCENE(...) do { if (!fork()) { fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(40); if (day) { sw_day = 1; sw_theme(); } __VA_ARGS__; _exit(0); } wait(0); } while (0)
 static void demo(uint32_t reels)                        /* reels with four notes each, their own lengths */
 {
     static const uint8_t NT[6][4] = {{60, 67, 63, 70}, {55, 62, 58, 63}, {72, 70, 67, 75}, {48, 55, 51, 60}, {63, 67, 74, 70}, {51, 58, 60, 67}};
@@ -62,7 +63,8 @@ int main(int argc, char **argv)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     uint32_t i;
-    dir = argv[1];
+    dir = argv[1]; day = argc > 2;
+    if (day) { sw_day = 1; sw_theme(); }                /* (the power-on, drawn without a scene) */
     for (i = 0; i < 3u; i++) if (mmap((void *)(uintptr_t)IO[i][0], IO[i][1], PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) return 2;
     nor = mmap(0, 0x100000, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     memset(nor, 0xFF, 0x100000);
