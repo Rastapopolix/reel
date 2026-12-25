@@ -35,25 +35,36 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
 
-    /* power-on (Reel): the deck, B1: two reels turning, the head's lamps coming on, the meters up; about two seconds */
-    {
-        uint16_t brown = dk_rgb(0x6B4A2Eu, 0), red = dk_rgb(0xFF3B30u, 0), cream = dk_rgb(0xE8E4D8u, 0);
-        int b0 = 0, rd = 0, play0, play1, vu0 = 0, vu1 = 0, moved = 0;
+    /* power-on (Reel): PHASE: the deck's six rings as dots under the head, growing into dashes, drifting apart; REEL */
+    for (int day = 0; day < 2; day++) {
+        sw_day = (uint8_t)day; sw_theme(); frames(1);
+        const uint16_t A = rg_ink(&REC, 0, 0), F = rg_ink(&REC, 5, 0), acc = rg_ink(&REC, 6, 0), bg = dk_tone(&REC, DT_GROUND);
+        int a0 = 0, a1 = 0, f1 = 0, other = 0, moved = 0, head0, head1, name0, name1;
         boot_at(100u);
-        for (int i = 0; i < 240 * 240; i++) b0 += boot[i] == brown;
-        play0 = boot[127 * 240 + 133] == cream;
-        for (int y = 165; y < 200; y++) for (int x = 40; x < 100; x++) vu0 += boot[y * 240 + x] == dk_rgb(0x3A2A1Au, 0);
+        for (int i = 0; i < 240 * 240; i++) a0 += boot[i] == A;
+        head0 = boot[10 * 240 + 120] == acc;
+        boot_at(BOOT_DOTS + 50u);
+        int dots = 0; for (int i = 0; i < 240 * 240; i++) dots += boot[i] == A;
+        boot_at(BOOT_DOTS + BOOT_GROW);
+        for (int i = 0; i < 240 * 240; i++) { a1 += boot[i] == A; f1 += boot[i] == F; }
+        head1 = boot[20 * 240 + 120] == acc; name0 = 0;
+        for (int i = 0; i < 240 * 240; i++) name0 += boot[i] == A && i / 240 >= 106 && i / 240 < 127 && i % 240 > 80 && i % 240 < 160;
         static uint16_t was[240 * 240]; memcpy(was, boot, sizeof was);
-        boot_at(BOOT_LAMPS / 2u + 50u);
-        rd = boot[127 * 240 + 120] == red;
-        boot_at(BOOT_LAMPS + 900u);
-        play1 = boot[127 * 240 + 133] == cream;
-        for (int y = 165; y < 200; y++) for (int x = 40; x < 100; x++) vu1 += boot[y * 240 + x] == dk_rgb(0x3A2A1Au, 0);
-        for (int i = 0; i < 240 * 240; i++) moved += boot[i] != was[i];
-        ok(b0 > 3000 && !play0 && rd && play1, "power-on: the deck's reels of brown tape; REC then PLAY lit at the head");
-        ok(moved > 500 && vu0 > 0 && vu1 > 0, "the reels turn, the meters swing");
-        ok(BOOT_END <= 2300u && BOOT_FLOOD < BOOT_END && BOOT_LAMPS < BOOT_FLOOD, "power-on: about two seconds");
+        boot_at(BOOT_END - 10u);
+        name1 = 0;
+        for (int i = 0; i < 240 * 240; i++) {
+            moved += boot[i] != was[i];
+            name1 += boot[i] == A && i / 240 >= 106 && i / 240 < 127 && i % 240 > 80 && i % 240 < 160;
+            other += boot[i] != bg && boot[i] != A && boot[i] != F && boot[i] != acc && boot[i] != rg_ink(&REC, 1, 0) && boot[i] != rg_ink(&REC, 2, 0) && boot[i] != rg_ink(&REC, 3, 0) && boot[i] != rg_ink(&REC, 4, 0);
+        }
+        ok(a0 == 0 && head0, day ? "DAY power-on: first the head, alone" : "power-on: first the head, alone");
+        ok(dots > 50 && a1 > dots * 5, "the rings as dots, then as dashes");
+        ok(f1 > 100 && !name0 && head1, "all six rings; the middle empty until REEL");
+        ok(moved > 500 && name1 > 150, "they drift apart; REEL in the middle");
+        ok(!other, "nothing but the ground, the six inks and the accent");
     }
+    sw_day = 0; sw_theme();
+    ok(BOOT_END <= 2300u && BOOT_FLOOD == BOOT_END && BOOT_NAME < BOOT_BUILD && BOOT_BUILD < BOOT_END, "power-on: about two seconds");
 
     /* ABOUT: KNOB 1 left the mark, right the code */
     frames(200);                                        /* (the power-on over) */

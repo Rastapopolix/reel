@@ -1,66 +1,80 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Reel: the power-on, a reel-to-reel deck (the design's B1, "MechBoot" on the canvas): two reels with their flanges and
- * windows, the tape down past two guides to the head block (ERASE, REC, PLAY), two VU meters, the name. For about two
- * seconds the reels turn and the tape winds from one to the other, the lamps come on, the meters swing up; then the
- * main screen's deck stands there. It plays in the main loop, with the sound and the keys already live; touching
- * anything ends it. Drawn on black in either look (the deck's own colours), as the main deck is.
- * (Soft Wax's was a brush stroke and its dithered mark; the dithered mark is Soft Wax's alone.) */
-#define BOOT_DRAW 400u                                  /* the deck stands there (ms) */
-#define BOOT_LAMPS 700u                                 /* ERASE, then PLAY lit */
-#define BOOT_FLOOD 2000u                                /* (DAY: the end; the build's number shown till here) */
+ * Reel: the power-on, PHASE (Theo 2026-12-25: "I like phase"; no corner dials). The deck's six rings, where the main
+ * screen has them (rings.c's grid), start together under the head as short dots, one a beat of each reel's loop (13, 17,
+ * 19, 23, 29, 31), grow into dashes and drift apart, each at its own speed: Reel's six loops that never line up the same
+ * way twice. Then REEL in the middle and the build under it; then the main deck takes over. About two and a quarter
+ * seconds; it plays in the main loop, with the sound and the keys already live, and touching anything ends it. NIGHT
+ * on the deck's black, DAY on its paper, in the reels' inks (rg_ink). The install page plays the same (docs/install).
+ * (Before 2026-12-25 a reel-to-reel deck with VU meters; Soft Wax's is a brush stroke and its dithered mark.) */
+#define BOOT_HEAD 250u                                  /* the head drops in */
+#define BOOT_DOTS 250u                                  /* the rings appear, as dots */
+#define BOOT_GROW 900u                                  /* .. and grow into dashes over this */
+#define BOOT_TURN 500u                                  /* the rings start turning */
+#define BOOT_NAME 1250u                                 /* REEL */
+#define BOOT_BUILD 1550u                                /* the build under it */
 #define BOOT_END 2260u
+#define BOOT_FLOOD BOOT_END                             /* (DAY ends at the same time now) */
 
-static void boot_reel(uint16_t *px, int y0, int h, float cx, float cy, float tape, float turn, uint16_t brown, uint16_t grey)
+static const uint8_t BOOT_BEATS[6] = {13, 17, 19, 23, 29, 31};
+
+static float boot_spin(int s, uint32_t ms)              /* how far ring s has turned (turns): A the fastest, F the slowest */
 {
-    int k;
-    dk_disc(px, y0, h, cx, cy, 44.0f, 42.5f, grey);    /* the flange */
-    dk_disc(px, y0, h, cx, cy, tape, 0.0f, brown);     /* the tape wound on */
-    for (k = 0; k < 3; k++) {                          /* the flange's three windows, turning */
-        float a = turn + (float)k * (6.2831853f / 3.0f);
-        dk_disc(px, y0, h, cx + 27.0f * fm_cosf(a), cy + 27.0f * fm_sinf(a), 9.0f, 0.0f, 0u);
-    }
-    dk_disc(px, y0, h, cx, cy, 8.0f, 0.0f, grey);
-    dk_disc(px, y0, h, cx, cy, 3.0f, 0.0f, 0u);
+    return ms <= BOOT_TURN ? 0.0f : (float)(ms - BOOT_TURN) * (0.35f * 13.0f / 1000.0f) / (float)BOOT_BEATS[s];
 }
-static void boot_vu(uint16_t *px, int y0, int h, int x, float swing, uint16_t paper, uint16_t print, uint16_t red)
-{   /* a meter: its scale a wide arc (centre under the face), the top end red; the needle from its pivot at the foot */
-    const float cx = (float)x + 42.0f, ay = 212.0f, py = 202.0f;
-    float a;
-    rec_strip_box(px, y0, h, x, 160, 84, 46, paper);
-    for (a = -2.63f; a < -0.51f; a += 0.02f) {
-        int top = a > -1.05f;
-        rec_strip_box(px, y0, h, (int)(cx + 32.0f * fm_cosf(a)), (int)(ay + 32.0f * fm_sinf(a)), top ? 2 : 1, top ? 2 : 1, top ? red : print);
-    }
-    a = -2.45f + 1.65f * swing;
-    dk_line(px, y0, h, cx, py, cx + 33.0f * fm_cosf(a), py + 33.0f * fm_sinf(a), 1, print);
-    rec_strip_text(px, y0, h, (int)cx - 5, 165, "VU", print);
+static float boot_dash(uint32_t ms)                     /* a dash's length, a share of its beat */
+{
+    float u = ms <= BOOT_DOTS ? 0.0f : (float)(ms - BOOT_DOTS) / (float)BOOT_GROW;
+    return 0.06f + 0.56f * (u > 1.0f ? 1.0f : u);
+}
+static void boot_big(uint16_t *px, int y0, int h, int y, const char *s, uint16_t c)   /* the 5x7 face three times, centred */
+{
+    int x = 120 - (18 * (int)rec_slen(s) - 3) / 2, r, b;
+    for (; *s; s++, x += 18)
+        for (r = 0; r < 7; r++) for (b = 0; b < 5; b++)
+            if (MO_FONT[(uint8_t)*s - 32u][r] & (16u >> b)) rec_strip_box(px, y0, h, x + 3 * b, y + 3 * r, 3, 3, c);
 }
 static void boot_strip(uint16_t *px, int y0, int h, uint16_t ink, uint16_t paper, uint32_t ms)
 {
-    const uint16_t brown = dk_rgb(0x6B4A2Eu, 0), grey = dk_rgb(0xB8B8B0u, 0), dark = dk_rgb(0x262626u, 0), cream = dk_rgb(0xE8E4D8u, 0);
-    const uint16_t vu = dk_rgb(0xF2E3B8u, 0), print = dk_rgb(0x3A2A1Au, 0), red = dk_rgb(0xFF3B30u, 0), dim = dk_rgb(0x555555u, 0);
-    float u = ms >= BOOT_END ? 1.0f : (float)ms / (float)BOOT_END, turn = 0.0045f * (float)ms;
-    float sw = ms < BOOT_LAMPS ? 0.0f : (float)(ms - BOOT_LAMPS) / 900.0f;
-    int y;
+    static uint8_t have;
+    const uint16_t bg = dk_tone(&REC, DT_GROUND), acc = rg_ink(&REC, 6, 0);
+    uint16_t c[6];
+    const float dash = boot_dash(ms);
+    float spin[6];
+    int s, x, y;
     (void)ink; (void)paper;
-    for (y = y0; y < y0 + h; y++) { uint16_t *row = px + (y - y0) * 240; int x; for (x = 0; x < 240; x++) row[x] = 0u; }
-    if (sw > 1.0f) sw = 1.0f;
-    sw = sw * (0.75f + 0.08f * fm_sinf(0.011f * (float)ms));   /* (the needles up, wavering) */
-    boot_reel(px, y0, h, 62.0f, 64.0f, 34.0f - 6.0f * u, -turn, brown, grey);          /* the supply reel, unwinding */
-    boot_reel(px, y0, h, 178.0f, 64.0f, 22.0f + 6.0f * u, -turn * 1.4f, brown, grey);  /* the take-up, filling */
-    dk_line(px, y0, h, 28.0f, 64.0f, 30.0f, 120.0f, 2, brown);   /* the tape's path, past the guides and the head */
-    dk_line(px, y0, h, 30.0f, 120.0f, 104.0f, 128.0f, 2, brown);
-    dk_line(px, y0, h, 136.0f, 128.0f, 210.0f, 120.0f, 2, brown);
-    dk_line(px, y0, h, 210.0f, 120.0f, 200.0f, 64.0f, 2, brown);
-    dk_disc(px, y0, h, 30.0f, 120.0f, 4.5f, 0.0f, grey); dk_disc(px, y0, h, 30.0f, 120.0f, 3.5f, 0.0f, dark);
-    dk_disc(px, y0, h, 210.0f, 120.0f, 4.5f, 0.0f, grey); dk_disc(px, y0, h, 210.0f, 120.0f, 3.5f, 0.0f, dark);
-    rec_strip_box(px, y0, h, 96, 118, 48, 18, grey);    /* the head block: ERASE, REC, PLAY */
-    rec_strip_box(px, y0, h, 97, 119, 46, 16, dark);
-    rec_strip_box(px, y0, h, 102, 123, 8, 8, ms >= BOOT_LAMPS / 2u && ms < BOOT_LAMPS ? cream : dim);
-    rec_strip_box(px, y0, h, 116, 123, 8, 8, ms >= BOOT_LAMPS / 2u && ms < BOOT_LAMPS ? red : dim);
-    rec_strip_box(px, y0, h, 130, 123, 8, 8, ms >= BOOT_LAMPS ? cream : dim);
-    rec_strip_text(px, y0, h, 120 - (6 * 16 - 1) / 2, 144, "ERASE  REC  PLAY", dk_rgb(0x9A9A9Au, 0));
-    boot_vu(px, y0, h, 28, sw, vu, print, red);
-    boot_vu(px, y0, h, 128, sw * 1.08f, vu, print, red);
-    rec_strip_text(px, y0, h, 120 - (6 * 4 - 1) / 2, 215, "REEL", cream);
+    if (!have) { have = 1; rg_init(); }
+    for (y = 0; y < h; y++) { uint16_t *row = px + y * 240; for (x = 0; x < 240; x++) row[x] = bg; }
+    for (s = 0; s < 6; s++) { c[s] = rg_ink(&REC, s, 0); spin[s] = boot_spin(s, ms); }
+    if (ms >= BOOT_DOTS) for (y = y0 / 2; y < (y0 + h) / 2; y++) {   /* the rings, cell by cell, as rg_deck finds them */
+        const int dy = y - RG_CY, ay = dy < 0 ? -dy : dy;
+        if (ay > 56) continue;
+        for (x = RG_CX - 56; x <= RG_CX + 56; x++) {
+            const int dx = x - RG_CX, ax = dx < 0 ? -dx : dx, hi = ax > ay ? ax : ay, lo = ax > ay ? ay : ax;
+            const uint32_t w = rg_at[hi * (hi + 1) / 2 + lo];
+            const int t = (int)(w >> 11);
+            int a = (int)(w & 255u);
+            float f;
+            s = (int)(w >> 8 & 7u);
+            if (t > (s == 0 ? 1 : 0)) continue;         /* (A a cell wider, as the chosen reel is on the deck) */
+            if (ax > ay) a = 256 - a;                   /* clockwise from the head, 1024 a turn */
+            if (dy > 0) a = 512 - a;
+            if (dx < 0) a = (1024 - a) & 1023;
+            f = ((float)a * (1.0f / 1024.0f) - spin[s]) * (float)BOOT_BEATS[s];
+            f -= (float)(int)f; if (f < 0.0f) f += 1.0f;
+            if (f < dash) rg_cell(px, y0, h, x, y, c[s]);
+        }
+    }
+    {   /* the head: dropping in from the top, the deck's own (a line, a wider cap) */
+        int n = ms >= BOOT_HEAD ? 20 : (int)(20.0f * (1.0f - (1.0f - (float)ms / (float)BOOT_HEAD) * (1.0f - (float)ms / (float)BOOT_HEAD) * (1.0f - (float)ms / (float)BOOT_HEAD)));
+        if (n > 0) {
+            rg_box(px, y0, h, RG_CX, 1, 1, n, acc);
+            rg_box(px, y0, h, RG_CX - 2, 1, 5, 1, acc);
+            rg_box(px, y0, h, RG_CX - 1, 2, 3, 1, acc);
+        }
+    }
+    if (ms >= BOOT_NAME) {
+        rec_strip_box(px, y0, h, 120 - 40, 100, 80, 44, bg);   /* (a clear middle, the rings' dashes under it) */
+        boot_big(px, y0, h, 106, "REEL", c[0]);
+    }
+    if (ms >= BOOT_BUILD) rec_strip_text(px, y0, h, 120 - (6 * (int)rec_slen(SW_BUILD) - 1) / 2, 134, SW_BUILD, acc);
 }

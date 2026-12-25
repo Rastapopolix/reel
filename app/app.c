@@ -134,7 +134,6 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/engine.c"
 #define REC_POOL __attribute__((section(".pool")))
 #include "record.c"
-#include "boot.c"
 #include "tape.c"                                       /* the reels' loops of notes */
 static void rl_head_frame(void);
 static void rl_set_frame(void);
@@ -1264,6 +1263,7 @@ typedef struct { uint8_t bank, x, y, dens, turn, hats, perc, fill, swing; } GrSe
 static void gr_now(GrSet *s);
 static uint32_t gr_hits(const GrSet *s, uint32_t step);
 #include "rings.c"                                      /* the MOSAIC look */
+#include "boot.c"                                       /* the power-on, PHASE: the deck's rings (rings.c) */
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -1282,7 +1282,6 @@ static void sw_draw(void)
             for (y = 0; y < 240u; y += 120u) {
                 cv_begin(240, 120, SW_PAPER);
                 boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
-                if (now - boot_ms < BOOT_FLOOD) rec_strip_text(cv_px, (int)y, 120, 4, 229, SW_BUILD, dk_rgb(0x9A9A9Au, 0));
                 cv_blit(0, y);
             }
             return;
