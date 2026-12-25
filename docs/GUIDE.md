@@ -308,7 +308,7 @@ home, playing his flute.
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on, stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | Turns the ring of reels, from any page, the way you turn the knob (left: anticlockwise): the reel you want (A to F) comes to the top, under the pointer. The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
+| **ALGORITHM** | Chooses the reel, from any page: right for A, B, C and on to F, then round again. (With the FADED, OXIDE and SIGNAL palettes the ring of reels turns the way the knob does, and the reel you want comes to the top, under the pointer.) The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
 | **PRESETS** | The SOUND of the reel at the top, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |

@@ -1562,9 +1562,11 @@ static void rl_say(const char *w)                       /* (the corners' dials m
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
 /* CHORD's knobs turned while the keys play single notes: the keys play chords (else the knob would do nothing), unless
  * the pulse has chords to hear it on */
-static void rl_ring_turn(int32_t st)                    /* RING: round and round; the ring turns the way the knob does (Theo:
-                                                         * left, the ring left, so the next reel anticlockwise comes up) */
+static void rl_ring_turn(int32_t st)                    /* RING: round and round. MOSAIC's rings stay where they are: right is A, B, C
+                                                         * (Theo 2026-12-25). The old deck's ring turns the way the knob does (Theo: left,
+                                                         * the ring left, so the next reel anticlockwise comes up) */
 {
+    if (!sw_pal) st = -(st % (int32_t)RL_REELS);
     knob[K_RL_RING] = (uint8_t)(((int32_t)knob[K_RL_RING] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
     rl_ring_ms = fm1_ms ? fm1_ms : 1u;
 }

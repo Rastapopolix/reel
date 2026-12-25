@@ -72,6 +72,7 @@ int main(void)
     sw_page = PG_DECK; sw_turned = 0; run(9000); press(4); run(100);
     ok(sw_page == PG_VOICE && REC.knobs_on && REC.k_tab_n == 3 && !REC.k_tab_on, "ENV: ATTACK and RELEASE first, then WEAR and AGEING");
     turn(3, 2); run(60); ok(REC.k_mark == 3 && !strcmp(REC.k_tabs[1], "ATTACK") && !strcmp(REC.k_label[2], "ATK"), "KNOB 3: ATTACK");
+    n = knob[K_RL_RING]; fm1_in.enc_steps[1] += 1; run(60); ok(knob[K_RL_RING] == (n + 1u) % 6u, "ALGORITHM right: the next letter"); fm1_in.enc_steps[1] -= 1; run(60); ok(knob[K_RL_RING] == n, "left: the one before");
     rl_ring_turn(1); run(60); ok(!strncmp(REC.k_tabs[0], "REEL ", 5), "ALGORITHM turned: the reel named");
     turn(4, 1); run(60); ok(REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "KNOB 4 straight after: RELEASE, not the reel's sound");
     n = knob[K_FEEDBACK]; sw_cc_knob[K_FEEDBACK] = 100; run(60); ok(knob[K_FEEDBACK] != n && REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "a CC meanwhile: its setting moves, the screen stays");
