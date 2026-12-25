@@ -80,12 +80,6 @@ static int rg_short(const char *v, char *o)
     } else if (n > 4u && dot == 2u) { for (i = 3; o[i]; i++) o[i] = o[i + 1u]; }                     /* 1.00%: 1.0% */
     return 0;
 }
-static void rg_mid(uint16_t *px, int y0, int h, int cx, int y, const char *s, uint16_t c)   /* centred on px cx */
-{
-    char t[12];
-    (void)rg_short(s, t);
-    rec_strip_text2(px, y0, h, cx + 1 - 6 * (int)rec_slen(t), 2 * y, t, c);
-}
 /* the head: a line in the chosen reel's ink, dark where a sounding note is under it; three cells wide in REC */
 static void rg_head(const Record *r, uint16_t *px, int y0, int h, int x, int y, int n, uint16_t c, uint16_t bg)
 {
@@ -121,7 +115,47 @@ static void rg_dial(uint16_t *px, int y0, int h, int cx, int cy, int f, uint16_t
     const float a = ((float)f * (1.0f / 250.0f) - 0.5f) * 4.712389f, sa = fm_sinf(a), ca = fm_cosf(a);
     int x, y;
     for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { int q = 4 * (x * x + y * y); if (q > 169 && q < 225) rg_cell(px, y0, h, cx + x, cy + y, c); }
-    for (y = 0; y <= 6; y++) rg_cell(px, y0, h, (int)((float)cx + 0.5f + (float)y * sa), (int)((float)cy + 0.5f - (float)y * ca), c);
+    for (y = 0; y <= 7; y++) { const float q = y == 7 ? 6.6f : (float)y; rg_cell(px, y0, h, (int)((float)cx + 0.5f + q * sa), (int)((float)cy + 0.5f - q * ca), c); }   /* (to the ring, at every angle) */
+}
+
+/* the row of four, as Tessera's: an amount a dial with its value under it; a choice (k_list) its word in a box, no dial.
+ * The one turning in ACCENT: its value inverted (a box filled), never its name */
+static void rg_knobs(const Record *r, uint16_t *px, int y0, int h, uint16_t c, uint16_t d, uint16_t acc, uint16_t bg)
+{
+    char v[4][12];
+    int x[4], w[4], tw[4], k, p, n;
+    for (k = 0; k < 4; k++) {
+        v[k][0] = 0; (void)rg_short(r->k_val[k], v[k]);
+        tw[k] = v[k][0] ? 6 * (int)rec_slen(v[k]) - 1 : 0;
+        w[k] = r->k_list[k] && v[k][0] ? (tw[k] + 4 < 27 ? 27 : tw[k] + 4) : tw[k];
+        x[k] = 15 + 30 * k - w[k] / 2;
+        if (x[k] < 0) x[k] = 0;
+        if (x[k] + w[k] > RG_N) x[k] = RG_N - w[k];
+    }
+    for (p = 0; p < 3; p++) for (k = 0; k < 3; k++) {   /* a clear cell between two: a box narrows toward its word, else one moves a cell */
+        if (!v[k][0] || !v[k + 1][0]) continue;
+        while ((n = x[k + 1] - x[k] - w[k]) < 2) {
+            if (r->k_list[k] && w[k] - tw[k] >= 6) { x[k]++; w[k] -= 2; }
+            else if (r->k_list[k + 1] && w[k + 1] - tw[k + 1] >= 6) { x[k + 1]++; w[k + 1] -= 2; }
+            else if (n < 1 && x[k] > 0 && (!k || x[k] - x[k - 1] - w[k - 1] > 1)) x[k]--;
+            else if (n < 1 && x[k + 1] + w[k + 1] < RG_N) x[k + 1]++;
+            else break;
+        }
+    }
+    for (k = 0; k < 4; k++) {
+        const int cx = 15 + 30 * k, on = r->k_mark == k + 1, tx = cx - 3 * (int)rec_slen(r->k_label[k]) + 1;
+        const uint16_t kc = on ? acc : c;
+        if (!r->k_label[k][0] && !r->k_val[k][0]) continue;   /* (an empty place) */
+        rg_text(px, y0, h, tx, 12, r->k_label[k], on ? acc : d);
+        if (r->k_list[k] && v[k][0]) {
+            rg_box(px, y0, h, x[k], 21, w[k], 15, kc);
+            if (!on) rg_box(px, y0, h, x[k] + 1, 22, w[k] - 2, 13, bg);
+            rg_text(px, y0, h, x[k] + (w[k] - tw[k]) / 2, 25, v[k], on ? bg : c);
+            continue;
+        }
+        rg_dial(px, y0, h, cx, 28, r->k_f[k], kc);
+        if (on) rg_tag(px, y0, h, x[k], 39, v[k], acc, bg); else rg_text(px, y0, h, x[k], 39, v[k], c);
+    }
 }
 
 /* ---- the deck ---- */
@@ -241,7 +275,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     }
 }
 /* the deck's corners (Theo 2026-12-25: as Soft Wax's, with Tessera's dials): the page's four knobs, a dial and its name,
- * always. On DECK and MIX (every reel at once) a turn is seen here, the rings still there: its name inverted, its value beside it.
+ * always. On DECK and MIX (every reel at once) a turn is seen here, the rings still there: its value beside it, inverted.
  * Any other page's knob opens the page. What the corners used to say is in the middle: the sound or a word, the bars played */
 static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
 {
@@ -258,10 +292,10 @@ static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg
             int vw, vx;
             (void)rg_short(r->k_val[k], t);
             vw = 6 * (int)rec_slen(t); vx = right ? cx - 9 - vw : cx + 11;
-            rg_tag(px, y0, h, right ? tx - 1 : 1, ty - low, r->k_label[k], acc, bg);
             rg_box(px, y0, h, vx - 2, cy - 5, vw + 3, 11, bg);
-            rg_text(px, y0, h, vx, cy - 3, t, acc);
-        } else rg_text(px, y0, h, tx, ty, r->k_label[k], c);
+            rg_tag(px, y0, h, vx, cy - 3, t, acc, bg);
+        }
+        rg_text(px, y0, h, tx, ty, r->k_label[k], on ? acc : c);
         rg_dial(px, y0, h, cx, cy, r->k_f[k], on ? acc : c);
     }
     if (word) {                                         /* what just happened, or MUTED: over the sound */
@@ -370,14 +404,7 @@ static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int re
             rg_text(px, y0, h, x, 1, nm, d);
         }
         rg_box(px, y0, h, 0, 9, RG_N, 1, c);
-        for (k = 0; k < 4 && r->knobs_on; k++) {        /* the four knobs */
-            const int cx = 15 + 30 * k, on = r->k_mark == k + 1, tx = cx - 3 * (int)rec_slen(r->k_label[k]) + 1;
-            const uint16_t kc = on ? acc : c;
-            if (!r->k_label[k][0] && !r->k_val[k][0]) continue;   /* (an empty place) */
-            if (on) rg_tag(px, y0, h, tx, 12, r->k_label[k], acc, bg); else rg_text(px, y0, h, tx, 12, r->k_label[k], d);
-            rg_dial(px, y0, h, cx, 28, r->k_f[k], kc);
-            rg_mid(px, y0, h, 2 * cx, 39, r->k_val[k], kc);
-        }
+        if (r->knobs_on) rg_knobs(r, px, y0, h, c, d, acc, bg);
         for (x = 0; x < RG_N && r->knobs_on; x += 2) rg_cell(px, y0, h, x, 50, d);
     }
 }
@@ -432,11 +459,10 @@ static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint1
     }
     {
         int w = 0, n = r->k_tab_n, a = 0, cut;
-        for (k = 0; k < n; k++) w += 6 * (int)rec_slen(r->k_tabs[k]) + 2;
-        cut = w > 118;                                  /* (too long: four at a time, four letters each) */
+        for (k = 0; k < n; k++) w += 6 * (int)rec_slen(r->k_tabs[k]) + 4;
+        cut = w > 121;                                  /* (too long: four at a time, four letters each) */
         if (cut) { a = r->k_tab_on - 2; if (a > n - 4) a = n - 4; if (a < 0) a = 0; }
-        if (cut) { w = 0; for (k = a; k < n && k < a + 4; k++) w += 28; }
-        x = 60 - w / 2 + 1;
+        x = cut ? 6 : 2;                                /* (from the left, five cells apart: Tessera's) */
         for (k = a; k < n && (!cut || k < a + 4); k++) {
             char t[14];
             int j;
@@ -446,7 +472,7 @@ static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint1
             if (cut && rec_slen(r->k_tabs[k]) == 6u && r->k_tabs[k][4] == ' ') t[3] = r->k_tabs[k][5];   /* (AUTO 2: AUT2) */
             if (cut && rec_slen(r->k_tabs[k]) == 7u && r->k_tabs[k][4] == ' ') { t[2] = r->k_tabs[k][5]; t[3] = r->k_tabs[k][6]; }   /* (CROW IN: CRIN) */
             if (k == r->k_tab_on) rg_tag(px, y0, h, x, 112, t, c, bg); else rg_text(px, y0, h, x, 112, t, d);
-            x += cut ? 28 : 6 * j + 2;
+            x += 6 * j + 4;
         }
         for (k = 0; k < 3; k++) {
             if (cut && a > 0) rg_box(px, y0, h, 2 - k, 113 + k, 1, 5 - 2 * k, d);
