@@ -68,6 +68,16 @@ int main(void)
     sw_page = PG_REEL2; turn(1, 1); run(300);
     for (n = 0, i = 0; i < 6u; i++) n += count(ink((int)i), 26, 104 + (int)i * 56 / 3, 240, 118 + (int)i * 56 / 3) > 60u;
     ok(n == 6u && REC.k_page, "REEL 2: all six strips, each on its row");
+    /* ATTACK and RELEASE stay what the screen says they are (Theo 2026-12-25: it went to another setting) */
+    sw_page = PG_DECK; sw_turned = 0; run(9000); press(4); run(100);
+    ok(sw_page == PG_VOICE && REC.knobs_on && REC.k_tab_n == 3 && !REC.k_tab_on, "ENV: ATTACK and RELEASE first, then WEAR and AGEING");
+    turn(3, 2); run(60); ok(REC.k_mark == 3 && !strcmp(REC.k_tabs[1], "ATTACK") && !strcmp(REC.k_label[2], "ATK"), "KNOB 3: ATTACK");
+    rl_ring_turn(1); run(60); ok(!strncmp(REC.k_tabs[0], "REEL ", 5), "ALGORITHM turned: the reel named");
+    turn(4, 1); run(60); ok(REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "KNOB 4 straight after: RELEASE, not the reel's sound");
+    n = knob[K_FEEDBACK]; sw_cc_knob[K_FEEDBACK] = 100; run(60); ok(knob[K_FEEDBACK] != n && REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "a CC meanwhile: its setting moves, the screen stays");
+    run(3000); sw_cc_knob[K_FEEDBACK] = 60; run(60); ok(!strcmp(REC.k_tabs[1], "FEEDBACK"), "a CC with no hand on a knob: shown as before");
+    press(4); run(60); ok(sw_page == PG_WEAR, "ENV again: WEAR"); press(6); run(60); ok(sw_page == PG_VOICE && REC.k_tab_n == 1, "EDIT: the same page, its own"); press(4); run(60); ok(sw_page == PG_WEAR, "ENV from there: where it was");
+    fm1_in.enc_steps[0] -= 1; run(60); ok(sw_page == PG_VOICE, "SELECT: among ENV's");
     knob[K_RL_RING] = 0; sw_page = PG_DECK; run(9000);
     fill(14, 30, 1); rl_reel[2].flags |= RLF_REV; rl_reel[4].speed = 26; rl_reel[5].flags |= RLF_FROZEN;
     for (i = 0; i < 40u; i++) { sw_page = i & 1u ? PG_REEL : i & 2u ? PG_WEAR : PG_DECK; if (sw_page != PG_DECK) turn(1 + (i >> 2) % 4u, i & 8u ? 3 : -3); run(700); }   /* (anything out of bounds: the sanitizers') */

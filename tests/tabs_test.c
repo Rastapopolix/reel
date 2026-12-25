@@ -22,7 +22,7 @@ int main(void)
     frames(200);                                        /* (the power-on over) */
     for (uint32_t b = 0; b < PB_COUNT; b++) {
         uint32_t n = 0;
-        while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+        while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
         fm1_in.buttons |= 1u << PB_ID[b]; fm1_in.pressed |= 1u << PB_ID[b]; frames(30);   /* held: its list */
         fm1_in.enc_steps[0] -= 8; frames(4);            /* (to its first page) */
         for (uint32_t k = 0; k < n; k++) {

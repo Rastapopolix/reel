@@ -87,8 +87,34 @@ int main(void)
       for (i = 1; i <= 6; i++) bad += last[i] != 0.0; ok(!bad, "after STOP every voice was let go, whatever was dropped"); }
     printf("  the busiest: %.1f KB/s, %u packets/s, queue %u of %u B\n", gn / 10.5 / 1024, packets / 11u, depth, (unsigned)sizeof cr_q);
     ok(depth < sizeof cr_q - 60u && !big && !split, "the queue never full; whole lines, 64 bytes a packet at most");
+    /* chords: one reel alone, each note a voice of its own; W/ on four voices, gated or plucked */
+    off(); knob[K_JF] = 0; run(0.3f); rl_clear(); knob[K_TEMPO] = 80; knob[K_RL_RING] = 0; frame();
+    rl_reel[0].len = rl_reel[1].len = 4u * RL_TPB; for (i = 0; i < 4; i++) rl_add(0, 0, RL_TPB, 60u + 3u * (uint32_t)i, 25); rl_add(1, 2u * RL_TPB, RL_TPB, 72, 25);
+    knob[K_JF] = CV_TOP; knob[K_WS] = CV_REELS; frame(); clr(); run(0.2f);
+    ok(at("ii.jf.mode(1)\n") && at("ii.pullup(true) ii.wsyn.ar_mode(0)\n"), "JF and W/ on: their modes, W/ gated");
+    clr(); sw_groove = 1; run(0.4f); ok(cnt("ii.jf.play_voice(") == 4u && cnt("ii.wsyn.play_voice(") == 4u && !at(",0)"), "a chord on one reel: four voices of each");
+    ok(at("ii.wsyn.play_voice(1,1,") && at("ii.wsyn.play_voice(2,1.25,") && at("ii.wsyn.play_voice(3,1.5,") && at("ii.wsyn.play_voice(4,1.75,"), "every note of it, 1 V an octave");
+    clr(); run(0.4f); ok(cnt("ii.jf.play_voice(") == 4u && cnt(",0)") == 8u, "all let go at its end"); clr(); run(0.4f); ok(cnt("ii.wsyn.play_voice(") == 1u && !at("ii.jf"), "TOP: only the reel at the top on JF; REELS: the other on W/ too");
+    sw_groove = 0; run(0.3f); knob[K_JF] = CV_A + 1; knob[K_WS_HOLD] = 1; knob[K_WS_TR] = 36; frame(); clr(); run(0.2f); ok(at("ii.wsyn.play_voice(3,0,0) ii.wsyn.play_voice(4,0,0)\n") && at("ii.wsyn.ar_mode(1)\n"), "PLUCK: W/ let go, then its AR mode");
+    clr(); sw_groove = 1; run(1.9f); ok(cnt("ii.jf.play_voice(") == 2u && at("ii.jf.play_voice(") && at(",2,") && at("ii.wsyn.play_voice(") && at(",3,") && !strstr(at("ii.wsyn"), "wsyn.play_voice(1,2,0)"), "REEL B on JF; W/ an octave up");
+    sw_val_text(K_JF, v); ok(!strcmp(v, "REEL B"), "REEL B"); sw_val_text(K_WS, v); ok(!strcmp(v, "REELS"), "REELS");
+    sw_groove = 0; run(0.2f); knob[K_WS] = 0; frame(); clr(); run(0.2f); ok(at("ii.wsyn.play_voice(1,0,0)") && !at("ar_mode"), "W/ OFF: let go"); knob[K_JF] = 0; knob[K_WS_HOLD] = 0; knob[K_WS_TR] = 24; run(0.2f);
+    /* more notes than voices: whatever happened, nothing left held */
+    knob[K_WS] = CV_REELS; knob[K_JF] = CV_TOP; rl_clear(); knob[K_TEMPO] = 200; for (i = 0; i < 6; i++) { rl_reel[i].len = 3u * RL_TPB; for (int k = 0; k < 14; k++) rl_add((uint32_t)i, (uint32_t)k * 5u, 30, 40u + (uint32_t)(3 * i + k), 25u); }
+    run(0.3f); depth = 0; clr(); sw_groove = 1; run(8.0f); sw_groove = 0; run(1.0f);
+    { static double last[2][7]; int bad = 0, m; for (m = 0; m < 2; m++) { const char *w = m ? "ii.wsyn.play_voice(" : "ii.jf.play_voice("; size_t wl = strlen(w); for (a = got; (a = strstr(a, w)); a += wl) { int vo = a[wl] - '0'; const char *c = strchr(a + wl + 2, ','); if (vo < 1 || vo > (m ? 4 : 6) || !c) { bad++; continue; } last[m][vo] = atof(c + 1); } for (i = 1; i < 7; i++) bad += last[m][i] != 0.0; }
+      ok(!bad, "after STOP every voice of both was let go"); ok(depth < sizeof cr_q - 60u && !split && !big, "and the queue never full"); printf("  JF and W/ flat out: queue %u of %u B\n", depth, (unsigned)sizeof cr_q); }
+    /* the inputs */
+    knob[K_JF] = knob[K_WS] = 0; run(0.3f); clr();
+    { static const char IN[] = "^^stream(1,2.5)\n\r^^stream(2,0.1)\n\rhello\n\r^^stream(1,"; uint32_t e; for (e = 5; CI_T[e - 5] != K_FEEDBACK; e++) {}
+      knob[K_CI_1] = (uint8_t)e; knob[K_CI_2] = 2; run(0.1f); ok(at("input[1].mode('stream',0.02)\n") && at("input[2].mode('stream',0.02)\n"), "CROW IN: the inputs streaming");
+      knob[K_FEEDBACK] = 0; sw_turned = K_RL_ATT + 1; crow_in((const uint8_t *)IN, sizeof IN - 1); run(0.1f); ok(knob[K_FEEDBACK] == 24, "2.5 V: half of FEEDBACK's range"); ok(sw_turned == K_RL_ATT + 1, "and the screen stays on the knob in hand");
+      crow_in((const uint8_t *)"5.0)\n\r", 6); run(0.1f); ok(knob[K_FEEDBACK] == 48, "a line in two pieces: 5 V, all of it");
+      ok(!(rl_reel[0].flags & RLF_FROZEN), "FREEZE: not yet"); crow_in((const uint8_t *)"^^stream(2,4)\n\r", 15); run(0.1f); ok((rl_reel[0].flags & RLF_FROZEN) != 0, "over 2.5 V: FREEZE"); crow_in((const uint8_t *)"^^stream(2,2.4)\n\r", 17); run(0.1f); crow_in((const uint8_t *)"^^stream(2,2.6)\n\r", 17); run(0.1f); ok((rl_reel[0].flags & RLF_FROZEN) != 0, "a wobble at the edge: not again");
+      sw_val_text(K_CI_2, v); ok(!strcmp(v, "FREEZE"), "FREEZE, named"); knob[K_CI_1] = knob[K_CI_2] = 0; clr(); run(0.1f); ok(at("input[1].mode('none')\n") && at("input[2].mode('none')\n"), "OFF: no more of them"); }
+    for (i = 0; i < (int)CI_TN; i++) for (int k = i + 1; k < (int)CI_TN; k++) if (CI_T[i] == CI_T[k] || sw_spare(CI_T[i])) ok(0, "CROW IN's list: each once");
     /* the device's: no preset, no macro, INIT leaves them */
-    ok(!K_ID[K_CR_1] && !K_ID[K_JF] && sw_no_macro(K_CR_1) && sw_no_macro(K_JF_LEV), "in no preset, no macro"); sw_init(); ok(knob[K_JF] == 1 && knob[K_CR_4] == CO_SWAY, "INIT leaves them");
+    ok(!K_ID[K_CR_1] && !K_ID[K_JF] && sw_no_macro(K_CR_1) && sw_no_macro(K_JF_LEV), "in no preset, no macro"); knob[K_JF] = 1; knob[K_CR_4] = CO_SWAY; knob[K_WS] = 3; sw_init(); ok(knob[K_JF] == 1 && knob[K_CR_4] == CO_SWAY && knob[K_WS] == 3, "INIT leaves them");
     printf("crow_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

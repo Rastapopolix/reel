@@ -333,6 +333,7 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             for (j = 0; r->k_tabs[k][j] && j < (cut ? 4 : 13); j++) t[j] = r->k_tabs[k][j];
             t[j] = 0;
             if (cut && rec_slen(r->k_tabs[k]) == 6u && r->k_tabs[k][4] == ' ') t[3] = r->k_tabs[k][5];   /* (AUTO 2: AUT2) */
+            if (cut && rec_slen(r->k_tabs[k]) == 7u && r->k_tabs[k][4] == ' ') { t[2] = r->k_tabs[k][5]; t[3] = r->k_tabs[k][6]; }   /* (CROW IN: CRIN) */
             if (k == r->k_tab_on) rg_tag(px, y0, h, x, 112, t, c, bg); else rg_text(px, y0, h, x, 112, t, d);
             x += cut ? 28 : 6 * j + 2;
         }

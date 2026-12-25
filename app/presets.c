@@ -19,6 +19,7 @@
  *          16  FADERS: 32 CCs, then 32 setting keys (u16)
  *         112  MIDI OUT's four (each the value + 1; 0: power-on's), 116 (was SURFACE's), 120 DEV 1 .. 4's devices
  *         128  slots 5 .. 7 (PR_SLOT_LEN each)
+ *        2984  W/'s four and CROW IN's two (each the value + 1; 0: power-on's)
  *        3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or of the look (0x2t, 0x3v), or
  *              MIDI OUT and the devices (0x22 + which, then two nibbles 0x7n); 0x80 up was SURFACE's. Programmed without an
  *              erase, so a load doesn't cut the sound. The last one counts. A save of a slot here clears it, a power-on
@@ -90,10 +91,13 @@ _Static_assert(16u + 3u * FD_SLOTS <= 112u, "the FADERS' links fit");
 #define PR_MO 112u                                      /* MIDI OUT's four */
 #define PR_DH 120u                                      /* DEV 1 .. 4's devices: a hash of each VID:PID (1 .. 255; 0: none) */
 _Static_assert(PR_DH + 4u <= PR_SLOT0, "the device's settings fit the header");
-#define PR_MKN 12u                                      /* MIDI's four, CROW's and JF's: each its byte in the header (value + 1; 0: none
+#define PR_MX (PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN)   /* past the last slot: W/'s and CROW IN's (0 in an image from before them) */
+#define PR_MKN 18u                                      /* MIDI's four, CROW's and JF's: each its byte in the header (value + 1; 0: none
                                                          * kept, an image from before it) and its record in the log (pr_code) */
-static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD};
-static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : PR_DH + 4u + i - 8u; }   /* (either side of the devices' four) */
+static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD,
+    K_WS, K_WS_TR, K_WS_LEV, K_WS_HOLD, K_CI_1, K_CI_2};
+static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : i < 12u ? PR_DH + 4u + i - 8u : PR_MX + i - 12u; }   /* (either side of the devices' four; then PR_MX) */
+_Static_assert(PR_MX + PR_MKN - 12u <= PR_LOG, "they fit before the log");
 _Static_assert(PR_MO + 8u == PR_DH && PR_DH + 8u <= PR_SLOT0, "CROW's and JF's bytes fit the header");
 static uint32_t pr_code(uint32_t w) { return w < 4u ? 0x22u + w : w < PR_MKN ? 0x40u + w - 4u : 0x26u + w - PR_MKN; }   /* setting w, or device w - PR_MKN. FIXED */
 static uint8_t pr_mk[PR_MKN], pr_dh[4];                 /* MIDI OUT and the devices as kept */

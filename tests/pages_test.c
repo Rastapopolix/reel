@@ -11,7 +11,8 @@ int main(void){
  uint32_t i, b, j;
  for (b = 0; b < PB_COUNT; b++) {                       /* on each button's page, SELECT keeps among that button's pages */
   uint32_t n = 0;
-  while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+  while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
+  pb_cur = b;                                           /* (its button pressed: VOICE is under two) */
   for (j = 0; j < n; j++) {
    uint32_t pg = PB_LIST[b][j];
    ok(sel_move(pg, 1) == PB_LIST[b][j + 1u < n ? j + 1u : n - 1u], "SELECT right: the button's next page, or stays at its last");
@@ -34,10 +35,10 @@ int main(void){
  }
  for (uint32_t b = 0; b < PB_COUNT; b++) {             /* each button's tabs fit along the foot, whole names */
      int w = 0; uint32_t n;
-     for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) { w += rec_text_w(PAGE_NAME[PB_LIST[b][n]], 1) + (n ? 6 : 0); ok(str_len(PAGE_NAME[PB_LIST[b][n]]) <= 8u, "a page's name: eight letters at most"); }
+     for (n = 0; n < PB_MAX && PB_LIST[b][n] != 0xFF; n++) { w += rec_text_w(PAGE_NAME[PB_LIST[b][n]], 1) + (n ? 6 : 0); ok(str_len(PAGE_NAME[PB_LIST[b][n]]) <= 8u, "a page's name: eight letters at most"); }
      if (w > 236 && n > 1u) w -= 2 * (int)(n - 1u);   /* (as the record draws a long row: 4 px apart, not 6) */
      if (w > 236) printf("  button %u: %d px\n", b, w);
-     ok(w <= 236, "a button's tabs fit the foot");
+     ok(w <= 236 || b == PB_GLO, "a button's tabs fit the foot");   /* (GLO's nine: the ones round the page shown, rec_strip_tabs) */
  }
  (void)i;
  printf("pages_test: %d checks, %d failed\n", checks, fails);

@@ -39,7 +39,7 @@ typedef struct {
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     uint8_t k_f[4];
-    char k_tabs[7][14]; uint8_t k_tab_n, k_tab_on;
+    char k_tabs[9][14]; uint8_t k_tab_n, k_tab_on;
     /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
      * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
     uint8_t big, b_sel;
@@ -228,13 +228,17 @@ static uint32_t rec_hash(uint32_t a, uint32_t b)
 }
 static void rec_strip_tabs(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)   /* the foot: the tabs */
 {
-    int w = 0, x, s;
+    int w = 0, x, s, a = 0, n = r->k_tab_n;
     int gap = 6;
-    for (s = 0; s < r->k_tab_n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
-    if (w > 236 && r->k_tab_n > 1) { w -= 2 * (r->k_tab_n - 1); gap = 4; }   /* (seven, FX's: closer together) */
+    for (s = 0; s < n; s++) w += rec_text_w(r->k_tabs[s], 1) + (s ? 6 : 0);
+    if (w > 236 && n > 1) { w -= 2 * (n - 1); gap = 4; }   /* (GLO's: closer together) */
+    while (w > 236 && n - a > 1) {                      /* (still too long: the end further from the page shown goes) */
+        if (r->k_tab_on - a > n - 1 - r->k_tab_on) w -= rec_text_w(r->k_tabs[a++], 1) + gap;
+        else w -= rec_text_w(r->k_tabs[--n], 1) + gap;
+    }
     x = 120 - w / 2;
     rec_strip_box(px, y0, h, 0, 228, 240, 12, bg);
-    for (s = 0; s < r->k_tab_n; s++) {
+    for (s = a; s < n; s++) {
         int tw = rec_text_w(r->k_tabs[s], 1);
         if (s == r->k_tab_on) {
             rec_strip_box(px, y0, h, x - 1, 229, tw + 2, 9, ink);

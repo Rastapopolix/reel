@@ -190,6 +190,8 @@ static uint8_t rl_mute;                                 /* POLY: every reel (1);
 /* a crow output's: from CO_REEL on, seven of each kind: the reel at the top's, then A .. F's (kept by number) */
 enum { CO_OFF, CO_SWAY, CO_CLOCK, CO_BEAT, CO_START, CO_REEL, CO_PITCH = CO_REEL, CO_GATE, CO_TRIG, CO_ROUND, CO_KINDS };
 #define CO_MAX (CO_REEL + 7u * 4u - 1u)
+/* what Just Friends or W/ plays: every reel, the reel at the top, or one, A .. F (kept by number) */
+enum { CV_NONE, CV_REELS, CV_TOP, CV_A, CV_LAST = CV_A + RL_REELS - 1 };
 #define MO_REELS_EACH 16u
 #define MO_REELS_MAX (MO_REELS_EACH + 11u)
 /* MIDI OUT's places (kept by number). KEYS OUT: OFF, ALL (every device, or the computer), DEV 1 .. 4 (the USB host's
@@ -227,12 +229,26 @@ enum {
     K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS,        /* MIDI (GLO): what goes out; the device's, not a preset's */
     K_CR_1, K_CR_2, K_CR_3, K_CR_4,                      /* CROW (GLO): its four outputs; the device's too (crow.c) */
     K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD,                  /* JF (GLO): the reels on Just Friends */
+    K_WS, K_WS_TR, K_WS_LEV, K_WS_HOLD,                  /* W/ (GLO): the same on W/ synth (JF's four, in its order) */
+    K_CI_1, K_CI_2, K_CI_SPARE1, K_CI_SPARE2,            /* CROW IN (GLO): what crow's two inputs move */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c) */
     K_COUNT
 };
 #define PAGES (K_COUNT / 4)
+/* what crow's inputs can move: OFF, the four moves, then these. Kept by number: add new ones at the end */
+static const char *const CI_MOVE[4] = {"ADD", "FREEZE", "TWIN", "ERASE"};
+static const uint8_t CI_T[] = {
+    K_DK_SPEED, K_DK_TONE, K_ECHO, K_REVERB, K_MX_REELS, K_MX_PULSE, K_MX_KEYS, K_IN_DRY,
+    K_RL_LEVEL, K_RL_SPEED, K_RL_DRIFT, K_RL_DIR, K_RL_PAN, K_RL_ECHO, K_RL_REV, K_RL_RING,
+    K_RL_SOUND, K_RL_TONE, K_RL_ATT, K_RL_REL, K_RL_WEAR, K_RL_AGE, K_RL_FRZ, K_DK_AGE,
+    K_AG_TONE, K_AG_WAVER, K_AG_DROP, K_AG_GHOST, K_SW_RATE, K_SW_DEPTH, K_SW_DEST, K_SW_SPREAD,
+    K_EC_TIME, K_FEEDBACK, K_ECHO_TONE, K_WOBBLE, K_REV_DECAY, K_RV_SIZE, K_RV_DAMP, K_CHORUS,
+    K_WARP, K_JITTER, K_HISS, K_SATURATE, K_TEMPO, K_AU_ON, K_AU_RATE, K_AU_DENS, K_AU_RANGE, K_AU_WRITE, K_AU_LEAP,
+    K_LP_SHIFT, K_SCALE, K_KEY, K_TRANSPOSE, K_CHORD, K_SPREAD, K_INVERSION};
+#define CI_TN (sizeof CI_T)
+#define CI_MAX (4u + CI_TN)
 static const char *const PAGE_NAME[PAGES + 2] = {"DECK", "MIX", "REEL", "REEL 2", "REEL 3", "VOICE", "WEAR", "AGEING", "SWAY", "ECHO",
-    "SPACE", "TAPE", "REC", "AUTO", "AUTO 2", "PULSE", "STEPS", "KEYS", "CHORD", "USB IN", "FADERS", "MIDI", "CROW", "JF", "PRESETS", "PERFORM", "ABOUT"};
+    "SPACE", "TAPE", "REC", "AUTO", "AUTO 2", "PULSE", "STEPS", "KEYS", "CHORD", "USB IN", "FADERS", "MIDI", "CROW", "JF", "W/", "CROW IN", "PRESETS", "PERFORM", "ABOUT"};
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN from the first release: FADERS' links are keyed by them (pr_keys).
                                                      * Never change one; a new setting adds its name */
     "DECK SPEED", "DECK TONE", "ECHO", "REVERB",
@@ -259,6 +275,8 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN from the first rel
     "CLOCK OUT", "NOTES OUT", "CHORD CHANNEL", "BASS CHANNEL",
     "CROW 1", "CROW 2", "CROW 3", "CROW 4",
     "JF", "JF TRANSPOSE", "JF LEVEL", "JF NOTES",
+    "W/", "W/ TRANSPOSE", "W/ LEVEL", "W/ NOTES",
+    "CROW IN 1", "CROW IN 2", "SPARE CROW A", "SPARE CROW B",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static const char *const K_NAME[K_COUNT] = {
     "DECK SPEED", "DECK TONE", "ECHO", "REVERB",
@@ -285,6 +303,8 @@ static const char *const K_NAME[K_COUNT] = {
     "CLOCK OUT", "KEYS OUT", "KEYS CH", "REELS OUT",
     "OUTPUT 1", "OUTPUT 2", "OUTPUT 3", "OUTPUT 4",
     "JUST FRIENDS", "JF TRANSPOSE", "JF LEVEL", "JF NOTES",
+    "W/ SYNTH", "W/ TRANSPOSE", "W/ LEVEL", "W/ NOTES",
+    "INPUT 1", "INPUT 2", "", "",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     24, 20, 20, 20,
@@ -310,7 +330,9 @@ static uint8_t K_MAX[K_COUNT] = {
     FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
     1, MO_TO_N - 1, 15, MO_REELS_MAX,
     CO_MAX, CO_MAX, CO_MAX, CO_MAX,
-    1, 48, 20, 1,
+    CV_LAST, 48, 20, 1,
+    CV_LAST, 48, 20, 1,
+    CI_MAX, CI_MAX, 0, 0,
     PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* at power-on */
     RL_SPEED0, 10, 14, 10,
@@ -337,6 +359,8 @@ static uint8_t knob[K_COUNT] = {                        /* at power-on */
     0, MO_OFF, 0, 0,
     CO_OFF, CO_OFF, CO_OFF, CO_OFF,
     0, 24, 20, 0,
+    0, 24, 20, 0,
+    0, 0, 0, 0,
     0, 0, 0, 1};
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
@@ -388,6 +412,8 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "CLK", "KOUT", "KCH", "RLOT",
     "OUT1", "OUT2", "OUT3", "OUT4",
     "JF", "JFTR", "JFLV", "JFNT",
+    "W/", "W/TR", "W/LV", "W/NT",
+    "IN1", "IN2", "", "",
     "PRST", "LOAD", "SAVE", "BOOT"};
 static uint32_t st_edit_ms;                             /* STEPS: the same (STEP, ROOT, LENGTH, VEL turned, a key) */
 static uint32_t st_hear;                                /* STEPS: NOTE turned stopped: heard once it rests */
@@ -397,7 +423,7 @@ static int sw_is_list(uint32_t k)
     case K_RL_SOUND: case K_RL_FRZ: case K_RL_DIR: case K_SW_DEST: case K_EC_TIME: case K_RC_LEN: case K_LP_QUANT: case K_AU_ON: case K_AU_WRITE: case K_PU_SOUND: case K_LP_BARS:
     case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_KMODE: case K_SCALE: case K_KEY: case K_CHORD: case K_SPREAD:
     case K_FD_SLOT: case K_FD_CC: case K_FD_TGT: case K_FD_IN: case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_REELS:
-    case K_CR_1: case K_CR_2: case K_CR_3: case K_CR_4: case K_JF: case K_JF_HOLD:
+    case K_CR_1: case K_CR_2: case K_CR_3: case K_CR_4: case K_JF: case K_JF_HOLD: case K_WS: case K_WS_HOLD: case K_CI_1: case K_CI_2:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
         return 1;
     default: return 0;
@@ -405,7 +431,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 25, "the page buttons' table (PB_LIST) counts the pages");
+_Static_assert(PAGE_PERFORM == 27, "the page buttons' table (PB_LIST) counts the pages");
 
 /* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -498,6 +524,7 @@ static volatile uint8_t fd_tgt[FD_SLOTS] = {K_MX_REELS, K_MX_PULSE, K_MX_KEYS, K
     K_DK_SPEED, K_DK_AGE, K_SW_DEPTH, K_SW_RATE, K_WARP, K_HISS, K_REV_DECAY, K_CHORUS};
 static volatile uint32_t fd_n, fd_last;                 /* CCs in (a count), the last: CC << 8 | value */
 static uint32_t fd_shown = 99u;
+static volatile uint8_t sw_cv_in[2];                    /* crow's inputs, 0 .. 5 V as 0 .. 127, + 1 (0: nothing new) */
 static volatile uint8_t sw_cc_move;                     /* a move asked by CC 20 .. 23 (+ 1): the main loop makes it */
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
@@ -623,33 +650,42 @@ static int kb_root(uint32_t k)                          /* white key k's (0 .. 2
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
 enum { PG_DECK, PG_MIX, PG_REEL, PG_REEL2, PG_REEL3, PG_VOICE, PG_WEAR, PG_AGEING, PG_SWAY, PG_ECHO, PG_SPACE, PG_TAPE, PG_RCREC, PG_AUTO, PG_AUTO2,
-       PG_PULSE, PG_STEPS, PG_KEYS, PG_CHORD, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_CROW, PG_JF, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
+       PG_PULSE, PG_STEPS, PG_KEYS, PG_CHORD, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_CROW, PG_JF, PG_WS, PG_CROWIN, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 enum { PB_FX, PB_EDIT, PB_HOME, PB_SEL, PB_ARP, PB_ENV, PB_LFO, PB_GLO, PB_SEQ };
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};
 /* a button, a job (Reel's own layout, 2026-12-23): HOME every reel at once; ARP the reel at the top; EDIT its sound; ENV
- * how it ages; LFO slow movement; SEQ how loops are made; FX the room and the machine; SEL the keys; GLO the device.
+ * its ATTACK and RELEASE (the same page: where a Tessera player looks for them), then how it ages; LFO slow movement; SEQ how loops are made; FX the room and the machine; SEL the keys; GLO the device.
  * 0xFF ends */
-static const uint8_t PB_LIST[PB_COUNT][7] = {
+#define PB_MAX 9u                                       /* the most pages under a button (GLO's) */
+static const uint8_t PB_LIST[PB_COUNT][PB_MAX] = {
     {PG_ECHO, PG_SPACE, PG_TAPE, 0xFF}, {PG_VOICE, 0xFF}, {PG_DECK, PG_MIX, 0xFF}, {PG_KEYS, PG_CHORD, 0xFF},
-    {PG_REEL, PG_REEL2, PG_REEL3, 0xFF}, {PG_WEAR, PG_AGEING, 0xFF}, {PG_SWAY, 0xFF},
-    {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_CROW, PG_JF, PG_ABOUT}, {PG_RCREC, PG_AUTO, PG_AUTO2, PG_PULSE, PG_STEPS, 0xFF}};
-static uint8_t pb_last[PB_COUNT] = {PG_ECHO, PG_VOICE, PG_DECK, PG_KEYS, PG_REEL, PG_WEAR, PG_SWAY, PG_PERFORM, PG_RCREC};
+    {PG_REEL, PG_REEL2, PG_REEL3, 0xFF}, {PG_VOICE, PG_WEAR, PG_AGEING, 0xFF}, {PG_SWAY, 0xFF},
+    {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_CROW, PG_CROWIN, PG_JF, PG_WS, PG_ABOUT}, {PG_RCREC, PG_AUTO, PG_AUTO2, PG_PULSE, PG_STEPS, 0xFF}};
+static uint8_t pb_last[PB_COUNT] = {PG_ECHO, PG_VOICE, PG_DECK, PG_KEYS, PG_REEL, PG_VOICE, PG_SWAY, PG_PERFORM, PG_RCREC};
+static uint32_t pb_cur = PB_HOME;                       /* the button last pressed: VOICE is under two (EDIT, and ENV: its ATTACK and RELEASE) */
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
 {
     uint32_t j;
-    for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
+    for (j = 0; j < PB_MAX && PB_LIST[b][j] != 0xFF; j++) if (PB_LIST[b][j] == pg) return j + 1u;
     return 0;
+}
+static uint32_t pb_of(uint32_t pg)                      /* the button page pg is under: the one last pressed, if it has it. PB_COUNT: none */
+{
+    uint32_t b;
+    if (pb_at(pb_cur, pg)) return pb_cur;
+    for (b = 0; b < PB_COUNT && !pb_at(b, pg); b++) {}
+    return b;
 }
 /* SELECT: among the pages of the button the page is under (GLO's five, SEQ's four ..), stopping at either end; it
  * never leaves for another button's pages (Theo: turned on, it jumped into the next menu). A page under no button
  * (PRESETS) stays */
 static uint32_t sel_move(uint32_t pg, int32_t st)
 {
-    uint32_t b, at = 0, n = 0;
+    uint32_t b = pb_of(pg), at, n = 0;
     int32_t to;
-    for (b = 0; b < PB_COUNT && !(at = pb_at(b, pg)); b++) {}
-    if (!at) return pg;
-    while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+    if (b >= PB_COUNT) return pg;
+    at = pb_at(b, pg);
+    while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
     to = (int32_t)at - 1 + st;
     return PB_LIST[b][to < 0 ? 0 : to >= (int32_t)n ? (int32_t)n - 1 : to];
 }
@@ -785,6 +821,7 @@ static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at
 static uint32_t rl_ring_ms;                              /* the ring last turned at: the others dimmed, the foot names the reel, 1.5 s */
 static uint32_t rl_said_ms; static char rl_said[10];   /* a move's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
 static void rl_say(const char *w);
+static uint32_t sw_hand_ms;                             /* a knob last turned by hand at: a CC leaves the screen to it for 2.5 s (it still moves its setting) */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
 /* drawn ahead: a frame takes 80-170 ms on the FM-1 (longer while a stab rings: its voices take the CPU), and reaches the
@@ -920,10 +957,13 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (r) { uint32_t e = str_len(v); v[e] = ' '; v[e + 1u] = (char)('A' + r - 1u); v[e + 2u] = 0; }   /* (no letter: the top reel's) */
         return;
     }
-    case K_JF: n = k ? "REELS" : "OFF"; break;
-    case K_JF_TR: if (k == 24u) n = "0"; else { sw_semis(v, (int32_t)k - 24); return; } break;
-    case K_JF_LEV: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
-    case K_JF_HOLD: n = k ? "PLUCK" : "HELD"; break;
+    case K_JF: case K_WS:
+        if (k < CV_A) n = k == CV_TOP ? "TOP" : k ? "REELS" : "OFF"; else { str_cpy(v, "REEL A", 7); v[5] = (char)('A' + (k - CV_A) % RL_REELS); return; }
+        break;
+    case K_CI_1: case K_CI_2: n = !k ? "OFF" : k <= 4u ? CI_MOVE[k - 1u] : sw_knob_short(CI_T[(k - 5u) % CI_TN]); break;
+    case K_JF_TR: case K_WS_TR: if (k == 24u) n = "0"; else { sw_semis(v, (int32_t)k - 24); return; } break;
+    case K_JF_LEV: case K_WS_LEV: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
+    case K_JF_HOLD: case K_WS_HOLD: n = k ? "PLUCK" : "HELD"; break;
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
     case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
     case K_MO_CH: fmt_int(v, (int32_t)k + 1); return;
@@ -965,13 +1005,13 @@ static void sw_tabs(uint32_t pg)                        /* the foot: the pages o
 {
     uint32_t b, n = 0;
     REC.k_tab_n = 0; REC.k_tab_on = 0; REC.k_name = 0;
-    for (b = 0; b < PB_COUNT && !REC.k_tab_n; b++)       /* the first button with this page: its pages */
-        if (pb_at(b, pg))
-            for (n = 0; n < 7u && PB_LIST[b][n] != 0xFF; n++) {
-                str_cpy(REC.k_tabs[n], PAGE_NAME[PB_LIST[b][n]], 9);
-                if (PB_LIST[b][n] == pg) REC.k_tab_on = (uint8_t)n;
-                REC.k_tab_n = (uint8_t)(n + 1u);
-            }
+    b = pb_of(pg);
+    if (b < PB_COUNT)
+        for (n = 0; n < PB_MAX && PB_LIST[b][n] != 0xFF; n++) {
+            str_cpy(REC.k_tabs[n], PAGE_NAME[PB_LIST[b][n]], 9);
+            if (PB_LIST[b][n] == pg) REC.k_tab_on = (uint8_t)n;
+            REC.k_tab_n = (uint8_t)(n + 1u);
+        }
     if (!REC.k_tab_n) { str_cpy(REC.k_tabs[0], PAGE_NAME[pg], 9); REC.k_tab_n = 1; }   /* PRESETS: SAVE's alone */
 }
 static void sw_pct(char *v, int32_t p)                  /* +60% */
@@ -991,7 +1031,7 @@ static int sw_is_setup(uint32_t pg) { return pg == PG_PERFORM || pg == PG_FADERS
 static void sw_list_label(void)                         /* a page button held: its pages, SELECT picks (five lines, no title) */
 {
     uint32_t j, n = 0, at = pb_at(pb_down - 1u, sw_page), top;
-    while (n < 7u && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+    while (n < PB_MAX && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
     at = at ? at - 1u : 0u;
     top = n <= 5u || at < 2u ? 0u : at + 3u > n ? n - 5u : at - 2u;   /* (more than five: the lit one in the middle) */
     REC.b_title[0] = 0;
@@ -1125,7 +1165,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
         REC.k_tab_n = 2; REC.k_tab_on = 1; REC.k_name = 1;
     }
 #if MELODEE_USB_HOST
-    else if ((k0 / 4u == PG_CROW || k0 / 4u == PG_JF) && !pb_down) {   /* whether a crow is there at all */
+    else if (k0 / 4u >= PG_CROW && k0 / 4u <= PG_CROWIN && !pb_down) {   /* whether a crow is there at all */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], uh_crow ? "CROW FOUND" : uh.want ? "NO CROW" : "USB HOST OFF", 14);
         REC.k_tab_n = 2; REC.k_tab_on = 0; REC.k_name = 1;
     }
@@ -1282,11 +1322,11 @@ static void sw_draw(void)
     } else if (REC.panel_on && (sw_page != PG_ABOUT || sw_turned)) {
         sw_corner_dials();
     }
-    if (REC.knobs_on && !mc_held && !pb_down && rl_ring_ms && now - rl_ring_ms < 1500u) {   /* the ring just turned under a page's dials: which reel, its sound */
+    if (REC.knobs_on && !mc_held && !pb_down && rl_ring_ms && now - rl_ring_ms < 1500u && !(sw_turned && (int32_t)(sw_turned_ms - rl_ring_ms) > 0)) {   /* (a knob turned since: its own name) the ring just turned under a page's dials: which reel, its sound */
         uint32_t r = knob[K_RL_RING] % RL_REELS;
         str_cpy(REC.k_tabs[0], "REEL A", 9); REC.k_tabs[0][5] = (char)('A' + r);
         str_cpy(REC.k_tabs[1], SOUND_NAME[rl_reel[r].sound % RS_COUNT], 14);
-        REC.k_tab_n = 2; REC.k_tab_on = 0; REC.k_name = 1;
+        REC.k_tab_n = 2; REC.k_tab_on = 0; REC.k_name = 1; REC.k_mark = 0;   /* (none of the four is in hand) */
     }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
     if (REC.tabs_on) sw_tabs(sw_page);
@@ -1745,7 +1785,8 @@ static void app_frame(uint32_t m)
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
-        at = pb_at(i, sw_page);
+        at = pb_of(sw_page) == i ? pb_at(i, sw_page) : 0u;
+        pb_cur = i;
         if (!at) { sw_page = pb_last[i]; sw_turned = 0; }
         pb_tap = at != 0; pb_down = i + 1u; pb_ms = fm1_ms; pb_list = pb_help = 0;
         sw_turned_ms = fm1_ms;
@@ -1757,14 +1798,14 @@ static void app_frame(uint32_t m)
             if (pb_list) sw_turned_ms = fm1_ms;
         } else {
             uint32_t at = pb_at(i, sw_page);
-            if (pb_tap && at) sw_page = at < 7u && PB_LIST[i][at] != 0xFF ? PB_LIST[i][at] : PB_LIST[i][0];
+            if (pb_tap && at) sw_page = at < PB_MAX && PB_LIST[i][at] != 0xFF ? PB_LIST[i][at] : PB_LIST[i][0];
             if (pb_tap) sw_turned = 0;
             if (!pb_help) sw_turned_ms = fm1_ms;
             pb_down = pb_list = pb_help = 0;
         }
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* its LED: one of its pages shows */
-        uint32_t on = pb_at(i, sw_page) != 0;
+        uint32_t on = pb_of(sw_page) == i;
         if (on) pb_last[i] = (uint8_t)sw_page;
         fm1_led_key(PB_ID[i], (int)on);
     }
@@ -1882,7 +1923,7 @@ static void app_frame(uint32_t m)
             sv_tap = 0;
             if (pb_down) {                              /* a page button held: among its pages */
                 int32_t n = 0;
-                while (n < 7 && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+                while (n < (int32_t)PB_MAX && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
                 pg += (int32_t)pb_at(pb_down - 1u, sw_page) - 1;
                 sw_page = PB_LIST[pb_down - 1u][pg < 0 ? 0 : pg >= n ? n - 1 : pg];
                 pb_list = 1; pb_help = pb_tap = 0;
@@ -1899,7 +1940,7 @@ static void app_frame(uint32_t m)
             sv_tap = 0;
             if (pb_down) {                              /* a page button held: any knob moves among its pages, as SELECT */
                 int32_t n = 0, pg = st;
-                while (n < 7 && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
+                while (n < (int32_t)PB_MAX && PB_LIST[pb_down - 1u][n] != 0xFF) n++;
                 pg += (int32_t)pb_at(pb_down - 1u, sw_page) - 1;
                 sw_page = PB_LIST[pb_down - 1u][pg < 0 ? 0 : pg >= n ? n - 1 : pg];
                 pb_list = 1; pb_help = pb_tap = 0;
@@ -1967,7 +2008,7 @@ static void app_frame(uint32_t m)
             }
             if (k == K_NOTES) knob[K_CHORD] = CH_SCALE;  /* (else it would do nothing) */
             sw_chord_turned(k);
-            sw_turned = k + 1u;
+            sw_turned = k + 1u; sw_hand_ms = fm1_ms; sw_cc_turned = 0;
         }
     }
     /* SAVE tapped (let go within 0.5 s, nothing else touched): PRESETS, or from there the page before. Its LED: PRESETS */
@@ -2003,7 +2044,22 @@ static void app_frame(uint32_t m)
         if (i == K_NOTES) knob[K_CHORD] = CH_SCALE;
         sw_chord_turned(i);
         if (i == K_RL_PLACE) { uint32_t tr = knob[K_RL_RING] % RL_REELS, n = rl_reel[tr].len / (RL_TPB / 4u); if (n && !sw_groove) rl_cur[tr] = (uint16_t)((v - 1u) * (n - 1u) / 127u); }   /* (HEAD: along the loop, stopped) */
-        sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned;
+        if (!sw_hand_ms || fm1_ms - sw_hand_ms >= 2500u) { sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned; }
+    }
+    for (i = 0; i < 2u; i++) {                          /* crow's inputs (crow.c): a move at 2.5 V, else a setting's range. The screen stays as it is */
+        static uint8_t high;
+        uint32_t v = sw_cv_in[i], t = knob[K_CI_1 + i], k;
+        if (!v) continue;
+        sw_cv_in[i] = 0; v--;
+        if (t && t <= 4u) {
+            uint32_t was = high >> i & 1u, on = was ? v >= 56u : v >= 64u;
+            high = (uint8_t)((high & ~(1u << i)) | on << i);
+            if (on && !was) rl_move(t - 1u, 0);
+        } else if (t) {
+            k = CI_T[(t - 5u) % CI_TN];
+            knob[k] = (uint8_t)((v * K_MAX[k] + 63u) / 127u); knob_f[k] = 0;
+            sw_chord_turned(k);
+        }
     }
     if (sw_cc_move) { uint32_t m = sw_cc_move - 1u; sw_cc_move = 0; rl_move(m, 0); }
     {   /* TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
