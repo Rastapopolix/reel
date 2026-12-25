@@ -1,6 +1,6 @@
 # Reel user guide
 
-<p align="center"><img src="img/reels.svg" width="240" alt="Reel: six coloured tape spools round a capstan"></p>
+<p align="center"><img class="pix" src="img/screen-deck.png" width="240" alt="Reel's deck on the FM-1's screen: six reels as coloured rings round the centre"></p>
 
 > [!WARNING]
 > **Before you buy a USB hub: the FM-1 can't power your devices.** Its USB-C port was made for plugging into a

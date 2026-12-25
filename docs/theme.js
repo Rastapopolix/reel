@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Day and night for every page of the site (project page, installer, simulator, manual): night, the tape box's deep
-// blue, unless the visitor chose day (white, the blue as the ink). Loaded in the head, so the page never flashes the
+// Day and night for every page of the site (project page, installer, simulator, manual): night, MOSAIC's black,
+// unless the visitor chose day (the FM-1's day look: its paper, the darker inks). Loaded in the head, so the page never flashes the
 // other one. The button #theme names the one it turns to; a "themechange" event tells a page that draws (the installer).
 (() => {
   const root = document.documentElement, KEY = "reel-theme";
@@ -8,7 +8,7 @@
   const show = () => {
     const b = document.getElementById("theme"), m = document.querySelector('meta[name="theme-color"]');
     if (b) b.textContent = day() ? "NIGHT" : "DAY";
-    if (m) m.content = day() ? "#FFFFFF" : "#16295A";
+    if (m) m.content = day() ? "#EEE2CD" : "#000000";
   };
   try { root.classList.toggle("day", localStorage.getItem(KEY) === "day"); } catch (e) {}
   addEventListener("DOMContentLoaded", () => {

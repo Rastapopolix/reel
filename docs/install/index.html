@@ -6,29 +6,31 @@
 <title>Install Reel on the FM-1</title>
 <meta name="description" content="Install Reel, tape loops for the M-VAVE FM-1, from the browser over USB.">
 <link rel="icon" href="../img/reel-icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
 <meta property="og:title" content="Install Reel">
 <meta property="og:description" content="Reel on the M-VAVE FM-1, from the browser over USB.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
-<meta name="theme-color" content="#16295A">
+<meta name="theme-color" content="#000000">
 <script src="../theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
-:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA; --amber: #F2C14E; --red: #E8603C; --green: #5FBF8F; --blue: #4FA3D9; --cream: #E9E4D4; --violet: #C77DD9; --px: "Tessera Mono", ui-monospace, monospace;
+:root { --bg: #000000; --ink: #F0F0F0; --soft: #A8A8A8; --yellow: #FFD020; --pink: #FF58B0; --green: #60FF80; --blue: #88C0FF; --teal: #40E0D0; --lilac: #C096FF; --px: "Tessera Mono", ui-monospace, monospace;
         --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
-/* day: white, the blue as the ink (theme.js; night unless chosen); the cream leader would vanish on white, so it is the
- * ink. --on: the text on a leader colour, the same in both */
-:root { --on: #16295A; --tag: var(--amber); }
-:root.day { --bg: #FFFFFF; --ink: #16295A; --soft: #3D4C78; --cream: #16295A; --tag: #16295A; color-scheme: light; }
+/* day: the FM-1's own day look, its paper and its darker inks (theme.js; night unless chosen). --on: the text on an
+ * ink (black at night, the paper by day) */
+:root { --on: #000000; --tag: var(--yellow); }
+:root.day { --bg: #EEE2CD; --ink: #222222; --soft: #555555; --on: #EEE2CD; --tag: var(--yellow); --yellow: #643C08; --blue: #1E328C; --pink: #8C102E; --green: #105422; --lilac: #642882; --teal: #005054; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); background: transparent; font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
 .strip { display: flex; height: 8px; } .strip i { flex: 1; }
-.strip i:nth-child(1) { background: var(--amber); } .strip i:nth-child(2) { background: var(--red); } .strip i:nth-child(3) { background: var(--green); }
-.strip i:nth-child(4) { background: var(--blue); } .strip i:nth-child(5) { background: var(--cream); } .strip i:nth-child(6) { background: var(--violet); }
+.strip i:nth-child(1) { background: var(--yellow); } .strip i:nth-child(2) { background: var(--blue); } .strip i:nth-child(3) { background: var(--pink); }
+.strip i:nth-child(4) { background: var(--green); } .strip i:nth-child(5) { background: var(--lilac); } .strip i:nth-child(6) { background: var(--teal); }
 .pix { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-a:hover, a:focus-visible { background: var(--amber); color: var(--on); text-decoration: none; outline: none; }
-::selection { background: var(--amber); color: var(--on); }
+a:hover, a:focus-visible { background: var(--yellow); color: var(--on); text-decoration: none; outline: none; }
+::selection { background: var(--yellow); color: var(--on); }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
 header.top a { text-decoration: none; padding: 2px 3px; }
@@ -36,7 +38,7 @@ header.top .brand { display: flex; align-items: center; gap: 12px; }
 header.top .brand img { width: 24px; height: 24px; }
 header.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
-header.top button:hover, header.top button:focus-visible { background: var(--amber); color: var(--on); outline: none; }
+header.top button:hover, header.top button:focus-visible { background: var(--yellow); color: var(--on); outline: none; }
 @media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { gap: 4px 12px; } }
 /* the reels: wound on one by one as the install goes */
 .hero { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; margin: 56px 0 48px; }
@@ -46,12 +48,12 @@ h1 { font: 32px/1 var(--px); margin: 16px 0 16px; }
 @media (max-width: 640px) { .hero { grid-template-columns: 1fr; gap: 24px; } .hero .deck { width: 160px; height: 160px; } }
 h2 { font: 16px/1 var(--px); margin: 0 0 16px; display: flex; gap: 16px; align-items: center; color: var(--ink); }
 .lede { margin: 0; max-width: 52ch; }
-section { border-top: 4px solid var(--amber); padding: 40px 0; }
-section + section { border-top-color: var(--red); }
-section h2 > span:first-child { background: var(--c, var(--amber)); color: var(--on); padding: 5px 8px 3px; }
-section + section h2 > span:first-child { --c: var(--red); }
+section { border-top: 4px solid var(--yellow); padding: 40px 0; }
+section + section { border-top-color: var(--pink); }
+section h2 > span:first-child { background: var(--c, var(--yellow)); color: var(--on); padding: 5px 8px 3px; }
+section + section h2 > span:first-child { --c: var(--pink); }
 p { max-width: 60ch; }
-.btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--amber); background: var(--amber); color: var(--on); cursor: pointer; }
+.btn { font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid var(--yellow); background: var(--yellow); color: var(--on); cursor: pointer; }
 .btn:hover:not(:disabled), .btn:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--bg); outline: none; }
 .btn:disabled { background: var(--bg); color: var(--soft); border-color: var(--soft); border-style: dashed; cursor: default; }
 .btn.line { background: var(--bg); color: var(--ink); }
@@ -64,12 +66,12 @@ input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 7px 10
 ol { padding-left: 1.4em; max-width: 60ch; }
 li { margin: 4px 0; }
 .bar { height: 16px; border: 2px solid var(--ink); margin-top: 16px; position: relative; }
-.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--amber); width: 0; }
+.bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--yellow); width: 0; }
 .bar[hidden] { display: none; }
 details { margin-top: 16px; font-size: 13px; }
 summary { font: 16px/1 var(--px); cursor: pointer; }
 pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px solid var(--blue); padding-left: 12px; }
-footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 13px; }
+footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -78,7 +80,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <header class="top"><a class="brand" href="../"><img class="pix" src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
 
 <div class="hero">
-  <canvas id="deck" class="deck" width="480" height="480" role="img" aria-label="Reel: six tape spools round a capstan. While installing they wind on one by one."></canvas>
+  <canvas id="deck" class="deck" width="480" height="480" role="img" aria-label="Reel: six coloured rings, one a reel. While installing they fill one by one."></canvas>
   <div>
     <span class="tag">WOUND TO ORDER</span>
     <h1>INSTALL</h1>
@@ -149,70 +151,51 @@ const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go"
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* the deck (2026-12-22): whole at rest, as the project page's; while installing, the six spools wind on
- * one by one as the bar fills (each its sixth of the write, a tape pack growing out from its hub, its belt to the
- * capstan once it has tape), the ring turning round the capstan and each spool on its own axis (the bigger, the
- * slower), the capstan's counter the percentage. At 100 % the ring slows to rest with the amber reel at the top */
+/* the deck in MOSAIC's look (2026-12-25): the six reels as rings round the centre, as the FM-1 draws them, each in
+ * its ink, a dash a beat of its loop. At rest all whole; while installing they wind on one by one as the bar fills
+ * (each its sixth of the write, its ring drawn round from the top), turning, the longer the slower; the centre the
+ * percentage. At 100 % the rings slow to rest */
 const dc = $("deck").getContext("2d");
-const LC = ["#F2C14E", "#E8603C", "#5FBF8F", "#4FA3D9", "#E9E4D4", "#C77DD9"], LENS = [13, 17, 19, 23, 29, 31];
-const ANG = [-90, -30, 30, 90, 150, 210], HX = 120, HY = 120, HR = 24, ORB = 74, RR = 4.5;
-let BG, INK, EMPTY;                                 /* the page's colours, night or day (theme.js) */
+const NIGHT = ["#FFD020", "#88C0FF", "#FF58B0", "#60FF80", "#C096FF", "#40E0D0"];
+const DAYS = ["#643C08", "#1E328C", "#8C102E", "#105422", "#642882", "#005054"];
+const LENS = [13, 17, 19, 23, 29, 31], HX = 120, HY = 120;
+let BG, INK, EMPTY, LC;                             /* the page's colours, night or day (theme.js) */
 function inks() {
   const day = root.classList.contains("day");
-  BG = day ? "#FFFFFF" : "#16295A"; INK = day ? "#16295A" : "#FFFFFF"; LC[4] = day ? "#16295A" : "#E9E4D4";
-  EMPTY = day ? "rgba(22, 41, 90, .4)" : "rgba(255, 255, 255, .35)";
+  BG = day ? "#EEE2CD" : "#000000"; INK = day ? "#222222" : "#F0F0F0"; LC = day ? DAYS : NIGHT;
+  EMPTY = day ? "rgba(34, 34, 34, .25)" : "rgba(240, 240, 240, .22)";
 }
 inks();
 addEventListener("themechange", () => { inks(); if (!raf) drawReels(shown); });
-const TICKS = [[0.2, 0.7], [0.1, 0.45, 0.8], [0.3, 0.6], [0.15, 0.5, 0.85], [0.25, 0.55, 0.9], [0.4, 0.75]];
 let shown = null, ring = 0, spin = 0, last = 0, easing = false, raf = 0;
 dc.scale(2, 2);                                     /* (drawn at 480, shown at 240: sharp on a fine screen) */
 function drawReels(pct) {
   const going = pct !== null && pct < 100;
   dc.fillStyle = BG; dc.fillRect(0, 0, 240, 240);
-  dc.lineJoin = "round";
+  dc.lineCap = "butt";
   for (let i = 0; i < 6; i++) {
-    const a = (ANG[i] + ring) * Math.PI / 180, full = 12 + (LENS[i] - 13) * 0.8, hub = Math.max(4.5, full * 0.36);
-    const w = going ? Math.max(0, Math.min(1, pct / 97 * 6 - i)) : 1, r1 = hub + (full - hub) * w;
-    const sx = HX + ORB * Math.cos(a), sy = HY + ORB * Math.sin(a), c = LC[i];
-    if (w <= 0) {                                    /* not yet wound: the empty spool, dashed */
-      dc.setLineDash([3, 3]); dc.strokeStyle = EMPTY; dc.lineWidth = 1.5;
-      dc.beginPath(); dc.arc(sx, sy, full - 2, 0, Math.PI * 2); dc.stroke(); dc.setLineDash([]);
-    } else {
-      const qx = HX + (HR + 1) * Math.cos(a), qy = HY + (HR + 1) * Math.sin(a);
-      const d = Math.hypot(qx - sx, qy - sy), th = Math.atan2(qy - sy, qx - sx), ph = Math.acos(Math.max(-1, Math.min(1, (r1 - RR) / d)));
-      dc.strokeStyle = c; dc.lineWidth = 3.5; dc.beginPath();      /* the belt: round the spool, round its roller */
-      dc.arc(sx, sy, r1, th + ph, th - ph + Math.PI * 2);
-      dc.arc(qx, qy, RR, th - ph, th + ph); dc.closePath(); dc.stroke();
-      dc.fillStyle = c; dc.beginPath(); dc.arc(sx, sy, Math.max(hub, r1 - 2), 0, Math.PI * 2); dc.fill();
-      if (w >= 1 && !going) for (const f of TICKS[i]) {               /* the notes, once a reel is whole */
-        const b = th + ph + (Math.PI * 2 - 2 * ph) * f;
-        for (const [col, wide] of [[BG, 6], [INK, 3.6]]) {              /* (a band across the tape, edged in the ground) */
-          dc.strokeStyle = col; dc.lineWidth = wide; dc.beginPath();
-          dc.moveTo(sx + (r1 - 1.8) * Math.cos(b), sy + (r1 - 1.8) * Math.sin(b));
-          dc.lineTo(sx + (r1 + 1.8) * Math.cos(b), sy + (r1 + 1.8) * Math.sin(b)); dc.stroke();
-        }
-      }
+    const r = 108 - i * 13, n = LENS[i], gap = 0.32, wide = i === 0 ? 6 : 4;
+    const w = going ? Math.max(0, Math.min(1, pct / 97 * 6 - i)) : 1;
+    const turn = (ring + spin * 40 * 13 / n) * Math.PI / 180 * (i % 2 ? -1 : 1);
+    for (let k = 0; k < n; k++) {
+      const a0 = -Math.PI / 2 + turn + k * Math.PI * 2 / n, a1 = a0 + (Math.PI * 2 / n) * (1 - gap);
+      const lit = (k + 0.5) / n <= w;
+      dc.strokeStyle = lit ? LC[i] : EMPTY; dc.lineWidth = lit ? wide : 1.5;
+      dc.beginPath(); dc.arc(HX, HY, r, a0, a1); dc.stroke();
     }
-    dc.fillStyle = BG; dc.beginPath(); dc.arc(sx, sy, hub, 0, Math.PI * 2); dc.fill();
-    const turn = spin * 13 / LENS[i] + i * 20 * Math.PI / 180;      /* the hub's spokes: a long loop turns slower */
-    dc.strokeStyle = w > 0 ? BG : EMPTY; dc.lineWidth = 2;
-    for (let k = 0; k < 3; k++) {
-      const b = turn - Math.PI / 2 + k * Math.PI * 2 / 3, r0 = w > 0 ? hub * 0.9 : 1.5, rE = w > 0 ? Math.max(hub, r1 - 4) : hub - 1;
-      dc.beginPath(); dc.moveTo(sx + r0 * Math.cos(b), sy + r0 * Math.sin(b)); dc.lineTo(sx + rE * Math.cos(b), sy + rE * Math.sin(b)); dc.stroke();
-    }
-    dc.fillStyle = INK; dc.beginPath(); dc.arc(sx, sy, 1.4, 0, Math.PI * 2); dc.fill();
   }
-  dc.fillStyle = BG; dc.strokeStyle = INK; dc.lineWidth = 2;              /* the capstan and its counter */
-  dc.beginPath(); dc.arc(HX, HY, HR, 0, Math.PI * 2); dc.fill(); dc.stroke();
-  dc.fillStyle = INK; dc.fillRect(HX - 17, HY - 8, 34, 14);
-  dc.fillStyle = BG; dc.font = '10px "Tessera Mono", monospace'; dc.textAlign = "center";
-  dc.fillText(pct === null ? "0427" : String(Math.floor(Math.min(100, pct))).padStart(4, "0"), HX, HY + 3.5);
+  dc.fillStyle = INK; dc.beginPath(); dc.moveTo(HX - 5, 0); dc.lineTo(HX + 5, 0); dc.lineTo(HX, 7); dc.fill();   /* the head */
+  dc.fillRect(HX - 0.75, 6, 1.5, 22);
+  dc.textAlign = "center";
+  dc.fillStyle = LC[0]; dc.font = '28px "Tessera Mono", monospace';
+  dc.fillText(pct === null ? "A" : String(Math.floor(Math.min(100, pct))), HX, HY + 4);
+  dc.fillStyle = INK; dc.font = '10px "Tessera Mono", monospace';
+  dc.fillText(pct === null ? "REEL" : "%", HX, HY + 20);
 }
 function tick(now) {
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
   if (shown !== null && shown < 100) { ring += 9 * dt; spin += 2.4 * dt; }
-  else if (easing) {                                  /* slow to rest, the amber reel at the top again */
+  else if (easing) {                                  /* slow to rest */
     const to = Math.ceil(ring / 360) * 360, step = Math.max(0.4, (to - ring) * 3 * dt);
     ring = Math.min(to, ring + step); spin += 1.2 * dt * (to - ring) / 60;
     if (to - ring < 0.05) { ring = 0; easing = false; }
