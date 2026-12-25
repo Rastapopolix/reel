@@ -1382,7 +1382,7 @@ static void sw_draw(void)
     }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
     if (REC.tabs_on) sw_tabs(sw_page);
-    REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_FADERS);
+    REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < (sw_pal < DK_RINGS ? PG_PRESETS + 1u : (uint32_t)PG_FADERS));   /* (MOSAIC: every page's dials in the corners) */
     if (REC.map_on) {                                   /* the knob map (Theo picked B): what the four knobs do, always */
         uint32_t j;
         for (j = 0; j < 4u; j++) {
@@ -1471,7 +1471,7 @@ static void sw_draw(void)
             REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(rl_ring_ms && now - rl_ring_ms < 1500u);
-            if (REC.help || REC.big || REC.lw_on) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
+            if (sw_pal >= DK_RINGS && (REC.help || REC.big || REC.lw_on)) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
         }
         {   static uint32_t lit_ms[RL_REELS];               /* a reel's roller lit 120 ms from each note it plays */
             uint8_t l = rl_lit;

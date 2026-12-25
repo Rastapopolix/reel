@@ -510,6 +510,96 @@ static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     if (r->corner_inv) rg_tag(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c, bg);
     else rg_text(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c);
 }
+/* ---- the setup pages and the cards: whole pages, no disc (Theo 2026-12-25) ---- */
+static void rg_cent(uint16_t *px, int y0, int h, int y, const char *t, uint16_t c) { rg_text(px, y0, h, 60 - (6 * (int)rec_slen(t) - 1) / 2, y, t, c); }   /* whole, in the middle */
+static void rg_right(uint16_t *px, int y0, int h, int x, int y, const char *t, uint16_t c) { rg_text(px, y0, h, x - 6 * (int)rec_slen(t) + 1, y, t, c); }   /* .. ending at x */
+/* PRESETS and FADERS: two columns of five under the dials, down one and on down the next, the chosen one inverted, what is
+ * empty or off dim. PERFORM: the key's four moves, each with how far it pushes, left or right of the middle */
+static void rg_setup(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1);
+    uint32_t i;
+    char t[14];
+    rg_top(r, px, y0, h, sel, r->dk_rec, bg);
+    if (r->knobs_on) rg_foot(r, px, y0, h, sel, bg);
+    if (sw_page == PG_PERFORM) {
+        for (i = 0; i < 4u; i++) {
+            const int y = 55 + 13 * (int)i, v = mc_depth[mc_edit_key][i], w = (v < 0 ? -v : v) * 28 / 100;   /* (a depth: -100 .. 100) */
+            const uint16_t q = v ? c : d;
+            str_cpy(t, sw_knob_short(mc_dest[mc_edit_key][i]), 8);
+            if (i == mc_edit_slot) rg_tag(px, y0, h, 2, y, t, c, bg); else rg_text(px, y0, h, 2, y, t, q);
+            rg_box(px, y0, h, 60, y - 1, 1, 9, d);
+            for (int x = 32; x <= 88; x += 4) rg_cell(px, y0, h, x, y + 3, d);
+            rg_box(px, y0, h, v < 0 ? 60 - w : 61, y + 1, w, 5, c);
+            sw_pct(t, v);
+            rg_right(px, y0, h, 118, y, t, q);
+        }
+        return;
+    }
+    {
+        const int fd = sw_page == PG_FADERS;
+        const uint32_t at = fd ? knob[K_FD_SLOT] : knob[K_PR_SLOT], all = fd ? FD_SLOTS : (uint32_t)K_MAX[K_PR_SLOT] + 1u;
+        const uint32_t cols = (all + 4u) / 5u, col = at / 5u, c0 = col + 1u >= cols && cols > 1u ? cols - 2u : col;   /* (the chosen one's column, and the next) */
+        for (i = 0; i < 10u && c0 * 5u + i < all; i++) {
+            const uint32_t k = c0 * 5u + i;
+            const int x = i < 5u ? 2 : 62, y = 54 + 9 * (int)(i % 5u);
+            int off = 0;
+            if (fd) {
+                off = fd_cc[k] > 127u;
+                if (off) str_cpy(t, "OFF", 4);
+                else { fmt_int(t, fd_cc[k]); str_cpy(t + str_len(t), " ", 2); str_cpy(t + str_len(t), sw_knob_short(fd_tgt[k] < K_FD_SLOT ? fd_tgt[k] : 0u), 6); }
+            } else if (k >= PR_SLOTS) { t[0] = (char)('A' + k - PR_SLOTS); t[1] = ' '; str_cpy(t + 2, SOUNDS[(k - PR_SLOTS) % SOUNDS_N].name, 8); }
+            else { off = !(pr_used >> k & 1u); fmt_int(t, (int32_t)k + 1); str_cpy(t + 1, off ? " EMPTY" : " USED", 8); }
+            if (k == at) rg_tag(px, y0, h, x, y, t, c, bg); else rg_text(px, y0, h, x, y, t, off ? d : c);
+        }
+        rg_cent(px, y0, h, 100, r->b_foot, d);      /* (which build this is; CC > SETTING) */
+    }
+}
+/* a page button held: all its pages, the one chosen inverted, and beside them that page's four knobs as they are */
+static void rg_menu(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1);
+    const uint32_t b = pb_down ? pb_down - 1u : 0u, n = pb_n(b);
+    uint32_t i;
+    rg_text(px, y0, h, 1, 1, "PAGES", c);
+    rg_right(px, y0, h, 119, 1, "SELECT", d);
+    rg_box(px, y0, h, 0, 10, RG_N, 1, c);
+    for (i = 0; i < n; i++) {
+        const int y = 15 + (n > 6u ? 10 : 14) * (int)i;
+        if (PB_LIST[b][i] == sw_page) rg_tag(px, y0, h, 2, y, PAGE_NAME[PB_LIST[b][i]], c, bg);
+        else rg_text(px, y0, h, 2, y, PAGE_NAME[PB_LIST[b][i]], c);
+    }
+    for (i = 13; i < 107u; i += 2u) rg_cell(px, y0, h, 55, (int)i, d);
+    if (sw_page <= PG_PRESETS) for (i = 0; i < 4u; i++) {
+        const uint32_t k = sw_page * 4u + i;
+        char v[16], t[12];
+        if (!sw_knob_short(k)[0]) continue;
+        sw_val_text(k, v); v[9] = 0; (void)rg_short(v, t);
+        rg_text(px, y0, h, 60, 15 + 23 * (int)i, sw_knob_short(k), d);
+        rg_right(px, y0, h, 119, 24 + 23 * (int)i, t, c);
+    }
+    rg_box(px, y0, h, 0, 109, RG_N, 1, c);
+    rg_cent(px, y0, h, 112, "LET GO: OPEN", c);
+}
+/* a card: help, SAVE held, ABOUT's words, the manual's code */
+static void rg_card(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0);
+    int i, x, y;
+    rg_text(px, y0, h, 1, 1, r->h_title, c);
+    rg_box(px, y0, h, 0, 10, RG_N, 1, c);
+    if (r->help == 2u) {                                /* the code: dark on light in both looks, two cells a module */
+        const uint16_t acc = rg_ink(r, 6, 0), light = r->h_day ? bg : acc, dark = r->h_day ? acc : bg;
+        const int o = 60 - ABOUT_QR_N;
+        rg_box(px, y0, h, o - 6, o - 6, 2 * ABOUT_QR_N + 12, 2 * ABOUT_QR_N + 12, light);
+        for (y = 0; y < ABOUT_QR_N; y++) for (x = 0; x < ABOUT_QR_N; x++)
+            if ((ABOUT_QR[y] >> (ABOUT_QR_N - 1 - x)) & 1u) rg_box(px, y0, h, o + 2 * x, o + 2 * y, 2, 2, dark);
+    } else for (i = 0; i < HELP_LINES; i++) rg_text(px, y0, h, 1, 16 + 13 * i, r->h_line[i], c);
+    if (r->h_foot[0]) { rg_box(px, y0, h, 0, 109, RG_N, 1, c); rg_cent(px, y0, h, 112, r->h_foot, c); }
+}
 /* the maker's mark (ABOUT, KNOB 1 left): the herdboy riding the ox home, the ox in rings of tape from his flute, each in
  * its reel's ink (mark.h); in DAY on paper, in MONO in one ink. The way back under it */
 static void rg_mark(const Record *r, uint16_t *px, int y0, int h)

@@ -57,7 +57,7 @@ static uint32_t help_wrap(const char *s)
         while (*t) {
             uint32_t row;
             for (w = 0; t[w] && t[w] != ' ' && t[w] != '\n'; w++) {}
-            while (n && n + 1u + w > W[l % HELP_LINES]) { l++; n = 0; }
+            while (n && n + 1u + w > (sw_pal < DK_RINGS ? 19u : W[l % HELP_LINES])) { l++; n = 0; }
             row = l % HELP_LINES;
             if (w > W[row]) return 0;
             if (l / HELP_LINES == want) {
