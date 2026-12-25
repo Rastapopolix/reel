@@ -42,6 +42,9 @@ h1, h2, h3, b, strong { color: var(--ink); }
 
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 0; font: 16px/1 var(--px); color: var(--ink); }
+header.top .brand { display: flex; align-items: center; gap: 12px; }
+header.top .brand img { width: 24px; height: 24px; }
+:root.day header.top .brand img { content: url("img/brand-day.svg"); }
 header.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 header.top a { text-decoration: none; padding: 2px 3px; }
 
@@ -103,8 +106,8 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 <div class="wrap">
 
 <header class="top">
-  <span class="px">REEL</span>
-  <nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a></nav>
+  <a class="brand" href="./"><img src="img/brand.svg" alt="">REEL</a>
+  <nav aria-label="Pages"><a href="install/">INSTALL</a><a href="sim/">TRY</a><a href="manual/">MANUAL</a><a href="https://github.com/Rastapopolix/reel">SOURCE</a><button type="button" id="theme">DAY</button></nav>
 </header>
 
 <div class="hero">
@@ -159,7 +162,7 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 <!-- the row of projects: the same on every project's page, from Tessera's site (tessera web/family/family.js); the links show if it can't load -->
 <section class="c5" aria-labelledby="family">
   <h2 id="family"><span class="no">05</span>THE WHOLE FAMILY</h2>
-  <div data-family="reel"><p><a href="https://rastapopolix.github.io/tessera/">Tessera</a>, <a href="https://rastapopolix.github.io/soft-wax/">Soft Wax</a>, <a href="https://rastapopolix.github.io/rinse/">Rinse</a>, <a href="https://rastapopolix.github.io/insular/">Insular</a>, <a href="https://rastapopolix.github.io/tessera/plugin/">Cosmati</a>, <a href="https://rastapopolix.github.io/spalla/">Spalla</a>.</p></div>
+  <div data-family="reel"><p><a href="https://rastapopolix.github.io/tessera/">Tessera</a>, <a href="https://rastapopolix.github.io/soft-wax/">Soft Wax</a>, <a href="https://rastapopolix.github.io/rinse/">Rinse</a>, <a href="https://rastapopolix.github.io/insular/">Insular</a>, <a href="https://rastapopolix.github.io/carpincho/">Carpincho</a>, <a href="https://rastapopolix.github.io/tessera/plugin/">Cosmati</a>, <a href="https://rastapopolix.github.io/spalla/">Spalla</a>.</p></div>
   <script async src="https://rastapopolix.github.io/tessera/family/family.js"></script>
 </section>
 
