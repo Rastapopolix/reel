@@ -24,7 +24,7 @@
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
 /* the page: the project page's look (MOSAIC: black, white pixel type, the six reels' inks --l1 .. --l6, A to F);
- * the device: the black FM-1 (SHELL below sets --body .. --slit-midlo) */
+ * the device: the FM-1 in the shell chosen (setShell sets --body .. --slit-midlo) */
 :root { --bg: #111111; --ink: #F0F0F0; --soft: #A8A8A8;
         --l1: #FFD020; --l2: #88C0FF; --l3: #FF58B0; --l4: #60FF80; --l5: #C096FF; --l6: #40E0D0; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
         --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark;
@@ -138,6 +138,13 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
   .words ol { grid-template-columns: 1fr 1fr; }
   .words li:nth-child(3) { border-left: 0; }
 }
+.shells { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 14px 0 0; font: 14px/1 var(--pixel); color: var(--ink); }
+.shells button { display: grid; justify-items: center; gap: 4px; padding: 4px; min-width: 64px; background: none; border: 2px solid transparent; color: inherit; font: 11px/1.15 var(--pixel); text-transform: uppercase; cursor: pointer; }
+.shells button:hover { border: 2px dotted var(--ink); }
+.shells button[aria-pressed="true"] { border: 2px solid var(--ink); }
+.shells button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.shells i { width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; border: 8px solid; box-shadow: 0 0 0 1px #777; }
+@media (max-width: 700px) { .shells button { min-width: 0; } .shells button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .channels { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 14px 0 0; font: 14px/1 var(--pixel); }
 .channels > span { margin-right: 4px; }
 .channels a { padding: 6px 10px 5px; border: 2px solid transparent; text-decoration: none; }
@@ -159,6 +166,7 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
   <h2 id="words-page"></h2><ol id="words-knobs"></ol><p id="words-none" hidden>No knobs to set on this page.</p>
 </section>
 <!-- as on Tessera's simulator page, which links here -->
+<div class="shells" id="shells" role="group" aria-label="The FM-1's shell"><span>SHELL</span></div>
 <nav class="channels" aria-label="Which firmware"><span>FIRMWARE</span>
   <a href="https://rastapopolix.github.io/tessera/webapp/sim/">TESSERA</a><a href="./" aria-current="page">REEL</a></nav>
 <div class="text">
@@ -240,11 +248,30 @@ const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
 const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];      // the white key each black one follows
 const STORE = "reel-sim-flash", MIDI_ON = "reel-sim-midi";
 
-// The black FM-1's colours (by eye from product photos): its body, trays (the button and key beds), buttons and keys,
-// their edge and label ink, the slits' dark, and the labels printed on the body. The LED levels between dark and lit
-// are mixed from them (shellVars). Tessera's simulator has the other shells; Reel comes in black
-const SHELL = { body: "#1b1b1d", tray: "#29292c", btn: "#3b3b40", edge: "#505056", btnInk: "#e4e4e6", slit: "#121214",
-                label: "#d6d6d8", litInk: "#1b1b1d", lit: "#f6f6f6", rec: "#c62a22" };
+// The FM-1's shells, Tessera's list (tessera/web/sim/index.html; colours by eye from product photos): its body, trays (the
+// button and key beds), buttons and keys, their edge and label ink, the slits' dark, and the labels printed on the body
+// (rec: REC's ink where the red is lost). The LED levels between dark and lit are mixed from them (shellVars) unless given.
+// The shell is the FM-1's alone: the screen and the page keep their own inks
+const SHELLS = [
+  { id: "black", name: "Black", body: "#1b1b1d", tray: "#29292c", btn: "#3b3b40", edge: "#505056",
+    btnInk: "#e4e4e6", slit: "#121214", label: "#d6d6d8", litInk: "#1b1b1d" },
+  { id: "mint", name: "Black / mint", body: "#1d1d1f", tray: "#5fc9ad", btn: "#7cd9c0", edge: "#4bb398",
+    btnInk: "#0f2e27", slit: "#1e3a33", label: "#d6d6d8", litInk: "#0f2e27", lit: "#f2fffa",
+    fixed: { "--btn-dim": "#95e3ce", "--btn-breath": "#d6f7ee", "--btn-lo": "#b4eedf", "--slit-dim": "#3f6a5f",
+             "--slit-breath": "#cfe9e2", "--slit-lo": "#a2c9bf", "--slit-mid": "#86b2a7", "--slit-midlo": "#6f9a8f" } },
+  { id: "lavender", name: "Lavender", body: "#b8acdf", tray: "#a394d4", btn: "#cbc1ee", edge: "#9283c8",
+    btnInk: "#2a2240", slit: "#463c6c", label: "#2a2240" },
+  { id: "orange", name: "Orange", body: "#ee8a30", tray: "#dc7720", btn: "#f6a656", edge: "#c86a16",
+    btnInk: "#3a1e05", slit: "#6a3a10", label: "#2e1804" },
+  { id: "cream-grey", name: "Cream / grey", body: "#ebe5d5", tray: "#9b9b9e", btn: "#b6b6b9", edge: "#88888c",
+    btnInk: "#1e1e20", slit: "#3a3a3d", label: "#3a3630" },
+  { id: "cream-blue", name: "Cream / blue", body: "#ebe5d5", tray: "#4f7fc4", btn: "#6f99d7", edge: "#3e6cb0",
+    btnInk: "#0d1d36", slit: "#1c3460", label: "#3a3630" },
+  { id: "cream-brick", name: "Cream / brick", body: "#ebe5d5", tray: "#b4523c", btn: "#c96b53", edge: "#9a4230",
+    btnInk: "#2b0d06", slit: "#4c1a10", label: "#3a3630" },
+  { id: "hot-pink", name: "Hot pink", body: "#d6346c", tray: "#c42a60", btn: "#cf2f67", edge: "#a91f50",
+    btnInk: "#fde8ef", slit: "#5e0f2c", label: "#fde8ef", litInk: "#3a0c20", rec: "#ffe08a" },   // (all pink: the labels light)
+];
 const toLin = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
 const toHex = (c) => "#" + c.map((v) => Math.round(255 * Math.max(0, Math.min(1, v)) ** (1 / 2.2)).toString(16).padStart(2, "0")).join("");
 const mixLin = (a, b, s) => toHex(toLin(a).map((v, i) => v + (toLin(b)[i] - v) * s));   // a -> b, s of the way, in linear light
@@ -253,12 +280,33 @@ const LEVEL = { "--btn-dim": ["btn", .2], "--btn-breath": ["btn", .75], "--btn-l
                 "--slit-breath": ["slit", .74], "--slit-lo": ["slit", .49], "--slit-mid": ["slit", .35], "--slit-midlo": ["slit", .24] };
 
 function shellVars(sh) {
-  const v = { "--body": sh.body, "--tray": sh.tray, "--btn": sh.btn, "--btn-edge": sh.edge, "--key": sh.btn, "--key-edge": sh.edge,
-    "--btn-ink": sh.btnInk, "--lit-ink": sh.litInk, "--slit": sh.slit, "--label": sh.label, "--lit": sh.lit, "--rec": sh.rec };
-  for (const [k, [base, s]] of Object.entries(LEVEL)) v[k] = mixLin(sh[base], base === "slit" ? "#ffffff" : sh.lit, s);
+  const lit = sh.lit || "#f6f6f6", v = { "--body": sh.body, "--tray": sh.tray, "--btn": sh.btn, "--btn-edge": sh.edge, "--key": sh.btn, "--key-edge": sh.edge,
+    "--btn-ink": sh.btnInk, "--lit-ink": sh.litInk || sh.btnInk, "--slit": sh.slit, "--label": sh.label, "--lit": lit, "--rec": sh.rec || "#c62a22" };
+  for (const [k, [base, s]] of Object.entries(LEVEL)) v[k] = sh.fixed?.[k] || mixLin(sh[base], base === "slit" ? "#ffffff" : lit, s);
   return v;
 }
-for (const [k, v] of Object.entries(shellVars(SHELL))) document.documentElement.style.setProperty(k, v);
+const SHELL = "tessera-sim-shell";                                // the choice, shared with Tessera's and the other simulators
+function setShell(sh) {
+  for (const [k, v] of Object.entries(shellVars(sh))) document.documentElement.style.setProperty(k, v);
+  for (const b of document.querySelectorAll("#shells button")) b.setAttribute("aria-pressed", String(b.dataset.id === sh.id));
+}
+{
+  const box = document.getElementById("shells");
+  for (const sh of SHELLS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.id = sh.id; b.title = sh.name;
+    b.innerHTML = `<i style="border-color:${sh.body};background:${sh.btn}"></i><span>${sh.name}</span>`;
+    b.addEventListener("click", () => {
+      setShell(sh);
+      ANIM = null;                                                // (the power-on sweep reads the new colours)
+      try { localStorage.setItem(SHELL, sh.id); } catch {}
+    });
+    box.appendChild(b);
+  }
+  let saved = null;
+  try { saved = localStorage.getItem(SHELL); } catch {}
+  setShell(SHELLS.find((x) => x.id === saved) || SHELLS[0]);
+}
 
 
 // ------------------------------------------------------------------ the panel
@@ -315,7 +363,7 @@ function build(name) {
   device.style.aspectRatio = `${L.w} / ${L.h}`;
   for (const d of device.querySelectorAll(".hit")) d.remove();
   knobs.length = buttons.length = keys.length = 0;
-  el("rect", { x: 4, y: 4, width: L.w - 8, height: L.h - 8, rx: 40, fill: "var(--body)" });
+  el("rect", { x: 4, y: 4, width: L.w - 8, height: L.h - 8, rx: 40, fill: "var(--body)", stroke: "rgba(0, 0, 0, .28)", "stroke-width": 2 });   // (an edge: cream on paper)
   for (const [x, y, w, h] of L.trays) el("rect", { x, y, width: w, height: h, rx: 14, fill: "var(--tray)" });
   const [sx, sy, ss] = L.screen;
   el("rect", { x: sx, y: sy, width: ss, height: ss, rx: 18, fill: "#0b0b0c" });
@@ -326,7 +374,7 @@ function build(name) {
     const [x, y, r] = L.knobs[i], g = el("g", {});
     el("circle", { cx: x, cy: y, r: r + 5, fill: "var(--well)" }, g);
     el("circle", { cx: x, cy: y, r, fill: "var(--part)", stroke: "var(--edge)", "stroke-width": 2, class: "face" }, g);
-    const ind = n === "MASTER" ? el("line", { x1: x, y1: y - r + 5, x2: x, y2: y - r + 14, stroke: "var(--label)", "stroke-width": 3, "stroke-linecap": "round" }, g) : null;
+    const ind = n === "MASTER" ? el("line", { x1: x, y1: y - r + 5, x2: x, y2: y - r + 14, stroke: "#d6d6d8", "stroke-width": 3, "stroke-linecap": "round" }, g) : null;
     label(g, x, y - r - 12, n, 16, DOT);
     el("circle", { cx: x, cy: y, r: r + 12, fill: "transparent" }, g);
     knobs.push({ g, ind, x, y, name: n, role: n === "MASTER" ? "master" : EN[n] });
