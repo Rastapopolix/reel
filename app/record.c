@@ -235,18 +235,20 @@ static const struct { const char *name; uint32_t lead[2][6]; } DK_PAL[DK_PALS] =
                 {0x643C08u, 0x1E328Cu, 0x8C102Eu, 0x105422u, 0x642882u, 0x005054u}}},
     /* one ink: the chosen reel in full (ACCENT), the others this grey (Theo 2026-12-25). In FADED's old place (kept by number) */
     {"MONO",   {{0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu},
-                {0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u, 0x504C44u}}},
-    {"OXIDE",  {{0xE0A04Au, 0xC0583Eu, 0xA4A84Eu, 0x62A69Cu, 0xE6D3A8u, 0xB07084u},
-                {0xB0741Eu, 0x92361Cu, 0x6A7024u, 0x33706Au, 0x7A6440u, 0x7C4458u}}},
-    {"SIGNAL", {{0xFFD400u, 0xFF4436u, 0x2FD35Au, 0x2A8CFFu, 0xFFFFFFu, 0xFF3DB4u},
-                {0xB89400u, 0xD8231Au, 0x0E8F36u, 0x0058CCu, 0x161616u, 0xC20E78u}}},
+                {0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu}}},
+    /* SUNSET (orange, hot pink, lilac, yellow) and OCEAN (blue, turquoise, green, lilac), and two more inks each; with
+     * them the deck is the spools. In OXIDE's and SIGNAL's old places (Theo 2026-12-25: only Tessera's colours) */
+    {"SUNSET", {{0xFF9028u, 0xFF58B0u, 0xC096FFu, 0xFFD020u, 0xFF7064u, 0xFFB0D8u},
+                {0x643C08u, 0x8C102Eu, 0x642882u, 0x222222u, 0x105422u, 0x1E328Cu}}},
+    {"OCEAN",  {{0x88C0FFu, 0x40E0D0u, 0x60FF80u, 0xC096FFu, 0xF0F0F0u, 0xB4FF00u},
+                {0x1E328Cu, 0x005054u, 0x105422u, 0x642882u, 0x222222u, 0x643C08u}}},
 };
 /* the deck's own tones, NIGHT and DAY: the ground (as sw_theme's), spools, hubs, the unlit, the lit (head, notes, roller),
  * the counter's box and words, the tempo, REC's lamp. The spools, capstan and wheel stay dark in both */
 enum { DT_GROUND, DT_SPOOL, DT_HUB, DT_DARK, DT_TICK, DT_BOX, DT_WORD, DT_TEMPO, DT_LAMP, DT_N };
 static const uint32_t DK_TONE[2][DT_N] = {
-    {0x080808u, 0x262626u, 0xB8B8B0u, 0x555555u, 0xFFFFFFu, 0x101010u, 0xE8E4D8u, 0x9A9A9Au, 0xE8603Cu},
-    {0xE8E0CCu, 0x2B2926u, 0xB8B8B0u, 0x9A958Au, 0x161616u, 0x101010u, 0xE8E4D8u, 0x9A9A9Au, 0xD8231Au},
+    {0x000000u, 0x262626u, 0xB8B8B8u, 0x555555u, 0xF0F0F0u, 0x101010u, 0xF0F0F0u, 0x9A9A9Au, 0xFF7064u},
+    {0xECE8DCu, 0x222222u, 0xB8B8B8u, 0x9B9992u, 0x222222u, 0x101010u, 0xF0F0F0u, 0x9A9A9Au, 0x8C102Eu},
 };
 static uint16_t dk_tone(const Record *r, int t) { return dk_rgb(DK_TONE[r->day & 1u][t], 0); }
 static uint16_t dk_lead(const Record *r, int s, int dim)   /* a reel's leader; dim: two thirds of the way to the ground */
@@ -332,7 +334,7 @@ static void dk_at(const dk_belt_t *b, float u, float *x, float *y, float *tx, fl
 static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
 {
     const float C = (float)REC_C, TAU = 6.2831853f;
-    const uint16_t disc = dk_rgb(0x141414u, 0), rim = dk_tone(r, DT_HUB), dot = dk_rgb(0x555555u, 0), word = dk_rgb(0xE8E4D8u, 0);
+    const uint16_t disc = dk_rgb(0x141414u, 0), rim = dk_tone(r, DT_HUB), dot = dk_rgb(0x555555u, 0), word = dk_rgb(0xF0F0F0u, 0);
     const uint16_t hit = dk_rgb(DK_PAL[r->pal % DK_PALS].lead[0][0], 0);   /* (the first reel's NIGHT colour: the disc is dark in DAY too) */
     uint32_t pos = r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn;
     float ang = (float)pos * (TAU / 65536.0f);

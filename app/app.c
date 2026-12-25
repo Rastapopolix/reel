@@ -784,8 +784,11 @@ static void sw_tap(void)
 
 /* ---- the platform's hooks: boot ---- */
 
-#define SW_BLACK RGB(8, 8, 8)
-#define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
+/* Tessera's WHITE on black; its CHARCOAL on its light paper (tools/gen_ui_palettes.py) */
+#define SW_BLACK RGB(0, 0, 0)
+#define SW_WHITE RGB(0xF0, 0xF0, 0xF0)
+#define SW_CHAR RGB(0x22, 0x22, 0x22)
+#define SW_PAPER RGB(0xEC, 0xE8, 0xDC)
 static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
 /* PAGE TIME (SAVE + SEL; the device's, as the look; Soft Wax's, 2026-12-24): how long a page's four dials stay up after the
  * last turn, before the deck alone again. STAY: until it is changed back */
@@ -796,7 +799,7 @@ static uint8_t sw_pal;                                  /* the deck's palette (r
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
-    ux.theme = ux.text = ux.ink = sw_day ? SW_BLACK : SW_PAPER;
+    ux.theme = ux.text = ux.ink = sw_day ? SW_CHAR : SW_WHITE;
     REC.day = sw_day; REC.pal = (uint8_t)(sw_pal % DK_PALS);
 }
 static void app_boot_settings(void) { sw_theme(); }     /* (NIGHT until the flash is read: pr_boot) */
@@ -1255,7 +1258,7 @@ static void sw_draw(void)
             sw_frame_ms = now;
             for (y = 0; y < 240u; y += 120u) {
                 cv_begin(240, 120, SW_PAPER);
-                boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
+                boot_strip(cv_px, (int)y, 120, swap16(SW_CHAR), swap16(SW_PAPER), now - boot_ms);
                 cv_blit(0, y);
             }
             return;

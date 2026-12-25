@@ -49,7 +49,7 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); sw_pal = 2; sw_theme(); /* (OXIDE: the old deck, its ring turned as the knob; MOSAIC: mosaic_test.c) */ flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); sw_pal = 2; sw_theme(); /* (SUNSET: the old deck, its ring turned as the knob; MOSAIC: mosaic_test.c) */ flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
     ok(pb_at(PB_ARP, PG_REEL) == 1u && pb_at(PB_ARP, PG_REEL2) == 2u && pb_at(PB_ARP, PG_REEL3) == 3u, "REEL, REEL 2, REEL 3: ARP's pages (the reels' button)");
     {   /* REEL 2, REEL 3: the top reel's own, shown and set; LOOP LENGTH stretches the phrase */

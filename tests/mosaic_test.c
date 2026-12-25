@@ -55,6 +55,18 @@ int main(void)
     memset(nor, 0xFF, 0x100000);
     fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(5000);
     ok(!sw_pal && !strcmp(DK_PAL[0].name, "MOSAIC"), "MOSAIC at power-on");
+    {   /* only Tessera's colours (tools/gen_ui_palettes.py: MONO_INK, the MOSAICs, LIGHT_INKS), or a grey: WHITE's or CHARCOAL's shade */
+        static const uint32_t T[] = {0xFFD020u, 0xF0F0F0u, 0x60FF80u, 0x88C0FFu, 0xFF7064u, 0xFF9028u, 0xFFB0D8u, 0xFF58B0u, 0xC096FFu, 0x40E0D0u, 0x00E6FFu, 0xFF5AE6u, 0xB4FF00u, 0xFF8C00u,
+            0x222222u, 0x643C08u, 0x105422u, 0x1E328Cu, 0x8C102Eu, 0x642882u, 0x005054u, 0x000000u, 0xECE8DCu};
+        int odd = 0, same = 0;
+        for (uint32_t k = 0; k < DK_PALS * 12u + 2u * DT_N; k++) {
+            const uint32_t c = k < DK_PALS * 12u ? DK_PAL[k / 12u].lead[k / 6u % 2u][k % 6u] : DK_TONE[(k - DK_PALS * 12u) / DT_N][(k - DK_PALS * 12u) % DT_N], hi = c >> 16 & 255u, g = c >> 8 & 255u, lo = c & 255u;
+            uint32_t j; for (j = 0; j < sizeof T / sizeof *T && T[j] != c; j++) {}
+            if (j == sizeof T / sizeof *T && !(hi >= g && g >= lo && hi - lo <= 12u)) { odd++; printf("  %06X\n", c); }
+        }
+        for (uint32_t k = 0; k < DK_PALS; k++) for (uint32_t d = 0; k != 1u && d < 2u; d++) for (uint32_t i = 0; i < 6u; i++) for (uint32_t j = 0; j < i; j++) same += DK_PAL[k].lead[d][i] == DK_PAL[k].lead[d][j];
+        ok(!odd && !same, "every colour is one of Tessera's; six different reels in each palette");
+    }
     {   /* every value of every setting in Tessera's one face: five letters at most, never two such side by side, no word cut anyhow */
         static uint8_t most[K_COUNT];
         int cut = 0;
