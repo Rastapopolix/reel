@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The site's icon and link card in MOSAIC's look: the six reels as rings, A to F from the outside in, a dash a beat of
 each loop, as the FM-1 draws its deck. Writes docs/img/reel-icon.svg, favicon-32.png, icon-180.png and og.png (the
-deck screen, docs/img/screen-deck.png from `make screens`, beside the name in the FM-1's letters).
+deck, docs/img/hero.png from `make screens`, beside the name in the FM-1's letters).
 Run: python3 tools/gen_site_icons.py (needs cairosvg, Pillow)"""
 import io, math, pathlib, re
 import cairosvg
@@ -51,7 +51,8 @@ def text(im, s, x, y, k, col):
 
 
 og = Image.new("RGB", (1200, 630), "#000000")
-og.paste(Image.open(IMG / "screen-deck.png").convert("RGB").resize((480, 480), Image.NEAREST), (75, 75))
+deck = Image.open(IMG / "hero.png").resize((480, 480), Image.NEAREST)
+og.paste(deck, (75, 75), deck)
 text(og, "REEL", 640, 190, 22, INKS[0])
 text(og, "TAPE LOOPS", 644, 380, 6, "#F0F0F0")
 text(og, "FOR THE FM-1", 644, 440, 6, "#F0F0F0")
