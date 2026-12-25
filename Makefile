@@ -75,6 +75,9 @@ screens: tests/app_host.py tests/screens.c app/*.c
 	@mkdir -p build/shots
 	./build/screens build/shots
 	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('RGB').save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/screen-*.ppm')]"
+	@mkdir -p build/shots-day
+	./build/screens build/shots-day day
+	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('RGB').save('docs/img/' + os.path.basename(f)[:-4] + '-day.png') for f in glob.glob('build/shots-day/screen-*.ppm') if not f.endswith('screen-day.ppm')]"
 	python3 tools/gen_hero.py build/shots
 
 clean:

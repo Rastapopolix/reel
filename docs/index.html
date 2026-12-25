@@ -8,15 +8,15 @@
 <link rel="icon" href="img/reel-icon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
 <meta property="og:title" content="Reel">
 <meta property="og:description" content="Tape loops for the M-VAVE FM-1: six reels, each its own length. In development.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
 <script src="theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
-/* Reel's look: the FM-1's MOSAIC, black, white pixel type, and the six reels' inks (A to F) as the structure */
-:root { --bg: #000000; --ink: #F0F0F0; --soft: #A8A8A8;
+/* Reel's look: the FM-1's MOSAIC on Tessera's page grey (the screens stay black), white pixel type, and the six reels' inks (A to F) as the structure */
+:root { --bg: #111111; --ink: #F0F0F0; --soft: #A8A8A8;
         --yellow: #FFD020; --pink: #FF58B0; --green: #60FF80; --blue: #88C0FF; --teal: #40E0D0; --lilac: #C096FF;
         --px: "Tessera Mono", ui-monospace, monospace;
         --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
@@ -47,7 +47,9 @@ header.top a { text-decoration: none; padding: 2px 3px; }
 
 header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
 header.top button:hover, header.top button:focus-visible { background: var(--yellow); color: var(--on); outline: none; }
-:root.day img[src$="/screen-deck.png"] { content: url("img/screen-day.png"); }
+:root.day img[src$="/screen-deck.png"] { content: url("img/screen-deck-day.png"); }
+:root.day img[src$="/screen-ring.png"] { content: url("img/screen-ring-day.png"); }
+:root.day img[src$="/screen-head.png"] { content: url("img/screen-head-day.png"); }
 :root.day img[src$="/hero.png"] { content: url("img/hero-day.png"); }
 
 .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 88px; }

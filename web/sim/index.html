@@ -11,7 +11,7 @@
 <meta property="og:title" content="Reel simulator">
 <meta property="og:description" content="The whole Reel firmware in the browser: six reels of tape, each its own length.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; Theo Dainis (Reel, Tessera)
      The Reel simulator: the whole firmware built to WebAssembly (web/sim/sim.c, web/sim/build.sh), played on the
@@ -25,7 +25,7 @@
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
 /* the page: the project page's look (MOSAIC: black, white pixel type, the six reels' inks --l1 .. --l6, A to F);
  * the device: the black FM-1 (SHELL below sets --body .. --slit-midlo) */
-:root { --bg: #000000; --ink: #F0F0F0; --soft: #A8A8A8;
+:root { --bg: #111111; --ink: #F0F0F0; --soft: #A8A8A8;
         --l1: #FFD020; --l2: #88C0FF; --l3: #FF58B0; --l4: #60FF80; --l5: #C096FF; --l6: #40E0D0; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
         --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark;
         --body: #1b1b1d; --well: #141415; --part: #2a2a2d; --edge: #3a3a3e; --label: #d6d6d8;
@@ -54,6 +54,7 @@ h1, h2, b, th { color: var(--ink); }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font: 16px/1 var(--px); }
 header.top a { text-decoration: none; padding: 2px 3px; }
 header.top .brand { display: flex; align-items: center; gap: 12px; }
+:root.day header.top .brand img { content: url("../img/brand-day.svg"); }
 header.top .brand img { width: 24px; height: 24px; }
 header.top nav { display: flex; gap: 24px; }
 header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
@@ -146,7 +147,7 @@ footer { border-top: 4px solid var(--l6); padding: 32px 0 64px; font-size: 13px;
 <body>
 <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/reel-icon.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../install/">INSTALL</a><a href="../manual/">MANUAL</a></nav></header>
 <main>
 <h1 class="sr">Reel simulator</h1>
 <div class="device" id="device">
