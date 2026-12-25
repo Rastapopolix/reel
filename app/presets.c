@@ -19,6 +19,7 @@
  *          16  FADERS: 32 CCs, then 32 setting keys (u16)
  *         112  MIDI OUT's four (each the value + 1; 0: power-on's), 116 (was SURFACE's), 120 DEV 1 .. 4's devices
  *         128  slots 5 .. 7 (PR_SLOT_LEN each)
+ *        2984  W/'s four and CROW IN's two (each the value + 1; 0: power-on's)
  *        3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or of the look (0x2t, 0x3v), or
  *              MIDI OUT and the devices (0x22 + which, then two nibbles 0x7n); 0x80 up was SURFACE's. Programmed without an
  *              erase, so a load doesn't cut the sound. The last one counts. A save of a slot here clears it, a power-on
@@ -77,7 +78,8 @@ static const uint8_t RL_ORDER[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 33, 34, 35, 36,
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
-    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173};
+    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 16 B free at 34) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -90,10 +92,13 @@ _Static_assert(16u + 3u * FD_SLOTS <= 112u, "the FADERS' links fit");
 #define PR_MO 112u                                      /* MIDI OUT's four */
 #define PR_DH 120u                                      /* DEV 1 .. 4's devices: a hash of each VID:PID (1 .. 255; 0: none) */
 _Static_assert(PR_DH + 4u <= PR_SLOT0, "the device's settings fit the header");
-#define PR_MKN 12u                                      /* MIDI's four, CROW's and JF's: each its byte in the header (value + 1; 0: none
+#define PR_MX (PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN)   /* past the last slot: W/'s and CROW IN's (0 in an image from before them) */
+#define PR_MKN 18u                                      /* MIDI's four, CROW's and JF's: each its byte in the header (value + 1; 0: none
                                                          * kept, an image from before it) and its record in the log (pr_code) */
-static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD};
-static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : PR_DH + 4u + i - 8u; }   /* (either side of the devices' four) */
+static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD,
+    K_WS, K_WS_TR, K_WS_LEV, K_WS_HOLD, K_CI_1, K_CI_2};
+static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : i < 12u ? PR_DH + 4u + i - 8u : PR_MX + i - 12u; }   /* (either side of the devices' four; then PR_MX) */
+_Static_assert(PR_MX + PR_MKN - 12u <= PR_LOG, "they fit before the log");
 _Static_assert(PR_MO + 8u == PR_DH && PR_DH + 8u <= PR_SLOT0, "CROW's and JF's bytes fit the header");
 static uint32_t pr_code(uint32_t w) { return w < 4u ? 0x22u + w : w < PR_MKN ? 0x40u + w - 4u : 0x26u + w - PR_MKN; }   /* setting w, or device w - PR_MKN. FIXED */
 static uint8_t pr_mk[PR_MKN], pr_dh[4];                 /* MIDI OUT and the devices as kept */
@@ -146,7 +151,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (the top reel's, which are the tape's; CLEAR, the STEPS place's
- * three, FADERS, MIDI, PRESETS). Next free: 174. The low ones are Soft Wax's, kept for the settings Reel took from it; the
+ * three, FADERS, MIDI, PRESETS). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
  * IDs of settings that are gone are not used again (152 was never one) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_DK_SPEED] = 149, [K_DK_TONE] = 150, [K_ECHO] = 151, [K_REVERB] = 57,
@@ -162,6 +167,9 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_KMODE] = 106, [K_SCALE] = 21, [K_KEY] = 22, [K_TRANSPOSE] = 25,
     [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20, [K_NOTES] = 23,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_CUT] = 101,
+    [K_DR_BANK] = 174, [K_DR_X] = 175, [K_DR_Y] = 176, [K_DR_DENS] = 177, [K_KICK] = 178, [K_SNARE] = 179, [K_HATS] = 180, [K_PERC] = 181,
+    [K_KICK_LVL] = 182, [K_SN_LVL] = 183, [K_HAT_LVL] = 184, [K_PC_LVL] = 185, [K_SN_SEND] = 186, [K_HAT_SEND] = 187, [K_PC_SEND] = 188,
+    [K_EU_HATS] = 189, [K_EU_PERC] = 190, [K_EU_TURN] = 191, [K_DR_FILL] = 192, [K_KK_TUNE] = 193, [K_DR_SWING] = 194,
 };
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
@@ -271,7 +279,8 @@ static void pr_unpack_tape(const uint8_t *s)            /* the tape, every value
         r->len = (uint16_t)(len > RL_TICKS ? RL_TICKS : len); r->age = (uint16_t)pr_r16(h + 2);
         r->level = h[5] > 20u ? 20u : h[5]; r->pan = h[6] > 20u ? 20u : h[6];
         r->speed = h[7] < RL_SPEEDS ? h[7] : RL_SPEED0; r->drift = h[8] > 20u ? 20u : h[8];
-        r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_COUNT ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
+        r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_SOUNDS ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
+        if (r->sound == RS_DRUMS && !r->len) r->sound = RS_PAD;   /* (a groove always has its loop) */
         if (s[0] == PS_TAG) { r->tone = c[0] > 20u ? 20u : c[0]; r->att = c[1] > 20u ? 20u : c[1]; r->rel = c[2] > 20u ? 20u : c[2]; r->echo = c[3] > 20u ? 20u : c[3]; r->rev = c[4] > 20u ? 20u : c[4]; }
         for (k = 0; k < m && n < RL_NOTES; k++, n++) {  /* (its notes: read in order, any out of the loop left out) */
             const uint8_t *q = s + PS_NOTE + PS_NOTE_LEN * n;

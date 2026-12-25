@@ -9,6 +9,7 @@
 #include "../dsp/delay.c"
 #undef SCALE
 #include "../dsp/space.c"
+#include "../dsp/drums.c"
 #include "../dsp/reels.c"
 #include "../dsp/engine.c"
 static int fails, checks;

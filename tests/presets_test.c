@@ -182,7 +182,7 @@ int main(int argc, char **argv)
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
     BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == dk_rgb(0x6B4A2Eu, 0); ok(k > 3000u, "power-on: the deck, its reels of brown tape");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
-    BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 500u && k < 15000u, "then the main screen"));
+    BOOT(frames(150); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == rg_ink(&REC, 0, 0); ok(k > 500u && k < 15000u, "then the main screen, in reel A's ink"));
     {   /* DAY: on a chip with nothing saved, then beside presets (below) */
         static uint8_t blank[0x100000]; memcpy(blank, C->nor, sizeof blank);
         BOOT(S[0] = snap(); sw_page = PG_AGEING; frames(150); uint16_t night = fb[0];
@@ -223,9 +223,9 @@ int main(int argc, char **argv)
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         /* CROW and JF: kept the same way, in the log, then the header; an image from before them: OFF */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
-        BOOT(frames(5); knob[K_MO_CH] = 3; frames(120); knob[K_CR_1] = 9; knob[K_CR_4] = 32; knob[K_JF] = 1; knob[K_JF_TR] = 12; knob[K_JF_HOLD] = 1; sw_pal = 0; sw_dev_hash[3] = 0x5C; frames(120));
-        BOOT(ok(knob[K_CR_1] == 9 && !knob[K_CR_2] && knob[K_CR_4] == 32 && knob[K_JF] == 1 && knob[K_JF_TR] == 12 && knob[K_JF_LEV] == 20 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C, "CROW, JF kept at power-off (the log)"); ui_save(5); frames(120));
-        BOOT(ok(knob[K_CR_1] == 9 && knob[K_CR_4] == 32 && knob[K_JF_TR] == 12 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C, "and in the header after a save"));
+        BOOT(frames(5); knob[K_MO_CH] = 3; frames(120); knob[K_CR_1] = 9; knob[K_CR_4] = 32; knob[K_JF] = 1; knob[K_JF_TR] = 12; knob[K_JF_HOLD] = 1; knob[K_WS] = 4; knob[K_WS_TR] = 30; knob[K_CI_2] = 20; sw_pal = 0; sw_dev_hash[3] = 0x5C; frames(120));
+        BOOT(ok(knob[K_CR_1] == 9 && !knob[K_CR_2] && knob[K_CR_4] == 32 && knob[K_JF] == 1 && knob[K_JF_TR] == 12 && knob[K_JF_LEV] == 20 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C && knob[K_WS] == 4 && knob[K_WS_TR] == 30 && !knob[K_CI_1] && knob[K_CI_2] == 20, "CROW, JF, W/, CROW IN kept at power-off (the log)"); ui_save(5); frames(120));
+        BOOT(ok(knob[K_CR_1] == 9 && knob[K_CR_4] == 32 && knob[K_JF_TR] == 12 && knob[K_JF_HOLD] == 1 && knob[K_MO_CH] == 3 && sw_dev_hash[3] == 0x5C && knob[K_WS] == 4 && knob[K_WS_TR] == 30 && knob[K_CI_2] == 20, "and in the header after a save"));
         { uint8_t *im = C->nor + PR_MAIN; memset(im + 116, 0, 4); memset(im + 124, 0, 4); memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG)); }
         BOOT(ok(!knob[K_CR_1] && !knob[K_JF] && knob[K_JF_TR] == 24 && knob[K_JF_LEV] == 20 && knob[K_MO_CH] == 3 && pr_used, "presets from before CROW: OFF, all there"));
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;

@@ -28,6 +28,7 @@ int main(void)
 
     /* a note plays at the capstan: its band at its roller's side facing it, on every reel, whichever is at the top */
     {   int top, s, there = 0, away = 0;
+        sw_pal = 1; sw_theme();                         /* (the spools: FADED's; MOSAIC's rings: mosaic_test.c) */
         for (int i = 0; i < 200; i++) { fm1_ms += 17; app_frame(fm1_ms); }
         rl_clear(); for (s = 0; s < 6; s++) { rl_reel[s].len = (uint16_t)((13u + 3u * (uint32_t)s) * RL_TPB); rl_add((uint32_t)s, 5u * RL_TPB, RL_TPB, 60, 25); }
         for (top = 0; top < 6; top++) {
@@ -57,7 +58,7 @@ int main(void)
             ok(!bad, "a note's band: along the whole belt at one speed"); if (bad) printf("  %d\n", bad); }
         sw_groove = 0; ok(there == 36 && !away, "each reel's note at the capstan as it plays, and only then");
         if (there != 36 || away) printf("  %d of 36, %d\n", there, away);
-        rl_clear(); knob[K_RL_RING] = 0; }
+        rl_clear(); knob[K_RL_RING] = 0; sw_pal = 0; sw_theme(); }
     /* one turn for both strips */
     for (int i = 0; i < 200; i++) { fm1_ms += 17; app_frame(fm1_ms); }   /* (the power-on animation over) */
     strips = 0; REC.pos = 1234u; fm1_ms += 17; app_frame(fm1_ms);

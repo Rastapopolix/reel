@@ -22,7 +22,7 @@ SAVE = [("REC", "TAP tempo"), ("OCT-", "UNDO / REDO"), ("ERASE", "INIT; twice: a
         ("GLO", "NIGHT / DAY"), ("OCT+", "the next palette"), ("SEL", "PAGE TIME: 8 S, STAY, 2.5 S"), ("a controller", "MIDI LEARN the knob last turned"),
         ("SEQ", "USB HOST on / off: gear follows")]
 SOUNDS = [("PAD", "two detuned saws"), ("SINE", "a sine"), ("FM", "an electric piano"), ("FILTER", "saws, each note's filter moving"),
-          ("ORGAN", "drawbars"), ("BELL", "a struck bell"), ("REED", "a harmonium")]
+          ("ORGAN", "drawbars"), ("BELL", "a struck bell"), ("REED", "a harmonium"), ("DRUMS", "a groove, not notes; EDIT again: its pages")]
 HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob", "FINE: eighths of a step"),
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),

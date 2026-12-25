@@ -49,7 +49,7 @@ static const char *whole(void)
     for (r = 0; r < RL_REELS; r++) {
         const RlReel *e = &rl_reel[r]; uint32_t f = rl_first(r);
         if (e->len > RL_TICKS || (e->n && !e->len)) return "a reel's length";
-        if (e->level > 20 || e->pan > 20 || e->speed >= RL_SPEEDS || e->drift > 20 || e->wear > 20 || e->sound >= RS_COUNT || e->tone > 20 || e->att > 20 || e->rel > 20 || e->echo > 20 || e->rev > 20) return "a reel's setting";
+        if (e->level > 20 || e->pan > 20 || e->speed >= RL_SPEEDS || e->drift > 20 || e->wear > 20 || e->sound >= RS_SOUNDS || (e->sound == RS_DRUMS && !e->len) || e->tone > 20 || e->att > 20 || e->rel > 20 || e->echo > 20 || e->rev > 20) return "a reel's setting";
         for (k = 0; k < e->n; k++) { const RlNote *n = &rl_note[f + k]; if (n->at >= e->len || !n->len || n->note > 127u || (k && n->at < rl_note[f + k - 1u].at)) return "a note"; }
         if (!(rl_ph[r] >= -1.0f && rl_ph[r] <= (float)RL_TICKS + 1.0f)) return "a head";
     }
