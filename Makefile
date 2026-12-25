@@ -66,6 +66,7 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
+	python3 tests/about_qr_test.py
 	python3 tests/site_test.py
 
 # the guide's screens, from the firmware as it plays (needs clang, Pillow)
