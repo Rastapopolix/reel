@@ -2010,6 +2010,10 @@ static void app_frame(uint32_t m)
                 sw_turned = 0; sw_turned_ms = fm1_ms;
                 continue;
             }
+            if (i < 4u && !mc_held && REC.knobs_on && sw_turned == K_RL_SOUND + 1u && sw_page != PG_VOICE && sw_page != PAGE_PERFORM) {
+                sw_page = PG_VOICE; pb_cur = PB_EDIT;   /* SOUND turned on another page has VOICE's dials up: KNOB 1-4 are what they show, and
+                                                         * VOICE stays (Theo 2026-12-26: ATTACK turned DECK's ECHO) */
+            }
             if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
                 oc_used = 1;
                 if (!(i < 4u && (sw_page == PG_ABOUT || (sw_page < PAGES && sw_spare(sw_page * 4u + i))))) { /* (no settings to explain: ABOUT, an empty place) */
