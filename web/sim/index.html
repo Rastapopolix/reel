@@ -6,10 +6,12 @@
 <title>Reel simulator</title>
 <meta name="description" content="Play Reel, tape loops for the M-VAVE FM-1, in the browser.">
 <link rel="icon" href="../img/reel-icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
 <meta property="og:title" content="Reel simulator">
 <meta property="og:description" content="The whole Reel firmware in the browser: six reels of tape, each its own length.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
-<meta name="theme-color" content="#16295A">
+<meta name="theme-color" content="#000000">
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; Theo Dainis (Reel, Tessera)
      The Reel simulator: the whole firmware built to WebAssembly (web/sim/sim.c, web/sim/build.sh), played on the
@@ -21,10 +23,10 @@
 <script src="../theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
-/* the page: the project page's look (a tape box's deep blue, white pixel type, the six leader colours --l1 .. --l6);
+/* the page: the project page's look (MOSAIC: black, white pixel type, the six reels' inks --l1 .. --l6, A to F);
  * the device: the black FM-1 (SHELL below sets --body .. --slit-midlo) */
-:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA;
-        --l1: #F2C14E; --l2: #E8603C; --l3: #5FBF8F; --l4: #4FA3D9; --l5: #E9E4D4; --l6: #C77DD9; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
+:root { --bg: #000000; --ink: #F0F0F0; --soft: #A8A8A8;
+        --l1: #FFD020; --l2: #88C0FF; --l3: #FF58B0; --l4: #60FF80; --l5: #C096FF; --l6: #40E0D0; --px: "Tessera Mono", ui-monospace, monospace; --pixel: var(--px);
         --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark;
         --body: #1b1b1d; --well: #141415; --part: #2a2a2d; --edge: #3a3a3e; --label: #d6d6d8;
         --tray: #29292c; --btn: #3b3b40; --btn-edge: #505056; --btn-ink: #e4e4e6; --rec: #c62a22;
@@ -32,10 +34,10 @@
         --btn-dim: #4a4a50; --btn-breath: #c0c0c4; --btn-lo: #8a8a90;
         --slit: #121214; --slit-dim: #303034; --slit-breath: #c8c8cc; --slit-lo: #9a9a9e; --slit-mid: #7a7a7e; --slit-midlo: #5a5a5e;
         --lit: #f6f6f6; --green: #5fe08a; }
-/* day: white, the blue as the ink (theme.js; night unless chosen); the cream leader would vanish on white, so it is the
- * ink. --on: the text on a leader colour, the same in both */
-:root { --on: #16295A; --tag: var(--l1); }
-:root.day { --bg: #FFFFFF; --ink: #16295A; --soft: #3D4C78; --l5: #16295A; --tag: #16295A; color-scheme: light; }
+/* day: the FM-1's own day look, its paper and its darker inks (theme.js; night unless chosen). --on: the text on an
+ * ink (black at night, the paper by day) */
+:root { --on: #000000; --tag: var(--l1); }
+:root.day { --bg: #EEE2CD; --ink: #222222; --soft: #555555; --on: #EEE2CD; --tag: var(--l1); --l1: #643C08; --l2: #1E328C; --l3: #8C102E; --l4: #105422; --l5: #642882; --l6: #005054; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--soft); font: 15px/1.7 var(--mono); -webkit-font-smoothing: antialiased; }

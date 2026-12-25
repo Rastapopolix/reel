@@ -6,37 +6,39 @@
 <title>Reel: tape loops for the FM-1 (in development)</title>
 <meta name="description" content="Reel: tape loops of notes for the M-VAVE FM-1. Six reels, each its own length, never coming round the same way twice. In development.">
 <link rel="icon" href="img/reel-icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#16295A">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Reel">
 <meta property="og:description" content="Tape loops for the M-VAVE FM-1: six reels, each its own length. In development.">
 <meta property="og:image" content="https://rastapopolix.github.io/reel/img/og.png">
 <script src="theme.js"></script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
-/* Reel's look: a tape box's deep blue, white pixel type, and the six leader colours of the reels as the structure */
-:root { --bg: #16295A; --ink: #FFFFFF; --soft: #C9D3EA;
-        --amber: #F2C14E; --red: #E8603C; --green: #5FBF8F; --blue: #4FA3D9; --cream: #E9E4D4; --violet: #C77DD9;
+/* Reel's look: the FM-1's MOSAIC, black, white pixel type, and the six reels' inks (A to F) as the structure */
+:root { --bg: #000000; --ink: #F0F0F0; --soft: #A8A8A8;
+        --yellow: #FFD020; --pink: #FF58B0; --green: #60FF80; --blue: #88C0FF; --teal: #40E0D0; --lilac: #C096FF;
         --px: "Tessera Mono", ui-monospace, monospace;
         --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
-/* day: white, the blue as the ink (theme.js; night unless chosen); the cream leader would vanish on white, so it is the
- * ink. --on: the text on a leader colour, the same in both */
-:root { --on: #16295A; --tag: var(--amber); }
-:root.day { --bg: #FFFFFF; --ink: #16295A; --soft: #3D4C78; --cream: #16295A; --tag: #16295A; color-scheme: light; }
+/* day: the FM-1's own day look, its paper and its darker inks (theme.js; night unless chosen). --on: the text on an
+ * ink (black at night, the paper by day) */
+:root { --on: #000000; --tag: var(--yellow); }
+:root.day { --bg: #EEE2CD; --ink: #222222; --soft: #555555; --on: #EEE2CD; --tag: var(--yellow); --yellow: #643C08; --blue: #1E328C; --pink: #8C102E; --green: #105422; --lilac: #642882; --teal: #005054; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--soft); font: 15px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-a:hover, a:focus-visible { background: var(--amber); color: var(--on); text-decoration: none; outline: none; }
-::selection { background: var(--amber); color: var(--on); }
+a:hover, a:focus-visible { background: var(--yellow); color: var(--on); text-decoration: none; outline: none; }
+::selection { background: var(--yellow); color: var(--on); }
 .px { font-family: var(--px); font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
 h1, h2, h3, b, strong { color: var(--ink); }
 
-/* the leader strip: the six reels' colours, across the top and the foot */
+/* the strip: the six reels' inks, A to F, across the top and the foot */
 .strip { display: flex; height: 8px; }
 .strip i { flex: 1; }
-.strip i:nth-child(1) { background: var(--amber); } .strip i:nth-child(2) { background: var(--red); }
-.strip i:nth-child(3) { background: var(--green); } .strip i:nth-child(4) { background: var(--blue); }
-.strip i:nth-child(5) { background: var(--cream); } .strip i:nth-child(6) { background: var(--violet); }
+.strip i:nth-child(1) { background: var(--yellow); } .strip i:nth-child(2) { background: var(--blue); }
+.strip i:nth-child(3) { background: var(--pink); } .strip i:nth-child(4) { background: var(--green); }
+.strip i:nth-child(5) { background: var(--lilac); } .strip i:nth-child(6) { background: var(--teal); }
 
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 0; font: 16px/1 var(--px); color: var(--ink); }
@@ -44,19 +46,19 @@ header.top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 header.top a { text-decoration: none; padding: 2px 3px; }
 
 header.top button { padding: 2px 3px; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
-header.top button:hover, header.top button:focus-visible { background: var(--amber); color: var(--on); outline: none; }
-:root.day img[src$="/reels.svg"] { content: url("img/reels-day.svg"); }
+header.top button:hover, header.top button:focus-visible { background: var(--yellow); color: var(--on); outline: none; }
+:root.day img[src$="/screen-deck.png"] { content: url("img/screen-day.png"); }
 
 .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 88px; }
 .hero .reels { flex: 0 1 420px; max-width: 100%; }
-.hero .reels img { width: 100%; height: auto; display: block; }
+.hero .reels img { width: 100%; height: auto; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 .hero .text { flex: 1 1 300px; }
 .tag { font: 16px/1 var(--px); color: var(--tag); }
 .hero h1 { font: 72px/1 var(--px); margin: 16px 0 24px; }
 .hero .lede { max-width: 32ch; margin: 0 0 32px; font-size: 17px; color: var(--ink); }
 .btns { display: flex; flex-wrap: wrap; gap: 16px; }
 .btn { display: inline-block; font: 16px/1 var(--px); padding: 10px 14px 8px; border: 2px solid var(--ink); color: var(--ink); text-decoration: none; }
-.btn.solid { background: var(--amber); border-color: var(--amber); color: var(--on); }
+.btn.solid { background: var(--yellow); border-color: var(--yellow); color: var(--on); }
 .btn:hover, .btn:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .note { font-size: 13px; margin-top: 16px; }
 
@@ -65,7 +67,7 @@ section { padding: 64px 0 72px; border-top: 4px solid var(--c); }
 section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: center; }
 section h2 .no { font-size: 16px; background: var(--c); color: var(--on); padding: 5px 8px 3px; }
 section p { max-width: 62ch; }
-.c1 { --c: var(--amber); } .c2 { --c: var(--red); } .c3 { --c: var(--green); } .c4 { --c: var(--blue); } .c5 { --c: var(--violet); }
+.c1 { --c: var(--yellow); } .c2 { --c: var(--blue); } .c3 { --c: var(--pink); } .c4 { --c: var(--green); } .c5 { --c: var(--lilac); }
 
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; }
 .three h3 { font: 16px/1 var(--px); margin: 0 0 12px; }
@@ -80,7 +82,7 @@ section p { max-width: 62ch; }
 .status { border: 2px solid var(--c); padding: 24px; max-width: 62ch; }
 .status .px { font-size: 16px; display: block; margin-bottom: 8px; color: var(--ink); }
 
-footer { padding: 48px 0 72px; border-top: 4px solid var(--violet); font-size: 13px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+footer { padding: 48px 0 72px; border-top: 4px solid var(--lilac); font-size: 13px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
 footer img { width: 172px; height: 172px; display: block; border: 2px solid var(--ink); }
 footer .credit { flex: 1 1 320px; }
 footer .credit .px { font-size: 16px; display: block; margin-bottom: 8px; }
@@ -102,7 +104,7 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 </header>
 
 <div class="hero">
-  <div class="reels"><img src="img/reels.svg" width="420" height="420" alt="Reel: six coloured tape spools round a capstan, each loop a belt of leader tape"></div>
+  <div class="reels"><img src="img/screen-deck.png" width="420" height="420" alt="Reel's deck on the FM-1's screen: six reels as coloured rings round the centre, reel A selected, a dial in each corner"></div>
   <div class="text">
     <span class="tag">FM-1 FIRMWARE</span>
     <h1 class="px">REEL</h1>
