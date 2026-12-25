@@ -238,7 +238,7 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <body>
 <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">REEL</a><nav aria-label="Pages"><button type="button" id="theme">DAY</button><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="reel-manual.pdf">PDF</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="reel-manual.pdf">PDF</a><button type="button" id="theme">DAY</button></nav></header>
 <div class="cols">
 <nav class="toc" aria-label="Contents"><span class="etch">CONTENTS</span><ol>
 @TOC@
