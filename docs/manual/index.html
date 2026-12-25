@@ -192,7 +192,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td>5-9</td><td>OP5, OP6, PIT, GLO, MONO</td><td><b>Macros</b></td><td>AGE, TAPE, SPACE, SPEED, DARK, in that order. Hold one and turn the knobs (<a href="#performance-macros">Performance macros</a>).</td></tr>
 <tr><td>10 (D#)</td><td>POLY</td><td><b>MUTE</b></td><td>Every reel falls silent, or comes back. They run on meanwhile, and the keys and the pulse still sound.</td></tr>
 <tr><td>11 (F#)</td><td>(none, the last)</td><td><b>TWINS</b></td><td>The twins alone fall silent, or come back, so the phasing drops in and out.</td></tr></table></div>
-<p>ADD and TWIN take an empty reel first, then the most worn one. A <b>frozen reel is never taken</b>: with every reel frozen they say <code>NO REEL</code>, and AUTO waits. UNDO (SAVE + OCT-) takes back ADD, TWIN, ERASE and a recording.</p>
+<p>ADD and TWIN take an empty reel first, then the most worn one. A <b>frozen reel is never taken</b>: with every reel frozen they say <code>NO REEL</code>, and AUTO waits. A DRUMS reel is never taken either. UNDO (SAVE + OCT-) takes back ADD, TWIN, ERASE and a recording.</p>
 <h2 id="making-loops">Making loops</h2>
 <p>There are four ways to put a loop on a reel: play it and keep it (ADD), record it (REC), write it a note at a time (the REEL page), or let Reel make it (AUTO).</p>
 <p><b>Each reel's own length:</b> a reel that gets its first note takes its own length in beats, A 13, B 17, C 19, D 23, E 29 and F 31. They are primes, so no two ever line up, yet they follow the tempo and a MIDI clock. At 70 BPM, 17 beats is 14.6 seconds and 31 beats 26.6.</p>
@@ -243,7 +243,7 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td><b>MASTER</b></td><td>Volume.</td></tr>
 <tr><td><b>HOME</b></td><td>DECK, MIX: the whole deck, and the levels</td></tr>
 <tr><td><b>ARP</b></td><td>REEL, REEL 2, REEL 3: the reel at the top</td></tr>
-<tr><td><b>EDIT</b></td><td>VOICE: how that reel sounds</td></tr>
+<tr><td><b>EDIT</b></td><td>VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL</td></tr>
 <tr><td><b>ENV</b></td><td>VOICE again, for ATTACK and RELEASE; then WEAR, AGEING: how it wears</td></tr>
 <tr><td><b>LFO</b></td><td>SWAY: slow movement on every reel</td></tr>
 <tr><td><b>FX</b></td><td>ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix</td></tr>
@@ -319,10 +319,44 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <h3 id="edit-voice">EDIT: VOICE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
-<tr><td>1</td><td>REEL SOUND</td><td><b>PAD</b> (two detuned saws), <b>SINE</b>, <b>FM</b> (an electric piano), <b>FILTER</b> (two saws, each note's filter opening and closing), <b>ORGAN</b>, <b>BELL</b> or <b>REED</b> (a harmonium). They are matched in level, so changing one doesn't jump.</td></tr>
+<tr><td>1</td><td>REEL SOUND</td><td><b>PAD</b> (two detuned saws), <b>SINE</b>, <b>FM</b> (an electric piano), <b>FILTER</b> (two saws, each note's filter opening and closing), <b>ORGAN</b>, <b>BELL</b> or <b>REED</b> (a harmonium). They are matched in level, so changing one doesn't jump. Last, <b>DRUMS</b>: a groove in place of the reel's notes (<a href="#drums-a-groove-on-a-reel">below</a>).</td></tr>
 <tr><td>2</td><td>TONE</td><td>How bright it is.</td></tr>
 <tr><td>3</td><td>ATTACK</td><td>How slowly each note comes in: 2 ms to 4 s.</td></tr>
 <tr><td>4</td><td>RELEASE</td><td>How long each note takes to fade: 50 ms to 13 s.</td></tr></table></div>
+<h3 id="drums-a-groove-on-a-reel">DRUMS: a groove on a reel</h3>
+<p>There are no drums in Reel until you ask for them. Turn a reel's SOUND all the way right to <b>DRUMS</b> and that reel plays a groove instead of notes, with its own quiet kit. Turn SOUND back and it is gone, and the reel's notes play again.</p>
+<p>The groove isn't recorded: it is worked out as it plays, from a map of patterns (Tessera's ATLAS, after Mutable Instruments Grids). But the reel is still a tape, so everything you do to a loop, you can do to it:</p>
+<ul><li><b>SPEED</b> plays it slower and lower, or faster and higher. HALF makes a dusty, dragging groove out of any of them.</li><li><b>DRIFT</b> and <b>TWIN</b> slide two copies of the groove against each other. Try it with the MINIMAL bank.</li><li><b>DIRECTION</b> at REVERSE plays the bar's hits in the opposite order (the hits themselves aren't turned round).</li><li><b>WEAR</b> and <b>AGE</b> take off the top end and lose hits. FREEZE keeps it as it is.</li><li><b>TONE</b>, <b>LEVEL</b>, <b>PAN</b>, the sends and the mutes work as for any sound. ATTACK and RELEASE do nothing here (<code>-</code>).</li><li><b>LOOP LENGTH</b>: an empty reel gets four bars; a loop goes up to the next whole bar. Set another length, 15 beats say, and the groove starts again early each time.</li></ul>
+<p>With the DRUMS reel at the top, the white keys play its kit: kick, snare, hats, percussion, and so on up. A MIDI keyboard plays them on General MIDI's notes. REC and ADD don't work on it (they say <code>DRUMS</code>). REELS OUT sends the hits as General MIDI notes (36, 38, 42, 56), and <a href="#crow-just-friends-and-w">crow</a> can send a trigger for each drum. Just Friends and W/ leave them out.</p>
+<p>Press <b>EDIT</b> again for the groove's pages. They are there only while a DRUMS reel is at the top. Their settings are shared: two DRUMS reels play the same groove and kit, each at its own speed and level.</p>
+<p><b>DRUMS</b></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>DRUM BANK</td><td>The family of patterns: <b>AMBIENT</b> (a pulse, clicks, brushes), <b>DUB</b> (one drop to steppers), <b>AFRO</b> (rim figures over a shaker), <b>DOWNTEMPO</b>, <b>HALFTIME</b>, <b>MINIMAL</b> (short figures made to slide against a TWIN), <b>GAMELAN</b> (a gong, a time-keeper, interlocking parts) or <b>MOTORIK</b> (the steady krautrock beat).</td></tr>
+<tr><td>2</td><td>DRUM X</td><td>From the pattern's bones (left) to its fullest (right).</td></tr>
+<tr><td>3</td><td>DRUM Y</td><td>Through the bank's five feels, blending from one to the next.</td></tr>
+<tr><td>4</td><td>DRUM DENSITY</td><td>How many hits play: low, only the strongest; high, the ghost notes too. 0: none.</td></tr></table></div>
+<p><b>KIT</b></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>KICK SOUND</td><td><b>THUMP</b> (felt more than heard), <b>SOFT</b>, <b>DUB</b>, <b>PUNCH</b>, <b>DRIVEN</b> or <b>HARD</b>.</td></tr>
+<tr><td>2</td><td>SNARE SOUND</td><td><b>BLOCK</b>, <b>WOOD</b>, <b>CLAVE</b>, <b>STICK</b>, <b>RIM</b> or <b>SNARE</b>.</td></tr>
+<tr><td>3</td><td>HATS SOUND</td><td>From -10, short and high, to +10, long and deep.</td></tr>
+<tr><td>4</td><td>PERC SOUND</td><td><b>TICK</b>, <b>WOOD</b>, <b>LOW</b>, <b>TOM</b> or <b>SHAKER</b>.</td></tr></table></div>
+<p><b>LEVELS</b>: KICK LEVEL, SNARE LEVEL, HATS LEVEL and PERC LEVEL.</p>
+<p><b>SENDS</b>: SNARE SEND, HATS SEND and PERC SEND, on KNOB 2 to 4: how much of the reel's own ECHO SEND and REVERB SEND each one gets. The kick has none, so the low end stays clear.</p>
+<p><b>VARY</b></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>EUCLID HATS</td><td><b>MAP</b> (the pattern's hats), or 1 to 16: that many, spread evenly over the bar. 3, 5 or 7 lean across the beat.</td></tr>
+<tr><td>2</td><td>EUCLID PERC</td><td>The same for the percussion.</td></tr>
+<tr><td>3</td><td>EUCLID TURN</td><td>Moves the even hits along the bar, a 16th a step.</td></tr>
+<tr><td>4</td><td>DRUM FILL</td><td>OFF, or 1 to 10: the last beat of every fourth bar changes, a different change each time. Higher: bigger ones.</td></tr></table></div>
+<p><b>FEEL</b></p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>KICK TUNE</td><td><b>KEY</b>: the kick on KEY's root, under the reels. <b>KEY-12</b> to <b>KEY+12</b>: semitones from there. <b>OFF</b>: the pitch each kick was made at.</td></tr>
+<tr><td>2</td><td>SWING</td><td>How late every other 16th comes.</td></tr></table></div>
 <h3 id="env-twice-wear">ENV twice: WEAR</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -508,7 +542,8 @@ footer { border-top: 4px solid var(--violet); padding: 32px 0 64px; font-size: 1
 <tr><td>PITCH</td><td>The reel's latest note at 1 V an octave, C3 (MIDI note 48) at 0 V, with the reel's SPEED and a worn tape's waver.</td></tr>
 <tr><td>GATE</td><td>5 V while a note of the reel sounds. Notes that overlap hold it up: use TRIG to hear each.</td></tr>
 <tr><td>TRIG</td><td>A short pulse at each note.</td></tr>
-<tr><td>ROUND</td><td>A short pulse each time the reel comes round to its start. Six reels of different lengths make six clocks that drift against each other.</td></tr></table></div>
+<tr><td>ROUND</td><td>A short pulse each time the reel comes round to its start. Six reels of different lengths make six clocks that drift against each other.</td></tr>
+<tr><td>KICK, SNARE, HATS, PERC</td><td>A short pulse at each hit of that drum, from any DRUMS reel. These have no letter.</td></tr></table></div>
 <p>PITCH, GATE, TRIG and ROUND alone follow the reel at the top, so ALGORITHM changes which reel your patch hears. With a letter (<b>PITCH A</b> to <b>PITCH F</b>, and so on) they stay with that reel.</p>
 <p><b>CROW IN</b>: KNOB 1 and 2 are what crow's inputs 1 and 2 move: OFF, most of Reel's settings (0 to 5 V is a setting's whole range), or <b>ADD</b>, <b>FREEZE</b>, <b>TWIN</b> and <b>ERASE</b> (a gate of 2.5 V or more presses the key). The reel's own settings are the reel at the top's. The screen stays where it is while a voltage moves something.</p>
 <p><b>JF</b> plays the reels on Just Friends, <b>W/</b> on W/'s synth. They can play different reels.</p>

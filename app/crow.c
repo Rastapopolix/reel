@@ -42,6 +42,7 @@ static struct {
     uint8_t held[RL_REELS], heard[RL_REELS];            /* each reel: a note sounds; one was heard (its PITCH is known) */
     int16_t mv[RL_REELS];                               /* its latest pitch */
     uint32_t left[RL_REELS];                            /* the blocks it still sounds */
+    uint32_t drum;                                      /* the drums hit this block (DR_*, bits) */
     uint32_t trig, round;                               /* the reels with a note, come round, this block (bits) */
     uint8_t was[4], known[4], owed[4];                  /* the outputs: the setting crow has; volts sent; a pulse owed */
     int16_t sent[4];
@@ -232,15 +233,16 @@ static void cw_ins(void)
 }
 
 /* ---- the outputs ---- */
-static uint32_t cw_kind(uint32_t s) { return s < CO_REEL ? s : CO_REEL + (s - CO_REEL) / 7u; }
+static uint32_t cw_kind(uint32_t s) { return s >= CO_DRUM1 ? (uint32_t)CO_DRUM : s < CO_REEL ? s : CO_REEL + (s - CO_REEL) / 7u; }
 static uint32_t cw_reel(uint32_t s) { uint32_t r = (s - CO_REEL) % 7u; return r ? r - 1u : knob[K_RL_RING] % RL_REELS; }
 static void cw_out(uint32_t o)
 {
     char b[64], *d = b;
-    uint32_t s = sw_kv[K_CR_1 + o], kind = cw_kind(s), r = s >= CO_REEL ? cw_reel(s) : 0u;
+    uint32_t s = sw_kv[K_CR_1 + o], kind = cw_kind(s), r = s >= CO_REEL && s < CO_DRUM1 ? cw_reel(s) : 0u;
     int32_t mv = 0;
-    int pulse = kind == CO_CLOCK || kind == CO_BEAT || kind == CO_START || kind == CO_TRIG || kind == CO_ROUND;
+    int pulse = kind == CO_CLOCK || kind == CO_BEAT || kind == CO_START || kind == CO_TRIG || kind == CO_ROUND || kind == CO_DRUM;
     if (kind == CO_TRIG && (cw.trig >> r & 1u)) cw.owed[o] = 1;
+    if (kind == CO_DRUM && (cw.drum >> (s - CO_DRUM1) & 1u)) cw.owed[o] = 1;
     if (kind == CO_ROUND && (cw.round >> r & 1u)) cw.owed[o] = 1;
     if (kind == CO_START && cw.go == 2u) cw.owed[o] = 1;
     if ((kind == CO_CLOCK && cw.step) || (kind == CO_BEAT && cw.step == 2u)) cw.owed[o] = 1;
@@ -286,6 +288,11 @@ static void cw_hush(uint32_t reels)                     /* a mute: those reels' 
     for (i = 0; i < RL_REELS; i++) if (reels >> i & 1u) cw.held[i] = 0;
     for (m = 0; m < CW_MODS; m++) for (i = 0; i < 6u; i++) if (reels >> cw.vo[m][i].reel & 1u) cw_let(m, i);
 }
+static void cw_drum(uint32_t reel, uint32_t k)          /* a hit of reel's kit: its trigger, a short gate. (No pitch, and nothing for JF or W/) */
+{
+    cw.drum |= 1u << k; cw.trig |= 1u << reel;
+    cw.left[reel] = 28u; cw.held[reel] = 1;             /* (20 ms) */
+}
 static void cw_round(uint32_t reel) { cw.round |= 1u << reel; }
 static void cw_clock(uint32_t step) { cw.step = step & 3u ? 1u : 2u; }   /* a 16th begins, PLAY on: 2 on a beat */
 static void cw_block(void)                              /* each block, after the reels */
@@ -317,5 +324,5 @@ static void cw_block(void)                              /* each block, after the
         cw_ins();
     }
     if (!cw.live) { cw.nev = 0; memset(cw.mode, 0, sizeof cw.mode); }
-    cw.trig = cw.round = 0; cw.step = 0;
+    cw.trig = cw.round = cw.drum = 0; cw.step = 0;
 }

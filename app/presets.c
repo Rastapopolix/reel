@@ -78,7 +78,8 @@ static const uint8_t RL_ORDER[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 33, 34, 35, 36,
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
-    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173};
+    149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 16 B free at 34) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -150,7 +151,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (the top reel's, which are the tape's; CLEAR, the STEPS place's
- * three, FADERS, MIDI, PRESETS). Next free: 174. The low ones are Soft Wax's, kept for the settings Reel took from it; the
+ * three, FADERS, MIDI, PRESETS). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
  * IDs of settings that are gone are not used again (152 was never one) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_DK_SPEED] = 149, [K_DK_TONE] = 150, [K_ECHO] = 151, [K_REVERB] = 57,
@@ -166,6 +167,9 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_KMODE] = 106, [K_SCALE] = 21, [K_KEY] = 22, [K_TRANSPOSE] = 25,
     [K_CHORD] = 18, [K_SPREAD] = 19, [K_INVERSION] = 20, [K_NOTES] = 23,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_CUT] = 101,
+    [K_DR_BANK] = 174, [K_DR_X] = 175, [K_DR_Y] = 176, [K_DR_DENS] = 177, [K_KICK] = 178, [K_SNARE] = 179, [K_HATS] = 180, [K_PERC] = 181,
+    [K_KICK_LVL] = 182, [K_SN_LVL] = 183, [K_HAT_LVL] = 184, [K_PC_LVL] = 185, [K_SN_SEND] = 186, [K_HAT_SEND] = 187, [K_PC_SEND] = 188,
+    [K_EU_HATS] = 189, [K_EU_PERC] = 190, [K_EU_TURN] = 191, [K_DR_FILL] = 192, [K_KK_TUNE] = 193, [K_DR_SWING] = 194,
 };
 static uint32_t pr_knob_id(uint32_t id)                 /* the setting with this ID; K_COUNT: none (any more) */
 {
@@ -275,7 +279,8 @@ static void pr_unpack_tape(const uint8_t *s)            /* the tape, every value
         r->len = (uint16_t)(len > RL_TICKS ? RL_TICKS : len); r->age = (uint16_t)pr_r16(h + 2);
         r->level = h[5] > 20u ? 20u : h[5]; r->pan = h[6] > 20u ? 20u : h[6];
         r->speed = h[7] < RL_SPEEDS ? h[7] : RL_SPEED0; r->drift = h[8] > 20u ? 20u : h[8];
-        r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_COUNT ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
+        r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_SOUNDS ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
+        if (r->sound == RS_DRUMS && !r->len) r->sound = RS_PAD;   /* (a groove always has its loop) */
         if (s[0] == PS_TAG) { r->tone = c[0] > 20u ? 20u : c[0]; r->att = c[1] > 20u ? 20u : c[1]; r->rel = c[2] > 20u ? 20u : c[2]; r->echo = c[3] > 20u ? 20u : c[3]; r->rev = c[4] > 20u ? 20u : c[4]; }
         for (k = 0; k < m && n < RL_NOTES; k++, n++) {  /* (its notes: read in order, any out of the loop left out) */
             const uint8_t *q = s + PS_NOTE + PS_NOTE_LEN * n;

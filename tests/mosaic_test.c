@@ -61,7 +61,7 @@ int main(void)
         for (uint32_t k = 0; k < K_COUNT; k++) for (uint32_t c = 0; c < 2u && !sw_spare(k); c++) for (uint32_t x = 0; x <= K_MAX[k]; x++) {
             uint8_t was = knob[k], ch = knob[K_CHORD]; char v[20], t[12];
             knob[K_CHORD] = sw_kv[K_CHORD] = c ? 0 : CH_SCALE; knob[k] = sw_kv[k] = (uint8_t)x; sw_kf[k] = (float)x;
-            sw_val_text(k, v); v[9] = 0; n = (uint32_t)rg_short(v, t); if (n && strlen(v) > 5u && !strncmp(v, t, 4)) { for (i = 0; i < 4u && strcmp(t, ((const char *[]){"NORM", "FILT", "RAND", "MIXO"})[i]); i++) {} if (i == 4u && strcmp(t, "QUAR") && strcmp(t, "TURN")) { cut++; printf("  %s: %s\n", sw_knob_name(k), v); } }
+            sw_val_text(k, v); v[9] = 0; n = (uint32_t)rg_short(v, t); if (n && strlen(v) > 5u && !strncmp(v, t, 4)) { for (i = 0; i < 8u && strcmp(t, ((const char *[]){"NORM", "AMBI", "DOWN", "HALF", "MINI", "FILT", "RAND", "MIXO"})[i]); i++) {} if (i == 8u && strcmp(t, "QUAR") && strcmp(t, "TURN")) { cut++; printf("  %s: %s\n", sw_knob_name(k), v); } }
             if (strlen(t) > most[k]) most[k] = (uint8_t)strlen(t);
             knob[k] = sw_kv[k] = was; sw_kf[k] = was; knob[K_CHORD] = sw_kv[K_CHORD] = ch;
         }

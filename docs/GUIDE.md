@@ -169,7 +169,7 @@ and a knob is FINE, OCT+ and a knob its help. A quick tap (under 0.4 s) moves th
 | 11 (F#) | (none, the last) | **TWINS** | The twins alone fall silent, or come back, so the phasing drops in and out. |
 
 ADD and TWIN take an empty reel first, then the most worn one. A **frozen reel is never taken**: with every reel frozen
-they say `NO REEL`, and AUTO waits. UNDO (SAVE + OCT-) takes back ADD, TWIN, ERASE and a recording.
+they say `NO REEL`, and AUTO waits. A DRUMS reel is never taken either. UNDO (SAVE + OCT-) takes back ADD, TWIN, ERASE and a recording.
 
 ## Making loops
 
@@ -313,7 +313,7 @@ home, playing his flute.
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX: the whole deck, and the levels |
 | **ARP** | REEL, REEL 2, REEL 3: the reel at the top |
-| **EDIT** | VOICE: how that reel sounds |
+| **EDIT** | VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL |
 | **ENV** | VOICE again, for ATTACK and RELEASE; then WEAR, AGEING: how it wears |
 | **LFO** | SWAY: slow movement on every reel |
 | **FX** | ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix |
@@ -434,10 +434,72 @@ other way on the deck. The keys still play the reel's sound forwards.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | REEL SOUND | **PAD** (two detuned saws), **SINE**, **FM** (an electric piano), **FILTER** (two saws, each note's filter opening and closing), **ORGAN**, **BELL** or **REED** (a harmonium). They are matched in level, so changing one doesn't jump. |
+| 1 | REEL SOUND | **PAD** (two detuned saws), **SINE**, **FM** (an electric piano), **FILTER** (two saws, each note's filter opening and closing), **ORGAN**, **BELL** or **REED** (a harmonium). They are matched in level, so changing one doesn't jump. Last, **DRUMS**: a groove in place of the reel's notes ([below](#drums-a-groove-on-a-reel)). |
 | 2 | TONE | How bright it is. |
 | 3 | ATTACK | How slowly each note comes in: 2 ms to 4 s. |
 | 4 | RELEASE | How long each note takes to fade: 50 ms to 13 s. |
+
+### DRUMS: a groove on a reel
+
+There are no drums in Reel until you ask for them. Turn a reel's SOUND all the way right to **DRUMS** and that reel plays a groove
+instead of notes, with its own quiet kit. Turn SOUND back and it is gone, and the reel's notes play again.
+
+The groove isn't recorded: it is worked out as it plays, from a map of patterns (Tessera's ATLAS, after Mutable
+Instruments Grids). But the reel is still a tape, so everything you do to a loop, you can do to it:
+
+- **SPEED** plays it slower and lower, or faster and higher. HALF makes a dusty, dragging groove out of any of them.
+- **DRIFT** and **TWIN** slide two copies of the groove against each other. Try it with the MINIMAL bank.
+- **DIRECTION** at REVERSE plays the bar's hits in the opposite order (the hits themselves aren't turned round).
+- **WEAR** and **AGE** take off the top end and lose hits. FREEZE keeps it as it is.
+- **TONE**, **LEVEL**, **PAN**, the sends and the mutes work as for any sound. ATTACK and RELEASE do nothing here (`-`).
+- **LOOP LENGTH**: an empty reel gets four bars; a loop goes up to the next whole bar. Set another length, 15 beats say,
+  and the groove starts again early each time.
+
+With the DRUMS reel at the top, the white keys play its kit: kick, snare, hats, percussion, and so on up. A MIDI
+keyboard plays them on General MIDI's notes. REC and ADD don't work on it (they say `DRUMS`). REELS OUT sends
+the hits as General MIDI notes (36, 38, 42, 56), and [crow](#crow-just-friends-and-w) can send a trigger for each drum. Just Friends and W/ leave them out.
+
+Press **EDIT** again for the groove's pages. They are there only while a DRUMS reel is at the top. Their settings are shared: two
+DRUMS reels play the same groove and kit, each at its own speed and level.
+
+**DRUMS**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | DRUM BANK | The family of patterns: **AMBIENT** (a pulse, clicks, brushes), **DUB** (one drop to steppers), **AFRO** (rim figures over a shaker), **DOWNTEMPO**, **HALFTIME**, **MINIMAL** (short figures made to slide against a TWIN), **GAMELAN** (a gong, a time-keeper, interlocking parts) or **MOTORIK** (the steady krautrock beat). |
+| 2 | DRUM X | From the pattern's bones (left) to its fullest (right). |
+| 3 | DRUM Y | Through the bank's five feels, blending from one to the next. |
+| 4 | DRUM DENSITY | How many hits play: low, only the strongest; high, the ghost notes too. 0: none. |
+
+**KIT**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | KICK SOUND | **THUMP** (felt more than heard), **SOFT**, **DUB**, **PUNCH**, **DRIVEN** or **HARD**. |
+| 2 | SNARE SOUND | **BLOCK**, **WOOD**, **CLAVE**, **STICK**, **RIM** or **SNARE**. |
+| 3 | HATS SOUND | From -10, short and high, to +10, long and deep. |
+| 4 | PERC SOUND | **TICK**, **WOOD**, **LOW**, **TOM** or **SHAKER**. |
+
+**LEVELS**: KICK LEVEL, SNARE LEVEL, HATS LEVEL and PERC LEVEL.
+
+**SENDS**: SNARE SEND, HATS SEND and PERC SEND, on KNOB 2 to 4: how much of the reel's own ECHO SEND and REVERB SEND each one
+gets. The kick has none, so the low end stays clear.
+
+**VARY**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | EUCLID HATS | **MAP** (the pattern's hats), or 1 to 16: that many, spread evenly over the bar. 3, 5 or 7 lean across the beat. |
+| 2 | EUCLID PERC | The same for the percussion. |
+| 3 | EUCLID TURN | Moves the even hits along the bar, a 16th a step. |
+| 4 | DRUM FILL | OFF, or 1 to 10: the last beat of every fourth bar changes, a different change each time. Higher: bigger ones. |
+
+**FEEL**
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | KICK TUNE | **KEY**: the kick on KEY's root, under the reels. **KEY-12** to **KEY+12**: semitones from there. **OFF**: the pitch each kick was made at. |
+| 2 | SWING | How late every other 16th comes. |
 
 ### ENV twice: WEAR
 
@@ -776,6 +838,7 @@ OFF, Reel sends crow nothing.
 | GATE | 5 V while a note of the reel sounds. Notes that overlap hold it up: use TRIG to hear each. |
 | TRIG | A short pulse at each note. |
 | ROUND | A short pulse each time the reel comes round to its start. Six reels of different lengths make six clocks that drift against each other. |
+| KICK, SNARE, HATS, PERC | A short pulse at each hit of that drum, from any DRUMS reel. These have no letter. |
 
 PITCH, GATE, TRIG and ROUND alone follow the reel at the top, so ALGORITHM changes which reel your patch hears. With a
 letter (**PITCH A** to **PITCH F**, and so on) they stay with that reel.

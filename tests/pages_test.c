@@ -9,6 +9,7 @@ static int fails, checks;
 static void ok(int c, const char *what){checks++; if(!c){fails++; printf("FAIL %s\n", what);}}
 int main(void){
  uint32_t i, b, j;
+ rl_reel[0].sound = RS_DRUMS; rl_reel[0].len = 384;     /* (EDIT's drum pages: with a DRUMS reel at the top) */
  for (b = 0; b < PB_COUNT; b++) {                       /* on each button's page, SELECT keeps among that button's pages */
   uint32_t n = 0;
   while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;

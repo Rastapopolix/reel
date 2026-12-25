@@ -43,13 +43,15 @@ static int rg_short(const char *v, char *o)
 {
     static const char *const W[][2] = {
         {"NORMAL", "NORM"}, {"DOUBLE", "DBL"}, {"AS SET", "SET"}, {"FORWARD", "FWD"}, {"REVERSE", "REV"}, {"FILTER", "FILT"}, {"ORGAN", "ORGN"},
-        {"FROZEN", "FRZN"}, {"IN STEP", "STEP"}, {"RANDOM", "RAND"}, {"REPLY", "RPLY"}, {"CHORDS", "CHRD"}, {"NOTES", "NOTE"}, {"SCALE", "SCAL"},
+        {"FROZEN", "FRZN"}, {"IN STEP", "STEP"}, {"RANDOM", "RAND"}, {"REPLY", "RPLY"}, {"DRUMS", "DRUM"}, {"AMBIENT", "AMBI"}, {"DOWNTEMPO", "DOWN"}, {"HALFTIME", "HALF"}, {"MINIMAL", "MINI"}, {"GAMELAN", "GAML"}, {"MOTORIK", "MOTR"},
+        {"THUMP", "THMP"}, {"PUNCH", "PNCH"}, {"DRIVEN", "DRVN"}, {"BLOCK", "BLCK"}, {"CLAVE", "CLAV"}, {"STICK", "STCK"}, {"SNARE", "SNAR"}, {"SHAKER", "SHKR"}, {"CHORDS", "CHRD"}, {"NOTES", "NOTE"}, {"SCALE", "SCAL"},
         {"MINOR", "MIN"}, {"DORIAN", "DOR"}, {"PHRYG", "PHRY"}, {"MAJOR", "MAJ"}, {"MIXOLYD", "MIXO"}, {"LYDIAN", "LYD"},
         {"HARMMIN", "HMIN"}, {"PENTMIN", "PMIN"}, {"PENTMAJ", "PMAJ"}, {"QUARTAL", "QUAR"}, {"CLOSE", "CLOS"}, {"DROP 2", "DRP2"},
         {"LEVEL", "LEVL"}, {"PITCH", "PTCH"}, {"CLOCK", "CLK"}, {"START", "STRT"}, {"ROUND", "RND"}, {"REELS", "ALL"}, {"PLUCK", "PLCK"},
         {"FREEZE", "FRZE"}, {"ERASE", "ERAS"}, {"BEATS", "BEAT"}, {"CLEAR", "CLR"}, {"SURE?", "SURE"}, {"TURN >", "TURN"}, {"EMPTY", "NONE"}};
     static const char *const R[][2] = {{"PITCH ", "PT "}, {"GATE ", "GT "}, {"TRIG ", "TR "}, {"ROUND ", "RN "}, {"REEL ", ""}};   /* (and the reel's letter) */
     uint32_t i, n = 0, k, d = 0, dot = 0;
+    if (v[0] == 'K' && v[1] == 'E' && v[2] == 'Y' && v[3]) { str_cpy(o, v + 3, 6); return 1; }   /* (KICK TUNE: KEY+5: +5) */
     for (i = 0; i < sizeof W / sizeof W[0]; i++) { for (k = 0; v[k] && v[k] == W[i][0][k]; k++) {} if (!v[k] && !W[i][0][k]) { str_cpy(o, W[i][1], 6); return 1; } }
     for (i = 0; i < sizeof R / sizeof R[0]; i++) {
         for (k = 0; R[i][0][k] && v[k] == R[i][0][k]; k++) {}
@@ -107,6 +109,11 @@ static void rg_note(const Record *r, uint32_t s, uint32_t k, float *at, float *l
     if (*len > (float)e->len) *len = (float)e->len;
 }
 
+/* DRUMS: a 16th's hits as the map has them now (no FILL), the bar's worked out once a drawing */
+static uint8_t rg_gr[16];
+static void rg_groove(void) { GrSet s; uint32_t i; gr_now(&s); for (i = 0; i < 16u; i++) rg_gr[i] = (uint8_t)gr_hits(&s, i); }
+static uint32_t rg_hits(uint32_t st) { return rg_gr[st & 15u] & 15u; }
+
 /* ---- the deck ---- */
 /* where each cell of an eighth of the rings is, worked out once (3.3 KB): its angle off the axis (bits 0-7: 256 a quarter
  * turn), its ring (8-10), how far it is from the ring's line (11-13: 0 on it, 1 under a cell, 2 one and a half, 3 2.6; 4 off) */
@@ -131,6 +138,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     static uint8_t wide[6], have;                       /* how far from each ring's line anything of it is (rg_at's steps) */
     int s, x, y, i, sel = r->dk_sel;
     if (!have) { have = 1; rg_init(); }
+    if (y0 == 0) rg_groove();
     for (s = 0; s < 6 && y0 == 0; s++) {                /* (the top strip is drawn first: the lower one has what it found) */
         const RlReel *e = &rl_reel[s];
         const int n = LEN[s];
@@ -148,9 +156,19 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             continue;
         }
         at[s] = (int16_t)((uint32_t)r->rg_ph[s] * (uint32_t)n / e->len % (uint32_t)n);
-        for (i = 0; i < n; i++) m[i] = s == sel || (e->n <= 8u && i % 3 == 0) ? RG_LINE : RG_NONE;   /* (the others dotted; full ones, their notes alone) */
+        for (i = 0; i < n; i++) m[i] = s == sel || (e->n <= 8u && e->sound != RS_DRUMS && i % 3 == 0) ? RG_LINE : RG_NONE;   /* (the others dotted; full ones, their notes alone) */
         m[0] = RG_SPLICE;
-        for (k = 0; k < e->n && rl_first(s) + k < RL_NOTES; k++) {
+        if (e->sound == RS_DRUMS) {                     /* a groove: its hits, the kick the longest */
+            const int st = (int)e->len / 6;
+            for (i = 0; i < st; i++) {
+                const uint32_t ht = rg_hits((uint32_t)i);
+                const int i0 = i * n / st, w = ht & 1u ? 4 : ht & 2u ? 3 : 1;
+                int j, hd = at[s] - i0;
+                if (hd < 0) hd += n;
+                for (j = 0; ht && j < w; j++) m[(i0 + j) % n] = r->rg_run && (ht & 3u) && hd < w ? RG_LIVE : ht & 3u ? RG_NOTE : RG_LINE;
+                if (r->rg_run && (ht & 3u) && hd < w && !(r->dk_dim && s != sel)) wide[s] = 3;
+            }
+        } else for (k = 0; k < e->n && rl_first(s) + k < RL_NOTES; k++) {
             float a, l;
             int i0, w, hd;
             rg_note(r, (uint32_t)s, k, &a, &l);
@@ -239,6 +257,8 @@ typedef struct { float at[16], len[16]; int n; } rg_row_t;
 static void rg_row(const Record *r, uint32_t s, rg_row_t *w)
 {
     uint32_t k;
+    w->n = 0;
+    if (rl_reel[s].sound == RS_DRUMS) return;           /* (rg_tape draws its hits) */
     for (k = 0, w->n = 0; k < rl_reel[s].n && k < 16u && rl_first(s) + k < RL_NOTES; k++, w->n++) rg_note(r, s, k, &w->at[k], &w->len[k]);
 }
 static int rg_hit(const rg_row_t *w, float u, float st, float len)   /* the note in the cell from u, st ticks wide; -1: none */
@@ -282,7 +302,18 @@ static void rg_tape(const Record *r, uint16_t *px, int y0, int h, uint32_t s, in
             for (k = -2; k <= 2; k++) rg_cell(px, y0, h, e->flags & RLF_REV ? x + (k < 0 ? -k : k) : x, y + k, c);
         }
         if (e->age && !(n >= 0 && n == live) && (rec_hash((uint32_t)(u * (1.0f / 12.0f)), s) >> 24) * 5u < (uint32_t)r->dk_age[s] * 4u) continue;
-        if (n >= 0) {
+        if (e->sound == RS_DRUMS) {                     /* a lane a drum: hats, percussion, snare, kick from the top; big: a hit a block */
+            const uint32_t g = (uint32_t)(u + 5.99f) / 6u, ht = (float)(g * 6u) < u + st ? rg_hits(e->flags & RLF_REV && r->rg_run ? e->len / 6u - 1u - g % (e->len / 6u) : g) : 0u;
+            static const int8_t LANE[4] = {5, -2, -12, -7}, SMALL[4] = {2, 0, -2, -1};
+            for (k = 0; k < 4; k++) {
+                int j, hh = big == 2 ? (k < 2 ? 5 : 3) : 1;
+                if (!(ht >> k & 1u) || (!big && k > 1)) continue;
+                if (big == 2) for (j = 0; j < hh; j++) rg_cell(px, y0, h, x, y + LANE[k] + j, c);
+                else if (big) rg_cell(px, y0, h, x, y + SMALL[k], c);
+                else for (j = 0; j < 2 - k; j++) rg_cell(px, y0, h, x, y + j, c);
+            }
+            if (!ht && big == 1 && chosen) rg_cell(px, y0, h, x, y, d);
+        } else if (n >= 0) {
             const int now = n == live && (float)dx * st <= w.len[n] + st, p = rl_note[rl_first(s) + (uint32_t)n].note;
             float a = u - w.at[n];
             int end, yy = y;
@@ -300,6 +331,7 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
     const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
     int k, x, y;
+    if (y0 == 0) rg_groove();
     if (y0 < 104) {                                     /* the top: the page, the reel and its sound; the four knobs */
         char rl[2] = {(char)('A' + sel), 0}, nm[8];
         const char *t = r->k_name ? r->k_tabs[0] : r->k_tabs[r->k_tab_on];
@@ -327,7 +359,7 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         for (x = 0; x < RG_N; x += 2) rg_cell(px, y0, h, x, 50, d);
     }
     if (y0 + h <= 104) return;
-    if (r->k_page == 0) {                               /* REEL: the chosen reel large, the other five thin under it */
+    if (r->k_page == 0 || r->k_page == 2) {             /* REEL, and the drum pages: the chosen reel large, the other five thin under it */
         char rl[2] = {(char)('A' + sel), 0};
         int row = 0;
         rg_tag(px, y0, h, 3, 64, rl, c, bg);
@@ -369,6 +401,7 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             int j;
             for (j = 0; r->k_tabs[k][j] && j < (cut ? 4 : 13); j++) t[j] = r->k_tabs[k][j];
             t[j] = 0;
+            if (cut && t[0] == 'L' && t[1] == 'E') { t[1] = 'V'; t[2] = 'L'; t[3] = 'S'; }   /* (LEVELS: LVLS) */
             if (cut && rec_slen(r->k_tabs[k]) == 6u && r->k_tabs[k][4] == ' ') t[3] = r->k_tabs[k][5];   /* (AUTO 2: AUT2) */
             if (cut && rec_slen(r->k_tabs[k]) == 7u && r->k_tabs[k][4] == ' ') { t[2] = r->k_tabs[k][5]; t[3] = r->k_tabs[k][6]; }   /* (CROW IN: CRIN) */
             if (k == r->k_tab_on) rg_tag(px, y0, h, x, 112, t, c, bg); else rg_text(px, y0, h, x, 112, t, d);

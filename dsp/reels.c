@@ -5,7 +5,7 @@
 #define RL_GAIN 0.034f
 /* each sound's level, so a change of SOUND keeps the loudness (measured by tests/level_test.c) */
 static const float RS_GAIN[RS_COUNT] = {1.0f, 0.52f, 0.51f, 1.19f, 0.77f, 0.53f, 0.98f};
-static const float RS_OPEN[RS_COUNT] = {1.0f, 4.0f, 4.0f, 1.0f, 3.0f, 5.0f, 1.5f};   /* how much further open TONE is */
+static const float RS_OPEN[RS_SOUNDS] = {1.0f, 4.0f, 4.0f, 1.0f, 3.0f, 5.0f, 1.5f, 10.0f};   /* how much further open TONE is */
 
 void reels_init(Reels *r)
 {
@@ -13,7 +13,9 @@ void reels_init(Reels *r)
     memset(r, 0, sizeof *r);
     r->cap = 28; r->run = 1.0f; r->sway.hz = 0.05f;
     for (k = 0; k < RL_BUSES; k++)
-        r->b[k] = (RlBus){ .level = 0.8f, .pan = 0.0f, .cut = 870.0f, .att = 0.6f, .rel = 2.5f, .echo = 0.3f, .rev = 0.5f, .sound = RS_PAD };
+        r->b[k] = (RlBus){ .level = 0.8f, .pan = 0.0f, .cut = 870.0f, .att = 0.6f, .rel = 2.5f, .echo = 0.3f, .rev = 0.5f, .sound = RS_PAD, .rate = 1.0f };
+    r->drums = (DrumSet){ .kk = KK_DUB, .sn = SN_RIM, .pc = PC_WOOD, .level = {0.9f, 0.6f, 0.35f, 0.45f}, .send = {0.0f, 1.0f, 1.0f, 1.0f} };
+    r->drng[0].s = 0x6C078965u; r->drng[1].s = 0x1B873593u;
 }
 
 static int rl_start(Reels *r, int bus, float note, float vel, int hold, float bright, int key)
@@ -48,6 +50,11 @@ int reels_note(Reels *r, int bus, float note, float vel, float hold_s, float bri
     return rl_start(r, bus, note, vel, (int)(hold_s * DR), bright, 0);
 }
 int reels_key(Reels *r, int bus, float note, float vel, int key) { return rl_start(r, bus, note, vel, RL_HELD, 1.0f, key); }
+void reels_drum(Reels *r, int bus, int voice, float vel, float semis)
+{
+    if (bus < 0 || bus >= RL_REELS_N) return;
+    drums_hit(&r->kit[bus], &r->drums, voice, vel, r->drt[bus] * (semis == 0.0f ? 1.0f : fm_exp2f(semis * (1.0f / 12.0f))));
+}
 void reels_key_off(Reels *r, int key)
 {
     for (int k = 0; k < RL_V; k++) if (r->v[k].key && (!key || r->v[k].key == key)) { r->v[k].gate = 0.0f; r->v[k].hold = 0; r->v[k].key = 0; }
@@ -122,11 +129,15 @@ SW_HOT void reels_prep(Reels *r)
         if (v->inc[1] > 0.45f || v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;
     }
     r->sounding = on;
-    if (!on) return;
+    for (k = 0, r->dr_any = 0; k < RL_REELS_N; k++) {
+        r->drt[k] = r->b[k].rate * deck;
+        r->dr_on[k] = (uint8_t)(drums_on(&r->kit[k]) != 0); r->dr_any |= r->dr_on[k]; r->dr_dx[k] = 0;
+    }
+    if (!on && !r->dr_any) return;
     r->kidx = tc(1.2f, DR); r->kq = tc(0.08f, DR);
     for (k = 0; k < RL_BUSES; k++) {
         const RlBus *b = &r->b[k];
-        float lev = b->level, pan = b->pan, cut = b->cut * RS_OPEN[b->sound < RS_COUNT ? b->sound : 0], echo = b->echo, s = sv[k];
+        float lev = b->level, pan = b->pan, cut = b->cut * RS_OPEN[b->sound < RS_SOUNDS ? b->sound : 0], echo = b->echo, s = sv[k];
         if (r->sway.dest == SW_TONE) cut *= fm_exp2f(2.0f * s);
         else if (r->sway.dest == SW_LEVEL) lev *= 1.0f - 0.45f * (r->sway.depth - s) * (k == RB_PULSE ? 0.0f : 1.0f);
         else if (r->sway.dest == SW_PAN) pan += s;
@@ -219,6 +230,14 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
         v->env = env; v->gate = gate; v->hold = hold; v->ph[0] = p0; v->ph[1] = p1;
         if (gate <= 0.0f) v->key = 0;
     }
+    for (q = 0; q < RL_REELS_N; q++) {                    /* the drums: a reel's kit is one core's */
+        float *A = r->l[part][q], *B = r->r[part][q], *X = r->dx[q];
+        if (!r->dr_on[q] || q % parts != part) continue;
+        if (!r->on[part][q]) { r->on[part][q] = 1; for (j = 0; j < RL_HALF; j++) A[j] = B[j] = 0.0f; }
+        for (j = 0; j < RL_HALF; j++) X[j] = 0.0f;
+        drums_block(&r->kit[q], &r->drng[part], r->drt[q], A, B, X, RL_HALF);
+        r->dr_dx[q] = 1;
+    }
     r->done[part] = 1;
 }
 #undef RL_ENV
@@ -227,7 +246,8 @@ SW_HOT void reels_mix(Reels *r, float *L, float *R, float *eL, float *eR, float 
 {
     int i, j, k;
     float m[5][RL_HALF];
-    if (!r->sounding) {
+    if (!r->sounding && !r->dr_any) {
+        for (k = 0; k < RL_REELS_N; k++) r->dlp[k][0] = r->dlp[k][1] = 0.0f;
         for (k = 0; k < 5; k++) r->y[k] = 0.0f;
         for (k = 0; k < RL_BUSES; k++) { r->g[k][0] = r->g[k][1] = 0.0f; for (j = 0; j < 4; j++) r->lp[k][j] = 0.0f; }
         return;
@@ -239,7 +259,18 @@ SW_HOT void reels_mix(Reels *r, float *L, float *R, float *eL, float *eR, float 
         if (!d0 && !d1) { s[0] = s[1] = s[2] = s[3] = 0.0f; r->g[k][0] = r->tl[k]; r->g[k][1] = r->tr[k]; continue; }
         const float *a0 = r->l[0][k], *b0 = r->r[0][k], *a1 = r->l[1][k], *b1 = r->r[1][k];
         const float kf = r->kf[k], dl = (r->tl[k] - gl) * (1.0f / (float)RL_HALF), dr = (r->tr[k] - gr) * (1.0f / (float)RL_HALF);
-        const float se = r->se[k], sr = 0.5f * r->sr[k];
+        const int drum = k < RL_REELS_N && r->b[k].sound == RS_DRUMS;   /* (its sends: each part's own share, dx; the kick stays dry) */
+        const float se = drum ? 0.0f : r->se[k], sr = drum ? 0.0f : 0.5f * r->sr[k];
+        if (drum && r->dr_dx[k]) {
+            const float *X = r->dx[k], xl = r->tl[k], xr = r->tr[k], xe = r->se[k], xv = 0.5f * r->sr[k] * (xl + xr);
+            float *z = r->dlp[k];
+            for (j = 0; j < RL_HALF; j++) {
+                z[0] += (X[j] - z[0]) * kf; z[1] += (z[0] - z[1]) * kf;
+                m[2][j] += xe * xl * z[1]; m[3][j] += xe * xr * z[1]; m[4][j] += xv * z[1];
+            }
+            if (fm_fabsf(z[0]) < 1e-12f) z[0] = 0.0f;
+            if (fm_fabsf(z[1]) < 1e-12f) z[1] = 0.0f;
+        }
         for (j = 0; j < RL_HALF; j++) {                   /* TONE: two poles; the level a straight line through the block */
             float a = (d0 ? a0[j] : 0.0f) + (d1 ? a1[j] : 0.0f), b = (d0 ? b0[j] : 0.0f) + (d1 ? b1[j] : 0.0f);
             s[0] += (a - s[0]) * kf; s[1] += (s[0] - s[1]) * kf;
@@ -262,6 +293,6 @@ SW_HOT void reels_mix(Reels *r, float *L, float *R, float *eL, float *eR, float 
 SW_HOT void reels_block(Reels *r, float *L, float *R, float *eL, float *eR, float *rv, int n)
 {
     reels_prep(r);
-    if (r->sounding) reels_voices(r, 0, 1);
+    if (r->sounding || r->dr_any) reels_voices(r, 0, 1);
     reels_mix(r, L, R, eL, eR, rv, n);
 }

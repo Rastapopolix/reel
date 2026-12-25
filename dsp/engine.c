@@ -74,7 +74,7 @@ SW_HOT void engine_main(Engine *e, float *L, float *R)
 SW_HOT void engine_block(Engine *e, float *L, float *R)
 {
     reels_prep(e->reels);
-    if (e->reels->sounding) reels_voices(e->reels, 0, 1);
+    if (e->reels->sounding || e->reels->dr_any) reels_voices(e->reels, 0, 1);
     engine_side(e);
     engine_main(e, L, R);
 }

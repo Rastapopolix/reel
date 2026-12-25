@@ -113,6 +113,7 @@ static void rl_erase(uint32_t r)
     RlReel *e = &rl_reel[r % RL_REELS];
     while (r < RL_REELS && e->n) rl_del(r, e->n - 1u);
     if (r >= RL_REELS) return;
+    if (e->sound == RS_DRUMS) e->sound = RS_PAD;        /* (a groove is its sound: gone with the tape) */
     e->len = 0; e->age = 0; e->flags &= RLF_REV; e->speed = RL_SPEED0; e->drift = 0;
 }
 static volatile float rl_clock;                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
@@ -158,12 +159,12 @@ static uint32_t rl_call_take(RlNote *to)
     }
     return n;
 }
-/* a reel for a new loop: an empty one (not `not`), else the most worn. Never a FROZEN one: that is kept. RL_REELS: none */
+/* a reel for a new loop: an empty one (not `not`), else the most worn. Never a FROZEN one, nor a DRUMS one: those are kept. RL_REELS: none */
 static uint32_t rl_free_reel(uint32_t not)
 {
     uint32_t i, best = RL_REELS;
     for (i = 0; i < RL_REELS; i++) if (i != not && !rl_reel[i].len) return i;
-    for (i = 0; i < RL_REELS; i++) if (i != not && !(rl_reel[i].flags & RLF_FROZEN) && (best == RL_REELS || rl_reel[i].age > rl_reel[best].age)) best = i;
+    for (i = 0; i < RL_REELS; i++) if (i != not && !(rl_reel[i].flags & RLF_FROZEN) && rl_reel[i].sound != RS_DRUMS && (best == RL_REELS || rl_reel[i].age > rl_reel[best].age)) best = i;
     return best;
 }
 static int rl_heard_any(uint32_t r)                     /* something played in reel r's own length's time (ADD has something to take) */
