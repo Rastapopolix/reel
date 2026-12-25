@@ -74,6 +74,7 @@ int main(int argc, char **argv)
     {   static uint16_t b[240 * 240];
         for (int y = 0; y < 240; y += 120) boot_strip(b + y * 240, y, 120, 0, 0, 1500u);
         memcpy(fb, b, sizeof fb); shot("screen-boot"); }
+    SCENE(demo(6); knob[K_RL_RING] = 1; run(40); knob[K_RL_SOUND] = RS_DRUMS; knob[K_DR_BANK] = 3; knob[K_DR_X] = 14; run(100); press(SW_BTN_PLAY); run(5000); sw_page = PG_DRUMS; turn(1, 1); turn(1, -1); run(200); shot("screen-drums"));
     SCENE(demo(4); sw_page = PG_PULSE; run(40); press(SW_BTN_TAP); to(2); key(7, 250); to(5); key(7, 120); to(10); key(12, 250); to(14); key(14, 200); run(3000);
           to(3); shot("screen-loop-rec");
           press(SW_BTN_TAP); sw_page = PG_STEPS; run(200); press(SW_BTN_PLAY); run(3000); turn(1, 2); turn(3, 1); run(500); shot("screen-steps"));

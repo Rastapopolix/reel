@@ -464,6 +464,7 @@ static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint1
 static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);      /* rings.c: the MOSAIC look */
 static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
@@ -471,8 +472,9 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     (void)frame;
     if (r->pal == 0u) {
         const int bare = !r->lw_on && !r->help && !r->big;
+        if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
         if (bare && r->knobs_on) { rg_page(r, px, y0, h, bg); return; }
-        if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card, the wheel: they cover it) */
+        if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card covers it) */
         if (bare && !r->tabs_on) { rg_corners(r, px, y0, h, bg); return; }
     } else rec_deck(r, px, y0, h, ink, bg);                    /* the deck; the loop wheel; a card or a setup page's label over them */
     if (r->lw_on && !r->help && !r->big) rec_wheel(r, px, y0, h, ink, bg);

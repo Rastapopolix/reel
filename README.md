@@ -27,17 +27,17 @@ out. So a loop can be 30 seconds or a minute long.
 
 ## The screen
 
-The screen is the tape deck: six spools turning round one capstan, each loop a belt of coloured leader tape. A longer
-loop means a bigger spool, turning slower. The notes are white bands on the tape, each playing
-as it passes the capstan, and a worn belt frays.
+Six rings under one tape head, a ring a reel, each in its own colour. A longer loop turns slower. The notes are thick
+arcs, each playing as it passes the head, and a worn ring goes missing in places. Turn a knob and the rings become strips
+of tape.
 
-<img src="docs/img/screen-deck.png" width="200" alt="The deck: six spools round the capstan, their belts in leader-tape colours"> <img src="docs/img/screen-ring.png" width="200" alt="The ring turned: the chosen reel swinging to the top, the others dimmed"> <img src="docs/img/screen-worn.png" width="200" alt="Worn reels: belts frayed into gaps, a brake on a frozen spool">
+<img src="docs/img/screen-deck.png" width="200" alt="The deck: six coloured rings under one head"> <img src="docs/img/screen-ring.png" width="200" alt="The REEL page: reel B chosen, its tape large, the other five thin under it"> <img src="docs/img/screen-worn.png" width="200" alt="Worn reels: rings with gaps in them, a clamp on a frozen one">
 
 There are two ways to turn:
 
-- **The ring.** ALGORITHM turns the six spools round the capstan, from any page, to bring a reel to the pointer at the top. That is the one
+- **The reels.** ALGORITHM goes through the six, from any page. The one you choose is the one
   you record onto, edit and shape.
-- **The tape.** On ARP's REEL page, KNOB 2 winds the chosen loop past its playhead, the roller at the capstan, to a place; KNOB 3 writes a note there and KNOB 4 sets its
+- **The tape.** On ARP's REEL page, KNOB 2 winds the chosen loop past the head to a place; KNOB 3 writes a note there and KNOB 4 sets its
   length. While it plays, the same turn slips the loop against the others: Reich's phasing, by hand.
 
 ## State
