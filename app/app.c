@@ -1114,36 +1114,10 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_sel = (uint8_t)(at - top);
     str_cpy(REC.b_foot, "KNOBS: PAGE", 16);
 }
-static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code,
-                                                         * then 2 .. 11 the ten ox-herding pictures (an easter egg: past the manual's code, KNOB 1
-                                                         * still right; all ten, always: Theo 2026-12-19; the guide doesn't say) */
-static uint8_t ox_buf[MARK_ABOUT_N * ((MARK_ABOUT_N + 7) / 8)] REC_POOL;   /* a picture unpacked (pool, not .bss: that is full) */
-static int32_t ox_have = -1;
-static uint32_t ox_unpack(uint32_t i)                   /* picture i (0 ..) into ox_buf; its packed bytes used */
-{
-    const uint8_t *p = OX_PICS + OX_AT[i], *end = OX_PICS + OX_AT[i + 1];
-    uint32_t n = 0;
-    while (p < end && n < sizeof ox_buf) {
-        uint32_t c = *p++;
-        if (c < 128u) { uint32_t k = c + 1u; while (k-- && p < end && n < sizeof ox_buf) ox_buf[n++] = *p++; }   /* c + 1 as they are */
-        else { uint32_t k = 257u - c; uint8_t v = p < end ? *p++ : 0u; while (k-- && n < sizeof ox_buf) ox_buf[n++] = v; }
-    }
-    ox_have = (int32_t)i;
-    return n;
-}
+static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
     char t[96];
-    REC.h_pic = 0; REC.h_name = (uint8_t)(ab_view > 1);
-    if (ab_view > 1) {                                  /* an ox-herding picture: its number and name under it */
-        uint32_t i = (uint32_t)ab_view - 2u;
-        if (i != 5u) { if (ox_have != (int32_t)i) (void)ox_unpack(i); REC.h_pic = ox_buf; }   /* (the sixth: the mark) */
-        REC.h_title[0] = 0;
-        fmt_int(REC.h_foot, (int32_t)i + 1);
-        str_cpy(REC.h_foot + str_len(REC.h_foot), " ", 2);
-        str_cpy(REC.h_foot + str_len(REC.h_foot), OX_NAME[i], sizeof REC.h_foot - str_len(REC.h_foot));
-        return;
-    }
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -2054,7 +2028,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            if (i < 4u && sw_page == PG_ABOUT) { if (!i) { int32_t top = 1 + OX_N; ab_view = st > 0 ? (ab_view < top ? ab_view + 1 : top) : (ab_view > -1 ? ab_view - 1 : -1); } sw_turned = 0; continue; }
+            if (i < 4u && sw_page == PG_ABOUT) { if (!i) { ab_view += st > 0 ? 1 : -1; if (ab_view > 1) ab_view = 1; if (ab_view < -1) ab_view = -1; } sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }

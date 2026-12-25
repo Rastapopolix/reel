@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Reel: the maker's mark (app_host.py; make test). At power-on the label prints SOFT WAX, then turns into the mark
- * (MARK_LABEL) before the flood; ABOUT's KNOB 1: left the mark (MARK_ABOUT, dark on light in NIGHT and DAY), the
- * words in the middle, right the manual's code; it stops at either end. OCT+ alone moves the octave; with SAVE it
- * doesn't, and SAVE doesn't open PRESETS. */
+ * Reel: the power-on, then the maker's mark (app_host.py; make test). ABOUT's KNOB 1: left the mark (mark.h, each cell in
+ * its ink, by night and day and in every palette), the words in the middle, right the manual's code; it stops at either
+ * end. OCT+ alone moves the octave; with SAVE it doesn't, and SAVE doesn't open PRESETS. */
 #include <stdio.h>
 #include <math.h>
 #include <sys/mman.h>
@@ -75,64 +74,24 @@ int main(void)
         sw_day = (uint8_t)day; sw_theme(); frames(2);
         turn1(-1);
         ok(REC.help == 3u && !REC.h_title[0], "KNOB 1 left: the mark");
-        frames(6);
-        uint16_t paper = swap16(SW_PAPER), black = swap16(SW_BLACK);
-        int o = 120 - MARK_ABOUT_N / 2, st = (MARK_ABOUT_N + 7) / 8, ink = 0, hit = 0, light = 0, lit = 0;
-        for (int y = 0; y < MARK_ABOUT_N; y++) for (int x = 0; x < MARK_ABOUT_N; x++) {
-            int b = (MARK_ABOUT[y * st + (x >> 3)] >> (x & 7)) & 1; uint16_t c = fb[(o + y) * 240 + o + x];
-            if (b) { ink++; hit += c == black; } else { int dx = 2 * x - MARK_ABOUT_N + 1, dy = 2 * y - MARK_ABOUT_N + 1; if (dx * dx + dy * dy < (MARK_ABOUT_N - 12) * (MARK_ABOUT_N - 12)) { light++; lit += c == paper; } }
+        for (int pal = 0; pal < (int)DK_PALS; pal++) {
+            int wrong = 0, reels = 0, ground = 0;
+            sw_pal = (uint8_t)pal; sw_theme(); frames(6);
+            for (int y = 0; y < 110; y++) for (int x = 0; x < MARK_N; x++) {   /* (the words are under it) */
+                int v = MARK[(y * MARK_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15; uint16_t c = swap16(fb[2 * y * 240 + 2 * x]);
+                wrong += fb[2 * y * 240 + 2 * x] != fb[(2 * y + 1) * 240 + 2 * x + 1];
+                if (!v) { ground++; wrong += c != swap16(dk_tone(&REC, DT_GROUND)); }
+                else if (v < 8) { reels += v < 7; wrong += c != swap16(rg_ink(&REC, v - 1, 0)); }
+                else wrong += c == swap16(rg_ink(&REC, v - 8, 0));
+            }
+            ok(!wrong && reels > 1500 && ground > 5000, day ? "DAY: the mark, each cell in its ink on paper" : "NIGHT: the mark, each cell in its ink");
         }
-        ok(ink > 2000 && hit == ink, day ? "DAY: the mark in ink" : "NIGHT: the mark in ink");
-        ok(lit > light * 95 / 100, day ? "DAY: on paper (a disc on the dark card)" : "NIGHT: on the card's paper");
+        sw_pal = 0; sw_theme(); frames(2);
         turn1(-1); ok(REC.help == 3u, "further left: stays");
         turn1(1); ok(REC.help == 1u, "right: the words");
         turn1(1); ok(REC.help == 2u && !strcmp(REC.h_title, "MANUAL"), "right again: the manual's code");
-        turn1(1); ok(REC.help == 3u && REC.h_pic && !strcmp(REC.h_foot, "1 SEEKING THE OX"), "further right: the first ox-herding picture");
-        turn1(1); ok(REC.help == 3u && !strcmp(REC.h_foot, "2 FINDING THE TRACKS"), "and on: the second (all ten, always)");
+        turn1(1); ok(REC.help == 2u && ab_view == 1, "further right: stays");
         turn1(-1);
-        turn1(-1); ok(REC.help == 2u, "left: the code again");
-        turn1(-1);
-    }
-
-    /* the ten ox-herding pictures: past the code, all ten; the sixth the mark itself; the names round the rim */
-    {
-        static const char *const NAME[10] = {"1 SEEKING THE OX", "2 FINDING THE TRACKS", "3 SEEING THE OX", "4 CATCHING THE OX", "5 TAMING THE OX",
-                                             "6 RIDING HOME", "7 THE OX FORGOTTEN", "8 BOTH FORGOTTEN", "9 BACK TO THE SOURCE", "10 INTO THE MARKET"};
-        uint32_t k;
-        sw_day = 0; sw_theme(); sw_page = PG_ABOUT; ab_view = 0; frames(2);
-        for (int t = 0; t < 14; t++) turn1(1);
-        ok(ab_view == 11 && REC.help == 3u && !strcmp(REC.h_foot, NAME[9]), "all ten, the tenth last; no further");
-        for (k = 0; k < 10u; k++) {
-            ab_view = 2 + (int32_t)k; frames(3);
-            ok(!strcmp(REC.h_foot, NAME[k]), "each picture: its number and name");
-            {   /* round the rim: every pixel of the name between the picture (88) and the screen's edge (120), none lost */
-                static uint16_t ring[240 * 240];
-                int in = 0, out = 0, lo = 999, hi = 0;
-                memset(ring, 0, sizeof ring);
-                rec_strip_arc(ring, 0, 240, NAME[k], REC_ARC_RB, 1, 1, REC_RIM_SEMI);   /* (with its halo: the widest it draws) */
-                for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (ring[y * 240 + x]) {
-                    int d2 = (2 * x - 239) * (2 * x - 239) + (2 * y - 239) * (2 * y - 239), d = (int)fm_sqrtf((float)d2) / 2;
-                    if (d > 88 && d < 108) in++; else out++;
-                    if (y < lo) lo = y;
-                    if (y > hi) hi = y;
-                }
-                ok(in > 60 && !out && lo > 120, "the name round the bottom of the rim, inside the screen, clear of the picture");
-            }
-            if (k == 5u) ok(!REC.h_pic, "the sixth: the herdboy, the mark itself");
-            else {
-                ok(REC.h_pic == ox_buf && ox_unpack(k) == sizeof ox_buf, "unpacked whole, its bytes all used");
-                uint32_t ink = 0; for (uint32_t i = 0; i < sizeof ox_buf; i++) ink += (uint32_t)__builtin_popcount(ox_buf[i]);
-                ok(ink > 1500u && ink < 20000u, "ink on paper, not a blank");
-            }
-        }
-        { int o = 120 - MARK_ABOUT_N / 2, st = (MARK_ABOUT_N + 7) / 8, ink = 0, hit = 0;   /* drawn as the mark is */
-          ab_view = 2; frames(6); uint16_t black = swap16(SW_BLACK);
-          for (int y = 0; y < MARK_ABOUT_N; y++) for (int x = 0; x < MARK_ABOUT_N; x++)
-              if ((ox_buf[y * st + (x >> 3)] >> (x & 7)) & 1) { ink++; hit += fb[(o + y) * 240 + o + x] == black; }
-          ok(ink > 1500 && hit == ink, "the first picture drawn on the card, in ink"); }
-        for (int t = 0; t < 14; t++) turn1(-1);
-        ok(ab_view == -1 && REC.help == 3u && !REC.h_pic, "all the way left: the herdboy, as ever");
-        ab_view = 0; frames(2);
     }
 
     /* SAVE + OCT+: nothing (it put the mark on Soft Wax's record): no octave, no PRESETS */

@@ -15,7 +15,7 @@
 #define REC_HELP 108                    /* grown over the whole record: help */
 #define HELP_LINES 7
 #include "about_qr.h"
-#include "mark.h"                       /* the maker's mark: ABOUT's card (and the power-on label, boot.c) */
+#include "mark.h"                       /* the maker's mark: ABOUT, KNOB 1 left */
 #define REC_BIG 74                      /* the label grown, for a setup page's list */
 
 typedef struct {
@@ -49,8 +49,6 @@ typedef struct {
     /* help (help.c): the label grown over the whole record, a title and up to seven lines in large type; no corners */
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
     char h_foot[26];                    /* small, under them */
-    uint8_t h_name;                     /* help 3: the foot is a picture's name (REC_RIM_SEMI), not KNOB 1: BACK */
-    const uint8_t *h_pic;               /* help 3: the picture (176 x 176, one bit a pixel; 0: the mark, MARK_ABOUT) */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
     char h_title[14], h_line[HELP_LINES][18];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
@@ -141,16 +139,8 @@ static void rec_strip_text(uint16_t *px, int y0, int h, int x, int y, const char
 /* a small word under a card's or the label's lines (Theo: the cards' "1/2 >" hard to read): at twice the size where it
  * fits the circle of radius rad at that height, else bold (strokes two pixels wide, a letter each 7 px), else as it
  * was; centred on the screen, its top at y */
-/* 5 x 7 text round the bottom of a circle, reading left to right, the letters upright (their tops towards the middle),
- * its bottom row at radius rb, 11 px tall (the font's rows 0, 2, 4, 6 twice). Each screen pixel on the ring looks up
- * the one font pixel it shows (its angle, its radius), so the curve leaves no holes. Two weights (Theo 2026-12-20: one
- * style for the small words on every page, the original's thin letters but larger; the ox-herding pictures' names a
- * little stronger, halfway between the thin ones and the 14 px bold that was too much):
- *   REC_RIM_THIN: strokes one pixel, a letter each 7 px: the small words (rec_strip_foot draws them straight)
- *   REC_RIM_SEMI: strokes two pixels, a letter each 8 px: the pictures' names, round the rim */
-#define REC_ARC_RB 104                                  /* (the pictures reach 88, the screen's edge 120: the names 93 .. 104) */
+/* the small words' letters: the 5 x 7 face, 11 px tall (the font's rows 0, 2, 4, 6 twice), a letter each 7 px */
 #define REC_ARC_H 11
-enum { REC_RIM_THIN, REC_RIM_SEMI };
 static const uint8_t REC_ARC_ROW[REC_ARC_H] = {0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6};
 static float rec_atan(float z)                          /* atan, |error| < 0.0016 (0.16 px at the rim) */
 {
@@ -165,36 +155,14 @@ static int rec_arc_px(const char *s, int n, int col, int row)   /* the text's fo
     if (ch < 32u || ch > 122u) ch = '?';
     return (MO_FONT[ch - 32u][row] & (16u >> (col % 6))) != 0;
 }
-static int rec_arc_on(const char *s, int n, int x, int y, int semi)   /* the text's pixel at x along it, y down from its top */
+static int rec_arc_on(const char *s, int n, int x, int y)   /* the text's pixel at x along it, y down from its top */
 {
-    int p = semi ? 8 : 7, k, c, row;
-    if (x < 0 || y < 0 || y >= REC_ARC_H) return 0;
-    k = x / p; c = x % p; row = REC_ARC_ROW[y];
-    if (k >= n) return 0;
-    return (c < 5 && rec_arc_px(s, n, 6 * k + c, row)) || (semi && c >= 1 && c <= 5 && rec_arc_px(s, n, 6 * k + c - 1, row));
-}
-static void rec_strip_arc(uint16_t *px, int y0, int h, const char *s, int rb, uint16_t c, int grow, int semi)
-{   /* grow: the letters a pixel larger each way (the halo laid under them, so the card's dots don't run through) */
-    int n = (int)rec_slen(s), w = n ? (semi ? 8 * n - 2 : 7 * n - 2) : 0, x, y, ri = rb - REC_ARC_H - grow, ro = rb + grow;
-    float half = 0.5f * (float)w;
-    if (!n) return;
-    for (y = y0 > REC_C ? y0 : REC_C; y < y0 + h && y <= REC_C + ro; y++) {
-        float dy = (float)y + 0.5f - (float)REC_C;
-        for (x = REC_C - ro; x <= REC_C + ro; x++) {
-            float dx = (float)x + 0.5f - (float)REC_C, d2 = dx * dx + dy * dy;
-            if (d2 < (float)(ri * ri) || d2 >= (float)(ro * ro)) continue;
-            float t = rec_atan(dx / dy) * (float)rb + half;   /* along the text, at the bottom row's radius */
-            int row = (int)(fm_sqrtf(d2) - (float)(rb - REC_ARC_H) + 8.0f) - 8, col = (int)(t + 8.0f) - 8, on = 0, i, j;
-            if (t < -2.0f || t > (float)w + 2.0f) continue;
-            for (i = -grow; i <= grow && !on; i++)
-                for (j = -grow; j <= grow && !on; j++) on = rec_arc_on(s, n, col + j, row + i, semi);
-            if (on) px[(y - y0) * 240 + x] = c;
-        }
-    }
+    int c = x % 7;
+    return x >= 0 && y >= 0 && y < REC_ARC_H && c < 5 && rec_arc_px(s, n, 6 * (x / 7) + c, REC_ARC_ROW[y]);
 }
 /* the small words under a card, a label or a picture (KNOB 1: BACK, 1/2 >, DEV BUILD, KNOBS: PAGE): one style on every
  * page (Theo 2026-12-20: the three side by side were three styles; the original thin letters, only larger), straight,
- * centred, the top at y: REC_RIM_THIN's letters, 11 px tall, a letter each 7 px, on a halo of hc a pixel wider all
+ * centred, the top at y: on a halo of hc a pixel wider all
  * round (the card's dotted edge, a picture's ground kept off them) */
 static void rec_strip_foot(uint16_t *px, int y0, int h, int y, const char *s, uint16_t c, uint16_t hc)
 {
@@ -204,8 +172,8 @@ static void rec_strip_foot(uint16_t *px, int y0, int h, int y, const char *s, ui
             if (yy - y0 < 0 || yy - y0 >= h) continue;
             for (x = x0 - 1; x <= x0 + w; x++) {
                 int on = 0;
-                if (pass) on = rec_arc_on(s, n, x - x0, yy - y, REC_RIM_THIN);
-                else for (i = -1; i <= 1 && !on; i++) for (j = -1; j <= 1 && !on; j++) on = rec_arc_on(s, n, x - x0 + j, yy - y + i, REC_RIM_THIN);
+                if (pass) on = rec_arc_on(s, n, x - x0, yy - y);
+                else for (i = -1; i <= 1 && !on; i++) for (j = -1; j <= 1 && !on; j++) on = rec_arc_on(s, n, x - x0 + j, yy - y + i);
                 if (on && x >= 0 && x < 240) px[(yy - y0) * 240 + x] = pass ? c : hc;
             }
         }
@@ -467,11 +435,13 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg); 
 static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
+static void rg_mark(const Record *r, uint16_t *px, int y0, int h);
 
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
     int s, i;
     (void)frame;
+    if (r->help == 3u) { rg_mark(r, px, y0, h); return; }   /* the maker's mark: the whole screen, in every palette */
     if (r->pal < DK_RINGS) {
         const int bare = !r->lw_on && !r->help && !r->big;
         if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
@@ -487,26 +457,6 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     }
     if (r->help) {                                                  /* help: the title over a rule, the lines */
         rec_strip_text2(px, y0, h, REC_C + 1 - 6 * (int)rec_slen(r->h_title), REC_C - (r->help == 2u ? 92 : 82), r->h_title, bg);
-        if (r->help == 3u) {                                        /* the mark: the herdboy, dark on light in every look */
-            int y, x, o = REC_C - MARK_ABOUT_N / 2, st = (MARK_ABOUT_N + 7) / 8, rr = MARK_ABOUT_N / 2 + 3;
-            uint16_t dark = r->h_day ? ink : bg;
-            for (y = y0 > REC_C - rr ? y0 : REC_C - rr; y < y0 + h && y < REC_C + rr; y++) {   /* (straight into the strip's rows) */
-                uint16_t *row = px + (y - y0) * 240;
-                if (r->h_day) {                                         /* DAY: the dark card, a paper disc under the mark */
-                    int dy = 2 * (y - REC_C) + 1, sp = (int)fm_sqrtf((float)(4 * rr * rr - dy * dy)) / 2;
-                    for (x = REC_C - sp; x < REC_C + sp; x++) row[x] = bg;
-                }
-                if (y >= o && y < o + MARK_ABOUT_N) {
-                    const uint8_t *m = (r->h_pic ? r->h_pic : MARK_ABOUT) + (y - o) * st;
-                    for (x = 0; x < MARK_ABOUT_N; x++) if ((m[x >> 3] >> (x & 7)) & 1u) row[o + x] = dark;
-                }
-            }
-            if (r->h_name) {                                    /* a picture's name: round the rim (a straight line ran off the edge), */
-                rec_strip_arc(px, y0, h, r->h_foot, REC_ARC_RB, ink, 1, REC_RIM_SEMI);   /* on a clear halo */
-                rec_strip_arc(px, y0, h, r->h_foot, REC_ARC_RB, bg, 0, REC_RIM_SEMI);
-            } else rec_strip_foot(px, y0, h, REC_C + 90, r->h_foot, bg, ink);   /* (under the picture, over its ground's edge) */
-            return;
-        }
         if (r->help == 2u) {                                        /* the code: 4 px a module, dark on light in every look */
             int qx, qy, o = REC_C - 2 * ABOUT_QR_N;
             uint16_t dark = r->h_day ? ink : bg;

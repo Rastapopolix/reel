@@ -510,3 +510,22 @@ static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     if (r->corner_inv) rg_tag(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c, bg);
     else rg_text(px, y0, h, 120 - 6 * (int)rec_slen(r->corner[3]), 112, r->corner[3], c);
 }
+/* the maker's mark (ABOUT, KNOB 1 left): the herdboy riding the ox home, the ox in rings of tape from his flute, each in
+ * its reel's ink (mark.h); in DAY on paper, in MONO in one ink. The way back under it */
+static void rg_mark(const Record *r, uint16_t *px, int y0, int h)
+{
+    const uint32_t g = DK_TONE[r->day & 1u][DT_GROUND];
+    uint16_t ink[16];
+    int x, y, k;
+    for (k = 0; k < 16; k++) {
+        uint32_t c = DK_PAL[r->pal == 1u].lead[r->day & 1u][k >= 8 && k < 14 ? k - 8 : 0], o = 0;
+        int b;
+        for (b = 0; b < 24; b += 8) o |= (((c >> b & 255u) + 2u * (g >> b & 255u)) / 3u) << b;
+        ink[k] = !k || k > 13 ? dk_rgb(g, 0) : k < 8 ? rg_ink(r, k - 1, 0) : dk_rgb(o, 0);   /* (7: ACCENT) */
+    }
+    for (y = y0 / 2; y < (y0 + h) / 2; y++)
+        for (x = 0; x < MARK_N; x++) rg_cell(px, y0, h, x, y, ink[MARK[(y * MARK_N + x) >> 1] >> (x & 1 ? 4 : 0) & 15]);
+    k = 6 * (int)rec_slen(r->h_foot) - 1;
+    rg_box(px, y0, h, 60 - k / 2 - 2, 111, k + 4, 9, ink[0]);
+    rg_text(px, y0, h, 60 - k / 2, 112, r->h_foot, ink[7]);
+}
