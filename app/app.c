@@ -1235,7 +1235,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
-    REC.k_page = (uint8_t)(k0 / 4u == PG_REEL ? 0u : k0 / 4u >= PG_DRUMS && k0 / 4u <= PG_FEEL && rl_top_drums() ? 2u : 1u);   /* (MOSAIC: REEL has the chosen reel large) */
+    REC.k_page = (uint8_t)(k0 / 4u == PG_REEL ? 0u : k0 / 4u == PG_DECK || k0 / 4u == PG_MIX ? 3u : k0 / 4u >= PG_DRUMS && k0 / 4u <= PG_FEEL && rl_top_drums() ? 2u : 1u);   /* (MOSAIC: REEL has the chosen reel large) */
     if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1; REC.k_name = 1;
@@ -1416,6 +1416,7 @@ static void sw_draw(void)
             uint32_t k = sw_page * 4u + j, n;
             char v[16];
             str_cpy(REC.k_map[j], sw_knob_short(k), 8);
+            str_cpy(REC.k_label[j], sw_knob_short(k), 8); sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);   /* (MOSAIC's corners: dials) */
             n = str_len(REC.k_map[j]);
             REC.k_map[j][n++] = ' ';
             sw_val_text(k, v); v[7] = 0;

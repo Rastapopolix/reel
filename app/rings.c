@@ -115,6 +115,14 @@ static uint8_t rg_gr[16];
 static void rg_groove(void) { GrSet s; uint32_t i; gr_now(&s); for (i = 0; i < 16u; i++) rg_gr[i] = (uint8_t)gr_hits(&s, i); }
 static uint32_t rg_hits(uint32_t st) { return rg_gr[st & 15u] & 15u; }
 
+static void rg_dial(uint16_t *px, int y0, int h, int cx, int cy, int f, uint16_t c)   /* Tessera's: f 0 .. 250 */
+{
+    const float a = ((float)f * (1.0f / 250.0f) - 0.5f) * 4.712389f, sa = fm_sinf(a), ca = fm_cosf(a);
+    int x, y;
+    for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { int q = 4 * (x * x + y * y); if (q > 169 && q < 225) rg_cell(px, y0, h, cx + x, cy + y, c); }
+    for (y = 0; y <= 6; y++) rg_cell(px, y0, h, (int)((float)cx + 0.5f + (float)y * sa), (int)((float)cy + 0.5f - (float)y * ca), c);
+}
+
 /* ---- the deck ---- */
 /* where each cell of an eighth of the rings is, worked out once (3.3 KB): its angle off the axis (bits 0-7: 256 a quarter
  * turn), its ring (8-10), how far it is from the ring's line (11-13: 0 on it, 1 under a cell, 2 one and a half, 3 2.6; 4 off) */
@@ -222,34 +230,51 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         rg_tag(px, y0, h, RG_CX - 56 + 6 * sel, RG_CY - 3, c, ink[sel], bg);
     }
     if (r->dk_rec) dk_disc(px, y0, h, 121.0f, 123.0f, 35.0f, 0.0f, ink[sel]);   /* REC: the middle filled */
-    {   /* the middle: the chosen reel large, its sound under it */
+    {   /* the middle: the chosen reel large, its sound under it (REC: the same on the disc) */
         const uint8_t *g = MO_FONT['A' + sel - 32];
+        const char *t = r->dk_rec ? "REC" : r->corner2[0] ? r->corner[0] : r->corner[1];   /* (the load, while it is high) */
+        const uint16_t q = r->dk_rec ? bg : ink[sel];
         for (y = 0; y < 7; y++) for (x = 0; x < 5; x++)
-            if (g[y] & (16u >> x)) rg_box(px, y0, h, RG_CX - 5 + 2 * x, (r->dk_rec ? 54 : 50) + 2 * y, 2, 2, r->dk_rec ? bg : ink[sel]);
-        if (!r->dk_rec) rec_strip_text2(px, y0, h, 122 - 6 * (int)rec_slen(r->corner[1]), 134, r->corner[1], ink[sel]);
+            if (g[y] & (16u >> x)) rg_box(px, y0, h, RG_CX - 5 + 2 * x, (r->dk_rec ? 49 : 44) + 2 * y, 2, 2, q);
+        rg_text(px, y0, h, RG_CX + 1 - 3 * (int)rec_slen(t), r->dk_rec ? 66 : 61, t, q);
     }
 }
-static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)   /* the deck's words: the page, the tempo, the bar, what happens */
+/* the deck's corners (Theo 2026-12-25: as Soft Wax's, with Tessera's dials): the page's four knobs, a dial and its name,
+ * always. On DECK and MIX (every reel at once) a turn is seen here, the rings still there: its name inverted, its value beside it.
+ * Any other page's knob opens the page. What the corners used to say is in the middle: the sound or a word, the bars played */
+static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
 {
-    const uint16_t c = rg_ink(r, r->dk_sel, 0), d = rg_ink(r, r->dk_sel, 1);
-    int k, w = 12 * (int)rec_slen(r->corner[3]) - 2;
-    rec_strip_text2(px, y0, h, 0, 2, r->corner[0], c);
-    rec_strip_text(px, y0, h, 12 * (int)rec_slen(r->corner[0]) + 2, 9, r->corner2, c);
-    rec_strip_text2(px, y0, h, 242 - 12 * (int)rec_slen(r->tempo), 2, r->tempo, c);
-    if (r->map_on)                                      /* what the four knobs do, small, always */
-        for (k = 0; k < 4; k++) {
-            int x = k & 1 ? 239 - rec_text_w(r->k_map[k], 1) : 0, y = k < 2 ? 18 : 214;
-            rec_strip_halo(px, y0, h, x, y, r->k_map[k], 1, bg);
-            rec_strip_text(px, y0, h, x, y, r->k_map[k], d);
-        }
-    rec_strip_text2(px, y0, h, 0, 224, r->dk_count, c);
-    if (r->corner_inv && w > 0) {
-        rec_strip_box(px, y0, h, 238 - w, 222, w + 2, 18, c);
-        rec_strip_text2(px, y0, h, 240 - w, 224, r->corner[3], bg);
-    } else rec_strip_text2(px, y0, h, 240 - w, 224, r->corner[3], c);
-    if (r->corner_br2[0]) {
-        rec_strip_halo(px, y0, h, 235 - w - rec_text_w(r->corner_br2, 1), 231, r->corner_br2, 1, bg);
-        rec_strip_text(px, y0, h, 235 - w - rec_text_w(r->corner_br2, 1), 231, r->corner_br2, c);
+    const uint16_t c = rg_ink(r, r->dk_sel, 0), acc = rg_ink(r, 6, 0);
+    const char *w = r->corner[3];
+    const int now = sw_word(fm1_ms), word = w[0] && !(w[0] == 'P' && w[1] == 'L') && (now || !r->dk_rec), n = (int)rec_slen(w);
+    int k;
+    if (r->map_on || r->knobs_on) for (k = 0; k < 4; k++) {
+        const int right = k & 1, low = k > 1, on = r->knobs_on && r->k_mark == k + 1, cx = right ? 112 : 7, cy = low ? 104 : 17;
+        const int tx = right ? 121 - 6 * (int)rec_slen(r->k_label[k]) : 0, ty = low ? 113 : 1;
+        if (!r->k_label[k][0]) continue;
+        if (on) {
+            char t[12];
+            int vw, vx;
+            (void)rg_short(r->k_val[k], t);
+            vw = 6 * (int)rec_slen(t); vx = right ? cx - 9 - vw : cx + 11;
+            rg_tag(px, y0, h, right ? tx - 1 : 1, ty - low, r->k_label[k], acc, bg);
+            rg_box(px, y0, h, vx - 2, cy - 5, vw + 3, 11, bg);
+            rg_text(px, y0, h, vx, cy - 3, t, acc);
+        } else rg_text(px, y0, h, tx, ty, r->k_label[k], c);
+        rg_dial(px, y0, h, cx, cy, r->k_f[k], on ? acc : c);
+    }
+    if (word) {                                         /* what just happened, or MUTED: over the sound */
+        rg_box(px, y0, h, RG_CX - 3 * n - 2, 59, 6 * n + 5, 11, bg);
+        rg_tag(px, y0, h, RG_CX + 1 - 3 * n, 61, w, c, bg);
+    }
+    if (now && r->corner_br2[0]) {                      /* .. and its second line (a palette, PAGE TIME) */
+        const int m = (int)rec_slen(r->corner_br2);
+        rg_box(px, y0, h, RG_CX - 3 * m - 1, 70, 6 * m + 3, 10, bg);
+        rg_text(px, y0, h, RG_CX + 1 - 3 * m, 71, r->corner_br2, c);
+    } else if (!r->dk_rec) {                            /* the bars played, inverted while a MIDI clock is followed; stopped: the tempo */
+        const char *t = r->rg_run ? r->dk_count : r->tempo;
+        const int x = RG_CX + 1 - 3 * (int)rec_slen(t);
+        if (sw_sync) rg_tag(px, y0, h, x, 71, t, c, bg); else rg_text(px, y0, h, x, 71, t, rg_ink(r, r->dk_sel, 1));
     }
 }
 
@@ -330,7 +355,7 @@ static void rg_tape(const Record *r, uint16_t *px, int y0, int h, uint32_t s, in
 static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int rec, uint16_t bg)   /* the page, the reel (6: the pulse) and its sound */
 {
     const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
-    int k, x, y;
+    int k, x;
     if (y0 < 104) {
         char rl[2] = {(char)('A' + sel), 0}, nm[8];
         const char *t = !r->knobs_on ? r->corner[0] : r->k_name ? r->k_tabs[0] : r->k_tabs[r->k_tab_on];   /* (the pulse at rest: no dials) */
@@ -347,12 +372,9 @@ static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int re
         for (k = 0; k < 4 && r->knobs_on; k++) {        /* the four knobs */
             const int cx = 15 + 30 * k, on = r->k_mark == k + 1, tx = cx - 3 * (int)rec_slen(r->k_label[k]) + 1;
             const uint16_t kc = on ? acc : c;
-            float a = ((float)r->k_f[k] * (1.0f / 250.0f) - 0.5f) * 4.712389f, sa, ca;
             if (!r->k_label[k][0] && !r->k_val[k][0]) continue;   /* (an empty place) */
             if (on) rg_tag(px, y0, h, tx, 12, r->k_label[k], acc, bg); else rg_text(px, y0, h, tx, 12, r->k_label[k], d);
-            for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) { int q = 4 * (x * x + y * y); if (q > 169 && q < 225) rg_cell(px, y0, h, cx + x, 28 + y, kc); }
-            sa = fm_sinf(a); ca = fm_cosf(a);
-            for (y = 0; y <= 6; y++) rg_cell(px, y0, h, (int)((float)cx + 0.5f + (float)y * sa), (int)(28.5f - (float)y * ca), kc);
+            rg_dial(px, y0, h, cx, 28, r->k_f[k], kc);
             rg_mid(px, y0, h, 2 * cx, 39, r->k_val[k], kc);
         }
         for (x = 0; x < RG_N && r->knobs_on; x += 2) rg_cell(px, y0, h, x, 50, d);

@@ -105,6 +105,13 @@ int main(void)
     ok(!REC.knobs_on, "the deck again");
     {   double a = frame_us(0), b = frame_us(1), c; REC.knobs_on = 1; REC.k_page = 0; c = frame_us(0); REC.k_page = 1; { double d = frame_us(0); REC.knobs_on = 0;
         printf("  a frame on this PC, six full reels: rings %.0f us, REEL %.0f, six strips %.0f; the old deck %.0f\n", a, c, d, b); } }
+    {   /* the corners: a dial each at rest; on DECK a turn is seen there, the rings still drawn; another page's opens it */
+        const uint16_t w = ink(6);
+        fill(4, 24, 0); knob[K_RL_RING] = 0; sw_page = PG_DECK; run(12000);
+        #define DIAL(x, y) count(ink(0), 2 * (x) - 15, 2 * (y) - 15, 2 * (x) + 16, 2 * (y) + 16)
+        ok(!REC.knobs_on && DIAL(7, 17) > 120u && DIAL(112, 17) > 120u && DIAL(7, 104) > 120u && DIAL(112, 104) > 120u && !count(w, 0, 0, 240, 240), "a dial in every corner");
+        turn(2, 3); run(60); ok(REC.knobs_on && REC.k_mark == 2 && count(w, 170, 0, 240, 52) > 200u && !count(w, 0, 60, 240, 240) && count(ink(5), 60, 60, 180, 190) > 40u, "DECK: the turn in its corner, the rings there");
+        sw_page = PG_VOICE; run(12000); turn(2, 1); run(60); ok(REC.k_page == 1 && !count(ink(0), 0, 190, 4, 216), "VOICE: its page opens"); }
     {   /* PULSE and STEPS: the pulse's own, white; every place where it is; the rows take the dials' room at rest */
         const uint16_t w = ink(6);
         fill(0, 24, 0); for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
