@@ -98,7 +98,7 @@ static void scramble(uint32_t seed)                     /* every knob turned som
         RlReel *r = &rl_reel[i];
         if (rnd() % 5u == 0u) continue;
         r->len = (uint16_t)(1u + rnd() % RL_TICKS); r->age = (uint16_t)(rnd() % 65000u); r->level = rnd() % 21u; r->pan = rnd() % 21u;
-        r->speed = rnd() % RL_SPEEDS; r->drift = rnd() % 21u; r->wear = rnd() % 21u; r->sound = rnd() % RS_COUNT; r->flags = rnd() & RLF_ALL;
+        r->speed = rnd() % RL_SPEEDS; r->drift = rnd() % 21u; r->wear = rnd() % 21u; r->sound = rnd() % RS_COUNT; r->flags = rnd() & RLF_ALL; r->arp = (uint8_t)(rnd() % RL_ARPS | rnd() % AO_COUNT << 4);
         r->tone = rnd() % 21u; r->att = rnd() % 21u; r->rel = rnd() % 21u; r->echo = rnd() % 21u; r->rev = rnd() % 21u;
         for (k = rnd() % 30u; k; k--) (void)rl_add(i, rnd() % r->len, 1u + rnd() % RL_TICKS, rnd() & 127u, rnd() % (RL_VEL + 1u));
     }

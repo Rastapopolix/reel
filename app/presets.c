@@ -30,6 +30,7 @@
  *     0  PS_TAG, how many settings (RL_ORDER's first n), 0, 0
  *     4  each reel's voice (the tape's, here for the room): TONE, ATTACK, RELEASE, ECHO SEND, REVERB SEND (5 B, six reels)
  *    34  CLICK and its level (its mode | (level + 1) << 2; 0: a slot from before it), 35 free (0)
+ *    36  each reel's REEL ARP (RlReel.arp; 0: OFF), 42 free (0)
  *    50  the macros' targets (K_ID), 78 their depths (int8)
  *   106  the pulse: 64 places of 18 bits (note 7, length - 1 4, velocity 0 .. 20 5, 1: a chord on it, 1 free), 250 free
  *   256  the settings: a byte each, in RL_ORDER's order (room for PS_N)
@@ -56,6 +57,7 @@ _Static_assert(PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN <= PR_LOG, "MAIN's
 #define PS_TAG_OLD 0x52u                                /* (Soft Wax's pages, the chord voice) */
 #define PS_VC 4u                                        /* the reels' voices */
 #define PS_CLICK 34u
+#define PS_ARP 36u
 #define PS_MCT 50u
 #define PS_MCD 78u
 #define PS_LP 106u
@@ -80,7 +82,7 @@ static const uint8_t RL_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
     149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
-    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 15 B free at 35) */
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 8 B free at 42) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -217,6 +219,7 @@ static void pr_pack_tape(uint8_t *s)                    /* the tape: s[PR_SND_LE
         n += m;
         h = s + PS_VC + 5u * i;
         h[0] = r->tone; h[1] = r->att; h[2] = r->rel; h[3] = r->echo; h[4] = r->rev;
+        s[PS_ARP + i] = r->arp;
     }
     for (i = 0; i < n && i < total; i++) {
         const RlNote *e = &rl_note[i];
@@ -284,7 +287,8 @@ static void pr_unpack_tape(const uint8_t *s)            /* the tape, every value
         r->speed = h[7] < RL_SPEEDS ? h[7] : RL_SPEED0; r->drift = h[8] > 20u ? 20u : h[8];
         r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_SOUNDS ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
         if (r->sound == RS_DRUMS && !r->len) r->sound = RS_PAD;   /* (a groove always has its loop) */
-        if (s[0] == PS_TAG) { r->tone = c[0] > 20u ? 20u : c[0]; r->att = c[1] > 20u ? 20u : c[1]; r->rel = c[2] > 20u ? 20u : c[2]; r->echo = c[3] > 20u ? 20u : c[3]; r->rev = c[4] > 20u ? 20u : c[4]; }
+        if (s[0] == PS_TAG) { r->tone = c[0] > 20u ? 20u : c[0]; r->att = c[1] > 20u ? 20u : c[1]; r->rel = c[2] > 20u ? 20u : c[2]; r->echo = c[3] > 20u ? 20u : c[3]; r->rev = c[4] > 20u ? 20u : c[4];
+            if ((s[PS_ARP + i] & 15u) < RL_ARPS && s[PS_ARP + i] >> 4 < AO_COUNT) r->arp = s[PS_ARP + i]; }
         for (k = 0; k < m && n < RL_NOTES; k++, n++) {  /* (its notes: read in order, any out of the loop left out) */
             const uint8_t *q = s + PS_NOTE + PS_NOTE_LEN * n;
             uint32_t lo = pr_r32(q), at = lo & 0xFFFu, nl = lo >> 12 & 0xFFFu;

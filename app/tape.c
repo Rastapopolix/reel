@@ -19,6 +19,10 @@
 #define RL_AGE_MAX 0xFFFFu
 enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_REV = 8, RLF_QU = 48, RLF_ALL = 63 };   /* (REV: DIRECTION, it plays backwards; QU: QUANTISE, two bits, RL_Q's) */
 static const uint8_t RL_Q[4] = {0, RL_TPB / 4u, RL_TPB / 2u, RL_TPB};   /* QUANTISE: OFF, 1/16, 1/8, 1/4, in ticks */
+/* REEL ARP (kept by number: new ones at the end): the step, in ticks, OFF, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; the orders */
+#define RL_ARPS 7u
+static const uint8_t RL_ARP[RL_ARPS] = {0, 24, 12, 8, 6, 4, 3};
+enum { AO_UP, AO_DOWN, AO_UPDOWN, AO_PLAYED, AO_RANDOM, AO_COUNT };
 static const uint8_t RL_LEN[RL_REELS] = {13, 17, 19, 23, 29, 31};   /* the ODD lengths, in beats: a reel's own (A .. F), primes so none line up */
 
 typedef struct { uint16_t at, len; uint8_t note, vel; } RlNote;  /* at: from the loop's start; len: held; note: MIDI */
@@ -29,6 +33,7 @@ typedef struct {
     uint8_t level, pan, speed, drift, wear, sound;      /* 0 .. 20; 0 .. 20 (10 the middle); RL_SPEEDS; 0 .. 20; 0 .. 20; RS_* */
     uint8_t flags;                                      /* RLF_* */
     uint8_t tone, att, rel, echo, rev;                  /* its voice (EDIT) and sends (REEL 3): 0 .. 20 each */
+    uint8_t arp;                                        /* REEL ARP: its rate (RL_ARP's) | its order (AO_*) << 4 */
 } RlReel;
 
 static RlReel rl_reel[RL_REELS] REC_POOL;
@@ -57,7 +62,7 @@ static void rl_voice0(RlReel *r) { r->tone = RL_TONE0; r->att = RL_ATT0; r->rel 
 static void rl_blank(RlReel *r)                         /* an empty reel, its settings as at power-on */
 {
     r->len = 0; r->age = 0; r->n = 0;
-    r->level = 16; r->pan = RL_MID; r->speed = RL_SPEED0; r->drift = 0; r->wear = 0; r->sound = RS_PAD; r->flags = 0;
+    r->level = 16; r->pan = RL_MID; r->speed = RL_SPEED0; r->drift = 0; r->wear = 0; r->sound = RS_PAD; r->flags = 0; r->arp = 0;
     rl_voice0(r);
 }
 static void rl_clear(void)                              /* all six empty */
@@ -75,6 +80,41 @@ static uint32_t rl_q_at(const RlReel *r, uint32_t at)
     if (!q || !r->len) return at;
     g = (at + q / 2u) / q * q;
     return g >= r->len || (g < at && (uint32_t)r->len - at < at - g) ? 0u : g;   /* (nearest the end: the splice, the next pass) */
+}
+static uint32_t rl_arp(const RlReel *r) { return RL_ARP[(r->arp & 15u) % RL_ARPS]; }   /* its step in ticks; 0: OFF */
+/* REEL ARP (Theo 2026-12-26: "held only for as long as the note is there on the reel"): the notes that sound together on a reel
+ * play one at a time instead, a step each, for as long as they are held on the tape. The steps are the loop's, from its splice.
+ * A note takes the steps from the one nearest its start until it is let go: one at least. Its first step; *span: how long */
+static uint32_t rl_arp_at(const RlReel *r, const RlNote *e, uint32_t g, uint32_t *span)
+{
+    uint32_t s = (rl_q_at(r, e->at) + g / 2u) / g * g;
+    *span = e->len < g ? g : e->len;
+    return s >= r->len ? 0u : s;
+}
+/* the note of the step at tick p (a multiple of g) on reel r, notes from first: its place among them, -1: none held. n: a
+ * random number (RANDOM). The count starts again at each new note, so a loop plays the same every pass */
+static int rl_arp_pick(const RlReel *r, uint32_t first, uint32_t p, uint32_t g, uint32_t rnd)
+{
+    uint32_t k, j, n = 0, c = 0xFFFFFFFFu, o = r->arp >> 4;
+    uint8_t held[16];
+    for (k = 0; k < r->n && first + k < RL_NOTES; k++) {
+        const RlNote *e = &rl_note[first + k];
+        uint32_t span, s = rl_arp_at(r, e, g, &span), in = p >= s ? p - s : p + r->len - s;
+        if (r->flags & RLF_REV) {                       /* (backwards: its span's mirror) */
+            s = ((uint32_t)r->len * 2u - s - span % r->len) % r->len; s = (s + g / 2u) / g * g; if (s >= r->len) s = 0;
+            in = p >= s ? p - s : p + r->len - s;
+        }
+        if (in >= span) continue;
+        if (in / g < c) c = in / g;
+        for (j = 0; j < n && rl_note[first + held[j]].note != e->note; j++) {}   /* (a pitch held twice: once) */
+        if (j < n || n >= sizeof held) continue;
+        for (j = n++; j && o != AO_PLAYED && rl_note[first + held[j - 1u]].note > e->note; j--) held[j] = held[j - 1u];
+        held[j] = (uint8_t)k;
+    }
+    if (!n) return -1;
+    if (o == AO_UPDOWN && n > 2u) { c %= 2u * n - 2u; if (c >= n) c = 2u * n - 2u - c; }
+    else c = o == AO_RANDOM ? rnd % n : c % n;
+    return held[o == AO_DOWN ? n - 1u - c : c];
 }
 static uint32_t rl_first(uint32_t r)                    /* reel r's first note's place in the store */
 {
@@ -118,7 +158,7 @@ static int rl_at_head(uint32_t r)                      /* the place in reel r's 
     return -1;
 }
 /* reel r's tape taken off: no loop, no notes, new again, at the speed it is played. What belongs to the reel and not
- * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends, WEAR, DIRECTION and QUANTISE, so the next loop on it sounds as you set it */
+ * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends, WEAR, DIRECTION, QUANTISE and ARP, so the next loop on it sounds as you set it */
 static void rl_erase(uint32_t r)
 {
     RlReel *e = &rl_reel[r % RL_REELS];

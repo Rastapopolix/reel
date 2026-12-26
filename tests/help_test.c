@@ -47,8 +47,8 @@ int main(void)
     turn(4, -1); CHECK(sw_page == PG_SPACE, "any knob, either way"); up(2); CHECK(sw_page == PG_SPACE, "let go: there");
     sw_page = PG_DECK; frames(1);
     sw_page = PG_REEL; frames(1); down(PB_ID[PB_ARP]); frames(30); CHECK(REC.big && !REC.help && REC.b_inv && !REC.b_title[0] && !strcmp(REC.b_line[0], "REEL") && !strcmp(REC.b_line[2], "REEL 3"), "ARP held: its pages, no title");
-    select_by(1); CHECK(sw_page == PG_REEL2 && !strcmp(REC.b_line[REC.b_sel], "REEL 2"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_REEL3, "and no further");
-    select_by(-1); up(PB_ID[PB_ARP]); CHECK(sw_page == PG_REEL2, "let go: there");
+    select_by(1); CHECK(sw_page == PG_REEL2 && !strcmp(REC.b_line[REC.b_sel], "REEL 2"), "SELECT: among them"); select_by(9); CHECK(sw_page == PG_REELARP, "and no further");
+    select_by(-1); up(PB_ID[PB_ARP]); CHECK(sw_page == PG_REEL3, "let go: there");
     down(7); frames(30); select_by(-5); CHECK(sw_page == PG_PERFORM, "GLO's first"); up(7); down(1); turn(4, 1); CHECK(!strcmp(REC.h_title, "DEPTH"), "PERFORM's help"); up(1);
     down(9); frames(40); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD"), "SAVE held: what it does");
     CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && !strcmp(REC.h_line[1], "ERASE: INIT") && !strcmp(REC.h_line[2], "GLO, OCT+: LOOK") && !strcmp(REC.h_line[4], "SEL: PAGE TIME") && !strcmp(REC.h_line[6], "PLAY: BRAKE") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[6], REC.h_foot);

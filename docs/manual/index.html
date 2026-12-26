@@ -64,6 +64,7 @@ header.top button:hover, header.top button:focus-visible { background: var(--yel
 :root.day img[src$="/screen-rec.png"] { content: url("../img/screen-rec-day.png"); }
 :root.day img[src$="/screen-reel2.png"] { content: url("../img/screen-reel2-day.png"); }
 :root.day img[src$="/screen-reel3.png"] { content: url("../img/screen-reel3-day.png"); }
+:root.day img[src$="/screen-reelarp.png"] { content: url("../img/screen-reelarp-day.png"); }
 :root.day img[src$="/screen-ring.png"] { content: url("../img/screen-ring-day.png"); }
 :root.day img[src$="/screen-steps.png"] { content: url("../img/screen-steps-day.png"); }
 :root.day img[src$="/screen-worn.png"] { content: url("../img/screen-worn-day.png"); }
@@ -269,7 +270,7 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <tr><td><b>PRESETS</b></td><td>The SOUND of the reel at the top, from any page. VOICE's four dials show with it: turn one of KNOBS 1 to 4 while they are up and you are on VOICE.</td></tr>
 <tr><td><b>MASTER</b></td><td>Volume.</td></tr>
 <tr><td><b>HOME</b></td><td>DECK, MIX, MIX A-D, MIX E-F: the whole deck, and the levels</td></tr>
-<tr><td><b>ARP</b></td><td>REEL, REEL 2, REEL 3: the reel at the top</td></tr>
+<tr><td><b>ARP</b></td><td>REEL, REEL 2, REEL 3, REEL ARP: the reel at the top</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL</td></tr>
 <tr><td><b>ENV</b></td><td>WEAR, AGEING: how it wears (ATTACK and RELEASE are on EDIT)</td></tr>
 <tr><td><b>LFO</b></td><td>SWAY: slow movement on every reel</td></tr>
@@ -352,6 +353,14 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <h4 id="quantise">QUANTISE</h4>
 <p>A reel plays what you played, as you played it, until you turn its QUANTISE. Each reel has its own, so one tight loop can run under five loose ones.</p>
 <ul><li><b>After recording:</b> turn it and the notes move to the grid as they play. The tape keeps them where you played them, so OFF is your playing again. With PLAY stopped, the tape shows them as played, where HEAD finds them.</li><li><b>Before recording:</b> set it first, then play. <b>REC</b> and <b>ADD</b> start the loop on the pulse's own grid, so a first note a little early or late doesn't put the whole loop out. You hear each key as you press it; the tape plays it on the grid from the next pass. If ADD puts your phrase on another reel, QUANTISE goes with it.</li><li>The grid is the loop's, from its splice. With REEL SPEED at NORMAL, DRIFT off and a loop of whole beats it stays in step with the pulse and the other reels. At another speed, or drifting, the loop is even in itself and slides.</li><li>It moves where notes start, not how long they last. Two of the same note on one place sound once. On a REVERSE reel, it is each note's end, its loudest, that lands on the grid.</li><li>ERASE keeps it, TWIN copies it, and a preset saves it. It does nothing to a DRUMS reel, which is on the grid already.</li></ul>
+<h3 id="arp-a-fourth-time-reel-arp">ARP a fourth time: REEL ARP</h3>
+<p class="shot"><img class="pix" src="../img/screen-reelarp.png" alt="The REEL ARP page: ARP at 1/8 and ORDR on UP"></p>
+<p>Notes held together on the reel play one at a time, for as long as they are held on the tape. When a note's length runs out it leaves the arpeggio, and when the last one ends it stops. The tape isn't changed: OFF, and the chord is back.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>REEL ARP</td><td>OFF, or a note every 1/4, 1/8, 1/8T, 1/16, 1/16T or 1/32 (T: triplets).</td></tr>
+<tr><td>2</td><td>ARP ORDER</td><td>UP, DOWN, UP DOWN, PLAYED (as the notes went on the tape) or RANDOM.</td></tr></table></div>
+<ul><li>Play a long chord, ADD it, then turn REEL ARP. Each reel has its own, so several can run at different rates.</li><li>The steps are the loop's, from its splice, and the reel's SPEED moves them too. The count starts again when a new note comes in, so a loop goes the same way every pass (but RANDOM). A very short note still gets one step.</li><li>It suits BELL, FM and SINE. With a slow ATTACK, each note opens in under half a step, so it can be heard. A shorter RELEASE keeps the notes apart.</li><li>You hear it from the tape, not from the keys. If you record with it on, it starts on the next pass.</li><li>MIDI, crow, Just Friends and W/ get the arpeggio too. ERASE keeps the setting, TWIN copies it, ADD takes it along to another reel, and a preset saves it. It does nothing to a DRUMS reel.</li></ul>
 <h3 id="edit-voice">EDIT: VOICE</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
