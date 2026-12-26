@@ -57,7 +57,8 @@ header.top button:hover, header.top button:focus-visible { background: var(--yel
 
 .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 88px; }
 .hero .reels { flex: 0 1 420px; max-width: 100%; }
-.hero .reels img { width: 100%; height: auto; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.hero .reels img, .hero .reels canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.hero .reels button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }   /* (hero.js: the reels turning; a press stops them) */
 .hero .text { flex: 1 1 300px; }
 .tag { font: 16px/1 var(--px); color: var(--tag); }
 .hero h1 { font: 72px/1 var(--px); margin: 16px 0 24px; }
@@ -178,5 +179,6 @@ footer .credit p { max-width: 48ch; margin: 16px 0 0; }
 
 </div>
 <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<script src="hero.js" defer></script>
 </body>
 </html>
