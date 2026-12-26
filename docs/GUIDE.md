@@ -463,7 +463,7 @@ run under five loose ones.
 
 ### DRUMS: a groove on a reel
 
-<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: BANK, DRX, DRY and DDEN, and the groove on the tape, a lane each for hats, percussion, snare and kick"></p>
+<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: BANK, X, Y and DDEN, and the groove on the tape, a lane each for hats, percussion, snare and kick"></p>
 
 There are no drums in Reel until you ask for them. Turn a reel's SOUND all the way right to **DRUMS** and that reel plays a groove
 instead of notes, with its own quiet kit. Turn SOUND back and it is gone, and the reel's notes play again.

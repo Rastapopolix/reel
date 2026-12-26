@@ -454,7 +454,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "MODE", "SCAL", "KEY", "TRNS",
     "CHRD", "SPRD", "INV", "NUM",
     "USND", "UREV", "UCUT", "",
-    "BANK", "DRX", "DRY", "DDEN",
+    "BANK", "X", "Y", "DDEN",
     "KICK", "SNAR", "HATS", "PERC",
     "KKLV", "SNLV", "HTLV", "PCLV",
     "", "SNSD", "HTSD", "PCSD",
