@@ -5,6 +5,8 @@
 static const char *const HELP[K_COUNT] = {
     /* DECK */ "Every reel's speed at once, as the deck's: pitch and time. The keys stay as they are.", "Opens or darkens every reel's TONE.", "How much goes into the echoes, from every reel and the keys.", "How loud the reverb is.",
     /* MIX */ "All six reels' level.", "The pulse's level: the short loop under the reels.", "The level of the notes you play.", "How loud the computer's sound is as it comes in over USB.",
+    /* MIX A-D */ "How loud reel A plays, whichever reel is at the top.", "How loud reel B plays.", "How loud reel C plays.", "How loud reel D plays.",
+    /* MIX E-F */ "How loud reel E plays.", "How loud reel F plays.", "The pulse's level, as on MIX.", "The level of the notes you play, as on MIX.",
     /* REEL */ "How loud the top reel plays.", "Turns that reel's tape past the head. Stopped: picks the place to write. Playing: slips the loop against the others.", "The note at the head. Turned from NONE: a note there. Back to NONE: gone.", "How long the note at the head is held, in 16ths.",
     /* REEL 2 */ "The top reel's speed, as a tape's: pitch and time together. HALF, an octave down and twice as long; DOUBLE, up and half.", "Runs the reel a little fast, up to 1 %, so it slides against the others.", "The top reel's loop, in beats. Its notes stretch or squeeze with it.", "REVERSE: the reel plays backwards, each note swelling in over its RELEASE and stopping short, as a tape turned round.",
     /* REEL 3 */ "Where the reel sits, left to right.", "How much of the reel goes into the echoes. ECHO on DECK turns them all.", "How much of the reel goes into the reverb.", "Moves the reel's notes to 16ths, 8ths or beats as they play. OFF: as you played them.",
@@ -16,6 +18,7 @@ static const char *const HELP[K_COUNT] = {
     /* SPACE */ "How long the reverb lasts.", "How big the room is.", "How fast the room's top end dies away. More: darker.", "Widens the reels and keys with a slow chorus.",
     /* TAPE */ "The deck's slow pitch sway, on everything: once a bar, still when stopped.", "The deck's fast pitch shake, on everything.", "Tape hiss under everything.", "Drives the whole mix into the tape: warmer and thicker.",
     /* REC */ "The tempo. The reels, the pulse and the echoes follow it.", "How long an empty reel's loop is. ODD: its own. BEATS: as you play, to the next beat. FREE: just as you play.", "How much faster TWIN's copy runs than its reel.", "Where notes land when you record the pulse. A reel has its own, on REEL 3.",
+    /* CLICK */ "A beat to play to. REC: only while you record. ON: whenever PLAY runs. It never goes on a reel.", "How loud the click is.", "", "",
     /* AUTO */ "Reel makes loops by itself while PLAY runs, from SCALE and KEY.", "How often a new loop comes, in bars.", "How many notes each new loop has.", "How many octaves they spread over.",
     /* AUTO 2 */ "RANDOM: notes of the scale. WALK: a line, note to note. REPLY: your last phrase, changed.", "How far WALK steps from note to note, and how much REPLY changes. 0: as you played it.", "", "",
     /* PULSE */ "The pulse's sound.", "How long the pulse is.", "Moves the pulse up or down, in semitones.", "Turn right twice to empty the pulse. UNDO brings it back.",
@@ -40,7 +43,7 @@ static const char *const HELP[K_COUNT] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL REELS\nSEL: PAGE TIME\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST";   /* (two cards: SELECT turns to the second) */
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nERASE: INIT\nGLO, OCT+: LOOK\nFREEZE: ALL REELS\nSEL: PAGE TIME\nARP: AUTO\nPLAY: BRAKE\nOCT-: UNDO\nMIDI CC: LEARN\nSEQ: USB HOST\nLOOP: TRIM";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
  * how many cards it takes, 0 if a word is wider than its line. Turning on (the same knob, or SELECT on SAVE's card)

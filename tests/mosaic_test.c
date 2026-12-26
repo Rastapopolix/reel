@@ -98,15 +98,15 @@ int main(void)
     ok(n == 6u && REC.k_page, "REEL 2: all six strips, each on its row");
     /* ATTACK and RELEASE stay what the screen says they are (Theo 2026-12-25: it went to another setting) */
     sw_page = PG_DECK; sw_turned = 0; run(9000); press(4); run(100);
-    ok(sw_page == PG_VOICE && REC.knobs_on && REC.k_tab_n == 3 && !REC.k_tab_on, "ENV: ATTACK and RELEASE first, then WEAR and AGEING");
-    turn(3, 2); run(60); ok(REC.k_mark == 3 && !strcmp(REC.k_tabs[1], "ATTACK") && !strcmp(REC.k_label[2], "ATK"), "KNOB 3: ATTACK");
+    ok(sw_page == PG_WEAR && REC.knobs_on && REC.k_tab_n == 2 && !REC.k_tab_on, "ENV: WEAR, then AGEING (VOICE is EDIT's alone)");
+    press(6); run(100); ok(sw_page == PG_VOICE, "EDIT: VOICE"); turn(3, 2); run(60); ok(REC.k_mark == 3 && !strcmp(REC.k_tabs[1], "ATTACK") && !strcmp(REC.k_label[2], "ATK"), "KNOB 3: ATTACK");
     n = knob[K_RL_RING]; fm1_in.enc_steps[1] += 1; run(60); ok(knob[K_RL_RING] == (n + 1u) % 6u, "ALGORITHM right: the next letter"); fm1_in.enc_steps[1] -= 1; run(60); ok(knob[K_RL_RING] == n, "left: the one before");
     rl_ring_turn(1); run(60); ok(!strncmp(REC.k_tabs[0], "REEL ", 5), "ALGORITHM turned: the reel named");
     turn(4, 1); run(60); ok(REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "KNOB 4 straight after: RELEASE, not the reel's sound");
     n = knob[K_FEEDBACK]; sw_cc_knob[K_FEEDBACK] = 100; run(60); ok(knob[K_FEEDBACK] != n && REC.k_mark == 4 && !strcmp(REC.k_tabs[1], "RELEASE"), "a CC meanwhile: its setting moves, the screen stays");
     run(3000); sw_cc_knob[K_FEEDBACK] = 60; run(60); ok(!strcmp(REC.k_tabs[1], "FEEDBACK"), "a CC with no hand on a knob: shown as before");
-    press(4); run(60); ok(sw_page == PG_WEAR, "ENV again: WEAR"); press(6); run(60); ok(sw_page == PG_VOICE && REC.k_tab_n == 1, "EDIT: the same page, its own"); press(4); run(60); ok(sw_page == PG_WEAR, "ENV from there: where it was");
-    fm1_in.enc_steps[0] -= 1; run(60); ok(sw_page == PG_VOICE, "SELECT: among ENV's");
+    press(4); run(60); ok(sw_page == PG_WEAR, "ENV: WEAR at once"); press(4); run(60); ok(sw_page == PG_AGEING, "again: AGEING"); press(6); run(60); ok(sw_page == PG_VOICE && REC.k_tab_n == 1, "EDIT: VOICE"); press(4); run(60); ok(sw_page == PG_AGEING, "ENV from there: where it was");
+    fm1_in.enc_steps[0] -= 1; run(60); ok(sw_page == PG_WEAR, "SELECT: among ENV's");
     /* SOUND's own knob shows VOICE's dials on any page: KNOB 1-4 then turn those (Theo 2026-12-26: ATTACK turned DECK's ECHO) */
     for (i = 0; i < 4u; i++) {
         static const uint32_t PG[] = {PG_DECK, PG_SPACE, PG_FADERS, PG_ABOUT};
