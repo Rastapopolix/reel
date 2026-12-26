@@ -44,8 +44,8 @@ There are two ways to turn:
 
 Everything in the design is in the test builds: the deck, recording (at the reel's own length or as played), ADD,
 TWIN, FREEZE and ERASE, speed and drift, wear and how it sounds, a slow sway round the ring, AUTO, a sound per reel, the
-pulse, five performance macros, undo, ten built-in presets, MIDI in and out. It now needs playing on the FM-1: the voice
-load with six full reels and how the screen keeps up. [The guide](docs/GUIDE.md) describes it all.
+pulse, five performance macros, undo, ten built-in presets, MIDI in and out. It has been
+played on an FM-1 with all six reels full, and it held up. [The guide](docs/GUIDE.md) describes it all.
 
 ## Where it comes from
 
