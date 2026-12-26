@@ -140,7 +140,8 @@ page uses Tessera installer's update code (fm1ota.js, fm1pkg.js).</footer>
 import { Updater, TESSERA_LOADER, STOCK_LOADER } from "./fm1ota.js";
 import { Package, productOf, logicalImage } from "./fm1pkg.js";
 
-const REEL = "FM-1_382";
+const REEL = "FM-1_733";
+const OLD = "FM-1_382";                             /* Reel until 2026-12-26, and Soft Wax: only its answers tell which */
 
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
@@ -211,6 +212,7 @@ drawReels(null);
 function check(raw) {
   new Package(raw);
   const id = productOf(raw);
+  if (id === OLD) throw new Error("this file is Soft Wax, or a Reel from before 26 December 2026. Use the newest Reel, or Tessera's installer for this file");
   if (id !== REEL) throw new Error(`this file is ${JSON.stringify(id)}, not Reel (${REEL})`);
   let ok = false;
   for (let i = raw.indexOf(LOADER_MARK[0]); i >= 0 && !ok; i = raw.indexOf(LOADER_MARK[0], i + 1))
@@ -305,7 +307,7 @@ async function findReel() {
   let midi;
   try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
   catch (_) { throw new Error("The browser refused MIDI access. Allow it (the icon in the address bar) and try again."); }
-  const up = new Updater(midi, log), d = await up.find((id) => id.text === REEL);
+  const up = new Updater(midi, log), d = await up.find((id) => id.text === REEL) || await up.find((id) => id.text === OLD);
   if (d) return d;
   const busy = (up.scan && up.scan.busy) || [];
   throw new Error(busy.length ? ERR.busy : "No FM-1 running Reel found. Connect it by USB, switch it on and try again.");
@@ -324,7 +326,7 @@ $("bk-go").addEventListener("click", async () => {
     sayP("Looking for Reel..."); d = await findReel();
     d.link.drain(); d.link.send([...HDR, 0x01, 0xF7]);
     const head = await answer(d.link, 0x10);
-    if (!head) throw new Error("The FM-1 didn't answer. Is it on the newest build?");
+    if (!head) throw new Error(d.id.text === OLD ? "This FM-1 runs Soft Wax, or a Reel too old to back up." : "The FM-1 didn't answer. Is it on the newest build?");
     const n = num(head);
     if (!n) throw new Error("No presets saved on this FM-1 yet: nothing to back up.");
     const chunks = [];
