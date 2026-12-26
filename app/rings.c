@@ -44,7 +44,7 @@ static int rg_short(const char *v, char *o)
 {
     static const char *const W[][2] = {
         {"NORMAL", "NORM"}, {"DOUBLE", "DBL"}, {"AS SET", "SET"}, {"FORWARD", "FWD"}, {"REVERSE", "REV"}, {"FILTER", "FILT"}, {"ORGAN", "ORGN"},
-        {"FROZEN", "FRZN"}, {"IN STEP", "STEP"}, {"RANDOM", "RAND"}, {"REPLY", "RPLY"}, {"DRUMS", "DRUM"}, {"AMBIENT", "AMBI"}, {"DOWNTEMPO", "DOWN"}, {"HALFTIME", "HALF"}, {"MINIMAL", "MINI"}, {"GAMELAN", "GAML"}, {"MOTORIK", "MOTR"},
+        {"FROZEN", "FRZN"}, {"IN STEP", "STEP"}, {"RANDOM", "RAND"}, {"PLAYED", "PLYD"}, {"UP DOWN", "U+D"}, {"REPLY", "RPLY"}, {"DRUMS", "DRUM"}, {"AMBIENT", "AMBI"}, {"DOWNTEMPO", "DOWN"}, {"HALFTIME", "HALF"}, {"MINIMAL", "MINI"}, {"GAMELAN", "GAML"}, {"MOTORIK", "MOTR"},
         {"THUMP", "THMP"}, {"PUNCH", "PNCH"}, {"DRIVEN", "DRVN"}, {"BLOCK", "BLCK"}, {"CLAVE", "CLAV"}, {"STICK", "STCK"}, {"SNARE", "SNAR"}, {"SHAKER", "SHKR"}, {"CHORDS", "CHRD"}, {"NOTES", "NOTE"}, {"SCALE", "SCAL"},
         {"MINOR", "MIN"}, {"DORIAN", "DOR"}, {"PHRYG", "PHRY"}, {"MAJOR", "MAJ"}, {"MIXOLYD", "MIXO"}, {"LYDIAN", "LYD"},
         {"HARMMIN", "HMIN"}, {"PENTMIN", "PMIN"}, {"PENTMAJ", "PMAJ"}, {"QUARTAL", "QUAR"}, {"CLOSE", "CLOS"}, {"DROP 2", "DRP2"},

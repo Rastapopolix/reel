@@ -318,7 +318,7 @@ home, playing his flute.
 | **PRESETS** | The SOUND of the reel at the top, from any page. VOICE's four dials show with it: turn one of KNOBS 1 to 4 while they are up and you are on VOICE. |
 | **MASTER** | Volume. |
 | **HOME** | DECK, MIX, MIX A-D, MIX E-F: the whole deck, and the levels |
-| **ARP** | REEL, REEL 2, REEL 3: the reel at the top |
+| **ARP** | REEL, REEL 2, REEL 3, REEL ARP: the reel at the top |
 | **EDIT** | VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL |
 | **ENV** | WEAR, AGEING: how it wears (ATTACK and RELEASE are on EDIT) |
 | **LFO** | SWAY: slow movement on every reel |
@@ -467,6 +467,27 @@ run under five loose ones.
 - It moves where notes start, not how long they last. Two of the same note on one place sound once. On a REVERSE reel,
   it is each note's end, its loudest, that lands on the grid.
 - ERASE keeps it, TWIN copies it, and a preset saves it. It does nothing to a DRUMS reel, which is on the grid already.
+
+### ARP a fourth time: REEL ARP
+
+<p align="center"><img src="img/screen-reelarp.png" width="240" alt="The REEL ARP page: ARP at 1/8 and ORDR on UP"></p>
+
+Notes held together on the reel play one at a time, for as long as they are held on the tape. When a note's length runs
+out it leaves the arpeggio, and when the last one ends it stops. The tape isn't changed: OFF, and the chord is back.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | REEL ARP | OFF, or a note every 1/4, 1/8, 1/8T, 1/16, 1/16T or 1/32 (T: triplets). |
+| 2 | ARP ORDER | UP, DOWN, UP DOWN, PLAYED (as the notes went on the tape) or RANDOM. |
+
+- Play a long chord, ADD it, then turn REEL ARP. Each reel has its own, so several can run at different rates.
+- The steps are the loop's, from its splice, and the reel's SPEED moves them too. The count starts again when a new note
+  comes in, so a loop goes the same way every pass (but RANDOM). A very short note still gets one step.
+- It suits BELL, FM and SINE. With a slow ATTACK, each note opens in under half a step, so it can be heard. A shorter
+  RELEASE keeps the notes apart.
+- You hear it from the tape, not from the keys. If you record with it on, it starts on the next pass.
+- MIDI, crow, Just Friends and W/ get the arpeggio too. ERASE keeps the setting, TWIN copies it, ADD takes it along to
+  another reel, and a preset saves it. It does nothing to a DRUMS reel.
 
 ### EDIT: VOICE
 

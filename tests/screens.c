@@ -74,6 +74,7 @@ int main(int argc, char **argv)
           run(2500); press(SW_BTN_PLAY); run(800); turn(2, 9); run(400); shot("screen-head");
           sw_page = PG_REEL2; turn(2, 4); run(300); shot("screen-reel2");
           sw_page = PG_REEL3; turn(3, 4); turn(4, 2); run(300); shot("screen-reel3");
+          sw_page = PG_REELARP; turn(1, 2); run(300); shot("screen-reelarp"); turn(1, -2);
           sw_page = PG_VOICE; turn(1, 5); run(300); shot("screen-voice");
           sw_page = PG_AUTO; turn(1, 1); turn(2, 1); run(300); shot("screen-auto");
           sw_page = PG_AUTO2; turn(1, 1); run(300); shot("screen-auto2");
