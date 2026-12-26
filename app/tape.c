@@ -17,7 +17,8 @@
 #define RL_SPEEDS 27u                                   /* SPEED: 0 .. 24 the semitones -12 .. +12 (12: as played), 25 HALF, 26 DOUBLE */
 #define RL_SPEED0 12u
 #define RL_AGE_MAX 0xFFFFu
-enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_REV = 8, RLF_ALL = 15 };   /* (REV: DIRECTION, it plays backwards) */
+enum { RLF_FROZEN = 1, RLF_TWIN = 2, RLF_MUTE = 4, RLF_REV = 8, RLF_QU = 48, RLF_ALL = 63 };   /* (REV: DIRECTION, it plays backwards; QU: QUANTISE, two bits, RL_Q's) */
+static const uint8_t RL_Q[4] = {0, RL_TPB / 4u, RL_TPB / 2u, RL_TPB};   /* QUANTISE: OFF, 1/16, 1/8, 1/4, in ticks */
 static const uint8_t RL_LEN[RL_REELS] = {13, 17, 19, 23, 29, 31};   /* the ODD lengths, in beats: a reel's own (A .. F), primes so none line up */
 
 typedef struct { uint16_t at, len; uint8_t note, vel; } RlNote;  /* at: from the loop's start; len: held; note: MIDI */
@@ -65,6 +66,16 @@ static void rl_clear(void)                              /* all six empty */
     for (i = 0; i < RL_REELS; i++) rl_blank(&rl_reel[i]);
     memset(rl_note, 0, sizeof rl_note);
 }
+static uint32_t rl_qu(const RlReel *r) { return (uint32_t)(r->flags & RLF_QU) >> 4; }
+/* QUANTISE (REEL 3; Theo 2026-12-26): where a note written at `at` plays on its reel: the nearest place of a grid that starts at
+ * the loop's splice, rounded as the pulse's (half up). The tape keeps it as played, so OFF is as you played it */
+static uint32_t rl_q_at(const RlReel *r, uint32_t at)
+{
+    uint32_t q = RL_Q[rl_qu(r)], g;
+    if (!q || !r->len) return at;
+    g = (at + q / 2u) / q * q;
+    return g >= r->len || (g < at && (uint32_t)r->len - at < at - g) ? 0u : g;   /* (nearest the end: the splice, the next pass) */
+}
 static uint32_t rl_first(uint32_t r)                    /* reel r's first note's place in the store */
 {
     uint32_t i, at = 0;
@@ -107,18 +118,22 @@ static int rl_at_head(uint32_t r)                      /* the place in reel r's 
     return -1;
 }
 /* reel r's tape taken off: no loop, no notes, new again, at the speed it is played. What belongs to the reel and not
- * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends, WEAR and DIRECTION, so the next loop on it sounds as you set it */
+ * to its tape stays: its SOUND and VOICE, LEVEL, PAN, sends, WEAR, DIRECTION and QUANTISE, so the next loop on it sounds as you set it */
 static void rl_erase(uint32_t r)
 {
     RlReel *e = &rl_reel[r % RL_REELS];
     while (r < RL_REELS && e->n) rl_del(r, e->n - 1u);
     if (r >= RL_REELS) return;
     if (e->sound == RS_DRUMS) e->sound = RS_PAD;        /* (a groove is its sound: gone with the tape) */
-    e->len = 0; e->age = 0; e->flags &= RLF_REV; e->speed = RL_SPEED0; e->drift = 0;
+    e->len = 0; e->age = 0; e->flags &= RLF_REV | RLF_QU; e->speed = RL_SPEED0; e->drift = 0;
 }
 static volatile float rl_clock;                         /* the tempo's ticks since power-on, running stopped too (app.c rl_block): ADD's */
 static volatile uint32_t rl_pulses;                     /* a MIDI clock's pulses followed (24 a beat: a reel's ticks) */
 static volatile int32_t rl_seek = -1;                   /* Start, Song Position: where the reels go, in ticks (-1: nowhere) */
+/* QUANTISE moves a note on: one just recorded, or ADDed, whose place is still ahead of the playhead would sound again at
+ * once. Each is passed over until then (written by the main loop, app.c rl_fresh; read by the audio) */
+#define RL_FRESH 24u
+static volatile struct { float till; uint16_t at; uint8_t reel, note; } rl_new[RL_FRESH] REC_POOL;   /* (till: on rl_clock; note + 1, 0: none) */
 /* ADD (the design: "the phrase just played becomes a loop, after the fact: the last bars are always listened to"):
  * the keys' last notes, kept whether anything records or not */
 #define RL_HEARD 48u
@@ -173,6 +188,8 @@ static int rl_heard_any(uint32_t r)                     /* something played in r
     for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && (rl_clock - rl_heard[k].on) * rl_heard_rate < (float)(RL_LEN[r % RL_REELS] * RL_TPB)) return 1;
     return 0;
 }
+static float rl_snap(uint32_t r, float t);               /* QUANTISE: a loop's start on the tempo's own grid (app.c) */
+static void rl_fresh(uint32_t r);
 static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the notes heard in its own length's time, placed as played */
 {
     float now = rl_clock, L, start = -1.0f, rt = rl_heard_rate;
@@ -181,16 +198,21 @@ static int rl_add_heard(uint32_t r)                     /* ADD onto reel r: the 
     L = (float)(RL_LEN[r] * RL_TPB);
     for (k = 0; k < RL_HEARD; k++) if (rl_heard[k].note && (now - rl_heard[k].on) * rt < L && (start < 0.0f || rl_heard[k].on < start)) start = rl_heard[k].on;
     if (start < 0.0f) return 0;                         /* (nothing played lately) */
+    start = rl_snap(r, start);                          /* (a first note a little late doesn't make the whole loop late) */
     rl_erase(r);
     rl_reel[r].len = (uint16_t)L;
     for (k = 0; k < RL_HEARD; k++)
         if (rl_heard[k].note && (now - rl_heard[k].on) * rt < L) {
             float len = (rl_heard[k].open ? now - rl_heard[k].on : rl_heard[k].len) * rt;
-            n += (uint32_t)rl_add(r, (uint32_t)((rl_heard[k].on - start) * rt), len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, rl_heard[k].vel);
+            float at = (rl_heard[k].on - start) * rt;
+            if (at < 0.0f) at = 0.0f;
+            if (at >= L) at -= L;
+            n += (uint32_t)rl_add(r, (uint32_t)at, len < 3.0f ? 3u : (uint32_t)len, rl_heard[k].note, rl_heard[k].vel);
         }
-    start = (now - start) * rt;
+    start = now > start ? (now - start) * rt : 0.0f;
     for (k = 0; k < RL_HEARD; k++) rl_heard[k].note = 0;   /* (on the tape now: the next ADD is what you play next) */
     rl_ph[r] = start - (float)(uint32_t)(start / L) * L;   /* (going on from where the phrase is) */
+    rl_fresh(r);
     return (int)n;
 }
 static int rl_forget(void)                              /* SAVE + ADD: what was heard is forgotten (not REPLY's: it still answers the phrase). Was there any */

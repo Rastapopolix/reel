@@ -100,7 +100,7 @@ static void rg_note(const Record *r, uint32_t s, uint32_t k, float *at, float *l
     const RlNote *n = &rl_note[rl_first(s) + k];
     int rev = (e->flags & RLF_REV) && r->rg_run;
     float tail = rev ? rl_tail[s] : 0.0f;
-    *at = rev ? rl_rev_at(e, n, (float)e->len, tail) : (float)n->at;
+    *at = rev ? rl_rev_at(e, n, (float)e->len, tail) : (float)(r->rg_run ? rl_q_at(e, n->at) : n->at);
     *len = (float)n->len + tail;
     if (*len > (float)e->len) *len = (float)e->len;
 }
