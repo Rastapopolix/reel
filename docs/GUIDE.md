@@ -80,7 +80,7 @@ Your presets stay when you install a newer Reel.
    its sound. Choosing changes nothing you hear from the reels, and the page you are on stays.
 5. **Shape it.** Press **EDIT** for its SOUND, TONE, ATTACK and RELEASE. ARP twice for REEL 2: SPEED plays the reel
    slower and lower or faster and higher, as a tape does, and DRIFT lets it slide slowly against the others.
-6. **Let it wear.** Press **ENV** twice: WEAR ages the reel each pass. It grows darker and less steady, drops notes, and
+6. **Let it wear.** Press **ENV**: WEAR ages the reel each pass. It grows darker and less steady, drops notes, and
    fades away. The second black key (**FREEZE**) keeps it as it is.
 7. **Keep it all.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. A preset
    holds the reels and their notes with everything else.
@@ -317,13 +317,13 @@ home, playing his flute.
 | **ALGORITHM** | Chooses the reel, from any page: right for A, B, C and on to F, then round again. (With the SUNSET and OCEAN palettes the ring of reels turns the way the knob does, and the reel you want comes to the top, under the pointer.) The page stays, and for a moment the foot names the reel and its sound. PRESETS beside it changes that sound. |
 | **PRESETS** | The SOUND of the reel at the top, from any page. VOICE's four dials show with it: turn one of KNOBS 1 to 4 while they are up and you are on VOICE. |
 | **MASTER** | Volume. |
-| **HOME** | DECK, MIX: the whole deck, and the levels |
+| **HOME** | DECK, MIX, MIX A-D, MIX E-F: the whole deck, and the levels |
 | **ARP** | REEL, REEL 2, REEL 3: the reel at the top |
 | **EDIT** | VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL |
-| **ENV** | VOICE again, for ATTACK and RELEASE; then WEAR, AGEING: how it wears |
+| **ENV** | WEAR, AGEING: how it wears (ATTACK and RELEASE are on EDIT) |
 | **LFO** | SWAY: slow movement on every reel |
 | **FX** | ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix |
-| **SEQ** | REC, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse |
+| **SEQ** | REC, CLICK, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse |
 | **SEL** | KEYS, CHORD: what the keys play |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, CROW, JF, ABOUT |
 | **PLAY** | The reels and the pulse on and off. Lit while they run. |
@@ -345,6 +345,7 @@ home, playing his flute.
 | GLO | The other look: NIGHT or DAY |
 | OCT+ | The next palette |
 | SEQ | [USB HOST](#usb-host) on or off |
+| LOOP LENGTH (KNOB 3 on REEL 2), turned | [Trim](#trim-a-loop): cuts the loop instead of stretching it |
 | a MIDI controller, moved | MIDI LEARN |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
@@ -390,6 +391,14 @@ The deck as a whole, at power-on's page.
 | 3 | KEYS LEVEL | What you play. |
 | 4 | USB LEVEL | The computer's sound as it comes in ([USB IN](#glo-perform-faders-usb-in-and-midi-out)). At OFF, only its echoes and reverb. |
 
+### HOME a third time: MIX A-D, and MIX E-F
+
+<p align="center"><img src="img/screen-mixad.png" width="240" alt="The MIX A-D page: the levels of reels A, B, C and D round the deck"></p>
+
+A mixer for the six reels, whichever is at the top: KNOBS 1 to 4 are **A, B, C, D**, and on the next page **E, F**, the
+**pulse** and the **keys**. A to F are each reel's own REEL LEVEL; the last two are MIX's PULSE LEVEL and KEYS LEVEL, here
+again so that every level is on two pages. A MIDI controller can have a fader for each ([FADERS](#midi)).
+
 ### ARP: REEL
 
 <p align="center"><img src="img/screen-ring.png" width="240" alt="The REEL page just after ALGORITHM chose reel B: the dials LVL, HEAD, PTCH and NLEN, B's tape large with its notes at their pitch, the other five thin under it"></p>
@@ -409,8 +418,15 @@ The deck as a whole, at power-on's page.
 | --- | --- | --- |
 | 1 | REEL SPEED | The reel's speed, as a tape's: pitch and time together. HALF is an octave down and twice as long, DOUBLE an octave up and half as long, and the steps between are semitones. NORMAL in the middle. A reel at another speed has passes of another length, so it moves against the others. |
 | 2 | DRIFT | Runs the reel a little fast, up to 1 %, so it slides slowly against the others. OFF: in step. |
-| 3 | LOOP LENGTH | The reel's loop, 1 to 170 beats. Its notes stretch or squeeze with it. On an empty reel: just its length. |
+| 3 | LOOP LENGTH | The reel's loop, 1 to 170 beats. Its notes stretch or squeeze with it. On an empty reel: just its length. With **SAVE** held it cuts instead ([below](#trim-a-loop)). |
 | 4 | DIRECTION | FORWARD, or REVERSE: the reel plays backwards, as a tape turned round ([below](#reverse)). |
+
+#### Trim a loop
+
+To loop just what you played, without the empty tape after it, hold **SAVE** and turn **LOOP LENGTH** one click left. The
+loop ends at the beat where its last note ends, and nothing is stretched. Turn on, a beat a click, to cut more. Turn back
+right before you let go of SAVE and what you cut comes back; further right adds empty tape. UNDO takes the whole turn
+back. (A DRUMS reel keeps its bars.)
 
 #### REVERSE
 
@@ -525,7 +541,7 @@ gets. The kick has none, so the low end stays clear.
 | 1 | KICK TUNE | **KEY**: the kick on KEY's root, under the reels. **KEY-12** to **KEY+12**: semitones from there. **OFF**: the pitch each kick was made at. |
 | 2 | SWING | How late every other 16th comes. |
 
-### ENV twice: WEAR
+### ENV: WEAR
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -534,7 +550,7 @@ gets. The kick has none, so the low end stays clear.
 | 3 | FREEZE | FROZEN: it stops ageing where it is (bars show at its letter), and no new loop takes its place. The same as the FREEZE key. |
 | 4 | DECK AGE | Makes **every** reel sound older than it is. Turned back, they are as they were. |
 
-### ENV a third time: AGEING
+### ENV again: AGEING
 
 How much of each thing age does, on every reel. 50 % at power-on.
 
@@ -595,6 +611,18 @@ The tape the whole mix goes through.
 | 2 | REC LENGTH | ODD, BEATS or FREE: what an empty reel's loop becomes ([REC](#rec-record-onto-the-reel-at-the-top)). |
 | 3 | TWIN DRIFT | How much faster TWIN's copy runs than its reel (0.1 % at power-on; IN STEP: not at all). |
 | 4 | QUANTISE | 1/16, 1/8 or 1/4: the grid the **pulse** records and plays on. Turned after recording, it moves the pulse; the notes are kept where you played them, so back at 1/16 it is as you played it. Each reel has its own QUANTISE, on [REEL 3](#arp-a-third-time-reel-3). |
+
+### SEQ again: CLICK
+
+A metronome, to play in time to. It sounds on every beat while PLAY runs, higher on the first of each bar.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | CLICK | OFF (at power-on), REC (only while you record, onto a reel or the pulse) or ON (whenever PLAY runs). |
+| 2 | CLICK LEVEL | How loud it is. |
+
+It goes straight to the output, past the echoes, the reverb and the tape, and never onto a reel. If you are recording
+Reel's sound on a computer, turn it OFF: it is in what comes out.
 
 ### SEQ: AUTO
 

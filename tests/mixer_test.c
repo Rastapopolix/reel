@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Reel: DECK and MIX, HOME's pages (app_host.py; make test). MIX: each part's level, the squares of nothing, 0 silent;
+ * Reel: DECK and MIX, HOME's pages, the mixer and the click (app_host.py; make test). MIX: each part's level, the squares of nothing, 0 silent;
  * DECK's TONE, ECHO and REVERB over everything; the reels' own under them. */
 #include <stdio.h>
 #include <math.h>
@@ -50,6 +50,27 @@ int main(void)
     lp_root[0] = 60; lp_len[0] = 4; lp_vel[0] = 100; ok(loud(5.0f) > 0.01f, "the pulse"); knob[K_MX_PULSE] = 0; run(3.0f); ok(loud(4.0f) < 1e-3f, "PULSE 0: silent"); lp_root[0] = 0;
     knob[K_MX_REELS] = 16; sw_groove = 0; run(3.0f); sw_groove = 1; run(1.0f); knob[K_ECHO] = 20; rl_reel[0].echo = 20; frame(); run(2.0f); sw_groove = 0; run(0.8f); ok(loud(1.5f) > 0.003f, "ECHO: they ring on");
     run(60.0f); ok(loud(1.0f) < 1e-3f, "and die away");
+    /* MIX A-D, E-F: each reel's own, whichever is at the top; the pulse's and the keys' as on MIX */
+    ok(pb_at(PB_HOME, PG_MIXAD) == 3u && pb_at(PB_HOME, PG_MIXEF) == 4u && K_ML_A == PG_MIXAD * 4u && K_ML_KEYS == PG_MIXEF * 4u + 3u, "HOME: then MIX A-D and MIX E-F");
+    knob[K_RL_RING] = 0; frame(); frame();
+    for (uint32_t i = 0; i < RL_REELS; i++) { knob[K_ML_A + i] = (uint8_t)(3u + i); frame(); }
+    { int bad = 0; for (uint32_t i = 0; i < RL_REELS; i++) bad += rl_reel[i].level != 3u + i; ok(!bad && knob[K_RL_LEVEL] == 3, "each sets its reel, and REEL LEVEL follows the top one's"); }
+    knob[K_RL_RING] = 4; frame(); frame(); knob[K_RL_LEVEL] = 19; frame(); frame(); ok(rl_reel[4].level == 19 && knob[K_ML_E] == 19 && rl_reel[0].level == 3 && knob[K_ML_A] == 3, "REEL LEVEL, seen in the mixer");
+    knob[K_ML_PULSE] = 9; knob[K_ML_KEYS] = 7; frame(); ok(knob[K_MX_PULSE] == 9 && knob[K_MX_KEYS] == 7, "PULSE and KEYS: MIX's"); knob[K_MX_KEYS] = 5; frame(); ok(knob[K_ML_KEYS] == 5, "and back");
+    { static uint8_t sl[PR_SLOT_LEN]; pr_pack(sl); pr_pack_tape(sl); rl_clear(); knob[K_MX_PULSE] = 1; frame(); frame(); un_load(); pr_unpack(sl, 1); pr_unpack_tape(sl); frame(); frame();
+      ok(rl_reel[4].level == 19 && rl_reel[1].level == 4 && knob[K_MX_PULSE] == 9 && knob[K_ML_B] == 4 && knob[K_ML_PULSE] == 9, "a preset's levels, not the mixer's old ones"); }
+    un_init(); frame(); frame(); ok(rl_reel[1].level == 4 && knob[K_ML_B] == 4 && knob[K_ML_PULSE] == 12, "INIT: the reels keep theirs");
+    ok(sw_no_macro(K_ML_A) && sw_no_macro(K_ML_KEYS) && sw_no_macro(K_CLICK) && sw_no_macro(K_CK_LEVEL), "none a macro's");
+    /* CLICK */
+    rl_clear(); frame(); knob[K_RL_RING] = 0; knob[K_HISS] = 0; knob[K_AU_ON] = 0; for (uint32_t i = 0; i < LP_MAX; i++) lp_root[i] = 0; sw_groove = 0; run(40.0f);
+    ok(!knob[K_CLICK] && pb_at(PB_SEQ, PG_CLICK) == 2u, "CLICK: after REC, OFF at power-on"); sw_groove = 1; sw_restart = 1; run(0.2f); ok(loud(2.0f) < 1e-3f, "OFF: silent");
+    knob[K_CLICK] = 1; frame(); ok(loud(2.0f) < 1e-3f, "REC: silent while only playing");
+    sw_page = PG_REEL; press(SW_BTN_TAP); let(SW_BTN_TAP); ok(rl_arm && loud(2.0f) > 0.05f, "REC armed: a click"); press(SW_BTN_TAP); let(SW_BTN_TAP); run(0.3f); ok(!rl_reel[0].n && loud(2.0f) < 1e-3f, "off again: silent, nothing of it on the reel");
+    knob[K_CLICK] = 2; frame(); { int n = 0; uint32_t at = sw_step; float was = 0; for (int i = 0; i < 200000 && n < 8; i++) { if (blocks++ % 23u == 0u) frame(); block(); if (ck_env > was) { n++; if (sw_step & 3u) n = 99; } was = ck_env; } (void)at; ok(n == 8, "ON: one a beat, on the beat"); }
+    a = loud(2.0f); knob[K_CK_LEVEL] = 6; frame(); run(1.0f); b = loud(2.0f); ok(b > 0.2f * a && b < 0.3f * a, "CLICK LEVEL: half, a quarter as loud"); knob[K_CK_LEVEL] = 0; frame(); run(1.0f); ok(loud(2.0f) < 1e-3f, "OFF");
+    knob[K_CK_LEVEL] = 20; sw_groove = 0; run(0.5f); ok(loud(2.0f) < 1e-3f, "stopped: none");
+    { static uint8_t sl[PR_SLOT_LEN]; knob[K_CLICK] = 1; knob[K_CK_LEVEL] = 17; pr_pack(sl); sw_init(); ok(!knob[K_CLICK] && knob[K_CK_LEVEL] == 12, "INIT: OFF"); pr_unpack(sl, 0); ok(knob[K_CLICK] == 1 && knob[K_CK_LEVEL] == 17, "a preset keeps it");
+      sl[PS_CLICK] = 0; pr_unpack(sl, 0); ok(!knob[K_CLICK] && knob[K_CK_LEVEL] == 12, "one from before it: OFF"); sl[PS_CLICK] = 255; pr_unpack(sl, 0); ok(knob[K_CLICK] <= 2 && knob[K_CK_LEVEL] <= 20, "a damaged one: sane"); }
     printf("mixer_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

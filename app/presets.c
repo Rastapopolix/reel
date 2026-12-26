@@ -29,7 +29,7 @@
  * A slot (PR_SLOT_LEN): the sound (PR_SND_LEN, pr_pack: what INIT and UNDO swap), then the tape (pr_pack_tape):
  *     0  PS_TAG, how many settings (RL_ORDER's first n), 0, 0
  *     4  each reel's voice (the tape's, here for the room): TONE, ATTACK, RELEASE, ECHO SEND, REVERB SEND (5 B, six reels)
- *    34  free (0)
+ *    34  CLICK and its level (its mode | (level + 1) << 2; 0: a slot from before it), 35 free (0)
  *    50  the macros' targets (K_ID), 78 their depths (int8)
  *   106  the pulse: 64 places of 18 bits (note 7, length - 1 4, velocity 0 .. 20 5, 1: a chord on it, 1 free), 250 free
  *   256  the settings: a byte each, in RL_ORDER's order (room for PS_N)
@@ -55,6 +55,7 @@ _Static_assert(PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN <= PR_LOG, "MAIN's
 #define PS_TAG 0x53u
 #define PS_TAG_OLD 0x52u                                /* (Soft Wax's pages, the chord voice) */
 #define PS_VC 4u                                        /* the reels' voices */
+#define PS_CLICK 34u
 #define PS_MCT 50u
 #define PS_MCD 78u
 #define PS_LP 106u
@@ -79,7 +80,7 @@ static const uint8_t RL_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
     149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
-    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 16 B free at 34) */
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 15 B free at 35) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -151,7 +152,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (the top reel's, which are the tape's; CLEAR, the STEPS place's
- * three, FADERS, MIDI, PRESETS). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
+ * three, FADERS, MIDI, PRESETS; the mixer's, which are the reels' and MIX's; CLICK's two, in PS_CLICK: RL_ORDER is full). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
  * IDs of settings that are gone are not used again (152 was never one) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_DK_SPEED] = 149, [K_DK_TONE] = 150, [K_ECHO] = 151, [K_REVERB] = 57,
@@ -184,6 +185,7 @@ static void pr_pack(uint8_t *s)                         /* the sound: s[0 .. PR_
     uint8_t *q = s + PS_LP;
     memset(s, 0, PR_SND_LEN);
     s[0] = PS_TAG; s[1] = (uint8_t)sizeof RL_ORDER;
+    s[PS_CLICK] = (uint8_t)(knob[K_CLICK] % 3u | (knob[K_CK_LEVEL] + 1u) << 2);
     for (i = 0; i < MC_SLOTS * 4u; i++) {
         s[PS_MCT + i] = K_ID[mc_dest[i / 4u][i & 3u]];
         s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
@@ -255,6 +257,7 @@ static void pr_unpack(const uint8_t *s, uint32_t pulse) /* the sound, over the p
         if (fa < PS_FINE) f = pr_r16(s + PS_FINE_AT + 3u * fa / 8u) >> (3u * fa & 7u) & 7u;
         pr_knob_in(pr_knob_id(id), s[PS_KNOB + i], f);
     }
+    if (s[0] == PS_TAG && s[PS_CLICK]) { pr_knob_in(K_CLICK, (s[PS_CLICK] & 3u) % 3u, 0); pr_knob_in(K_CK_LEVEL, (s[PS_CLICK] >> 2) - 1u, 0); }
     if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     for (i = 0; i < MC_SLOTS * 4u && s[0] == PS_TAG; i++) {
         uint32_t k = pr_knob_id(s[PS_MCT + i]);

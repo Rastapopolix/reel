@@ -64,7 +64,7 @@ static Snap snap(void)
     Snap s; uint32_t i;
     memset(&s, 0, sizeof s);
     frames(30);
-    for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL && !(i >= K_RL_LEVEL && i <= K_RL_FRZ) && i != K_RL_RING) memcpy(s.kf + 4u * i, &sw_kf[i], 4);   /* (the top reel's: the tape, compared whole) */
+    for (i = 0; i < K_FD_SLOT; i++) if (i != K_ST_ROOT && i != K_ST_LEN && i != K_ST_VEL && !(i >= K_ML_A && i <= K_RL_FRZ) && i != K_RL_RING) memcpy(s.kf + 4u * i, &sw_kf[i], 4);   /* (the top reel's: the tape, compared whole) */
     memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
     for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; s.lp[192 + i] = lp_chord[i]; }
     memcpy(s.tape, rl_reel, sizeof rl_reel); memcpy(s.tape + sizeof rl_reel, rl_note, sizeof rl_note);
@@ -84,7 +84,7 @@ static void scramble(uint32_t seed)                     /* every knob turned som
     uint32_t i, k;
     sr = seed * 2654435761u | 1u;
     for (k = 0; k < K_FD_SLOT; k++) {
-        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL) || (k >= K_RL_LEVEL && k <= K_RL_FRZ) || k == K_RL_RING) continue;   /* (the top reel's: they write the tape) */
+        if (k == K_LP_CLEAR || (k >= K_ST_STEP && k <= K_ST_VEL) || (k >= K_ML_A && k <= K_RL_FRZ) || k == K_RL_RING) continue;   /* (the top reel's: they write the tape) */
         knob[k] = (uint8_t)(rnd() % (K_MAX[k] + 1u)); knob_f[k] = sw_is_fine(k) ? rnd() & 7u : 0;
     }
     frames(2);
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
         for (i = 0; i < K_COUNT; i++) {
             if (K_ID[i]) n++;
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
-            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_RL_LEVEL && i <= K_RL_FRZ) && i != K_RL_RING && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID, append it to RL_ORDER)"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_ML_A && i <= K_RL_FRZ) && i != K_RL_RING && i != K_CLICK && i != K_CK_LEVEL && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID, append it to RL_ORDER)"); }
         }
         printf("presets: %u settings kept, room for %u; %u notes a preset\n", n, PS_N, RL_NOTES);
         for (k = 0; k < K_COUNT; k++) if (K_ID[k]) {
