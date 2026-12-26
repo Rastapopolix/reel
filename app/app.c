@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Reel: the FM-1 firmware's unity build, on Tessera's platform (the tessera/ submodule). Started from Soft Wax
  * (github.com/Rastapopolix/soft-wax, 2026-12-20): the app shell, the presets, MIDI and the screen's frame are its.
- *   python3 tessera/tools/build.py --app .        (app.json: identity FM-1_382, package reel)
+ *   python3 tessera/tools/build.py --app .        (app.json: identity FM-1_733, package reel)
  *
  * The platform's files come from Tessera (boot, the audio interrupt, USB and TRS MIDI, the update entry, flash, the
  * LCD and the 5 x 7 face); this file defines the app_* hooks they call.
@@ -29,7 +29,7 @@
 #define MELODEE_CDC 0
 #define MELODEE_UART 1                      /* TRS MIDI IN */
 #ifndef MELODEE_ID
-#define MELODEE_ID "FM-1_382"               /* "DUB" on a phone's keys */
+#define MELODEE_ID "FM-1_733"               /* "REE" on a phone's keys (Soft Wax's 382 until 2026-12-26) */
 #endif
 #ifndef MELODEE_VERSION
 #define MELODEE_VERSION "v0.1-dev"
@@ -86,7 +86,7 @@
 #include "midi_uart.c"
 
 /* the platform's SysEx hooks (Tessera: tessera_midi.c): the update and UBOOT stay the platform's. Reel's own,
- * F0 7D 'S' 'W' ..: the presets' backup (presets.c pr_sysex). A message collected here (the USB interrupt), handled in
+ * F0 7D 'R' 'L' ..: the presets' backup (presets.c pr_sysex). A message collected here (the USB interrupt), handled in
  * the main loop; one at a time (the install page waits for each answer) */
 static uint8_t sw_sx[80], sw_sx_at, sw_sx_on;
 static volatile uint8_t sw_sx_n;                        /* a whole message waits: its length (0: none) */
