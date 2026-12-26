@@ -194,7 +194,7 @@ Reel always listens. Press ADD and what you played in the last stretch, as long 
 loop, placed as you played it, starting at your first note. It takes the sound, tone, level and sends you played it with; its
 place in the stereo field and its WEAR are the reel's own. Each note is added once: the next ADD is what you play
 next. The loop goes on from where the phrase is, so it comes round in
-time.
+time. To tidy your timing, turn the reel's [QUANTISE](#quantise), before you play or after.
 
 **Didn't like the take?** Nothing goes on the tape until you press ADD, so just play again. But ADD takes all you played
 in the reel's length, so the end of the take you didn't want can come along. Hold **SAVE** and press **ADD** first: what
@@ -207,8 +207,8 @@ your last phrase.)
 
 **REC** arms the reel at the top, from any page (but PULSE and STEPS, where it records [the pulse](#the-pulse)). Its LED
 lights, and the middle of the deck fills in, with the reel's letter and `REC`. PLAY starts if it was stopped. Every note
-goes onto the tape where it is at that moment, as you play it, with no grid, held as long as you hold the key, and
-comes back on the next pass. Recording onto a reel that has notes adds to them. **REC** again, or stopping PLAY, ends
+goes onto the tape where it is at that moment, as you play it, held as long as you hold the key, and
+comes back on the next pass (on a grid, if the reel's [QUANTISE](#quantise) is on). Recording onto a reel that has notes adds to them. **REC** again, or stopping PLAY, ends
 the take. UNDO takes the whole take back.
 
 What you hear is what the tape gets: record onto a reel at another SPEED and the notes come back at the pitch you
@@ -427,14 +427,30 @@ other way on the deck. The keys still play the reel's sound forwards.
 
 ### ARP a third time: REEL 3
 
-<p align="center"><img src="img/screen-reel3.png" width="240" alt="The REEL 3 page: PAN, ESND, RSND and RING"></p>
+<p align="center"><img src="img/screen-reel3.png" width="240" alt="The REEL 3 page: PAN, ESND, RSND and RQNT"></p>
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | REEL PAN | Where it sits, from L10 to MID to R10. |
 | 2 | ECHO SEND | How much of it goes into the echoes. |
 | 3 | REVERB SEND | How much of it goes into the reverb. |
-| 4 | RING | The reel at the top, as ALGORITHM picks it. It is here so that a MIDI controller can turn it (FADERS). |
+| 4 | REEL QUANT | OFF, 1/16, 1/8 or 1/4: the reel's notes play on the nearest 16th, 8th or beat of its loop ([below](#quantise)). |
+
+#### QUANTISE
+
+A reel plays what you played, as you played it, until you turn its QUANTISE. Each reel has its own, so one tight loop can
+run under five loose ones.
+
+- **After recording:** turn it and the notes move to the grid as they play. The tape keeps them where you played them,
+  so OFF is your playing again. With PLAY stopped, the tape shows them as played, where HEAD finds them.
+- **Before recording:** set it first, then play. **REC** and **ADD** start the loop on the pulse's own grid, so a first
+  note a little early or late doesn't put the whole loop out. You hear each key as you press it; the tape plays it on
+  the grid from the next pass. If ADD puts your phrase on another reel, QUANTISE goes with it.
+- The grid is the loop's, from its splice. With REEL SPEED at NORMAL, DRIFT off and a loop of whole beats it stays in
+  step with the pulse and the other reels. At another speed, or drifting, the loop is even in itself and slides.
+- It moves where notes start, not how long they last. Two of the same note on one place sound once. On a REVERSE reel,
+  it is each note's end, its loudest, that lands on the grid.
+- ERASE keeps it, TWIN copies it, and a preset saves it. It does nothing to a DRUMS reel, which is on the grid already.
 
 ### EDIT: VOICE
 
@@ -447,7 +463,7 @@ other way on the deck. The keys still play the reel's sound forwards.
 
 ### DRUMS: a groove on a reel
 
-<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: BANK, DRX, DRY and DDEN, and the groove on the tape, a lane each for hats, percussion, snare and kick"></p>
+<p align="center"><img src="img/screen-drums.png" width="240" alt="The DRUMS page: BANK, X, Y and DDEN, and the groove on the tape, a lane each for hats, percussion, snare and kick"></p>
 
 There are no drums in Reel until you ask for them. Turn a reel's SOUND all the way right to **DRUMS** and that reel plays a groove
 instead of notes, with its own quiet kit. Turn SOUND back and it is gone, and the reel's notes play again.
@@ -578,7 +594,7 @@ The tape the whole mix goes through.
 | 1 | TEMPO | 40 to 240 BPM. SAVE + REC taps it. A MIDI clock overrides it. |
 | 2 | REC LENGTH | ODD, BEATS or FREE: what an empty reel's loop becomes ([REC](#rec-record-onto-the-reel-at-the-top)). |
 | 3 | TWIN DRIFT | How much faster TWIN's copy runs than its reel (0.1 % at power-on; IN STEP: not at all). |
-| 4 | QUANTISE | 1/16, 1/8 or 1/4: the grid the **pulse** records and plays on. Turned after recording, it moves the pulse; the notes are kept where you played them, so back at 1/16 it is as you played it. The reels have no grid. |
+| 4 | QUANTISE | 1/16, 1/8 or 1/4: the grid the **pulse** records and plays on. Turned after recording, it moves the pulse; the notes are kept where you played them, so back at 1/16 it is as you played it. Each reel has its own QUANTISE, on [REEL 3](#arp-a-third-time-reel-3). |
 
 ### SEQ: AUTO
 
@@ -764,7 +780,8 @@ REEL SOUND, TONE, ATTACK and RELEASE are the reel at the top's, as are CC 20-23.
 **FADERS** (GLO, pressed twice) has 32 slots, each linking a CC to a setting. At power-on, CCs 32-47 (a 16n's
 faders) are on REELS LEVEL, PULSE LEVEL, KEYS LEVEL, ECHO, REVERB, FEEDBACK, ECHO TONE, DECK TONE, DECK SPEED, DECK AGE,
 SWAY DEPTH, SWAY RATE, WARP, HISS, DECAY and CHORUS. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
-received. A FADERS link wins over a fixed CC.
+received. A FADERS link wins over a fixed CC. Its SETS list also has `RING`, which reel is at
+the top (ALGORITHM), so a controller can pick the reel.
 
 **What a CC moves:** while your hand is on a knob the screen stays with it. Otherwise, when a CC moves a setting that isn't on the page showing, the screen shows that setting's page for a
 moment: its four dials, the one moved marked, its whole name at the foot. Then the page you were on comes back. So with
