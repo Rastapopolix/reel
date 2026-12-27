@@ -4,6 +4,8 @@
 
 Tape loops for the M-VAVE FM-1. Play a phrase and it becomes a loop that never comes round the same way twice.
 
+Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instruments for the M-VAVE FM-1. Not sure which one? [Pick by what you want to do](https://rastapopolix.github.io/#pick).
+
 **In development: test builds, close to an instrument.**
 [Project page](https://rastapopolix.github.io/reel/) · [Install](https://rastapopolix.github.io/reel/install/) ·
 [Try it in the browser](https://rastapopolix.github.io/reel/sim/) · [Guide](docs/GUIDE.md)
