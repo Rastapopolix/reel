@@ -17,8 +17,8 @@
 > wait for 5 V from the host before they show up, even on batteries.
 >
 > **Hubs known to work:** Bonelk Vision USB-C to 6in1 Multiport Hub; Connectland AD-USB-C 9EN1-ALU (USB-C 9-in-1,
-> 60 W PD). Found another one that works? Tell us on [GitHub](https://github.com/Rastapopolix/tessera/issues) and it
-> goes on the list.
+> 60 W PD); Belkin USB-C Multimedia Hub (F4U092). Found another one that works? Tell us on
+> [GitHub](https://github.com/Rastapopolix/tessera/issues) and it goes on the list.
 
 Reel is an ambient tape-loop firmware for the M-VAVE FM-1. It has six reels, each a loop of notes of its own
 length, running past one tape head. The lengths share no common measure, so the loops meet in ever-changing
