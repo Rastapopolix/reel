@@ -1160,9 +1160,62 @@ static void sw_list_label(void)                         /* a page button held: i
     str_cpy(REC.b_foot, "KNOBS: PAGE", 16);
 }
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
+#if MELODEE_USB_HOST
+/* ABOUT, KNOB 1 right of the words while USB HOST is on: what the port found, the devices by name, then the platform's scan port by port
+ * (usb_host.c uh_diag_line, as Tessera's ABOUT). KNOB 2 scrolls */
+static int uh_diag_line(uint32_t i, char *b);
+static uint8_t ab_usb, ab_top;
+static int ab_usb_line(uint32_t i, char *b)             /* line i (24 letters); 0: past the last */
+{
+    uint32_t s, n = 0;
+    for (s = 0; s < UH_DEVS; s++)
+        if (uh_d[s].addr && i == n++) { b[0] = (char)('0' + n); b[1] = ' '; str_cpy(b + 2, uh_d[s].name[0] ? uh_d[s].name : "DEVICE", 14); return 1; }
+    if (!n && i == n++) { str_cpy(b, uh_dg.root ? "NO MIDI DEVICE" : "NOTHING FOUND", 20); return 1; }
+    return uh_diag_line(i - n, b);
+}
+static uint32_t ab_usb_lines(void) { char b[25]; uint32_t n = 0; while (n < 48u && ab_usb_line(n, b)) n++; return n; }
+static void ab_usb_turn(int32_t st, uint32_t rows)      /* KNOB 2 */
+{
+    const uint32_t n = ab_usb_lines(), top = n > rows ? n - rows : 0u;
+    if (st > 0 && ab_top < top) ab_top++; else if (st < 0 && ab_top) ab_top--;
+    if (ab_top > top) ab_top = (uint8_t)top;
+}
+static int ab_usb_step(int32_t st)                        /* KNOB 1: into it, or out of it; 0: not here */
+{
+    if (!uh.on) { ab_usb = 0; return 0; }
+    if (ab_usb) { ab_usb = 0; ab_view = st > 0; return 1; }
+    if (ab_view != (st < 0)) return 0;
+    ab_usb = 1; ab_view = 0; ab_top = 0; return 1;
+}
+static void ab_usb_card(void)
+{
+    static const uint8_t W[HELP_LINES] = {15, 16, 17, 17, 16, 15, 13};
+    const uint32_t disc = sw_pal >= DK_RINGS;           /* (on the disc the port's status is left out: it is narrow there) */
+    char b[25];
+    uint32_t i, j, n = ab_usb_lines();
+    ab_usb_turn(0, HELP_LINES);
+    str_cpy(REC.h_title, "USB HOST", sizeof REC.h_title);
+    for (i = 0; i < HELP_LINES; i++) {
+        b[0] = 0;
+        if (!ab_usb_line(ab_top + i, b)) b[0] = 0;
+        if (disc && b[0] == 'D' && b[3] == 'C') for (j = 3; (b[j] = b[j + 3u]) != 0; j++) {}   /* (DEVCTL: DEV) */
+        if (disc && b[0] == 'P' && b[2] == ' ') for (j = 3; (b[j] = b[j + 5u]) != 0; j++) {}
+        str_cpy(REC.h_line[i], b, disc ? W[i] + 1u : sizeof REC.h_line[i]);
+    }
+    str_cpy(REC.h_foot, n > HELP_LINES ? "KNOB 2: MORE" : "MANUAL >", sizeof REC.h_foot);
+}
+#else
+enum { ab_usb = 0 };
+static int ab_usb_step(int32_t st) { (void)st; return 0; }
+static void ab_usb_turn(int32_t st, uint32_t rows) { (void)st; (void)rows; }
+#endif
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
     char t[96];
+#if MELODEE_USB_HOST
+    if (!uh.on) ab_usb = 0;
+    if (ab_usb && !ab_view) { ab_usb_card(); return; }
+#endif
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -1179,6 +1232,9 @@ static void sw_about(void)                              /* the name, the build, 
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
     help_wrap(t);
+#if MELODEE_USB_HOST
+    if (uh.on) { str_cpy(REC.h_foot, "< MARK  HOST >", sizeof REC.h_foot); return; }
+#endif
     str_cpy(REC.h_foot, "< MARK  MANUAL >", sizeof REC.h_foot);   /* (KNOB 1 either way; short enough for the foot) */
 }
 static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
@@ -2127,7 +2183,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            if (i < 4u && sw_page == PG_ABOUT) { if (!i) { ab_view += st > 0 ? 1 : -1; if (ab_view > 1) ab_view = 1; if (ab_view < -1) ab_view = -1; } sw_turned = 0; continue; }
+            if (i < 4u && sw_page == PG_ABOUT) { if (i == 1u && ab_usb) ab_usb_turn(st, HELP_LINES); if (!i && !ab_usb_step(st)) { ab_view += st > 0 ? 1 : -1; if (ab_view > 1) ab_view = 1; if (ab_view < -1) ab_view = -1; } sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }

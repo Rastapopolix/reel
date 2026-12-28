@@ -878,6 +878,8 @@ device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot rea
 - **Power:** the FM-1 doesn't power the device. Give it its own supply or batteries, or use a powered USB hub: the FM-1
   into the hub's upstream port, the devices into the others, the hub's supply charging the FM-1 too. Up to four
   devices, behind up to two hubs.
+- **Is it connected?** On ABOUT, KNOB 1 one step right while the host is on: the devices by name, then what the port
+  found, hub port by hub port. KNOB 2 scrolls. If a device won't show up, a photo of this page says why.
 - **Never kept:** every start is a device again, so the computer, the install page and updates always find the FM-1.
 - **No computer meanwhile:** USB IN, Reel Out and USB CLOCK need the computer and are off while the port is a host.
   A computer is a host too: with USB HOST on, don't plug the FM-1 into one.
