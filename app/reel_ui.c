@@ -1,5 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * REELUIHEAD */
+ * Reel's instrument: the engine (dsp/), the tape, the knobs and pages, the keys, the screen, the presets, MIDI and the
+ * audio block, without the FM-1. app/app.c includes it inside Tessera's FM-1 platform; Andamento's family host
+ * (github.com/Rastapopolix/andamento-fw, platform/family/reel.c) includes it with its own stand-ins for that platform's
+ * names: the library's (str_len, str_cpy, fmt_int, memset), the time (fm1_ms, irq_save, FM1_TICKS_PER_US,
+ * MIDI_TICKS_PER_MS, HALF_FRAMES), the panel (fm1_in, fm1_input_edges, fm1_enc_take, fm1_led_key, the dim plane), PANEL
+ * (pn, pn_*), the screen (ux, cv_begin, cv_blit, cv_px, cv_work, gfx_forget, lcd_fill, draw_text_box, MO_FONT), MIDI in
+ * and out (midi_in_q .., midi_out_event, RING_PUBLISH), SysEx (sw_sx, ota_wire_send), the second core
+ * (audio_worker_submit, audio_worker_join), the USB host and audio (uh_*, ua, usb: behind their switches), the flash
+ * (st_read, pr_erase, pr_prog, PR_LOW, PR_MAIN) and the audio arena (_resource_start, _resource_end). A host may also set
+ * RL_SR, SR, DR, MF_TICKS_FRAME and RL_STRIPS. */
 #ifndef RL_STRIPS
 #define RL_STRIPS 0                                     /* the deck as six strips, not rings (rings.c rg_sdeck): Andamento's; off on the FM-1 */
 #endif
