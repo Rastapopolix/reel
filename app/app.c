@@ -791,6 +791,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
 }
 #define SW_BTN_HOME 8u
 #define SW_BTN_PTIME 3u                                  /* SEL, SAVE held: PAGE TIME */
+#define SW_BTN_LIGHTS 5u                                 /* LFO, SAVE held: LIGHTS */
 #define SW_BTN_LOOK 7u                                   /* GLO, SAVE held: the next look (HOME before: too close to SAVE) */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, INIT, UNDO, the look, MIDI LEARN, AUTO .. */
 #define SW_BTN_SEQ 11u
@@ -832,6 +833,23 @@ static uint8_t sw_day;                                  /* DAY: black on paper; 
 #define PTIMES 3u
 static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
 static uint8_t sw_ptime = 1u;                            /* (8 S) */
+/* LIGHTS: how bright the 14 buttons are that aren't lit (hal/fm1_input.h's first dim plane): dark, 1/64, 1/16, 1/4, as in the family's other firmware. SAVE + LFO.
+ * From 4 on the 27 keys glow with them (Theo 2026-12-29: "as an option") */
+#define LIGHTS_N 7u
+static const char *const LIGHT_NAME[LIGHTS_N] = {"OFF", "LOW", "MID", "HIGH", "LOW", "MID", "HIGH"};
+static uint8_t sw_lights = 2u;
+static void lights_glow(uint32_t on)                    /* every frame; on 0: the simulator has the panel, all dark */
+{
+    static const uint8_t MASK[LIGHTS_N] = {255, 63, 15, 3, 63, 15, 3};
+    const int n = sw_lights > 3u ? 41 : 14;
+    uint32_t p, r;
+    for (p = 0; p < FM1_NCOL; p++) {
+        uint32_t m = 0;                                 /* (whole at once: the scan reads it from an interrupt) */
+        for (r = 1; r < 5u; r++) if (FM1_KEYMAP[r][p] >= 0 && FM1_KEYMAP[r][p] < n) m |= 1u << r;
+        fm1_led_dim[0][p] = (uint8_t)m;
+    }
+    fm1_led_dim_mask[0] = on ? MASK[sw_lights % LIGHTS_N] : 255u;
+}
 static uint8_t sw_pal;                                  /* the deck's palette (record.c DK_PAL), in NIGHT and DAY */
 static void sw_theme(void)
 {
@@ -920,6 +938,7 @@ static uint32_t sw_init_ms;                             /* INIT pressed at (sw_i
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t sw_ptime_ms;                            /* SAVE + SEL pressed at: PAGE TIME shown 1.5 s */
+static uint32_t sw_lit_ms;                              /* SAVE + LFO pressed at: LIGHTS shown 1.5 s */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t rl_ring_ms;                              /* the ring last turned at: the others dimmed, the foot names the reel, 1.5 s */
 static uint32_t rl_said_ms; static char rl_said[10];   /* a move's word (TWIN B, ADD C, ERASED, FROZEN, AUTO ON ..), shown 1.5 s */
@@ -1268,9 +1287,9 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 }
 static int sw_word(uint32_t now)                        /* a word in the deck's corner for a moment (UNDO, ADD C, AUTO ON, INIT, the look ..) */
 {
-    const uint32_t at[5] = {un_shown, sw_init_ms, sw_look_ms, sw_ptime_ms, rl_said_ms};
+    const uint32_t at[6] = {sw_lit_ms, un_shown, sw_init_ms, sw_look_ms, sw_ptime_ms, rl_said_ms};
     uint32_t i;
-    for (i = 0; i < 5u; i++) if (at[i] && now - at[i] < 1500u) return 1;
+    for (i = 0; i < 6u; i++) if (at[i] && now - at[i] < 1500u) return 1;
 #if MELODEE_USB_HOST
     if (uh_said_ms && now - uh_said_ms < 2000u) return 1;
 #endif
@@ -1461,6 +1480,10 @@ static void sw_draw(void)
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, DK_PAL[sw_pal % DK_PALS].name, 12);
     }
+    if (sw_lit_ms && fm1_ms - sw_lit_ms < 1500u) {      /* LIGHTS, just picked */
+        str_cpy(REC.corner[3], LIGHT_NAME[sw_lights % LIGHTS_N], 8); REC.corner_inv = 0;
+        str_cpy(REC.corner_br2, sw_lights > 3u ? "LIGHTS+KEYS" : "LIGHTS", 12);
+    }
     if (sw_ptime_ms && fm1_ms - sw_ptime_ms < 1500u) {  /* PAGE TIME, just picked */
         str_cpy(REC.corner[3], PTIME_NAME[sw_ptime % PTIMES], 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, "PAGE TIME", 12);
@@ -1648,6 +1671,7 @@ static uint32_t sw_sim(void)
     lit = (fm1_ms / 500u) & 1u;                         /* FX and GLO blink, the rest dark */
     for (k = 0; k < 14u; k++) fm1_led_key(k, k == PN_BTN_DEF[PN_FX] || k == PN_BTN_DEF[PN_GLO] ? (int)lit : 0);
     for (k = 0; k < 27u; k++) fm1_led_key(14u + k, 0);
+    lights_glow(0);
     sw_draw();
     return 1;
 }
@@ -1928,13 +1952,19 @@ static void app_frame(uint32_t m)
         press &= ~(1u << SW_BTN_LOOK);
         sw_day = !sw_day; pr_note(0x20u | sw_day);
         sw_theme();
-        sw_look_ms = fm1_ms; sw_ptime_ms = 0;
+        sw_look_ms = fm1_ms; sw_ptime_ms = 0; sw_lit_ms = 0;
+    }
+    if (sv_held && (press >> SW_BTN_LIGHTS) & 1u) {     /* SAVE + LFO: LIGHTS, kept: the next, and round */
+        press &= ~(1u << SW_BTN_LIGHTS);
+        sw_lights = (uint8_t)((sw_lights + 1u) % LIGHTS_N);
+        pr_note(0x38u + sw_lights);
+        sw_lit_ms = fm1_ms; sw_look_ms = 0; sw_ptime_ms = 0;
     }
     if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 8 S, STAY, 2.5 S, and round */
         press &= ~(1u << SW_BTN_PTIME);
         sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
         pr_note(0x34u + sw_ptime);
-        sw_ptime_ms = fm1_ms; sw_look_ms = 0; rl_said_ms = 0;
+        sw_ptime_ms = fm1_ms; sw_look_ms = 0; sw_lit_ms = 0; rl_said_ms = 0;
         sw_turned_ms = sw_turned_ms && sw_ptime ? fm1_ms - 2500u : 0u;   /* (the corner says it now; then the page, if it stays) */
     }
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
@@ -1969,11 +1999,12 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; rl_said_ms = 0; sw_dials_off(); }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
-    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; sw_ptime_ms = 0; }   /* SAVE + OCT+: the next palette, kept (no octave) */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_pal = (uint8_t)((sw_pal + 1u) % DK_PALS); pr_note(0x30u | sw_pal); sw_theme(); sw_look_ms = fm1_ms; sw_ptime_ms = 0; sw_lit_ms = 0; }   /* SAVE + OCT+: the next palette, kept (no octave) */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
+    lights_glow(1);
     if ((press >> SW_BTN_PLAY) & 1u && sv_held && sw_groove) {   /* SAVE + PLAY: the BRAKE */
         rv_brake_s = 0.001f * (float)(br_len = sw_br_len());
         br_on = 1; br_ms = fm1_ms; br_b = 1.0f;

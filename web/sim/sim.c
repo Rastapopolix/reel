@@ -164,8 +164,8 @@ static uint32_t led_keys(const uint8_t *l)
 }
 EXPORT uint32_t web_lit_buttons(void) { return led_btns(fm1_led); }
 EXPORT uint32_t web_lit_keys(void) { return led_keys(fm1_led); }
-EXPORT uint32_t web_dim_buttons(void) { return 0; }
-EXPORT uint32_t web_dim_keys(void) { return 0; }
+EXPORT uint32_t web_dim_buttons(void) { return fm1_led_dim_mask[0] == 255u ? 0u : led_btns(fm1_led_dim[0]) & ~led_btns(fm1_led); }   /* (LIGHTS; its levels all drawn alike) */
+EXPORT uint32_t web_dim_keys(void) { return fm1_led_dim_mask[0] == 255u ? 0u : led_keys(fm1_led_dim[0]) & ~led_keys(fm1_led); }
 EXPORT uint32_t web_dim_level(void) { return 0; }
 /* the page's four knobs in words, beside the screen's four-letter labels (the page's KNOBS IN WORDS): the page's name, then
  * a line a knob, its full name, its value and what it does (help.c's text), tabs between; a page without knobs: its name

@@ -336,6 +336,7 @@ home, playing his flute.
 | --- | --- |
 | REC | TAP: press in time, a few times, and the tempo follows (40-240 BPM). A MIDI clock overrides it. |
 | OCT- | UNDO, and again REDO |
+| LFO | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too (LIGHTS+KEYS). Kept at power-off |
 | ADD (OP1) | Forget what ADD heard: the next take starts clean (`FORGOT`) |
 | ERASE (OP4) | INIT; twice: a new, empty tape |
 | FREEZE (OP2) | Every reel frozen, or all thawed |
