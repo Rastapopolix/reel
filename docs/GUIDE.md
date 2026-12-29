@@ -220,6 +220,8 @@ played.
   next whole beat.
 - **FREE**: the same, just as played. Its ring draws itself as you record.
 
+With [LAYERS](#layers) on, closing the loop doesn't end the take: you go straight on over it.
+
 ### Write it a note at a time
 
 <p align="center"><img src="img/screen-head.png" width="240" alt="The REEL page stopped: HEAD at 1:10, a white box on the tape where PITCH writes"></p>
@@ -257,6 +259,30 @@ more and more:
 
 The AGEING page sets how much of each. On the deck its ring goes missing in places. FREEZE stops the ageing, and AGE turned
 back makes the tape newer again. The age is kept in a preset.
+
+### Layers
+
+Two tape machines and one long loop: what you play comes round again a little quieter and darker each time, while you play
+the next thing over it. It is how Robert Fripp and Brian Eno made *No Pussyfooting*, and Fripp his Frippertronics.
+
+1. Choose an empty reel. On **ENV**, a third time, turn **PASSES** to 12. On SEQ, set **REC LENGTH** to FREE.
+2. Press **REC** and play a long note or two. Press **REC** again where the loop should come round: it closes, and you are
+   still recording.
+3. Keep playing. Each note fades by itself, so the newest is always the clearest. **REC** once more ends the take, and what
+   is there goes on fading until the reel is empty.
+
+- Each pass takes the same step down, about 36 dB in all: 3 dB a pass at 12, 9 dB at 4. The top end goes with it, and the
+  pitch wavers more; the AGEING page's TONE LOSS and WAVER set how much. Notes never drop out, and there are no ghosts.
+- On the ring and on the tapes under the knobs a note thins as it fades, then breaks up.
+- **FREEZE** holds every note as it is, and you can still play over them. AGE shows how old the notes are together; turned,
+  it ages them all, and back at NEW they are all new again. WEAR does nothing while PASSES is on.
+- The six reels share 88 notes. With the tape full, a new note on this reel takes the place of its own most faded one.
+- The other reels stay as they were, so a fading reel can drift against a loop that doesn't fade. AUTO and ADD never take
+  it for a new loop.
+- PASSES back to OFF: the notes that are left play at full level again.
+- A preset keeps PASSES, REC STAYS and how far each note has faded. A Reel from before LAYERS plays such a preset as
+  ordinary loops, and saving it there loses them.
+- A DRUMS reel has no layers.
 
 ### The pulse
 
@@ -319,7 +345,7 @@ home, playing his flute.
 | **HOME** | DECK, MIX, MIX A-D, MIX E-F: the whole deck, and the levels |
 | **ARP** | REEL, REEL 2, REEL 3, REEL ARP: the reel at the top |
 | **EDIT** | VOICE: how that reel sounds. On a DRUMS reel, then DRUMS, KIT, LEVELS, SENDS, VARY, FEEL |
-| **ENV** | WEAR, AGEING: how it wears (ATTACK and RELEASE are on EDIT) |
+| **ENV** | WEAR, AGEING: how it wears; LAYERS: its notes fading one by one (ATTACK and RELEASE are on EDIT) |
 | **LFO** | SWAY: slow movement on every reel |
 | **FX** | ECHO, SPACE, TAPE: the echoes, the reverb, the whole mix |
 | **SEQ** | REC, CLICK, AUTO, AUTO 2, PULSE, STEPS: how loops are made, and the pulse |
@@ -581,6 +607,17 @@ How much of each thing age does, on every reel. 50 % at power-on.
 | 2 | WAVER | How much the pitch wavers. |
 | 3 | DROPOUTS | How often notes go missing or are cut short. |
 | 4 | GHOST | How much a worn note is heard faintly a beat early. |
+
+### ENV a third time: LAYERS
+
+<p align="center"><img src="img/screen-layers.png" width="240" alt="The LAYERS page: PASS at 12 and STAY ON; on reel A's tape the older notes are thinner, the oldest broken"></p>
+
+The notes of the reel at the top fade one by one, so you can keep playing onto it ([Layers](#layers)).
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PASSES | How many times each note comes round before it is gone: 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 or 64. **OFF**: the reel wears as a whole, by its WEAR. |
+| 2 | REC STAYS | With PASSES on and REC LENGTH at BEATS or FREE. **ON**: REC again closes the loop and goes on recording over it; once more ends the take. **OFF**: closing it ends the take. |
 
 ### LFO: SWAY
 
@@ -977,6 +1014,8 @@ replaces all seven in the simulator. A damaged file changes nothing.
   hand with HEAD while it plays.
 - **Play over what is there:** the keys play as the reel at the top sounds. Turn ALGORITHM to an empty reel to give your
   line a sound of its own.
+- **Long, slow layers:** one reel, PASSES at 12, REC LENGTH FREE, a loop of 8 bars or so, SINE or PAD with a slow ATTACK
+  ([Layers](#layers)). Then TWIN it.
 - **Let a piece age:** WEAR on every reel, FREEZE the one you want to keep. The others thin out and fall away.
 - **An old tape:** hold the AGE macro and turn all four knobs a little. FREEZE keeps it.
 - **Varispeed:** DECK SPEED a few semitones down and the piece is slower, lower and darker at once. What you play stays at

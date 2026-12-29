@@ -81,6 +81,8 @@ int main(int argc, char **argv)
           sw_page = PG_MIXAD; turn(2, 3); run(300); shot("screen-mixad"));
     SCENE(demo(6); rl_reel[1].age = 30000; rl_reel[3].age = 58000; rl_reel[5].flags = RLF_FROZEN; rl_reel[5].age = 20000;
           press(SW_BTN_PLAY); run(9000); shot("screen-worn"));
+    SCENE(demo(6); { uint32_t j; rl_reel[0].lay = 6u; for (j = 0; j < rl_reel[0].n; j++) rl_note[j].age = (uint16_t)(RL_SPENT * (rl_reel[0].n - 1u - j) / rl_reel[0].n); rl_reel[0].flags |= RLF_FROZEN; }
+          press(SW_BTN_PLAY); run(4000); rl_reel[0].flags &= (uint8_t)~RLF_FROZEN; sw_page = PG_LAYERS; turn(1, 1); turn(1, -1); run(300); shot("screen-layers"));
     SCENE(demo(3); run(100); sw_page = PG_REEL; turn(1, 3); run(800); press(SW_BTN_TAP); run(3000); key(9, 600); run(1500); key(14, 900); run(1200); shot("screen-rec"));
     {   static uint16_t b[240 * 240];
         for (int y = 0; y < 240; y += 120) boot_strip(b + y * 240, y, 120, 0, 0, 1500u);

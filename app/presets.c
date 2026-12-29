@@ -30,13 +30,13 @@
  *     0  PS_TAG, how many settings (RL_ORDER's first n), 0, 0
  *     4  each reel's voice (the tape's, here for the room): TONE, ATTACK, RELEASE, ECHO SEND, REVERB SEND (5 B, six reels)
  *    34  CLICK and its level (its mode | (level + 1) << 2; 0: a slot from before it), 35 free (0)
- *    36  each reel's REEL ARP (RlReel.arp; 0: OFF), 42 free (0)
+ *    36  each reel's REEL ARP (RlReel.arp; 0: OFF), 42 their LAYERS (RlReel.lay; 0: OFF), 48 free (0)
  *    50  the macros' targets (K_ID), 78 their depths (int8)
  *   106  the pulse: 64 places of 18 bits (note 7, length - 1 4, velocity 0 .. 20 5, 1: a chord on it, 1 free), 250 free
  *   256  the settings: a byte each, in RL_ORDER's order (room for PS_N)
  *   384  their eighths: 3 bits each, RL_FINE's in its order (room for PS_FINE)
  *   432  the six reels: length, age (u16 each), notes, LEVEL, PAN, SPEED, DRIFT, WEAR, SOUND, flags (12 B each)
- *   504  the notes, reel 1's first: RL_NOTES of 40 bits (start 12, length 12, note 7, velocity 5, 4 spare)
+ *   504  the notes, reel 1's first: RL_NOTES of 40 bits (start 12, length 12, note 7, velocity 5, LAYERS' age 4: 0 from before it)
  * A slot tagged PS_TAG_OLD is from before Reel's own pages (2026-12-23): its tape and pulse are read, and the settings that
  * are still there; its reels get a new reel's voice, its macros are left.
  * A setting is kept by its ID (K_ID) at a fixed place (RL_ORDER): moving or adding settings doesn't disturb the
@@ -58,6 +58,7 @@ _Static_assert(PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN <= PR_LOG, "MAIN's
 #define PS_VC 4u                                        /* the reels' voices */
 #define PS_CLICK 34u
 #define PS_ARP 36u
+#define PS_LAY 42u
 #define PS_MCT 50u
 #define PS_MCD 78u
 #define PS_LP 106u
@@ -82,7 +83,7 @@ static const uint8_t RL_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
     149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
-    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 8 B free at 42) */
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 2 B free at 48) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -219,13 +220,13 @@ static void pr_pack_tape(uint8_t *s)                    /* the tape: s[PR_SND_LE
         n += m;
         h = s + PS_VC + 5u * i;
         h[0] = r->tone; h[1] = r->att; h[2] = r->rel; h[3] = r->echo; h[4] = r->rev;
-        s[PS_ARP + i] = r->arp;
+        s[PS_ARP + i] = r->arp; s[PS_LAY + i] = r->lay;
     }
     for (i = 0; i < n && i < total; i++) {
         const RlNote *e = &rl_note[i];
         uint8_t *q = s + PS_NOTE + PS_NOTE_LEN * i;
         uint32_t lo = (uint32_t)(e->at & 0xFFFu) | (uint32_t)(e->len & 0xFFFu) << 12 | (uint32_t)(e->note & 0x7Fu) << 24 | (uint32_t)(e->vel & 1u) << 31;
-        pr_w32(q, lo); q[4] = (uint8_t)(e->vel >> 1 & 15u);
+        pr_w32(q, lo); q[4] = (uint8_t)((e->vel >> 1 & 15u) | (e->age >= RL_SPENT ? 15u : (uint32_t)e->age * 16u / RL_SPENT) << 4);
     }
 }
 static void pr_knob_in(uint32_t k, uint32_t v, uint32_t f)
@@ -288,11 +289,12 @@ static void pr_unpack_tape(const uint8_t *s)            /* the tape, every value
         r->wear = h[9] > 20u ? 20u : h[9]; r->sound = h[10] < RS_SOUNDS ? h[10] : RS_PAD; r->flags = h[11] & RLF_ALL;
         if (r->sound == RS_DRUMS && !r->len) r->sound = RS_PAD;   /* (a groove always has its loop) */
         if (s[0] == PS_TAG) { r->tone = c[0] > 20u ? 20u : c[0]; r->att = c[1] > 20u ? 20u : c[1]; r->rel = c[2] > 20u ? 20u : c[2]; r->echo = c[3] > 20u ? 20u : c[3]; r->rev = c[4] > 20u ? 20u : c[4];
-            if ((s[PS_ARP + i] & 15u) < RL_ARPS && s[PS_ARP + i] >> 4 < AO_COUNT) r->arp = s[PS_ARP + i]; }
+            if ((s[PS_ARP + i] & 15u) < RL_ARPS && s[PS_ARP + i] >> 4 < AO_COUNT) r->arp = s[PS_ARP + i];
+            if ((s[PS_LAY + i] & 15u) < RL_PASSES && s[PS_LAY + i] < 32u) r->lay = s[PS_LAY + i]; }
         for (k = 0; k < m && n < RL_NOTES; k++, n++) {  /* (its notes: read in order, any out of the loop left out) */
             const uint8_t *q = s + PS_NOTE + PS_NOTE_LEN * n;
             uint32_t lo = pr_r32(q), at = lo & 0xFFFu, nl = lo >> 12 & 0xFFFu;
-            (void)rl_add(i, at, nl, lo >> 24 & 0x7Fu, (lo >> 31) | (uint32_t)(q[4] & 15u) << 1);
+            if (rl_add(i, at, nl, lo >> 24 & 0x7Fu, (lo >> 31) | (uint32_t)(q[4] & 15u) << 1) && q[4] >> 4) rl_aged(i, at, lo >> 24 & 0x7Fu, (uint32_t)(q[4] >> 4) * (RL_SPENT / 16u));
         }
     }
 }

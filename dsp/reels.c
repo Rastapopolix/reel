@@ -39,6 +39,7 @@ static int rl_start(Reels *r, int bus, float note, float vel, int hold, float br
     v->snd = (uint8_t)(r->b[v->bus].sound >= 0 && r->b[v->bus].sound < RS_COUNT ? r->b[v->bus].sound : RS_PAD);
     v->note = note; v->vel = vel * RS_GAIN[v->snd]; v->gate = 1.0f; v->quick = 0; v->idx = 1.0f;
     v->br = bright < 0.0f ? 0.0f : bright > 1.0f ? 1.0f : bright;
+    v->dk = 0.0f; v->d[0] = v->d[1] = 0.0f;               /* (nor its own low-pass) */
     v->wd = 0.0f; v->wph = 0.37f * (float)free_k;         /* (no wow unless its reel is worn: the caller sets wd) */
     v->hold = hold; v->key = (uint8_t)key;
     v->ph[0] = 0.13f * (float)free_k; v->ph[0] -= (float)(int)v->ph[0]; v->ph[1] = 1.0f - v->ph[0];   /* (apart: no phasing at the start) */
@@ -168,8 +169,9 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
         if (k % parts != part) continue;
         RlVoice *v = &r->v[k];
         const int snd = v->snd, bus = v->bus;
-        float *A = r->l[part][bus], *B = r->r[part][bus];
+        float *A = r->l[part][bus], *B = r->r[part][bus], own[2][RL_HALF];
         if (!r->on[part][bus]) { r->on[part][bus] = 1; for (j = 0; j < RL_HALF; j++) A[j] = B[j] = 0.0f; }
+        if (v->dk > 0.0f) { A = own[0]; B = own[1]; for (j = 0; j < RL_HALF; j++) A[j] = B[j] = 0.0f; }   /* (made apart, darkened, then added) */
         float env = v->env, gate = v->gate, vel = v->vel, p0 = v->ph[0], p1 = v->ph[1];
         const float i0 = v->inc[0], i1 = v->inc[1], ka = r->ka[bus], kr = v->quick ? r->kq : r->kr[bus];
         int hold = v->hold;
@@ -226,6 +228,12 @@ SW_HOT void reels_voices(Reels *r, int part, int parts)
                 p0 = rl_wrap(p0 + i0); p1 = rl_wrap(p1 + i1);
                 A[j] += 0.7f * s0 + 0.3f * s1; B[j] += 0.3f * s0 + 0.7f * s1;
             }
+        }
+        if (v->dk > 0.0f) {
+            float *a = r->l[part][bus], *b = r->r[part][bus], d0 = v->d[0], d1 = v->d[1];
+            const float kd = v->dk;
+            for (j = 0; j < RL_HALF; j++) { d0 += (A[j] - d0) * kd; d1 += (B[j] - d1) * kd; a[j] += d0; b[j] += d1; }
+            v->d[0] = d0; v->d[1] = d1;
         }
         v->env = env; v->gate = gate; v->hold = hold; v->ph[0] = p0; v->ph[1] = p1;
         if (gate <= 0.0f) v->key = 0;

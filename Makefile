@@ -51,6 +51,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/trim_test
 	python3 tests/app_host.py tests/arp_test.c build/arp_test
 	./build/arp_test
+	python3 tests/app_host.py tests/layers_test.c build/layers_test
+	./build/layers_test
 	python3 tests/app_host.py tests/soak_test.c build/soak_test
 	./build/soak_test
 	python3 tests/app_host.py tests/help_test.c build/help_test
