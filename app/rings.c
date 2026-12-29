@@ -490,8 +490,14 @@ static void rg_tape(const Record *r, uint16_t *px, int y0, int h, uint32_t s, in
             end = a < 0.5f * st || a + st >= w.len[n];
             if (big == 2) yy = y - 11 + 18 - (18 * (p - lo) + (hi - lo) / 2) / (hi - lo);
             else if (big) yy = y + 1 - (2 * (p - lo) + (hi - lo) / 2) / (hi - lo);
-            for (k = big ? -half : now ? -1 : 0; k <= (big ? half : 1); k++)   /* to come: an outline; sounding: solid; played: dither */
-                if (now || (x > RG_HX || !r->rg_run ? !big || end || k == -half || k == half : ((q + k) & 1))) rg_cell(px, y0, h, x, yy + k, c);
+            {   /* LAYERS: a fading note is thinner, then broken */
+                const int o = now ? 0 : rg_lay(e, rl_first(s) + (uint32_t)n) - RG_LIVE, past = x <= RG_HX && r->rg_run;   /* (0 or less: whole) */
+                const int hh = o > 0 && big == 2 && o == 1 ? 1 : half;
+                if (o > 0 && !(big == 2 && o == 1)) {
+                    for (k = 0; k <= (big ? 1 : 0); k++) if (o == 1 && !past ? 1 : (q + k) & 1) rg_cell(px, y0, h, x, yy + k, c);
+                } else for (k = big ? -hh : now ? -1 : 0; k <= (big ? hh : 1); k++)   /* to come: an outline; sounding: solid; played: dither */
+                    if (now || (!past ? !big || end || k == -hh || k == hh : ((q + k) & 1))) rg_cell(px, y0, h, x, yy + k, c);
+            }
         } else if (big < 2 && ((big && chosen) || (q & 0xFFFF) % (big ? 3 : 4) == 0)) rg_cell(px, y0, h, x, y, c);
     }
 }
