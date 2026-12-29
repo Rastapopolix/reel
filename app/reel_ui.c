@@ -28,7 +28,9 @@ static uint32_t rl_auto_bars(uint32_t rate) { return 32u - rate * 3u / 2u; }   /
 static void rl_place_turn(int32_t st);
 static float rl_rev_at(const RlReel *r, const RlNote *e, float fl, float tail);
 
+#ifndef _resource_end                                   /* (a host can give its own: Andamento) */
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
+#endif
 static Engine E;                                        /* (.bss: in the pool it took the audio arena below its worst case, 2026-12-22) */
 static Record REC;                                      /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
