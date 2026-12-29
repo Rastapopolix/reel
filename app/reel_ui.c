@@ -1237,7 +1237,11 @@ static uint32_t gr_hits(const GrSet *s, uint32_t step);
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
+#if RL_STRIPS
+    static uint32_t boot_ms, boot_done = 1;             /* (the power-on's rings, cut in two on two screens: left out) */
+#else
     static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
+#endif
     static uint32_t seen_page = 0xFFu, seen_list, seen_help;
     static uint32_t key_ms;                             /* sw_turned_ms as a held macro key last left it (PAGE TIME, below) */
     if (mc_held) key_ms = sw_turned_ms;                 /* (every UI frame: a quick tap seen too) */
