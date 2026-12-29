@@ -2431,7 +2431,9 @@ static struct {
     uint32_t pc;                                        /* pulses into the 16th (0..5) */
     uint32_t sus, late[4];                              /* the pedal down; the notes let go since (off when it comes up) */
 } mf;
+#ifndef MF_TICKS_FRAME                                  /* (a host with its own clock and rate gives its own) */
 #define MF_TICKS_FRAME 544u                             /* TIMER4 ticks a frame (24 MHz / 44,117.6 Hz) */
+#endif
 #define MF_LOST (500u * MIDI_TICKS_PER_MS)
 
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
