@@ -322,6 +322,7 @@ static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg
  * it; a frozen reel's letter boxed, a clamp at the strip's end. The counter (or the tempo, stopped) in the middle of the top */
 #define RS_X 9                                          /* the tape, from here to the right edge */
 #define RS_N (RG_N - RS_X)                              /* cells a loop */
+static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint16_t bg);
 static void rg_sdeck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
 {
     static uint8_t map[6][RS_N];
