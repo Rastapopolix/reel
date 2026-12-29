@@ -50,7 +50,7 @@ typedef struct {
     uint8_t help;                       /* 2: ABOUT's QR code instead of the lines */
     char h_foot[26];                    /* small, under them */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
-    char h_title[14], h_line[HELP_LINES][20];
+    char h_title[14], h_line[HELP_LINES][21];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
     char k_map[4][16];

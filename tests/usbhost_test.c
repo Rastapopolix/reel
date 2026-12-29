@@ -15,6 +15,10 @@ static void frames(int n) { while (n--) { fm1_ms += 17; app_frame(fm1_ms); } }
 static void press(uint32_t b) { fm1_in.buttons |= 1u << b; fm1_in.pressed |= 1u << b; frames(2); }
 static void let(uint32_t b) { fm1_in.buttons &= ~(1u << b); fm1_in.released |= 1u << b; frames(2); }
 
+static void kturn(uint32_t i, int d) { fm1_in.enc_steps[i + 2u] += d; frames(3); }
+#define KNOB1(d) kturn(0, d)
+#define KNOB2(d) kturn(1, d)
+
 int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
@@ -39,6 +43,24 @@ int main(void)
     if (strcmp(REC.corner[3], "NO HOST") || REC.corner_br2[0]) printf("  corner %s, foot %s\n", REC.corner[3], REC.corner_br2);
     ok(!strcmp(REC.corner[3], "NO HOST") && !REC.corner_br2[0], "NO HOST, the foot clear");
     press(SW_BTN_SEQ); let(SW_BTN_SEQ); ok(sw_page == PG_RCREC && !uh.want, "SEQ alone: its page, as ever");
+    /* ABOUT while the host is on: KNOB 1 right of the words, the scan (Theo, 29 Dec: the port's state on every firmware) */
+    uh.run = 0; uh.on = 1; sw_page = PG_ABOUT; ab_view = 0; frames(3);
+    ok(!strcmp(REC.h_foot, "< MARK  HOST >"), "ABOUT, the host on: the foot leads to it");
+    KNOB1(1); ok(!strcmp(REC.h_title, "USB HOST") && !strcmp(REC.h_line[0], "NOTHING FOUND"), "KNOB 1: the scan, nothing plugged in");
+    memcpy(uh_d[0].name, "EP-40 RIDDIM", 13); uh_d[0].addr = 1;
+    uh_dg.root = UH_R_HUB; uh_dg.root_cls = 9; uh_dg.ports[0] = uh_dg.nbr[0] = 4;
+    for (int i = 0; i < 4; i++) { uh_dg.res[0][i] = i ? UH_R_EMPTY : UH_R_MIDI; uh_dg.st[0][i] = 0x103; }
+    frames(3);
+    for (int i = 0; i < HELP_LINES; i++) printf("  |%s\n", REC.h_line[i]);
+    ok(!strncmp(REC.h_line[0], "1 EP-40 RIDDIM", 14), "a device: its name first");
+    if (strncmp(REC.h_line[0], "1 EP-40 RIDDIM", 14)) printf("  %s\n", REC.h_line[0]);
+    { char was[24]; memcpy(was, REC.h_line[1], sizeof REC.h_line[1]); KNOB2(1); ok(!strcmp(REC.h_line[0], was), "KNOB 2 scrolls"); KNOB2(-1); }
+    KNOB1(1); ok(ab_view == 1 && !strcmp(REC.h_title, "MANUAL"), "KNOB 1 on: the manual's code");
+    KNOB1(-1); ok(!strcmp(REC.h_title, "USB HOST"), "and back through it");
+    KNOB1(-1); ok(!ab_view && !ab_usb && strcmp(REC.h_title, "USB HOST"), "to the words");
+    KNOB1(1); uh.on = 0; uh_d[0].addr = 0; frames(3);
+    ok(!strcmp(REC.h_foot, "< MARK  MANUAL >"), "the host off: the words, the scan gone");
+    KNOB1(1); ok(ab_view == 1, "and KNOB 1 goes straight to the code");
     printf("usbhost_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
