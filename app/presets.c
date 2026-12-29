@@ -342,7 +342,7 @@ static void pr_seal(uint8_t *im)                        /* MAIN's header and log
 {
     uint32_t i;
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3);   /* (PAGE TIME: bits 3, 4; 0 in an image from before it) */ im[15] = 1;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3 | (sw_lights + 1u) << 5);   /* (PAGE TIME: bits 3, 4, LIGHTS 5 to 7; 0 in an image from before it) */ im[15] = 1;
     for (i = 0; i < PR_MKN; i++) { im[pr_mk_at(i)] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
     memcpy(im + PR_DH, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
@@ -402,6 +402,7 @@ static void pr_boot(void)
     for (i = PR_LOW_N; i < PR_SLOTS; i++) if (pr_is_slot(im + pr_slot_off(i))) pr_used |= 1u << i;
     sw_day = im[14] & 1u; sw_pal = (uint8_t)((im[14] >> 1) % DK_PALS);
     if ((im[14] >> 3) & 3u) sw_ptime = (uint8_t)(((im[14] >> 3) & 3u) - 1u);
+    if (im[14] >> 5) sw_lights = (uint8_t)((im[14] >> 5) - 1u);
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_MKN + 4u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
@@ -417,6 +418,7 @@ static void pr_boot(void)
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME */
+        else if (v >= 0x38u && v < 0x38u + LIGHTS_N) sw_lights = (uint8_t)(v - 0x38u);   /* LIGHTS (older builds: not read) */
         else if ((v & 0xFCu) == 0x30u) sw_pal = (uint8_t)((v & 3u) % DK_PALS);
     }
     pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;
