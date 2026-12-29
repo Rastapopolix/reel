@@ -29,6 +29,7 @@ typedef struct {
     float f[2];                                           /* FILTER: its own low-pass */
     int hold;                                             /* half-rate samples until it lets go (a held key: RL_HELD) */
     float br;                                             /* its brightness, 0 .. 1 (a worn reel's tone falls) */
+    float dk, d[2];                                       /* a faded note's own low-pass (LAYERS): how open, 0: none; its state */
     float wd, wph;                                        /* its wow: depth in semitones (a worn reel's), its phase */
     uint8_t snd, bus, quick;                              /* quick: taken for another, going in 0.08 s */
     uint8_t key;                                          /* the key that holds it (0: none; it lets go by itself) */

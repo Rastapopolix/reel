@@ -12,7 +12,7 @@
 #define RG_CY 61
 #define RG_HX 42                                        /* the pages' head */
 #define RG_TOP 52                                       /* .. and their tape: rows 52 .. 107 */
-enum { RG_NONE, RG_LINE, RG_DIM, RG_SPLICE, RG_NOTE, RG_LIVE };
+enum { RG_NONE, RG_LINE, RG_DIM, RG_SPLICE, RG_NOTE, RG_LIVE, RG_OLD, RG_OLDER };   /* (LAYERS: a note a third, two thirds gone) */
 
 static uint16_t rg_ink(const Record *r, int s, int dim)   /* reel s's ink (6: ACCENT); dim: five sixths of it (Tessera's DIM) */
 {
@@ -104,6 +104,10 @@ static void rg_note(const Record *r, uint32_t s, uint32_t k, float *at, float *l
     *len = (float)n->len + tail;
     if (*len > (float)e->len) *len = (float)e->len;
 }
+
+/* the cell a note draws: LAYERS thins it as it fades; where two meet, the newer */
+static uint8_t rg_lay(const RlReel *e, uint32_t n) { const uint32_t a = rl_layers(e) ? rl_note[n].age : 0u; return a < RL_SPENT / 3u ? RG_NOTE : a < RL_SPENT * 2u / 3u ? RG_OLD : RG_OLDER; }
+static void rg_put(uint8_t *q, uint8_t v) { if (*q != RG_LIVE && !(v > RG_NOTE && (*q == RG_NOTE || (*q == RG_OLD && v == RG_OLDER)))) *q = v; }
 
 /* DRUMS: a 16th's hits as the map has them now (no FILL), the bar's worked out once a drawing */
 static uint8_t rg_gr[16];
@@ -220,7 +224,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             if (w < 1) w = 1;
             hd = at[s] - i0; if (hd < 0) hd += n;
             if (r->rg_run && hd < w && !(r->dk_dim && s != sel)) wide[s] = 3;
-            for (i = 0; i < w; i++) { uint8_t *q = &m[(i0 + i) % n]; if (*q != RG_LIVE) *q = r->rg_run && hd < w ? RG_LIVE : RG_NOTE; }
+            for (i = 0; i < w; i++) { uint8_t *q = &m[(i0 + i) % n]; if (r->rg_run && hd < w) *q = RG_LIVE; else rg_put(q, rg_lay(e, rl_first((uint32_t)s) + k)); }
         }
         if (e->age) for (i = 0; i < n; i++)             /* worn: the tape's oxide gone in places, which travel with it */
             if (m[i] != RG_LIVE && (rec_hash((uint32_t)i / 3u, (uint32_t)s) >> 24) * 3u < (uint32_t)r->dk_age[s] * 2u) m[i] = RG_NONE;
@@ -246,6 +250,8 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             if (r->dk_dim && s != sel && v >= RG_NOTE) v = RG_LINE;   /* (choosing: the other reels thin) */
             if (v == RG_LIVE) on = t < (r->pal == 1u && s != sel ? 3 : 4);              /* (sounding: thickest, MONO's others a gap thinner; the chosen reel's notes thicker than the others') */
             else if (v == RG_NOTE || v == RG_SPLICE) on = t <= (s == sel || sel > 5 ? 2 : 1);
+            else if (v == RG_OLD) on = s == sel || sel > 5 ? t <= 1 : t <= (i & 1);   /* (fading: thinner, then broken) */
+            else if (v == RG_OLDER) on = t <= (s == sel || sel > 5 ? i & 1 : 0);
             else if (v != RG_NONE) on = t == 0;
             if (!on && clamp && (r->dk_frz >> s & 1u) && rl_reel[s].len) on = 1;   /* FROZEN: a clamp at the foot */
             if (on) rg_cell(px, y0, h, x, y, v == RG_DIM ? dim[s] : ink[s]);
@@ -364,7 +370,7 @@ static void rg_sdeck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             i0 = (int)(a * (float)RS_N / (float)e->len); w = (int)(l * (float)RS_N / (float)e->len) - 1;   /* (a cell short: two notes in a row stay two) */
             if (w < 1) w = 1;
             hd = at[s] - i0; if (hd < 0) hd += RS_N;
-            for (i = 0; i < w; i++) { uint8_t *p = &m[(i0 + i) % RS_N]; if (*p != RG_LIVE) *p = r->rg_run && hd < w ? RG_LIVE : RG_NOTE; }
+            for (i = 0; i < w; i++) { uint8_t *p = &m[(i0 + i) % RS_N]; if (r->rg_run && hd < w) *p = RG_LIVE; else rg_put(p, rg_lay(e, rl_first((uint32_t)s) + q)); }
         }
         if (e->age) for (i = 0; i < RS_N; i++)          /* worn: the oxide gone in places */
             if (m[i] != RG_LIVE && (rec_hash((uint32_t)i, (uint32_t)s) >> 24) * 3u < (uint32_t)r->dk_age[s] * 2u) m[i] = RG_NONE;
@@ -401,6 +407,8 @@ static void rg_sdeck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             if (r->dk_dim && !hi && v >= RG_NOTE) v = RG_LINE;   /* (choosing: the others thin) */
             if (i == 0 && e->len) for (k = -half - 1; k <= half + 1; k++) rg_cell(px, y0, h, x, y + k, ic);   /* the splice */
             if (v == RG_LIVE) for (k = -half - 1; k <= half + 1; k++) rg_cell(px, y0, h, x, y + k, ic);
+            else if (v == RG_OLDER) { for (k = 0; k <= (x & 1); k++) rg_cell(px, y0, h, x, y + k, ic); }
+            else if (v == RG_OLD) { for (k = 0; k <= half; k++) rg_cell(px, y0, h, x, y + k, ic); }
             else if (v == RG_NOTE) {
                 const int past = r->rg_run && (rev ? x > RG_HX : x < RG_HX);
                 for (k = -half; k <= half; k++) if (hi || !past || ((x + k) & 1)) rg_cell(px, y0, h, x, y + k, past && !hi ? id : ic);
