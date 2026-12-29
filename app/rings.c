@@ -17,7 +17,7 @@ enum { RG_NONE, RG_LINE, RG_DIM, RG_SPLICE, RG_NOTE, RG_LIVE };
 static uint16_t rg_ink(const Record *r, int s, int dim)   /* reel s's ink (6: ACCENT); dim: five sixths of it (Tessera's DIM) */
 {
     const int mono = r->pal == 1u;                      /* (MONO: the chosen reel in ACCENT, the others grey) */
-    uint32_t c = s >= 6 || (mono && s == r->dk_sel) ? (r->day ? 0x222222u : 0xF0F0F0u) : DK_PAL[mono].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
+    uint32_t c = s >= 6 || (mono && s == r->dk_sel) ? (r->day ? 0x222222u : 0xF0F0F0u) : DK_PAL[r->pal % DK_PALS].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
     int k;
     if (!dim) return dk_rgb(c, 0);
     for (k = 0; k < 24; k += 8) o |= (((c >> k & 255u) * 5u + (g >> k & 255u)) / 6u) << k;

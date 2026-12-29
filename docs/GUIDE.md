@@ -133,13 +133,12 @@ When PLAY stops, every reel winds back to its start, and PLAY starts them all to
 **BRAKE:** hold SAVE and press PLAY while it runs, and the motor is cut. Over one beat the reels, the keys and the
 echoes slow and sink in pitch, fading, and only the reverb rings on. Press PLAY during the brake to catch it.
 
-<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the rings in dark inks on paper"> <img src="img/screen-mono.png" width="240" alt="The deck in MONO: reel C's ring in white, the others in grey"></p>
+<p align="center"><img src="img/screen-day.png" width="240" alt="The deck in the DAY look: the rings in dark inks on paper"> <img src="img/screen-mono.png" width="240" alt="The deck in MONO: reel C's ring in white, the others in grey"> <img src="img/screen-sunset.png" width="240" alt="The deck in SUNSET: the same rings in orange, pinks, lilac and yellow"> <img src="img/screen-ocean.png" width="240" alt="The deck in OCEAN: the same rings in blue, turquoise, greens and lilac"></p>
 
 **Day and night, and the palette:** hold **SAVE** and press **GLO** to change the screen's look: NIGHT (on black) or DAY
 (on paper). Hold **SAVE** and press **OCT+** for the next palette. **MOSAIC** is the one at power-on, described here.
-**MONO** is the same screen in one ink: the reel at the top in white, the other five in grey. SUNSET and OCEAN
-still have Reel's first deck: six spools in a ring round one capstan, with a VU meter for each knob. The screen names
-the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
+**MONO** is the same screen in one ink: the reel at the top in white, the other five in grey. **SUNSET** and **OCEAN**
+are the same rings in warmer and in cooler inks. The screen names the look and the palette for a moment. Both are kept at power-off; presets and INIT leave them alone.
 
 ## The keys
 

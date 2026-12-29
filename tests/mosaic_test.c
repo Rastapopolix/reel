@@ -55,6 +55,12 @@ int main(void)
     memset(nor, 0xFF, 0x100000);
     fm1_ms = 1000u; app_boot_settings(); app_boot_storage(); app_boot_state(); run(5000);
     ok(!sw_pal && !strcmp(DK_PAL[0].name, "MOSAIC"), "MOSAIC at power-on");
+    {   /* every palette is rings: the same picture cell for cell, only its inks its own; and no two reels, nor ACCENT, alike */
+        static uint16_t was[240][240]; int same = 1, twins = 0;
+        for (int day = 0; day < 2; day++) { sw_day = (uint8_t)day;
+            for (int p = 0; p < (int)DK_PALS; p++) { sw_pal = (uint8_t)p; sw_theme(); if (p != 1) for (int a = 0; a < 7; a++) for (int b = 0; b < a; b++) twins += rg_ink(&REC, a, 0) == rg_ink(&REC, b, 0); }
+            for (int p = 0; p < (int)DK_PALS; p++) { sw_pal = (uint8_t)p; sw_theme(); run(100); const uint16_t bg = dk_tone(&REC, DT_GROUND); if (!p) memcpy(was, fb, sizeof was); else for (int i = 0; i < 57600; i++) same &= (((uint16_t *)was)[i] == bg) == (((uint16_t *)fb)[i] == bg); } }
+        sw_day = 0; sw_pal = 0; sw_theme(); ok(same, "SUNSET, OCEAN, MONO: the same rings"); ok(!twins, "  no two reels in one ink"); }
     {   /* only Tessera's colours (tools/gen_ui_palettes.py: MONO_INK, the MOSAICs, LIGHT_INKS), or a grey: WHITE's or CHARCOAL's shade */
         static const uint32_t T[] = {0xFFD020u, 0xF0F0F0u, 0x60FF80u, 0x88C0FFu, 0xFF7064u, 0xFF9028u, 0xFFB0D8u, 0xFF58B0u, 0xC096FFu, 0x40E0D0u, 0x00E6FFu, 0xFF5AE6u, 0xB4FF00u, 0xFF8C00u,
             0x222222u, 0x643C08u, 0x105422u, 0x1E328Cu, 0x8C102Eu, 0x642882u, 0x005054u, 0x000000u, 0xECE8DCu};

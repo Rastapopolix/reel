@@ -227,21 +227,21 @@ static uint16_t dk_rgb(uint32_t rgb, int dim)           /* 0xRRGGBB as the panel
 /* the palettes: each reel's leader tape (its colour is the reel's: the same reel in every palette is the same hue's
  * place), for NIGHT and for DAY (darker, and no white on paper) */
 #define DK_PALS 4u
-#define DK_RINGS 2u                                    /* the first two are rings and tape (rings.c): MOSAIC, MONO; the rest the spools */
 static const struct { const char *name; uint32_t lead[2][6]; } DK_PAL[DK_PALS] = {
     /* Tessera's MOSAIC (yellow, blue, hot pink, green) and two more of its inks (lilac, teal); on paper sepia, navy,
-     * crimson, forest, plum, teal. With it the deck is rings and the pages are tape (rings.c) */
+     * crimson, forest, plum, teal. With it the deck is rings and the pages are tape (rings.c), in every palette */
     {"MOSAIC", {{0xFFD020u, 0x88C0FFu, 0xFF58B0u, 0x60FF80u, 0xC096FFu, 0x40E0D0u},
                 {0x643C08u, 0x1E328Cu, 0x8C102Eu, 0x105422u, 0x642882u, 0x005054u}}},
     /* one ink: the chosen reel in full (ACCENT), the others this grey (Theo 2026-12-25). In FADED's old place (kept by number) */
     {"MONO",   {{0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu, 0x9C9C9Cu},
                 {0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu, 0x50504Cu}}},
-    /* SUNSET (orange, hot pink, lilac, yellow) and OCEAN (blue, turquoise, green, lilac), and two more inks each; with
-     * them the deck is the spools. In OXIDE's and SIGNAL's old places (Theo 2026-12-25: only Tessera's colours) */
+    /* SUNSET (orange, hot pink, lilac, yellow) and OCEAN (blue, turquoise, green, lilac), and two more inks each. In
+     * OXIDE's and SIGNAL's old places (Theo 2026-12-25: only Tessera's colours); rings and tape as the others since
+     * 2026-12-29 (Theo; the spools of Reel's first deck till then). None is ACCENT's white or black */
     {"SUNSET", {{0xFF9028u, 0xFF58B0u, 0xC096FFu, 0xFFD020u, 0xFF7064u, 0xFFB0D8u},
-                {0x643C08u, 0x8C102Eu, 0x642882u, 0x222222u, 0x105422u, 0x1E328Cu}}},
-    {"OCEAN",  {{0x88C0FFu, 0x40E0D0u, 0x60FF80u, 0xC096FFu, 0xF0F0F0u, 0xB4FF00u},
-                {0x1E328Cu, 0x005054u, 0x105422u, 0x642882u, 0x222222u, 0x643C08u}}},
+                {0x643C08u, 0x8C102Eu, 0x642882u, 0x005054u, 0x105422u, 0x1E328Cu}}},
+    {"OCEAN",  {{0x88C0FFu, 0x40E0D0u, 0x60FF80u, 0xC096FFu, 0xFFB0D8u, 0xB4FF00u},
+                {0x1E328Cu, 0x005054u, 0x105422u, 0x642882u, 0x8C102Eu, 0x643C08u}}},
 };
 /* the deck's own tones, NIGHT and DAY: the ground (as sw_theme's), spools, hubs, the unlit, the lit (head, notes, roller),
  * the counter's box and words, the tempo, REC's lamp. The spools, capstan and wheel stay dark in both */
@@ -251,14 +251,6 @@ static const uint32_t DK_TONE[2][DT_N] = {
     {0xECE8DCu, 0x222222u, 0xB8B8B8u, 0x9B9992u, 0x222222u, 0x101010u, 0xF0F0F0u, 0x9A9A9Au, 0x8C102Eu},
 };
 static uint16_t dk_tone(const Record *r, int t) { return dk_rgb(DK_TONE[r->day & 1u][t], 0); }
-static uint16_t dk_lead(const Record *r, int s, int dim)   /* a reel's leader; dim: two thirds of the way to the ground */
-{
-    uint32_t c = DK_PAL[r->pal % DK_PALS].lead[r->day & 1u][s], g = DK_TONE[r->day & 1u][DT_GROUND], o = 0;
-    int k;
-    if (!dim) return dk_rgb(c, 0);
-    for (k = 0; k < 24; k += 8) o |= (((c >> k & 255u) + 2u * (g >> k & 255u)) / 3u) << k;
-    return dk_rgb(o, 0);
-}
 static void dk_disc(uint16_t *px, int y0, int h, float cx, float cy, float rad, float hole, uint16_t c)   /* a disc, or a ring (hole > 0) */
 {
     int y = (int)(cy - rad), ye = (int)(cy + rad) + 1, x;
@@ -287,45 +279,6 @@ static void dk_line(uint16_t *px, int y0, int h, float xa, float ya, float xb, f
         t = (float)k / (float)n;
         rec_strip_box(px, y0, h, (int)(xa + dx * t - 0.5f * (float)w + 0.5f), (int)(ya + dy * t - 0.5f * (float)w + 0.5f), w, w, c);
     }
-}
-static void dk_fray(uint16_t *px, int y0, int h, float xa, float ya, float xb, float yb, uint32_t age, uint32_t seed, uint16_t bg)
-{   /* a worn belt: gaps cut across it, more as it ages (the oxide flaking off) */
-    float dx = xb - xa, dy = yb - ya, len = fm_sqrtf(dx * dx + dy * dy);
-    int n = (int)(len / 3.0f), k;
-    for (k = 1; k < n; k++)
-        if ((rec_hash((uint32_t)k, seed) >> 24) < age * 3u / 5u) {
-            float t = (float)k / (float)n;
-            rec_strip_box(px, y0, h, (int)(xa + dx * t) - 2, (int)(ya + dy * t) - 2, 4, 4, bg);
-        }
-}
-/* a reel's belt: from its roller's side facing the capstan (the playhead), anticlockwise: round the roller, out along one
- * side, round the spool, back along the other. In the reel's own axes: e from the capstan out, f across */
-typedef struct { float ca, sa, qx, qy, d, rb, b, sp, cp, t, len; } dk_belt_t;
-static void dk_belt(dk_belt_t *b, float c, float ca, float sa, float ring, float ro, float rs)
-{
-    float x, x2;
-    b->ca = ca; b->sa = sa; b->qx = c + ro * ca; b->qy = c + ro * sa; b->d = ring - ro; b->rb = rs + 3.0f;
-    x = (b->rb - 5.0f) / b->d; x2 = x * x;              /* (the sides touch both: towards the roller by this sine) */
-    b->sp = -x; b->cp = fm_sqrtf(1.0f - x2);
-    b->b = 1.5707963f + x * (1.0f + x2 * (0.1666667f + x2 * (0.075f + x2 * 0.0446429f)));   /* (their angle from e: pi/2 + asin x) */
-    b->t = b->d * b->cp;
-    b->len = 2.0f * (5.0f * (3.1415927f - b->b) + b->t + b->b * b->rb);
-}
-static void dk_at(const dk_belt_t *b, float u, float *x, float *y, float *tx, float *ty)   /* u px along it: the place, the way on */
-{
-    float r1 = 5.0f * (3.1415927f - b->b), w = 2.0f * b->b * b->rb, a, r, e, f, te, tf;
-    int side = 0;
-    if (u < r1) { a = 3.1415927f - u * 0.2f; r = 5.0f; e = 0.0f; }
-    else if (u < r1 + b->t) { a = b->b; r = 5.0f; e = u - r1; side = 1; }
-    else if (u < r1 + b->t + w) { a = b->b - (u - r1 - b->t) / b->rb; r = b->rb; e = b->d; }
-    else if (u < r1 + 2.0f * b->t + w) { a = -b->b; r = b->rb; e = u - r1 - b->t - w; side = 2; }
-    else { a = -b->b - (u - r1 - 2.0f * b->t - w) * 0.2f; r = 5.0f; e = 0.0f; }
-    te = fm_sinf(a); tf = -fm_cosf(a);
-    f = r * fm_sinf(a);
-    if (side) { f += tf * e; e = r * fm_cosf(a) + te * e + (side == 2 ? b->d : 0.0f); }
-    else e += r * fm_cosf(a);
-    *x = b->qx + e * b->ca - f * b->sa; *y = b->qy + e * b->sa + f * b->ca;
-    *tx = te * b->ca - tf * b->sa; *ty = te * b->sa + tf * b->ca;
 }
 /* the loop wheel (LOOP, STEPS): the LOOP's bar on a dark disc over the dimmed deck, turning once a bar under the head as
  * Soft Wax's record did (stopped on STEPS: at STEP). Its 16 places round the rim, a notch in amber where it stabs, the
@@ -362,77 +315,6 @@ static void rec_wheel(const Record *r, uint16_t *px, int y0, int h, uint16_t ink
     }
     rec_strip_text(px, y0, h, REC_C - 14, REC_C - 3, "PULSE", word);
 }
-static void rec_deck(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg)
-{
-    const float C = (float)REC_C, RING = 70.0f, CAP = 25.0f, RO = 31.0f, TAU = 6.2831853f, ring = (float)r->dk_ring * (TAU / 65536.0f);
-    const uint16_t spool = dk_tone(r, DT_SPOOL), hub = dk_tone(r, DT_HUB), dark = dk_tone(r, DT_DARK), tick = dk_tone(r, DT_TICK);
-    const uint16_t inner = dk_rgb(DK_TONE[0][DT_DARK], 0), lit = dk_rgb(DK_TONE[0][DT_TICK], 0), edge = dk_rgb(DK_TONE[0][DT_BOX], 0);   /* (on the dark capstan: NIGHT's) */
-    float sx[6], sy[6], ca[6], sa[6];
-    dk_belt_t b[6];
-    int s, k;
-    (void)ink;
-    for (s = 0; s < 6; s++) {
-        float a = -0.25f * TAU + (float)s * (TAU / 6.0f) - ring;
-        ca[s] = fm_cosf(a); sa[s] = fm_sinf(a);
-        sx[s] = C + RING * ca[s]; sy[s] = C + RING * sa[s];
-        dk_belt(&b[s], C, ca[s], sa[s], RING, RO, (float)r->dk_r[s]);
-    }
-    for (s = 0; s < 6; s++) {                           /* the belts: round the spool and its own roller by the capstan, so */
-        float rb = b[s].rb, sp = b[s].sp, cp = b[s].cp, qx = b[s].qx, qy = b[s].qy;   /* none cross (petals) */
-        uint16_t col = dk_lead(r, s, r->dk_dim && s != r->dk_sel);
-        if (!r->dk_r[s]) continue;
-        for (k = -1; k <= 1; k += 2) {
-            float mx = ca[s] * sp - (float)k * sa[s] * cp, my = sa[s] * sp + (float)k * ca[s] * cp;
-            dk_line(px, y0, h, sx[s] + rb * mx, sy[s] + rb * my, qx + 5.0f * mx, qy + 5.0f * my, 4, col);
-            if (r->dk_age[s]) dk_fray(px, y0, h, sx[s] + rb * mx, sy[s] + rb * my, qx + 5.0f * mx, qy + 5.0f * my, r->dk_age[s], (uint32_t)(s * 2 + (k > 0)), bg);
-        }
-        dk_disc(px, y0, h, sx[s], sy[s], rb + 2.0f, rb - 2.0f, col);
-        for (k = 0; k < 24 && r->dk_age[s]; k++)           /* (its wound tape frays too) */
-            if ((rec_hash((uint32_t)k, (uint32_t)s + 20u) >> 24) < r->dk_age[s] * 3u / 5u) {
-                float a = (float)k * (TAU / 24.0f);
-                rec_strip_box(px, y0, h, (int)(sx[s] + rb * fm_cosf(a)) - 2, (int)(sy[s] + rb * fm_sinf(a)) - 2, 4, 4, bg);
-            }
-        dk_disc(px, y0, h, qx, qy, 7.0f, 3.0f, col);
-    }
-    dk_disc(px, y0, h, C, C, CAP + 0.8f, CAP - 0.8f, hub);   /* the capstan, its rollers: the top one lit */
-    dk_disc(px, y0, h, C, C, CAP - 0.8f, 0.0f, spool);
-    for (s = 0; s < 6; s++) {                           /* the rollers, each lit as its reel plays a note; the top one's spoke lit */
-        int on = (r->dk_lit >> s) & 1u && !(r->dk_dim && s != r->dk_sel);
-        dk_disc(px, y0, h, C + RO * ca[s], C + RO * sa[s], on ? 5.0f : 3.0f, 0.0f, on ? lit : r->dk_r[s] ? hub : inner);   /* (lit: bigger, into its belt) */
-        dk_line(px, y0, h, C + 19.0f * ca[s], C + 19.0f * sa[s], C + 24.0f * ca[s], C + 24.0f * sa[s], 3, s == r->dk_sel ? lit : inner);
-    }
-    if (r->dk_rec) dk_disc(px, y0, h, C, C - 16.0f, 3.0f, 0.0f, dk_tone(r, DT_LAMP));   /* REC: its lamp, under the head's roller */
-    rec_strip_box(px, y0, h, 103, 111, 34, 12, inner);      /* the counter */
-    rec_strip_box(px, y0, h, 104, 112, 32, 10, dk_tone(r, DT_BOX));
-    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->dk_count) - 1) / 2, 114, r->dk_count, dk_tone(r, DT_WORD));
-    rec_strip_text(px, y0, h, REC_C - (6 * (int)rec_slen(r->tempo) - 1) / 2, 126, r->tempo, dk_tone(r, DT_TEMPO));
-    for (k = 0; k < 6; k++)                             /* a pointer fixed at the top: the reel there is the one chosen */
-        rec_strip_box(px, y0, h, REC_C - 6 + k, 3 + k, 13 - 2 * k, 1, tick);
-    for (s = 0; s < 6; s++) {                           /* the spools: a hub, three spokes turning as the tape does; the notes */
-        float rs = r->dk_r[s] ? (float)r->dk_r[s] : 9.0f, turn = (float)r->dk_turn[s] * (TAU / 65536.0f);
-        float in = (0.25f + (float)s / 6.0f) * TAU - ring;   /* the way to the capstan */
-        turn *= (float)(int)(b[s].len * 3.0f / (TAU * b[s].rb) + 0.5f) * (1.0f / 3.0f);   /* (to a third of a turn: no jump as a pass begins) */
-        int dim = r->dk_dim && s != r->dk_sel;
-        dk_disc(px, y0, h, sx[s], sy[s], rs, 0.0f, spool);
-        if ((r->dk_frz >> s) & 1u)                      /* FROZEN: a brake against the spool, outside */
-            dk_line(px, y0, h, sx[s] + (rs + 8.0f) * ca[s] - 5.0f * sa[s], sy[s] + (rs + 8.0f) * sa[s] + 5.0f * ca[s],
-                    sx[s] + (rs + 8.0f) * ca[s] + 5.0f * sa[s], sy[s] + (rs + 8.0f) * sa[s] - 5.0f * ca[s], 4, hub);
-        if (!r->dk_r[s]) dk_disc(px, y0, h, sx[s], sy[s], rs + 0.6f, rs - 0.6f, dark);   /* (empty: an outline) */
-        for (k = 0; k < 3; k++) {
-            float a = in + (float)k * (TAU / 3.0f) - turn;   /* (with its tape) */
-            dk_line(px, y0, h, sx[s], sy[s], sx[s] + 0.85f * rs * fm_cosf(a), sy[s] + 0.85f * rs * fm_sinf(a), 2, dim ? dark : hub);
-        }
-        dk_disc(px, y0, h, sx[s], sy[s], 0.38f * rs, 0.0f, dim ? dark : hub);
-        dk_disc(px, y0, h, sx[s], sy[s], 2.0f, 0.0f, bg);
-        for (k = 0; k < r->dk_nt[s] && k < 16; k++) {   /* the notes: white bands across the tape, an edge each side (it shows on cream) */
-            float u = (float)(uint16_t)(r->dk_turn[s] - ((uint32_t)r->dk_t[s][k] << 8)) * (1.0f / 65536.0f) * b[s].len, x, y, tx, ty;
-            dk_at(&b[s], u, &x, &y, &tx, &ty);
-            dk_line(px, y0, h, x - 2.0f * tx, y - 2.0f * ty, x + 2.0f * tx, y + 2.0f * ty, 4, edge);
-            dk_line(px, y0, h, x - 0.5f * tx, y - 0.5f * ty, x + 0.5f * tx, y + 0.5f * ty, 4, dim ? dark : lit);
-        }
-    }
-}
-
 static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);      /* rings.c: the MOSAIC look */
 static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
@@ -447,7 +329,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     int s, i;
     (void)frame;
     if (r->help == 3u) { rg_mark(r, px, y0, h); return; }   /* the maker's mark: the whole screen, in every palette */
-    if (r->pal < DK_RINGS) {
+    {
         const int bare = !r->lw_on && !r->help && !r->big;
         if (r->help) { rg_card(r, px, y0, h, bg); return; }
         if (r->big) { if (r->b_inv) rg_menu(r, px, y0, h, bg); else rg_setup(r, px, y0, h, bg); return; }
@@ -455,7 +337,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         if (bare && r->knobs_on && r->k_page != 3u) { rg_page(r, px, y0, h, bg); return; }
         if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card covers it) */
         if (bare && !r->tabs_on) { rg_corners(r, px, y0, h, bg); return; }
-    } else rec_deck(r, px, y0, h, ink, bg);                    /* the deck; the loop wheel; a card or a setup page's label over them */
+    }                                                       /* (still here: the page's tabs, over the loop wheel) */
     if (r->lw_on && !r->help && !r->big) rec_wheel(r, px, y0, h, ink, bg);
     if (r->help || r->big) {
         float R = (float)r->big + 0.5f;
