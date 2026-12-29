@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * REELUIHEAD */
+#ifndef RL_STRIPS
+#define RL_STRIPS 0                                     /* the deck as six strips, not rings (rings.c rg_sdeck): Andamento's; off on the FM-1 */
+#endif
 #ifndef RL_SR
 #define RL_SR 44100u                                    /* the rate, frames a second (a host can set its own: Andamento 48 kHz; dsp.h SR, DR too) */
 #endif
@@ -1378,6 +1381,11 @@ static void sw_draw(void)
     REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_PRESETS + 1u);   /* (every page's dials in the corners) */
     if (REC.map_on) {                                   /* the knob map (Theo picked B): what the four knobs do, always */
         uint32_t j;
+#if RL_STRIPS
+        if (!REC.tabs_on) sw_tabs(sw_page);             /* (the strips' deck: the button's pages at the foot, dials with no values) */
+        REC.k_mark = 0;
+        for (j = 0; j < 4u; j++) { REC.k_val[j][0] = 0; REC.k_list[j] = 0; }
+#endif
         for (j = 0; j < 4u; j++) {
             uint32_t k = sw_page * 4u + j, n;
             char v[16];

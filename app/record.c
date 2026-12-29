@@ -323,6 +323,9 @@ static void rg_menu(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_setup(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_pulse(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);
 static void rg_mark(const Record *r, uint16_t *px, int y0, int h);
+#if RL_STRIPS
+static void rg_sdeck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg);   /* rings.c: the deck as strips (Andamento) */
+#endif
 
 static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint16_t bg, uint32_t frame)
 {
@@ -335,8 +338,12 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         if (r->big) { if (r->b_inv) rg_menu(r, px, y0, h, bg); else rg_setup(r, px, y0, h, bg); return; }
         if (r->lw_on && !r->help && !r->big && !r->tabs_on) { rg_pulse(r, px, y0, h, bg); return; }
         if (bare && r->knobs_on && r->k_page != 3u) { rg_page(r, px, y0, h, bg); return; }
+#if RL_STRIPS
+        if (bare) { rg_sdeck(r, px, y0, h, bg); return; }   /* (its own top and foot: the tabs too) */
+#else
         if (!r->help && !r->lw_on) rg_deck(r, px, y0, h, bg);   /* (a card covers it) */
         if (bare && !r->tabs_on) { rg_corners(r, px, y0, h, bg); return; }
+#endif
     }                                                       /* (still here: the page's tabs, over the loop wheel) */
     if (r->lw_on && !r->help && !r->big) rec_wheel(r, px, y0, h, ink, bg);
     if (r->help || r->big) {

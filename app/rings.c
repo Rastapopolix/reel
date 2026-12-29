@@ -313,6 +313,105 @@ static void rg_corners(const Record *r, uint16_t *px, int y0, int h, uint16_t bg
     }
 }
 
+#if RL_STRIPS
+/* ---- the deck as strips (RL_STRIPS: Andamento's two 128 x 64 screens, Theo's design A 2026-12-29; off on the FM-1) ----
+ * A knob page's frame (the page, the reel and its sound; the four dials; the button's pages at the foot) round six
+ * strips, one a reel, each its WHOLE loop across the tape (RS_X .. RG_N), so a longer loop runs past the head slower, as
+ * its ring turns slower. Under the head what sounds; to the right what is to come (REVERSE: from the left). The chosen
+ * reel's notes thicker, its tape a line; the others dotted, what has played dithered; worn tape has gaps that travel with
+ * it; a frozen reel's letter boxed, a clamp at the strip's end. The counter (or the tempo, stopped) in the middle of the top */
+#define RS_X 9                                          /* the tape, from here to the right edge */
+#define RS_N (RG_N - RS_X)                              /* cells a loop */
+static void rg_sdeck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
+{
+    static uint8_t map[6][RS_N];
+    static int16_t at[6];
+    const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
+    const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1), acc = rg_ink(r, 6, 0);
+    int s, x, i, k;
+    if (y0 == 0) rg_groove();
+    for (s = 0; s < 6 && y0 == 0; s++) {                /* (worked out with the top strip: the lower one has it) */
+        const RlReel *e = &rl_reel[s];
+        uint8_t *m = map[s];
+        uint32_t q;
+        at[s] = 0;
+        for (i = 0; i < RS_N; i++) m[i] = RG_NONE;
+        if (!e->len) {                                  /* empty: faint dots; an open loop: the tape so far, back from the head */
+            for (i = 4; i < RS_N; i += 8) m[i] = RG_DIM;
+            if (r->rg_open && r->dk_rec == s + 1) {
+                int w = (int)((uint32_t)r->rg_open * (uint32_t)RS_N / (32u * RL_TPB));
+                for (i = 0; i < RS_N && i <= w; i++) m[(RS_N - i) % RS_N] = RG_LINE;
+            }
+            continue;
+        }
+        at[s] = (int16_t)((uint32_t)r->rg_ph[s] * (uint32_t)RS_N / e->len % (uint32_t)RS_N);
+        for (i = 0; i < RS_N; i++) m[i] = s == sel || i % 3 == 0 ? RG_LINE : RG_NONE;
+        m[0] = RG_SPLICE;
+        if (e->sound == RS_DRUMS) {                     /* a groove: its hits, the kick the longest */
+            const int st = (int)e->len / 6;
+            for (i = 0; i < st; i++) {
+                const uint32_t ht = rg_hits((uint32_t)i);
+                const int i0 = i * RS_N / st, w = ht & 1u ? 2 : 1;
+                int j, hd = at[s] - i0;
+                if (hd < 0) hd += RS_N;
+                for (j = 0; ht && j < w; j++) m[(i0 + j) % RS_N] = r->rg_run && (ht & 3u) && hd < w ? RG_LIVE : ht & 3u ? RG_NOTE : RG_LINE;
+            }
+        } else for (q = 0; q < e->n && rl_first(s) + q < RL_NOTES; q++) {
+            float a, l;
+            int i0, w, hd;
+            rg_note(r, (uint32_t)s, q, &a, &l);
+            i0 = (int)(a * (float)RS_N / (float)e->len); w = (int)(l * (float)RS_N / (float)e->len) - 1;   /* (a cell short: two notes in a row stay two) */
+            if (w < 1) w = 1;
+            hd = at[s] - i0; if (hd < 0) hd += RS_N;
+            for (i = 0; i < w; i++) { uint8_t *p = &m[(i0 + i) % RS_N]; if (*p != RG_LIVE) *p = r->rg_run && hd < w ? RG_LIVE : RG_NOTE; }
+        }
+        if (e->age) for (i = 0; i < RS_N; i++)          /* worn: the oxide gone in places */
+            if (m[i] != RG_LIVE && (rec_hash((uint32_t)i, (uint32_t)s) >> 24) * 3u < (uint32_t)r->dk_age[s] * 2u) m[i] = RG_NONE;
+    }
+    if (y0 < 104) {                                     /* the top: the page, the bars played (a word over them), the reel and its sound */
+        char rl[2] = {(char)('A' + sel), 0};
+        const char *w = r->corner[3];
+        const int word = w[0] && !(w[0] == 'P' && w[1] == 'L') && !(w[0] == 'R' && w[1] == 'E' && w[2] == 'C');
+        const char *t = word ? w : r->rg_run ? r->dk_count : r->tempo;
+        const int sw = r->dk_rec ? 18 : 6 * (int)rec_slen(r->corner[1]), tx = 60 - 3 * (int)rec_slen(t);
+        rg_text(px, y0, h, 1, 1, r->knobs_on && !r->k_name ? r->k_tabs[r->k_tab_on] : r->corner[0], c);
+        if (word || sw_sync) rg_tag(px, y0, h, tx, 1, t, c, bg); else rg_text(px, y0, h, tx, 1, t, d);
+        if (r->dk_rec) { rg_text(px, y0, h, 92, 1, rl, c); rg_tag(px, y0, h, 102, 1, "REC", c, bg); }
+        else { rg_tag(px, y0, h, 112 - sw, 1, rl, c, bg); rg_text(px, y0, h, 120 - sw, 1, r->corner[1], c); }
+        rg_box(px, y0, h, 0, 9, RG_N, 1, c);
+        if (r->knobs_on || r->map_on) rg_knobs(r, px, y0, h, c, d, acc, bg);
+        for (x = 0; x < RG_N; x += 2) rg_cell(px, y0, h, x, 50, d);
+    }
+    if (y0 + h > 104) for (s = 0; s < 6; s++) {         /* the strips, rows 52 .. 107: nine rows each */
+        const RlReel *e = &rl_reel[s];
+        const int y = RG_TOP + 9 * s + 4, hi = s == sel, half = hi ? 2 : 1, rev = (e->flags & RLF_REV) && r->rg_run, frz = (r->dk_frz >> s) & 1u;
+        const uint16_t ic = rg_ink(r, s, 0), id = rg_ink(r, s, 1);
+        char rl[2] = {(char)('A' + s), 0};
+        if (hi) rg_tag(px, y0, h, 1, y - 3, rl, ic, bg); else rg_text(px, y0, h, 1, y - 3, rl, e->len ? ic : id);
+        if (frz) {                                      /* FROZEN: its letter boxed, a clamp at the end */
+            rg_box(px, y0, h, 0, y - 5, 8, 1, ic); rg_box(px, y0, h, 0, y + 5, 8, 1, ic); rg_box(px, y0, h, 7, y - 5, 1, 11, ic);
+            rg_box(px, y0, h, RG_N - 2, y - 3, 2, 7, ic);
+        }
+        for (x = RS_X; x < RG_N - (frz ? 3 : 0); x++) {
+            int v;
+            i = rev ? at[s] - (x - RG_HX) : at[s] + x - RG_HX;
+            i %= RS_N; if (i < 0) i += RS_N;
+            v = map[s][i];
+            if (r->dk_dim && !hi && v >= RG_NOTE) v = RG_LINE;   /* (choosing: the others thin) */
+            if (i == 0 && e->len) for (k = -half - 1; k <= half + 1; k++) rg_cell(px, y0, h, x, y + k, ic);   /* the splice */
+            if (v == RG_LIVE) for (k = -half - 1; k <= half + 1; k++) rg_cell(px, y0, h, x, y + k, ic);
+            else if (v == RG_NOTE) {
+                const int past = r->rg_run && (rev ? x > RG_HX : x < RG_HX);
+                for (k = -half; k <= half; k++) if (hi || !past || ((x + k) & 1)) rg_cell(px, y0, h, x, y + k, past && !hi ? id : ic);
+            } else if (v == RG_LINE) rg_cell(px, y0, h, x, y, hi ? id : ic);
+            else if (v == RG_DIM) rg_cell(px, y0, h, x, y, id);
+        }
+    }
+    rg_head(r, px, y0, h, RG_HX, RG_TOP, 56, c, bg);
+    rg_foot(r, px, y0, h, sel, bg);
+}
+#endif
+
 /* ---- the pages ---- */
 typedef struct { float at[16], len[16]; int n; } rg_row_t;
 static void rg_row(const Record *r, uint32_t s, rg_row_t *w)
