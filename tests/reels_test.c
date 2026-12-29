@@ -49,7 +49,7 @@ int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); sw_pal = 2; sw_theme(); /* (SUNSET: the old deck, its ring turned as the knob; MOSAIC: mosaic_test.c) */ flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
 
     ok(pb_at(PB_ARP, PG_REEL) == 1u && pb_at(PB_ARP, PG_REEL2) == 2u && pb_at(PB_ARP, PG_REEL3) == 3u, "REEL, REEL 2, REEL 3: ARP's pages (the reels' button)");
     {   /* REEL 2, REEL 3: the top reel's own, shown and set; LOOP LENGTH stretches the phrase */
@@ -76,12 +76,12 @@ int main(void)
         ok(!K_ID[K_RL_RING] && !K_ID[K_RL_PLACE] && !K_ID[K_RL_PITCH] && !K_ID[K_RL_LEN] && sw_no_macro(K_RL_PITCH), "REEL's knobs: not settings (the tape is saved), no macro aims there");
         sw_page = PG_REEL; frame();
         sw_page = PG_SPACE; sw_turned = K_CHORUS + 1u; sw_turned_ms = fm1_ms; frame(); fm1_in.enc_steps[1] = 1; frame(); fm1_in.enc_steps[1] = 0; frame(); frame(); frame();
-        ok(sw_page == PG_SPACE && sw_turned == K_CHORUS + 1u && REC.knobs_on && !strcmp(REC.k_tabs[0], "REEL F") && REC.dk_dim, "ALGORITHM: the ring, from any page; the page and its dials stay, the foot names the reel");
+        ok(sw_page == PG_SPACE && sw_turned == K_CHORUS + 1u && REC.knobs_on && !strcmp(REC.k_tabs[0], "REEL B") && REC.dk_dim, "ALGORITHM: the ring, from any page; the page and its dials stay, the foot names the reel");
         for (int q = 0; q < 100; q++) frame();
         ok(!REC.dk_dim && !strcmp(REC.k_tabs[0], "SPACE"), "a moment later: the page's foot again"); sw_page = PG_REEL; frame();
-        ok(knob[K_RL_RING] == 5u, "RING right: the ring turns right (clockwise), F comes up from the left, round past A");
-        fm1_in.enc_steps[1] = -3; frame(); fm1_in.enc_steps[1] = 0; frame();
-        ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING left three: the ring turns left, C at the top");
+        ok(knob[K_RL_RING] == 1u, "RING right: the next reel, B");
+        fm1_in.enc_steps[1] = -5; frame(); fm1_in.enc_steps[1] = 0; frame();
+        ok(knob[K_RL_RING] == 2u && REC.dk_sel == 2u, "RING left five: round past A to C");
         sw_val_text(K_RL_PLACE, v); ok(!strcmp(v, "EMPTY"), "an empty reel: PLACE EMPTY");
         knob[K_RL_PITCH] = 1; frame(); frame();
         ok(rl_reel[2].len == 19u * RL_TPB && rl_reel[2].n == 1u && rl_note[rl_first(2)].note == 60u && knob[K_RL_PITCH] == 37u, "PITCH from NONE: a note at the head, the last pitch (C4); the reel its own length (19 beats)");

@@ -1208,18 +1208,14 @@ static int ab_usb_step(int32_t st)                        /* KNOB 1: into it, or
 }
 static void ab_usb_card(void)
 {
-    static const uint8_t W[HELP_LINES] = {15, 16, 17, 17, 16, 15, 13};
-    const uint32_t disc = sw_pal >= DK_RINGS;           /* (on the disc the port's status is left out: it is narrow there) */
     char b[25];
-    uint32_t i, j, n = ab_usb_lines();
+    uint32_t i, n = ab_usb_lines();
     ab_usb_turn(0, HELP_LINES);
     str_cpy(REC.h_title, "USB HOST", sizeof REC.h_title);
     for (i = 0; i < HELP_LINES; i++) {
         b[0] = 0;
         if (!ab_usb_line(ab_top + i, b)) b[0] = 0;
-        if (disc && b[0] == 'D' && b[3] == 'C') for (j = 3; (b[j] = b[j + 3u]) != 0; j++) {}   /* (DEVCTL: DEV) */
-        if (disc && b[0] == 'P' && b[2] == ' ') for (j = 3; (b[j] = b[j + 5u]) != 0; j++) {}
-        str_cpy(REC.h_line[i], b, disc ? W[i] + 1u : sizeof REC.h_line[i]);
+        str_cpy(REC.h_line[i], b, sizeof REC.h_line[i]);
     }
     str_cpy(REC.h_foot, n > HELP_LINES ? "KNOB 2: MORE" : "MANUAL >", sizeof REC.h_foot);
 }
@@ -1502,7 +1498,7 @@ static void sw_draw(void)
     }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */
     if (REC.tabs_on) sw_tabs(sw_page);
-    REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < (sw_pal < DK_RINGS ? PG_PRESETS + 1u : (uint32_t)PG_FADERS));   /* (MOSAIC: every page's dials in the corners) */
+    REC.map_on = (uint8_t)(!REC.knobs_on && !REC.big && sw_page < PG_PRESETS + 1u);   /* (every page's dials in the corners) */
     if (REC.map_on) {                                   /* the knob map (Theo picked B): what the four knobs do, always */
         uint32_t j;
         for (j = 0; j < 4u; j++) {
@@ -1595,7 +1591,6 @@ static void sw_draw(void)
             REC.dk_rec = (uint8_t)rl_arm;
             REC.dk_sel = (uint8_t)(knob[K_RL_RING] % RL_REELS);
             REC.dk_dim = (uint8_t)(rl_ring_ms && now - rl_ring_ms < 1500u);
-            if (sw_pal >= DK_RINGS && (REC.help || REC.big || REC.lw_on)) { REC.dk_dim = 1; REC.dk_sel = 0xFFu; }   /* (under a card or the loop wheel: all dimmed) */
         }
         {   static uint32_t lit_ms[RL_REELS];               /* a reel's roller lit 120 ms from each note it plays */
             uint8_t l = rl_lit;
@@ -1743,11 +1738,9 @@ static void rl_say(const char *w)                       /* (the corners' dials m
  * REC LENGTH). PLAY starts if it was stopped. REC again, or STOP, ends the take; UNDO takes a reel's take back ---- */
 /* CHORD's knobs turned while the keys play single notes: the keys play chords (else the knob would do nothing), unless
  * the pulse has chords to hear it on */
-static void rl_ring_turn(int32_t st)                    /* RING: round and round. MOSAIC's rings stay where they are: right is A, B, C
-                                                         * (Theo 2026-12-25). The old deck's ring turns the way the knob does (Theo: left,
-                                                         * the ring left, so the next reel anticlockwise comes up) */
+static void rl_ring_turn(int32_t st)                    /* RING: round and round, right is A, B, C (Theo 2026-12-25) */
 {
-    if (sw_pal < DK_RINGS) st = -(st % (int32_t)RL_REELS);
+    st = -(st % (int32_t)RL_REELS);
     knob[K_RL_RING] = (uint8_t)(((int32_t)knob[K_RL_RING] - st % (int32_t)RL_REELS + (int32_t)RL_REELS) % (int32_t)RL_REELS);
     rl_ring_ms = fm1_ms ? fm1_ms : 1u;
 }
