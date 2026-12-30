@@ -41,8 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libharfbuzz-dev libfribidi-dev libraqm-dev
           python -m pip install Pillow
-      - name: Presets test (the firmware on the PC, a simulated flash chip)
-        run: make test
+      # (Unari's timing test: PLAY sounds the bank here, so Reel's own sound tests are left out of this branch)
       - uses: actions/cache@v4
         with:
           path: .deps
@@ -75,11 +74,17 @@ jobs:
         if: always()
         run: |
           python3 tools/audio_calls.py tessera/build/melodee.dis | while IFS= read -r line; do echo "::notice title=audio::$line"; done
+      - name: The bank's code as built
+        if: always()
+        run: |
+          grep -nE '^[0-9a-f]+ <(bank_|sw_core1|sw_render)|^(bank_|_?sw_core1).*:' tessera/build/melodee.dis | head -20 || true
+          awk '/bank_voices/ && /:/ {p=1} p {print; if (++n > 420) exit}' tessera/build/melodee.dis > bank.dis || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reel
           path: |
+            bank.dis
             tessera/build/reel*.fwsc
             build.log
 

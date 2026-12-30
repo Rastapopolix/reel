@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Reel: the signal path (engine.h). */
 #include "engine.h"
+#include "bank.c"                                       /* (Unari's timing test: not for main) */
 
 static Reels eb_reels SW_POOL;                          /* (the voices: too many for the main RAM) */
 void engine_init(Engine *e, int16_t *pool, int pool_samples)
@@ -41,6 +42,10 @@ SW_HOT void engine_main(Engine *e, float *L, float *R)
     float *rv = eb_rvb[eb_cur], *ml = eb_mxl[eb_cur], *mr = eb_mxr[eb_cur];
     for (int i = 0; i < BLOCK; i++) eb_l[i] = eb_r[i] = eb_sl[i] = eb_sr[i] = rv[i] = 0.0f;
     reels_mix(e->reels, eb_l, eb_r, eb_sl, eb_sr, rv, BLOCK);
+    if (bk_ready) for (int i = 0; i < BLOCK; i++) {      /* (Unari's timing test: the bank, dry and into the reverb) */
+        const float bl = bk_out[0][0][i] + bk_out[1][0][i], br = bk_out[0][1][i] + bk_out[1][1][i];
+        eb_l[i] += bl; eb_r[i] += br; eb_sl[i] += 0.2f * bl; eb_sr[i] += 0.2f * br; rv[i] += 0.4f * (bl + br);
+    }
     chorus_block(&e->chorus, eb_l, eb_r, BLOCK);
     for (int i = 0; i < BLOCK; i++) {
         e->echo_now += (e->m.echo - e->echo_now) * 0.005f;   /* (no zipper) */

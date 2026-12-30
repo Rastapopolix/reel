@@ -593,6 +593,7 @@ static void sw_engine_init(void)
 {
     uint32_t bytes = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
     uint32_t n = bytes / 2u > POOL_SAMPLES ? POOL_SAMPLES : bytes / 2u;
+    bank_init();
     engine_init(&E, (int16_t *)_resource_start, (int)n);
     E.chorus.p.rate = 0.25f; E.reverb.p.type = RV_HALL;
     sw_apply();
@@ -1291,7 +1292,7 @@ static void sw_draw(void)
     }
     {   /* the page the knobs are on, large; the load only while it is high (always on ABOUT) */
         static uint32_t high;
-        high = cpu >= (high ? 80u : 88u);
+        high = 1u;                                      /* (Unari's timing test: always) */
         if (high) { fmt_int(REC.corner[0], (int32_t)cpu); str_cpy(REC.corner[0] + str_len(REC.corner[0]), "%", 2); }
         else str_cpy(REC.corner[0], PAGE_NAME[sw_page], 9);
         str_cpy(REC.corner2, high ? "LOAD" : "", 10);
@@ -2298,6 +2299,7 @@ static SW_HOT void sw_core1(void *ctx)                  /* CPU1: its half of the
 {
     (void)ctx;
     reels_voices(E.reels, 1, 2);
+    bank_voices(1);
     engine_side(&E);
 }
 static SW_HOT void sw_render(void)
@@ -2305,12 +2307,16 @@ static SW_HOT void sw_render(void)
     int on1;
     reverb_ready(&E.reverb);                            /* (so CPU1 never sets the reverb up from flash) */
     reels_prep(E.reels);                                /* control rate: before CPU1 reads it */
+    bk_n = sw_groove ? (int)(knob[K_RL_RING] % RL_REELS) + 1 : 0;
+    { static const uint8_t KD[8] = {0, 3, 2, 2, 1, 0, 1, 0}; bk_kind = KD[rl_reel[knob[K_RL_RING] % RL_REELS].sound & 7u]; }
+    bank_prep();
     on1 = audio_worker_submit(sw_core1, 0);
     reels_voices(E.reels, 0, 2);
+    bank_voices(0);
     if (on1 && audio_worker_join()) sw_cores = 2;
     else {
         if (on1) engine_side_lost();                    /* (a stalled CPU1: its half block dropped, once; then CPU0 alone) */
-        else { reels_voices(E.reels, 1, 2); engine_side(&E); }   /* (one core: CPU0 does CPU1's part too) */
+        else { reels_voices(E.reels, 1, 2); bank_voices(1); engine_side(&E); }   /* (one core: CPU0 does CPU1's part too) */
         sw_cores = 1;
     }
     engine_main(&E, sw_L, sw_R);
