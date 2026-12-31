@@ -53,6 +53,7 @@ static int rg_short(const char *v, char *o)
     static const char *const R[][2] = {{"PITCH ", "PT "}, {"GATE ", "GT "}, {"TRIG ", "TR "}, {"ROUND ", "RN "}, {"REEL ", ""}};   /* (and the reel's letter) */
     uint32_t i, n = 0, k, d = 0, dot = 0;
     if (v[0] == 'K' && v[1] == 'E' && v[2] == 'Y' && v[3]) { str_cpy(o, v + 3, 6); return 1; }   /* (KICK TUNE: KEY+5: +5) */
+    if (v[0] && v[1] == ' ' && v[2] == 'L' && v[3] == 'O') { o[0] = v[0]; o[1] = 0; return 1; }   /* (PRESET: "1 LOADED": the list below says LOADED) */
     for (i = 0; i < sizeof W / sizeof W[0]; i++) { for (k = 0; v[k] && v[k] == W[i][0][k]; k++) {} if (!v[k] && !W[i][0][k]) { str_cpy(o, W[i][1], 6); return 1; } }
     for (i = 0; i < sizeof R / sizeof R[0]; i++) {
         for (k = 0; R[i][0][k] && v[k] == R[i][0][k]; k++) {}
@@ -662,7 +663,7 @@ static void rg_setup(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
     const uint16_t c = rg_ink(r, sel, 0), d = rg_ink(r, sel, 1);
     uint32_t i;
-    char t[14];
+    char t[24];
     rg_top(r, px, y0, h, sel, r->dk_rec, bg);
     if (r->knobs_on) rg_foot(r, px, y0, h, sel, bg);
     if (sw_page == PG_PERFORM) {
@@ -692,10 +693,13 @@ static void rg_setup(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
                 if (off) str_cpy(t, "OFF", 4);
                 else { fmt_int(t, fd_cc[k]); str_cpy(t + str_len(t), " ", 2); str_cpy(t + str_len(t), sw_knob_short(fd_tgt[k] < K_FD_SLOT ? fd_tgt[k] : 0u), 6); }
             } else if (k >= PR_SLOTS) { t[0] = (char)('A' + k - PR_SLOTS); t[1] = ' '; str_cpy(t + 2, SOUNDS[(k - PR_SLOTS) % SOUNDS_N].name, 8); }
-            else { off = !(pr_used >> k & 1u); fmt_int(t, (int32_t)k + 1); str_cpy(t + 1, off ? " EMPTY" : " USED", 8); }
+            else { off = !(pr_used >> k & 1u); fmt_int(t, (int32_t)k + 1); str_cpy(t + 1, off ? " EMPTY" : k == pr_cur ? " LOADED" : " USED", 8); }
             if (k == at) rg_tag(px, y0, h, x, y, t, c, bg); else rg_text(px, y0, h, x, y, t, off ? d : c);
         }
-        rg_cent(px, y0, h, 100, r->b_foot, d);      /* (which build this is; CC > SETTING) */
+        if (!fd && pr_cur >= PR_SLOTS && pr_cur < all) {   /* (a built-in one loaded: no room beside its name) */
+            t[0] = (char)('A' + pr_cur - PR_SLOTS); t[1] = ' '; str_cpy(t + 2, SOUNDS[(pr_cur - PR_SLOTS) % SOUNDS_N].name, 9); str_cpy(t + str_len(t), " LOADED", 8);
+            rg_cent(px, y0, h, 100, t, d);
+        } else rg_cent(px, y0, h, 100, r->b_foot, d);   /* (which build this is; CC > SETTING) */
     }
 }
 /* a page button held: all its pages, the one chosen inverted, and beside them that page's four knobs as they are */
