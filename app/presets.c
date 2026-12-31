@@ -316,7 +316,7 @@ static uint8_t pr_alien;
 static const char *pr_whose(uint32_t off)               /* 0: empty, or Reel's own */
 {
     static const struct { uint32_t magic; char name[10]; } WHO[] = {
-        {0x31534E52u, "RINSE"}, {0x31525453u, "STROFA"}, {0x314D4E49u, "INSULAR"}, {0x31524143u, "CARPINCHO"}, {0x31484341u, "ACHUMA"}, {0x31524546u, "FERRIC"}};
+        {0x31534E52u, "RINSE"}, {0x31525453u, "STROFA"}, {0x314D4E49u, "INSULAR"}, {0x31524143u, "CARPINCHO"}, {0x31484341u, "ACHUMA"}, {0x31524546u, "FERRIC"}, {0x31414E55u, "UNARI"}};
     uint8_t h[64];
     uint32_t i, m;
     if (st_read(off, h, sizeof h)) return 0;
