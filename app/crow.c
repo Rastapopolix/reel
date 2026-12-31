@@ -65,7 +65,7 @@ static void cr_line(char *b, char *e)                   /* b .. e and a newline 
     if (cr_room() < n) return;                          /* (never) */
     for (i = 0; i < n; i++) cr_q[(cr_qw + i) % CR_Q] = b[i];
     RING_PUBLISH();
-    cr_qw += n;
+    cr_qw += n; mon_line(mon_out, b, n - 1u);
 }
 static uint32_t crow_take(uint8_t *b, uint32_t max)     /* TIMER5: as many whole lines as fit in max bytes */
 {
@@ -111,7 +111,7 @@ static void crow_in(const uint8_t *b, uint32_t n)       /* TIMER5: crow's text a
     for (i = 0; i < n; i++) {
         char c = (char)b[i];
         if (c == '\n' || c == '\r') {
-            if (ci.n && ci.n < sizeof ci.ln) { ci.ln[ci.n] = 0; ci_line(ci.ln); }
+            if (ci.n && ci.n < sizeof ci.ln) { ci.ln[ci.n] = 0; mon_line(mon_in, ci.ln, ci.n); ci_line(ci.ln); }
             ci.n = 0;
         } else if (ci.n < sizeof ci.ln) ci.ln[ci.n++] = c;   /* (full: too long, not one of ours) */
     }

@@ -68,7 +68,7 @@ int main(void)
     /* ABOUT: KNOB 1 left the mark, right the code */
     frames(200);                                        /* (the power-on over) */
     sw_page = PG_ABOUT; sw_turned = 0; frames(4);
-    ok(REC.help == 1u && !strcmp(REC.h_foot, "< MARK  MANUAL >"), "ABOUT: the words, the knob's way to the mark and the manual");
+    ok(REC.help == 1u && !strcmp(REC.h_foot, "< MARK  MONITOR >"), "ABOUT: the words, the knob's way to the mark and on");
     ok(rec_text_w(REC.h_foot, 1) <= 144, "the foot fits the card");
     for (int day = 0; day < 2; day++) {
         sw_day = (uint8_t)day; sw_theme(); frames(2);
@@ -89,9 +89,9 @@ int main(void)
         sw_pal = 0; sw_theme(); frames(2);
         turn1(-1); ok(REC.help == 3u, "further left: stays");
         turn1(1); ok(REC.help == 1u, "right: the words");
-        turn1(1); ok(REC.help == 2u && !strcmp(REC.h_title, "MANUAL"), "right again: the manual's code");
+        turn1(1); ok(REC.help == 1u && !strcmp(REC.h_title, "MONITOR"), "right again: MONITOR"); turn1(1); ok(REC.help == 2u && !strcmp(REC.h_title, "MANUAL"), "on: the manual's code");
         turn1(1); ok(REC.help == 2u && ab_view == 1, "further right: stays");
-        turn1(-1);
+        turn1(-1); turn1(-1);
     }
 
     /* SAVE + OCT+: nothing (it put the mark on Soft Wax's record): no octave, no PRESETS */

@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     SCENE(demo(5); press(SW_BTN_PLAY); run(5000); press(7); turn(1, 3); turn(2, 1); run(300); shot("screen-perform"));
     SCENE(demo(6); press(SW_BTN_PLAY); run(6000); hold(PB_ID[PB_SEQ], 1); run(500); fm1_in.enc_steps[0] += 1; run(100); shot("screen-pages");
           hold(PB_ID[PB_SEQ], 0); run(100); sw_page = PG_ECHO; hold(SW_BTN_OCTUP, 1); run(50); turn(2, 1); run(100); shot("screen-help"));
-    SCENE(demo(6); press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
+    SCENE(demo(6); press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); mon_midi(&mon_min, 0x90, 48, 100); mon_midi(&mon_mout, 0x91, 60, 96); mon_line(mon_out, "output[1].volts=0.583", 21); mon_line(mon_in, "change(1,1)", 11); run(100); shot("screen-monitor"); mon_min = mon_mout = 0; mon_out[0] = mon_in[0] = 0; turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
     SCENE(demo(6); run(100); sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-day"); hero("hero-day"));
     SCENE(demo(6); knob[K_RL_RING] = 2; sw_pal = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-mono"));
     SCENE(demo(6); sw_pal = 2; sw_theme(); press(SW_BTN_PLAY); run(9000); shot("screen-sunset"));
