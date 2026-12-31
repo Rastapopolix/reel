@@ -71,6 +71,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/usbhost_test
 	python3 tests/app_host.py tests/lights_test.c build/lights_test
 	./build/lights_test
+	python3 tests/app_host.py tests/dark_test.c build/dark_test
+	./build/dark_test
 	python3 tests/app_host.py tests/mixer_test.c build/mixer_test
 	./build/mixer_test
 	python3 tools/gen_manual.py --check
