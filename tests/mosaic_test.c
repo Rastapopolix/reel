@@ -163,6 +163,16 @@ int main(void)
             ok(REC.big && REC.knobs_on && !count(ink(1), 0, 0, 240, 240) && !count(ink(5), 0, 0, 240, 240) && count(c, 0, 106, 240, 200) > 300u, i ? "FADERS: a page" : "PRESETS: a page"); }
         sw_page = PG_PERFORM; turn(2, 1); run(60); ok(!count(ink(1), 0, 0, 240, 240) && count(c, 0, 106, 240, 214) > 300u, "PERFORM: its moves");
         for (i = 0; i <= K_MAX[K_PR_SLOT]; i++) { knob[K_PR_SLOT] = (uint8_t)i; sw_page = PG_PRESETS; sw_turned_ms = fm1_ms; run(60); ok(count(c, 0, 106, 240, 124) + count(c, 0, 124, 240, 200) > 200u, "every slot in sight"); }
+        {   /* the four boxes the same whichever preset is loaded (it read "1LOADED" in the first, which cut SAVE's TURN); the list says LOADED */
+            static uint16_t was[30][240]; const uint8_t cur = pr_cur; const uint32_t used = pr_used; uint32_t j, y;
+            pr_used = 1u;
+            for (j = 0; j < 2u; j++) {
+                knob[K_PR_SLOT] = j ? K_MAX[K_PR_SLOT] : 0u; sw_page = PG_PRESETS; sw_turned = 0;
+                pr_cur = 0xFF; sw_turned_ms = fm1_ms; run(60); for (y = 0; y < 30u; y++) memcpy(was[y], fb + (42u + y) * 240u, 480); n = count(c, 0, 106, 240, 214) + count(rg_ink(&REC, 0, 1), 0, 106, 240, 214);
+                pr_cur = knob[K_PR_SLOT]; sw_turned_ms = fm1_ms; run(60); ok(!memcmp(was, fb + 42u * 240u, sizeof was), "PRESETS: a loaded preset leaves the boxes as they are");
+                ok(count(c, 0, 106, 240, 214) + count(rg_ink(&REC, 0, 1), 0, 106, 240, 214) != n, "  and the list says which");
+            }
+            pr_cur = cur; pr_used = used; }
         knob[K_PR_SLOT] = 0; sw_page = PG_CROW; run(12000); ok(!REC.knobs_on && REC.map_on && count(c, 0, 0, 30, 50) > 100u, "CROW at rest: its dials on the deck");
         sw_page = PG_DECK; fm1_in.buttons |= 1u << PB_ID[PB_GLO]; fm1_in.pressed |= 1u << PB_ID[PB_GLO]; run(600);
         ok(REC.b_inv && !count(ink(1), 0, 0, 240, 240) && count(c, 0, 26, 108, 214) > 900u, "GLO held: all its pages");

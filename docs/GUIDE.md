@@ -784,7 +784,7 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PRESET | 1 to 7, your own slots: the page lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). The one you last loaded or saved reads `LOADED`. |
+| 1 | PRESET | 1 to 7, your own slots: the page lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in ones (below). The one you last loaded or saved reads `LOADED` in the list; a built-in one, under it. |
 | 2 | LOAD | Turn right: the preset comes in (`LOADED`), its reels in place of yours. UNDO brings yours back. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in one it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: an empty tape does. |
