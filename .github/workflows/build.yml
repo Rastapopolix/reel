@@ -139,6 +139,8 @@ jobs:
         run: web/sim/build.sh
       - name: Web simulator test (Node, no browser)
         run: node web/sim/test_sim.mjs build/sim/reel.wasm
+      - name: The preset editor, on the simulator's engine
+        run: node tests/editor_test.mjs build/sim/reel.wasm
       - name: The install page's RECORD MIDI
         run: node tests/midirec_test.mjs
       - name: A take plays again exactly (RECORD, tools/replay.mjs)

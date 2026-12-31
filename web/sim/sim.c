@@ -202,3 +202,87 @@ EXPORT const char *web_words(void)
 EXPORT uint32_t web_words_len(void) { return wn; }
 EXPORT uint32_t web_breath_buttons(void) { return 0; }
 EXPORT uint32_t web_breath_keys(void) { return 0; }
+
+/* ---- the preset editor (docs/editor/): the same firmware, its settings, slots and loops read and set from the page ---- */
+#define ED_HELP(k) HELP[k]
+#define ED_TAG(s) pr_is_slot(s)
+static void ED_INIT(void) { uint32_t i; sw_init(); rl_arm = 0; rl_open_on = 0; lp_arm = 0; rl_clear(); for (i = 0; i < LP_MAX; i++) lp_root[i] = 0; rl_seek = 0; }
+static const uint8_t *ed_at(uint32_t slot)
+{
+    uint8_t *im = cv_work();
+    return slot < PR_SLOTS && pr_read(pr_sector(slot), im) && pr_is_slot(im + pr_slot_off(slot)) ? im + pr_slot_off(slot) : 0;
+}
+static uint8_t ed_b[1024];
+_Static_assert(PR_SLOT_LEN <= sizeof ed_b, "a slot fits the editor's buffer");
+EXPORT uint8_t *ed_buf(void) { return ed_b; }
+EXPORT uint32_t ed_slot_len(void) { return PR_SLOT_LEN; }
+EXPORT uint32_t ed_count(void) { return K_FD_SLOT; }                     /* the settings a preset can have: the pages before FADERS */
+EXPORT const char *ed_page(uint32_t p) { return p < K_FD_SLOT / 4u ? PAGE_NAME[p] : ""; }
+EXPORT const char *ed_name(uint32_t k) { return k < K_FD_SLOT && !sw_spare(k) ? sw_knob_name(k) : ""; }
+EXPORT const char *ed_help(uint32_t k) { return k < K_FD_SLOT ? ED_HELP(k) : ""; }
+EXPORT uint32_t ed_id(uint32_t k) { return k < K_FD_SLOT ? K_ID[k] : 0u; }   /* 0: not in a preset by itself */
+EXPORT uint32_t ed_max(uint32_t k) { return k < K_FD_SLOT ? K_MAX[k] : 0u; }
+EXPORT uint32_t ed_get(uint32_t k) { return k < K_FD_SLOT ? knob[k] : 0u; }
+EXPORT void ed_set(uint32_t k, uint32_t v)                               /* as a CC sets it: heard and shown from the next frame (ed_frame) */
+{
+    if (k >= K_FD_SLOT || !K_MAX[k]) return;
+    if (v > K_MAX[k]) v = K_MAX[k];
+    sw_cc_knob[k] = (uint8_t)((v * 127u + K_MAX[k] / 2u) / K_MAX[k] + 1u);
+    if (K_MAX[k] > 127u) { sw_cc_knob[k] = 0; knob[k] = (uint8_t)v; knob_f[k] = 0; }   /* (more values than a CC has) */
+}
+EXPORT const char *ed_text(uint32_t k) { static char v[24]; v[0] = 0; if (k < K_FD_SLOT) sw_val_text(k, v); return v; }
+EXPORT void ed_frame(void) { app_frame(fm1_ms); }                        /* the main loop once, without sound */
+EXPORT uint32_t ed_used(void) { return pr_used; }                        /* the slots that hold a preset, a bit each */
+EXPORT uint32_t ed_sounds(void) { return sizeof SOUNDS / sizeof SOUNDS[0]; }
+EXPORT const char *ed_sound(uint32_t n) { return SOUNDS[n % (sizeof SOUNDS / sizeof SOUNDS[0])].name; }
+EXPORT void ed_sound_load(uint32_t n) { snd_load(n); }
+EXPORT void ed_init(void) { ED_INIT(); }
+EXPORT uint32_t ed_slot_get(uint32_t slot)                               /* a slot's bytes into the buffer; 0: empty */
+{
+    const uint8_t *s = ed_at(slot);
+    if (!s) return 0;
+    memcpy(ed_b, s, PR_SLOT_LEN);
+    return 1;
+}
+EXPORT uint32_t ed_slot_put(uint32_t slot)                               /* .. and back (a tag no preset has: emptied) */
+{
+    uint32_t on = ED_TAG(ed_b);
+    if (slot >= PR_SLOTS || pr_pend >= 0 || !flash_ok) return 0;
+    if (!on) memset(ed_b, 0, PR_SLOT_LEN);
+    if (!pr_put_slot(slot, ed_b)) return 0;
+    pr_used = on ? pr_used | 1u << slot : pr_used & ~(1u << slot);
+    return 1;
+}
+EXPORT void ed_state_get(void) { pr_pack_slot(ed_b); }                   /* everything a preset keeps, as it is now, as a slot */
+EXPORT void ed_state_put(void) { if (!ED_TAG(ed_b)) return; pr_unpack(ed_b, 1); pr_unpack_tape(ed_b); rl_seek = 0; }
+/* a reel's loop: its notes in the buffer, 8 bytes each: start and length in ticks (24 a beat, u16), note, velocity (0 .. 31), age (u16) */
+EXPORT uint32_t ed_reel_len(uint32_t r) { return r < RL_REELS ? rl_reel[r].len : 0u; }
+EXPORT uint32_t ed_reel_sound(uint32_t r) { return r < RL_REELS ? rl_reel[r].sound : 0u; }
+EXPORT uint32_t ed_reel_place(uint32_t r) { return r < RL_REELS ? (uint32_t)rl_ph[r] : 0u; }   /* where its head is, ticks */
+EXPORT uint32_t ed_notes_max(void) { return RL_NOTES; }
+EXPORT uint32_t ed_notes_all(void) { return rl_count(); }
+EXPORT uint32_t ed_reel_get(uint32_t r)
+{
+    uint32_t i, f = rl_first(r), n = r < RL_REELS ? rl_reel[r].n : 0u;
+    for (i = 0; i < n; i++) {
+        const RlNote *e = &rl_note[f + i];
+        uint8_t *q = ed_b + 8u * i;
+        pr_w16(q, e->at); pr_w16(q + 2, e->len); q[4] = e->note; q[5] = e->vel; pr_w16(q + 6, e->age);
+    }
+    return n;
+}
+EXPORT uint32_t ed_reel_put(uint32_t r, uint32_t len, uint32_t n)        /* the notes that went in */
+{
+    uint32_t i, in = 0;
+    if (r >= RL_REELS || n > RL_NOTES) return 0;
+    if (!len) { rl_erase(r); return 0; }
+    while (rl_reel[r].n) rl_del(r, rl_reel[r].n - 1u);
+    rl_reel[r].len = (uint16_t)(len > RL_TICKS ? RL_TICKS : len);
+    for (i = 0; i < n && rl_count() < RL_NOTES; i++) {
+        const uint8_t *q = ed_b + 8u * i;
+        if (!rl_add(r, pr_r16(q), pr_r16(q + 2), q[4], q[5])) continue;
+        if (pr_r16(q + 6)) rl_aged(r, pr_r16(q), q[4], pr_r16(q + 6));
+        in++;
+    }
+    return in;
+}
