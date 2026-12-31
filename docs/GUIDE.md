@@ -329,7 +329,8 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
 
 A tap on a button you are already on moves to its next page as you let go.
 
-**ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, and the credits. Turn
+**ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, the battery (LOW, 1 to 3
+BARS, or ON USB POWER; BATTERY LOW comes up once by itself), and the credits. Turn
 KNOB 1 right for a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
 home, playing his flute.
 
@@ -362,6 +363,7 @@ home, playing his flute.
 | REC | TAP: press in time, a few times, and the tempo follows (40-240 BPM). A MIDI clock overrides it. |
 | OCT- | UNDO, and again REDO |
 | LFO | LIGHTS: how bright the buttons are that aren't lit. OFF, LOW, MID, HIGH, then the same with the keys glowing too (LIGHTS+KEYS). Kept at power-off |
+| EDIT | SCREEN OFF: the screen goes dark after 5, 15, 30 or 60 MIN untouched, or NEVER. The sound, MIDI and crow go on; the first touch only brings the screen back. It stays on while a take records. Kept at power-off |
 | ADD (OP1) | Forget what ADD heard: the next take starts clean (`FORGOT`) |
 | ERASE (OP4) | INIT; twice: a new, empty tape |
 | FREEZE (OP2) | Every reel frozen, or all thawed |

@@ -19,7 +19,7 @@
  *          16  FADERS: 32 CCs, then 32 setting keys (u16)
  *         112  MIDI OUT's four (each the value + 1; 0: power-on's), 116 (was SURFACE's), 120 DEV 1 .. 4's devices
  *         128  slots 5 .. 7 (PR_SLOT_LEN each)
- *        2984  W/'s four and CROW IN's two (each the value + 1; 0: power-on's)
+ *        2984  W/'s four and CROW IN's two (each the value + 1; 0: power-on's), 2990 SCREEN OFF + 1
  *        3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or of the look (0x2t, 0x3v), or
  *              MIDI OUT and the devices (0x22 + which, then two nibbles 0x7n); 0x80 up was SURFACE's. Programmed without an
  *              erase, so a load doesn't cut the sound. The last one counts. A save of a slot here clears it, a power-on
@@ -102,7 +102,8 @@ _Static_assert(PR_DH + 4u <= PR_SLOT0, "the device's settings fit the header");
 static const uint8_t PR_MK[PR_MKN] = {K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_REELS, K_CR_1, K_CR_2, K_CR_3, K_CR_4, K_JF, K_JF_TR, K_JF_LEV, K_JF_HOLD,
     K_WS, K_WS_TR, K_WS_LEV, K_WS_HOLD, K_CI_1, K_CI_2};
 static uint32_t pr_mk_at(uint32_t i) { return i < 8u ? PR_MO + i : i < 12u ? PR_DH + 4u + i - 8u : PR_MX + i - 12u; }   /* (either side of the devices' four; then PR_MX) */
-_Static_assert(PR_MX + PR_MKN - 12u <= PR_LOG, "they fit before the log");
+#define PR_DK (PR_MX + PR_MKN - 12u)                    /* SCREEN OFF + 1 (0: an image from before it) */
+_Static_assert(PR_DK < PR_LOG, "they fit before the log");
 _Static_assert(PR_MO + 8u == PR_DH && PR_DH + 8u <= PR_SLOT0, "CROW's and JF's bytes fit the header");
 static uint32_t pr_code(uint32_t w) { return w < 4u ? 0x22u + w : w < PR_MKN ? 0x40u + w - 4u : 0x26u + w - PR_MKN; }   /* setting w, or device w - PR_MKN. FIXED */
 static uint8_t pr_mk[PR_MKN], pr_dh[4];                 /* MIDI OUT and the devices as kept */
@@ -360,7 +361,7 @@ static void pr_seal(uint8_t *im)                        /* MAIN's header and log
 {
     uint32_t i;
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3 | (sw_lights + 1u) << 5);   /* (PAGE TIME: bits 3, 4, LIGHTS 5 to 7; 0 in an image from before it) */ im[15] = 1;
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_pal << 1 | (sw_ptime + 1u) << 3 | (sw_lights + 1u) << 5);   /* (PAGE TIME: bits 3, 4, LIGHTS 5 to 7; 0 in an image from before it) */ im[15] = 1; im[PR_DK] = (uint8_t)(sw_dark + 1u);
     for (i = 0; i < PR_MKN; i++) { im[pr_mk_at(i)] = (uint8_t)(knob[PR_MK[i]] + 1u); pr_mk[i] = knob[PR_MK[i]]; }
     memcpy(im + PR_DH, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
@@ -424,6 +425,7 @@ static void pr_boot(void)
     sw_day = im[14] & 1u; sw_pal = (uint8_t)((im[14] >> 1) % DK_PALS);
     if ((im[14] >> 3) & 3u) sw_ptime = (uint8_t)(((im[14] >> 3) & 3u) - 1u);
     if (im[14] >> 5) sw_lights = (uint8_t)((im[14] >> 5) - 1u);
+    if (im[PR_DK] && im[PR_DK] <= DARK_N) sw_dark = (uint8_t)(im[PR_DK] - 1u);
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     for (i = 0; i < PR_MKN + 4u; i++) rec[i] = -1;
     for (i = 0; i < PR_LOG_N && im[PR_LOG + i] != 0xFFu; i++) {
@@ -440,6 +442,7 @@ static void pr_boot(void)
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME */
         else if (v >= 0x38u && v < 0x38u + LIGHTS_N) sw_lights = (uint8_t)(v - 0x38u);   /* LIGHTS (older builds: not read) */
+        else if (v >= 0x18u && v < 0x18u + DARK_N) sw_dark = (uint8_t)(v - 0x18u);   /* SCREEN OFF (older builds: not read) */
         else if ((v & 0xFCu) == 0x30u) sw_pal = (uint8_t)((v & 3u) % DK_PALS);
     }
     pr_log_n = i > PR_LOG_N ? PR_LOG_N : i;

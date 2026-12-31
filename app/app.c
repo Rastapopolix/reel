@@ -111,7 +111,7 @@ static void hexs(char *b, uint32_t v)                  /* v as 8 hex digits (the
     b[8] = 0;
 }
 
-static void scr_wake_now(void) {}                       /* the crash screen wakes a dimmed screen: no dimming yet */
+static void scr_wake_now(void);                         /* device.c: the crash screen wakes a dark one */
 
 /* the crash screen's line: where it happened (Tessera names its page) */
 static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, uint32_t ms)
@@ -129,6 +129,22 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_POOL __attribute__((section(".pool")))   /* (dsp.h: buffers set before they are read, out of the full .bss) */
 #define DSP_POOL __attribute__((section(".pool")))   /* a big table out of .bss: zeroed at start-up as .bss is */
 #define REC_POOL __attribute__((section(".pool")))
+/* ---- the screen off after a while, the battery: the family's device.c, the same file in every panel firmware. Its lights, knobs and clock are not used here ---- */
+static uint8_t sw_dark; static void sw_power(int l); static uint32_t sw_awake(void);
+#define DEV_DARK (sw_awake() ? 0u : sw_dark)            /* (never while it records: the touch that ends a take must count; nor while the simulator has the panel) */
+#define DEV_LIGHTS 2
+#define DEV_POWER(l) sw_power(l)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#define dev_t dev_touch_                               /* (sys/types.h has a dev_t too: the PC tests) */
+#include "device.c"
+#undef dev_t
+#pragma GCC diagnostic pop
+static uint8_t ui_shut;                                 /* the screen is dark or waking: nothing is drawn, and the panel says nothing; all the rest goes on */
+#define UI_BTNS (ui_shut ? 0u : fm1_in.buttons)
+#define UI_NOTES (ui_shut ? 0u : fm1_in.notes)
+#define UI_DARK() (ui_shut = (uint8_t)dev_frame())
+#define UI_SHOWN() dev_shown()
 #include "reel_ui.c"
 
 #include "audio.c"
