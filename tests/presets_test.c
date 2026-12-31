@@ -334,6 +334,20 @@ int main(int argc, char **argv)
         BOOT(ui_load(4); ok(knob[K_FEEDBACK] == 7u, "5 kept"); ui_load(5); ok(knob[K_FEEDBACK] == 9u, "6 kept"));
         BOOT(int e0 = C->erases; sw_groove = 0; knob[K_FEEDBACK] = 33u; frames(2); ui_save(6); ok(C->erases == e0 + 1 && pr_pend < 0 && pr_msg == PM_SAVED, "stopped: written at once, as ever"));
     }
+    {   /* another firmware's work at 0xF9000 (Rinse's scenes): nothing here writes over it unasked, and asked, it is named */
+        #define THEIRS() (!memcmp(C->nor + 0xF9000u, "RNS1", 4) && C->nor[0xF9800u] == 0x77u)
+        #define PUT_THEIRS() do { memset(C->nor + 0xF8000u, 0xFF, 0x1000u); memset(C->nor + 0xF9000u, 0x77, 0x1000u); memcpy(C->nor + 0xF9000u, "RNS1", 4); } while (0)
+        PUT_THEIRS(); int e = C->erases;
+        BOOT(knob[K_MO_CLOCK] ^= 1u; frames(150); knob[K_PR_START] ^= 1u; frames(150); ok(THEIRS() && C->erases == e, "Rinse's scenes there: a setting changed writes nothing"));
+        BOOT(ui_save(0); frames(5); ok(THEIRS() && pr_used & 1u && pr_msg == PM_SAVED, "  preset 1 saved, in its own sector: the scenes are left"));
+        BOOT(ui_load(0); ok(pr_msg == PM_LOADED, "  and it is there at the next power-on"));
+        BOOT(to_slot(5); frames(30); turn(3, 1); frames(2); char v[16]; sw_val_text(K_PR_SAVE, v);
+             ok(THEIRS() && !strcmp(v, "REPLACE?") && !strcmp(REC.k_tabs[1], "RINSE"), "preset 6, which lives there: RINSE REPLACE?"); if (argc > 1) scr("build/reel-replace.ppm");
+             fm1_ms += 6000u; frames(3); turn(3, 1); frames(2); ok(THEIRS(), "  left alone, it asks again"); frames(30); turn(3, 1); frames(3);
+             ok(!THEIRS() && pr_msg == PM_SAVED && !pr_alien, "  turned again: saved over it"));
+        BOOT(ui_load(5); ok(pr_msg == PM_LOADED, "  preset 6 kept"); to_slot(6); frames(30); turn(3, 1); frames(2); ok(pr_msg == PM_SURE, "  then SURE?, as ever"));
+        PUT_THEIRS();
+    }
     for (i = 0; i < 0x15000u; i++) if (C->nor[i] != 0xA5u) { ok(0, "the app's body untouched"); break; }
     printf("presets: %d checks, %d failed\n", checks, fails);
     return fails != 0;

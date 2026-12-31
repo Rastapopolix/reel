@@ -39,7 +39,7 @@ typedef struct {
     char k_label[4][8], k_val[4][10];
     uint8_t k_list[4];
     uint8_t k_f[4];
-    char k_tabs[9][14]; uint8_t k_tab_n, k_tab_on;
+    char k_tabs[9][14]; uint8_t k_tab_n, k_tab_on, k_at, k_of;   /* k_at of k_of: the page's place, whatever the foot says */
     /* a setup page (PERFORM, FADERS, PRESETS): the label grows over the inner grooves, upright, with a title, four lines
      * (b_sel: this one inverted) and a small foot. big: its radius now (0: the usual label) */
     uint8_t big, b_sel;

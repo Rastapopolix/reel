@@ -310,6 +310,22 @@ static int pr_read(uint32_t off, uint8_t *im)           /* 1: a whole image ther
 {
     return !st_read(off, im, PR_LEN) && pr_check(im, off == PR_MAIN);
 }
+/* Whose data a sector holds: other firmwares keep theirs at the same places, and none of it is written over unasked. A bit a sector, 1 LOW, 2 MAIN */
+static uint8_t pr_alien;
+static const char *pr_whose(uint32_t off)               /* 0: empty, or Reel's own */
+{
+    static const struct { uint32_t magic; char name[10]; } WHO[] = {
+        {0x31534E52u, "RINSE"}, {0x31525453u, "STROFA"}, {0x314D4E49u, "INSULAR"}, {0x31524143u, "CARPINCHO"}, {0x31484341u, "ACHUMA"}, {0x31524546u, "FERRIC"}};
+    uint8_t h[64];
+    uint32_t i, m;
+    if (st_read(off, h, sizeof h)) return 0;
+    m = pr_r32(h);
+    for (i = 0; i < sizeof h && h[i] == 0xFFu; i++) {}
+    if (i == sizeof h || m == PR_MAGIC) return 0;
+    for (i = 0; i < sizeof WHO / sizeof WHO[0]; i++) if (m == WHO[i].magic) return WHO[i].name;
+    return "ANOTHER";
+}
+static void pr_look(void) { pr_alien = (uint8_t)((pr_whose(PR_LOW) ? 1u : 0u) | (pr_whose(PR_MAIN) ? 2u : 0u)); }
 static int pr_put(uint32_t off, const uint8_t *im)      /* im into a sector, read back; 1: right */
 {
     uint8_t b[128];
@@ -322,7 +338,7 @@ static int pr_put(uint32_t off, const uint8_t *im)      /* im into a sector, rea
             for (j = 0; j < sizeof b && b[j] == im[i + j]; j++) {}
             if (j < sizeof b) break;
         }
-        if (i >= PR_LEN) return 1;
+        if (i >= PR_LEN) { pr_alien &= (uint8_t)~(off == PR_MAIN ? 2u : 1u); return 1; }
     }
     return 0;
 }
@@ -361,10 +377,12 @@ static uint32_t pr_slot_off(uint32_t slot)              /* where a slot sits in 
 }
 static int pr_is_slot(const uint8_t *s) { return s[0] == PS_TAG || s[0] == PS_TAG_OLD; }
 static uint32_t pr_sector(uint32_t slot) { return slot < PR_LOW_N ? PR_LOW : PR_MAIN; }
+static const char *pr_over(void) { return pr_whose(knob[K_PR_SLOT] < PR_LOW_N ? PR_LOW : PR_MAIN); }
 static int pr_main_new(void)                            /* MAIN written over (or made): the device's settings now, slots kept */
 {
     uint8_t *im = cv_work();
     uint16_t key[K_FD_SLOT];
+    if (pr_alien & 2u) return 0;                        /* another firmware's: only a preset the player saves there, asked first (pr_frame) */
     if (pr_at) { if (!pr_read(pr_at, im)) return 0; }   /* (never over slots that can't be read now) */
     else memset(im, 0, PR_LEN);
     pr_keys(key);
@@ -397,6 +415,7 @@ static void pr_boot(void)
     for (i = 0; i < PR_MKN; i++) pr_mk[i] = knob[PR_MK[i]];   /* (as kept: power-on's, till the sector says otherwise) */
     memcpy(pr_dh, sw_dev_hash, 4);
     if (!flash_ok) return;
+    pr_look();
     if (pr_read(PR_LOW, im))                            /* slots 1 .. 4, whatever MAIN holds */
         for (i = 0; i < PR_LOW_N; i++) if (pr_is_slot(im + pr_slot_off(i))) pr_used |= 1u << i;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
@@ -616,8 +635,8 @@ static void pr_sysex(void)                               /* main loop (pr_frame)
             for (i = 0; !r && i < PR_BK_N; i++) if (!(pr_bk_got[i >> 3] >> (i & 7u) & 1u)) r = 1;
             if (!r && (!pr_half_ok(pr_bk, 0, &low) || !pr_half_ok(pr_bk + PR_LEN, 1, &main) || (!low && !main))) r = 1;
             if (!r) {
-                if (low ? !pr_put(PR_LOW, pr_bk) : pr_erase(PR_LOW) != 0) r = 2;
-                else if (main ? !pr_write(pr_bk + PR_LEN) : pr_erase(PR_MAIN) != 0) r = 2;
+                if (low ? !pr_put(PR_LOW, pr_bk) : !(pr_alien & 1u) && pr_erase(PR_LOW) != 0) r = 2;   /* (a half the backup lacks: emptied, but never another firmware's) */
+                else if (main ? !pr_write(pr_bk + PR_LEN) : !(pr_alien & 2u) && pr_erase(PR_MAIN) != 0) r = 2;
                 if (!main) { pr_at = 0; pr_log_n = 0; }
                 if (!r) { pr_used = 0; pr_boot(); pr_wait = 0; pr_restored++; }   /* (the sound playing stays, the tape too) */
             }
@@ -650,12 +669,12 @@ static void pr_frame(void)
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }
     }
-    if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
+    if (knob[K_PR_SAVE]) {                              /* "SURE?" (over another firmware's data: whose, REPLACE?, for longer); again meanwhile: saved */
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
         if (!again && own) {
-            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; if (r) pr_cur = (uint8_t)slot; }
-            else pr_msg = PM_SURE;
+            if ((pr_msg == PM_SURE && now - pr_msg_ms < 1500u) || (pr_msg == PM_OTHER && now - pr_msg_ms < 5000u)) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; if (r) pr_cur = (uint8_t)slot; }
+            else pr_msg = pr_alien & (slot < PR_LOW_N ? 1u : 2u) ? PM_OTHER : PM_SURE;
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;
             turn_ms = fm1_ms;
