@@ -176,7 +176,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN from the first rel
     "TONE LOSS", "WAVER", "DROPOUTS", "GHOST",
     "SWAY RATE", "SWAY DEPTH", "SWAY DEST", "SWAY SPREAD",
     "ECHO TIME", "FEEDBACK", "ECHO TONE", "WOBBLE",
-    "REV DECAY", "REV SIZE", "REV DAMP", "CHORUS",
+    "RVRB DECAY", "RVRB SIZE", "RVRB DAMP", "CHORUS",
     "WARP", "JITTER", "HISS", "SATURATE",
     "TEMPO", "REC LENGTH", "TWIN DRIFT", "QUANTISE",
     "CLICK", "CLICK LEVEL", "SPARE CLICK A", "SPARE CLICK B",
@@ -354,7 +354,7 @@ static const char *const SN_NAME[SN_TYPES] = {"BLOCK", "WOOD", "CLAVE", "STICK",
 static const char *const PC_NAME[PC_TYPES] = {"TICK", "WOOD", "LOW", "TOM", "SHAKER"};
 /* the dials' labels (six letters at most) and which knobs show a list value (boxed) rather than a dial */
 static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera MIDI's; no two alike */
-    "DSPD", "DTON", "ECHO", "REVB",
+    "DSPD", "DTON", "ECHO", "RVRB",
     "RLS", "PULS", "KLVL", "USB",
     "A", "B", "C", "D",
     "E", "F", "PLS", "KEYS",
@@ -376,7 +376,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "WRIT", "LEAP", "", "",
     "PSND", "BARS", "SHFT", "CLR",
     "PLCE", "NOTE", "LEN", "VEL",
-    "MODE", "SCAL", "KEY", "TRNS",
+    "MODE", "SCL", "KEY", "TRNS",
     "CHRD", "SPRD", "INV", "NUM",
     "USND", "UREV", "UCUT", "",
     "BANK", "X", "Y", "DDEN",
