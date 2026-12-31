@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel: the preset editor</title>
+<meta name="description" content="Edit Reel's presets and loops in the browser, hear them, and put them on the FM-1.">
+<link rel="icon" href="../img/reel-icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<script src="../theme.js"></script>
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
+:root { --bg: #111111; --ink: #F0F0F0; --soft: #A8A8A8; --yellow: #FFD020; --pink: #FF58B0; --green: #60FF80; --blue: #88C0FF; --teal: #40E0D0; --lilac: #C096FF; --on: #000000; --go: var(--yellow); --rule: 4px solid var(--yellow);
+        --px: "Tessera Mono", ui-monospace, monospace; --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: dark; }
+:root.day { --bg: #EEE2CD; --ink: #222222; --soft: #555555; --on: #EEE2CD; --yellow: #643C08; --blue: #1E328C; --pink: #8C102E; --green: #105422; --lilac: #642882; --teal: #005054; color-scheme: light; }
+:root.day header.top .brand img { content: url("../img/brand-day.svg"); }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 15px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+a { color: var(--ink); text-underline-offset: 4px; }
+a:hover, a:focus-visible { background: var(--ink); color: var(--bg); text-decoration: none; outline: none; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.px, h1, h2, legend, .btn, header.top { font-family: var(--px); font-weight: 400; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 0; font-size: 16px; line-height: 1; }
+header.top a { text-decoration: none; padding: 2px 3px; } header.top .brand { display: flex; align-items: center; gap: 12px; } header.top .brand img { width: 24px; height: 24px; }
+header.top nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+header.top button { padding: 2px 3px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+header.top button:hover, header.top button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+h1 { font-size: 32px; line-height: 1; margin: 32px 0 12px; } h2 { font-size: 16px; line-height: 1; margin: 0 0 16px; }
+p { max-width: 68ch; margin: 0 0 16px; }
+section { border-top: var(--rule); padding: 32px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; }
+.tools { position: sticky; top: 0; z-index: 2; background: var(--bg); border-top: var(--rule); padding: 12px 0; margin: 0; }
+#say { margin: 0; flex: 1 1 260px; min-height: 1.6em; }
+.btn { font-size: 16px; line-height: 1; padding: 9px 12px 7px; border: 2px solid var(--go); background: var(--go); color: var(--on); cursor: pointer; }
+.btn.line, .btn.line:disabled { background: var(--bg); color: var(--ink); border-color: var(--ink); }
+.btn:hover:not(:disabled), .btn:focus-visible, .btn[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); outline: none; }
+.btn:focus-visible, #roll:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.btn:disabled { opacity: .5; border-style: dashed; cursor: default; }
+#reels .btn { border-color: var(--c, var(--ink)); min-width: 44px; } #reels .btn[aria-pressed=true] { background: var(--c, var(--ink)); color: var(--bg); }
+select, input[type=number] { font: 14px var(--body); padding: 6px 8px; border: 2px solid var(--ink); border-radius: 0; background: var(--bg); color: var(--ink); max-width: 100%; } input[type=number] { width: 5em; }
+.pick { position: relative; display: inline-block; } .pick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .pick:hover .btn, .pick:focus-within .btn { background: var(--ink); color: var(--bg); }
+.slot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 8px; border-left: 4px solid transparent; } .slot.on { border-color: var(--go); } .slot b { font-size: 16px; width: 1.5em; } .slot span { flex: 1 1 140px; color: var(--soft); }
+#scroll { overflow-x: auto; border: 2px solid var(--ink); } #roll { display: block; touch-action: pan-x; cursor: crosshair; }
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 16px; }
+.card { border: 2px solid var(--ink); margin: 0; padding: 8px 12px 12px; min-width: 0; } .card legend { font-size: 16px; padding: 0 6px; }
+.card label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-top: 8px; font-size: 13px; line-height: 1.4; } .card output { color: var(--ink); } .card label span { color: var(--soft); }
+.card input { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: var(--go); } .small-print { font-size: 13px; color: var(--soft); }
+footer { border-top: var(--rule); padding: 24px 0 56px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" alt="">REEL</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="../manual/">MANUAL</a><button type="button" id="theme">DAY</button></nav></header>
+<h1>EDITOR</h1>
+<p>Your presets and loops, with Reel's own sound in this page. Nothing reaches the FM-1 until you press SEND.</p>
+<div class="row tools">
+  <button class="btn" id="play" type="button" aria-pressed="false">PLAY</button>
+  <button class="btn line" id="undo" type="button" disabled>UNDO</button><button class="btn line" id="redo" type="button" disabled>REDO</button>
+  <select id="start" aria-label="Start from a built-in sound"></select>
+  <p id="say" role="status" aria-live="polite">Loading...</p>
+</div>
+
+<section aria-labelledby="h-presets">
+  <h2 id="h-presets">PRESETS</h2>
+  <div id="slots"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="btn" id="get" type="button">GET FROM FM-1</button><button class="btn" id="send" type="button">SEND TO FM-1</button>
+    <span class="pick"><span class="btn line" aria-hidden="true" style="display:block">OPEN A FILE</span><input id="file" type="file" accept=".syx,.reel" aria-label="Open a file: one preset (.reel) or a backup of all seven (.syx)"></span>
+    <button class="btn line" id="save-all" type="button">SAVE ALL SEVEN</button>
+  </div>
+  <p class="small-print">SEND first saves what the FM-1 has now to your downloads, then replaces its seven presets. Its FADERS links and MIDI settings stay. The slots here are kept in this browser. Chrome or Edge for the FM-1.</p>
+</section>
+
+<section aria-labelledby="h-loops">
+  <h2 id="h-loops">THE REELS</h2>
+  <p>Six loops, each its own length. Click to put a note, drag to move it, drag its right end to change its length, double-click to remove it.</p>
+  <div class="row" id="reels" role="group" aria-label="Reel"></div>
+  <div class="row">
+    <label>Beats <input id="beats" type="number" min="1" max="170"></label><label>Grid <select id="grid"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option><option value="0.33333">1/8 T</option><option value="0.08333">Fine</option></select></label>
+    <button class="btn line" id="up" type="button" aria-label="Show higher notes">HIGHER</button><button class="btn line" id="down" type="button" aria-label="Show lower notes">LOWER</button>
+    <label>Velocity <input id="vel" type="range" min="1" max="100" value="75" disabled></label>
+    <button class="btn line" id="rm" type="button" disabled>REMOVE NOTE</button><button class="btn line" id="empty" type="button">EMPTY IT</button>
+  </div>
+  <div id="scroll"><canvas id="roll" tabindex="0" role="application" aria-describedby="roll-keys"></canvas></div>
+  <p id="note" aria-live="polite" style="margin-top:12px"></p>
+  <div class="row">
+    <span class="pick"><span class="btn line" aria-hidden="true" style="display:block">IMPORT MIDI</span><input id="mid-in" type="file" accept=".mid,.midi,audio/midi" aria-label="Import a MIDI file (.mid)"></span>
+    <button class="btn line" id="mid-out" type="button">EXPORT MIDI</button>
+    <span id="mid-pick" class="row" style="margin:0" hidden><select id="mid-part" aria-label="Which part of the MIDI file"></select><button class="btn" id="mid-go" type="button">PUT IT HERE</button></span>
+  </div>
+  <p class="small-print" id="roll-keys">Keys, with the notes focused: comma and full stop choose a note, the arrows move it, Shift with left or right changes its length, Shift with up or down moves it an octave, Enter adds one, Delete removes it.</p>
+</section>
+
+<section aria-labelledby="h-sound">
+  <h2 id="h-sound">THE SOUND</h2>
+  <p>A preset's settings, by their page on the FM-1. Rest the mouse on one to read what it does. The macros' moves are set on the FM-1; they are kept here as they are.</p>
+  <div class="row" id="groups" role="group" aria-label="Pages"></div>
+  <div id="cards"></div>
+</section>
+<footer>Reel is GPL-3.0. This page runs the firmware's own code. For a recording of what the FM-1 plays, use <a href="../install/#record">RECORD MIDI</a>.</footer>
+</div>
+<script type="module">
+import { edit } from "./editor.js";
+import { Updater } from "../install/fm1ota.js";
+edit({ name: "Reel", file: "reel", ext: "reel", id: "FM-1_733", hdr: [0x52, 0x4C], wasm: "../sim/reel.wasm", loops: "reels", Updater,
+  inks: ["--yellow", "--blue", "--pink", "--green", "--lilac", "--teal"], lens: [13, 17, 19, 23, 29, 31], ring: "RING", tempo: "TEMPO", first: 3,
+  shares: "Its presets share a place on the FM-1 with what Achuma, Insular, Carpincho, Ferric, Strofa and Tessera MIDI save: theirs is replaced.",
+  skip: ["CLEAR", "HEAD", "PITCH", "NOTE LENGTH", "LOOP LENGTH", "RING", "AGE"], top: {}, redraw: ["REEL SOUND", "BARS"],
+  groups: [["DECK", ["DECK", "MIX", "REC", "CLICK", "AUTO", "AUTO 2"]], ["THIS REEL", ["REEL", "REEL 2", "REEL 3", "REEL ARP", "VOICE", "LAYERS", "WEAR"]], ["AGE", ["AGEING", "SWAY"]], ["EFFECTS", ["ECHO", "SPACE", "TAPE", "USB IN"]], ["KEYS", ["KEYS", "CHORD"]], ["PULSE", ["PULSE", "STEPS"]], ["DRUMS", ["DRUMS", "KIT", "LEVELS", "SENDS", "VARY", "FEEL"]]] });
+</script>
+</body>
+</html>
