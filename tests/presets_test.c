@@ -132,7 +132,7 @@ int main(int argc, char **argv)
         for (i = 0; i < K_COUNT; i++) {
             if (K_ID[i]) n++;
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
-            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_ML_A && i <= K_RL_FRZ) && i != K_RL_RING && i != K_CLICK && i != K_CK_LEVEL && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID, append it to RL_ORDER)"); }
+            if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_ML_A && i <= K_RL_FRZ) && i != K_RL_RING && i != K_CLICK && i != K_CK_LEVEL && i != K_SHED && i != K_SHED_TO && i != K_MEET && !sw_spare(i))   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID, append it to RL_ORDER)"); }
         }
         printf("presets: %u settings kept, room for %u; %u notes a preset\n", n, PS_N, RL_NOTES);
         for (k = 0; k < K_COUNT; k++) if (K_ID[k]) {

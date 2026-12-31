@@ -56,6 +56,7 @@ header.top button:hover, header.top button:focus-visible { background: var(--yel
 :root.day img[src$="/screen-jf.png"] { content: url("../img/screen-jf-day.png"); }
 :root.day img[src$="/screen-layers.png"] { content: url("../img/screen-layers-day.png"); }
 :root.day img[src$="/screen-loop-rec.png"] { content: url("../img/screen-loop-rec-day.png"); }
+:root.day img[src$="/screen-meet.png"] { content: url("../img/screen-meet-day.png"); }
 :root.day img[src$="/screen-midiout.png"] { content: url("../img/screen-midiout-day.png"); }
 :root.day img[src$="/screen-mixad.png"] { content: url("../img/screen-mixad-day.png"); }
 :root.day img[src$="/screen-monitor.png"] { content: url("../img/screen-monitor-day.png"); }
@@ -438,6 +439,14 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>PASSES</td><td>How many times each note comes round before it is gone: 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 or 64. <b>OFF</b>: the reel wears as a whole, by its WEAR.</td></tr>
 <tr><td>2</td><td>REC STAYS</td><td>With PASSES on and REC LENGTH at BEATS or FREE. <b>ON</b>: REC again closes the loop and goes on recording over it; once more ends the take. <b>OFF</b>: closing it ends the take.</td></tr></table></div>
+<h3 id="env-a-fourth-time-shed">ENV a fourth time: SHED</h3>
+<p>A worn reel drops notes. With SHED up, a note it drops can come off its tape for good and stick to another reel, where that reel's head is. From then on it plays there, at the pitch it had, a little fainter each time it moves. So one loop wears into another, and a piece moves on as it falls apart.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>SHED</td><td>How often a dropped note moves. <b>OFF</b>: never, it is only missing for that pass. 100 %: every time.</td></tr>
+<tr><td>2</td><td>SHED TO</td><td>Where it lands. <b>NEXT</b>: the next reel round with a loop on it. <b>ANY</b>: any of them.</td></tr></table></div>
+<ul><li><b>It needs wear:</b> WEAR on the reel, or DECK AGE, and some DROPOUTS on AGEING.</li><li><b>Notes leave</b> a reel that wears, but not a FROZEN one, one with PASSES or REEL ARP on, or the one you are recording onto.</li><li><b>They land</b> on a reel with a loop. Never on an empty, a FROZEN or a DRUMS one, or the one you are recording onto.</li><li>No note is lost by it, and the 88 notes are never exceeded. A note with nowhere to go stays where it is.</li><li>When a reel's last note has gone, the reel is empty and free.</li><li>A preset keeps both settings, and the notes where they are.</li></ul>
+<blockquote><p><b>Try this:</b> a busy phrase on A with WEAR at 60 %, one long note on B and one on C with WEAR OFF. SHED at 100 %, TO ANY. In a few minutes A has emptied itself onto the other two, and stays there.</p></blockquote>
 <h3 id="lfo-sway">LFO: SWAY</h3>
 <p>One very slow movement on all six reels, and the keys.</p>
 <div class="tbl"><table>
@@ -446,6 +455,14 @@ footer { border-top: 4px solid var(--lilac); padding: 32px 0 64px; font-size: 13
 <tr><td>2</td><td>SWAY DEPTH</td><td>How far it goes. OFF: still.</td></tr>
 <tr><td>3</td><td>SWAY DEST</td><td>What sways: <b>TONE</b>, <b>LEVEL</b>, <b>PAN</b>, <b>ECHO</b> (how much goes into the echoes) or <b>PITCH</b>.</td></tr>
 <tr><td>4</td><td>SWAY SPREAD</td><td>How far apart the reels are in it. 0 %: all together. 100 %: one after another round the ring, so something is always rising as something falls.</td></tr></table></div>
+<h3 id="lfo-again-meet">LFO again: MEET</h3>
+<p class="shot"><img class="pix" src="../img/screen-meet.png" alt="The MEET page: BELL, and under it ALL SIX MEET IN 86 822 710 BT, 2.4 YEARS, NEXT A+B 3 MIN"></p>
+<p>Loops of different lengths come round to their starts at the same moment now and then. When two or more do, their rings light up whole for a moment on the deck.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>MEET BELL</td><td>How loud a bell sounds as they meet, a note of KEY and SCALE, higher the more of them meet. It goes into the echoes and the reverb, on no reel, and not to MIDI. <b>OFF</b> at power-on.</td></tr></table></div>
+<p><b>The page counts down</b> to the moment all the reels with a loop come round together: in beats, and in time at this tempo. With all six at their own lengths (13, 17, 19, 23, 29 and 31 beats) that is 86 822 723 beats, 2.4 years at 70 BPM. Under it is the next two to meet.</p>
+<ul><li>Loops that always come round together, as two of one length do, don't count as meeting.</li><li><b>THEY NEVER ALL MEET</b> is shown when it is so: a reel with a SPEED or a DRIFT of its own slides against the others, a loop that isn't whole beats long goes off the beat, and loops that started part of a beat apart stay so. The page names the reel.</li><li>PLAY starts all the reels together, so stopping and starting begins the count again.</li></ul>
 <h3 id="fx-echo">FX: ECHO</h3>
 <p>A stereo tape echo: each repeat crosses to the other side and gets a little darker.</p>
 <div class="tbl"><table>

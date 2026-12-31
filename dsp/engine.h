@@ -31,6 +31,7 @@ typedef struct {
     float echo_now;
     /* an outside input (the FM-1: the computer's audio over USB), BLOCK samples, into the echoes and the reverb (USB IN).
      * Filled before each block; zeros when nothing plays. in_hp: the low cut's coefficient (0: none) */
+    float bell[BLOCK]; int bell_on;     /* MEET's bell (app/shed.c): dry, and into both sends */
     float in_l[BLOCK], in_r[BLOCK], in_send, in_rev, in_hp, in_hy[2];
 } Engine;
 

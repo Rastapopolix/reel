@@ -627,6 +627,27 @@ The notes of the reel at the top fade one by one, so you can keep playing onto i
 | 1 | PASSES | How many times each note comes round before it is gone: 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 or 64. **OFF**: the reel wears as a whole, by its WEAR. |
 | 2 | REC STAYS | With PASSES on and REC LENGTH at BEATS or FREE. **ON**: REC again closes the loop and goes on recording over it; once more ends the take. **OFF**: closing it ends the take. |
 
+### ENV a fourth time: SHED
+
+A worn reel drops notes. With SHED up, a note it drops can come off its tape for good and stick to another reel, where that
+reel's head is. From then on it plays there, at the pitch it had, a little fainter each time it moves. So one loop wears into
+another, and a piece moves on as it falls apart.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | SHED | How often a dropped note moves. **OFF**: never, it is only missing for that pass. 100 %: every time. |
+| 2 | SHED TO | Where it lands. **NEXT**: the next reel round with a loop on it. **ANY**: any of them. |
+
+- **It needs wear:** WEAR on the reel, or DECK AGE, and some DROPOUTS on AGEING.
+- **Notes leave** a reel that wears, but not a FROZEN one, one with PASSES or REEL ARP on, or the one you are recording onto.
+- **They land** on a reel with a loop. Never on an empty, a FROZEN or a DRUMS one, or the one you are recording onto.
+- No note is lost by it, and the 88 notes are never exceeded. A note with nowhere to go stays where it is.
+- When a reel's last note has gone, the reel is empty and free.
+- A preset keeps both settings, and the notes where they are.
+
+> **Try this:** a busy phrase on A with WEAR at 60 %, one long note on B and one on C with WEAR OFF. SHED at 100 %, TO ANY. In a
+> few minutes A has emptied itself onto the other two, and stays there.
+
 ### LFO: SWAY
 
 One very slow movement on all six reels, and the keys.
@@ -637,6 +658,26 @@ One very slow movement on all six reels, and the keys.
 | 2 | SWAY DEPTH | How far it goes. OFF: still. |
 | 3 | SWAY DEST | What sways: **TONE**, **LEVEL**, **PAN**, **ECHO** (how much goes into the echoes) or **PITCH**. |
 | 4 | SWAY SPREAD | How far apart the reels are in it. 0 %: all together. 100 %: one after another round the ring, so something is always rising as something falls. |
+
+### LFO again: MEET
+
+<p align="center"><img src="img/screen-meet.png" width="240" alt="The MEET page: BELL, and under it ALL SIX MEET IN 86 822 710 BT, 2.4 YEARS, NEXT A+B 3 MIN"></p>
+
+Loops of different lengths come round to their starts at the same moment now and then. When two or more do, their rings light up
+whole for a moment on the deck.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | MEET BELL | How loud a bell sounds as they meet, a note of KEY and SCALE, higher the more of them meet. It goes into the echoes and the reverb, on no reel, and not to MIDI. **OFF** at power-on. |
+
+**The page counts down** to the moment all the reels with a loop come round together: in beats, and in time at this tempo. With all
+six at their own lengths (13, 17, 19, 23, 29 and 31 beats) that is 86 822 723 beats, 2.4 years at 70 BPM. Under it is the next
+two to meet.
+
+- Loops that always come round together, as two of one length do, don't count as meeting.
+- **THEY NEVER ALL MEET** is shown when it is so: a reel with a SPEED or a DRIFT of its own slides against the others, a loop that
+  isn't whole beats long goes off the beat, and loops that started part of a beat apart stay so. The page names the reel.
+- PLAY starts all the reels together, so stopping and starting begins the count again.
 
 ### FX: ECHO
 

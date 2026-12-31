@@ -61,6 +61,10 @@ test: tests/app_host.py tests/presets_test.c app/*.c dsp/*.c
 	./build/keyhelp_test
 	python3 tests/app_host.py tests/backup_test.c build/backup_test
 	./build/backup_test
+	python3 tests/app_host.py tests/shed_test.c build/shed_test
+	./build/shed_test
+	python3 tests/app_host.py tests/phrase_test.c build/phrase_test
+	./build/phrase_test
 	python3 tests/app_host.py tests/sim_file_test.c build/sim_file_test
 	./build/sim_file_test
 	python3 tests/app_host.py tests/usbname_test.c build/usbname_test

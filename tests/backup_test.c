@@ -84,6 +84,12 @@ int main(void)
     CHECK(pr_used == ((1u << 1) | (1u << 4)), "slots 2 and 5 in use, 7 no longer (%x)", pr_used);
     CHECK(knob[K_FEEDBACK] == 21u, "the sound playing stays");
     pr_load(1); CHECK(knob[K_FEEDBACK] == 40u && rl_reel[3].n == 1u && rl_note[0].note == 57u && rl_note[0].len == 200u, "slot 2 loads as it was backed up, its tape too");
+    /* another firmware's save where MAIN goes: asked first; while it plays: not at all */
+    __builtin_memcpy(nor + 0xF9000u, "RNS1", 4); pr_look(); { static uint8_t was[0x2000]; memcpy(was, nor + 0xF8000u, sizeof was);
+      CHECK(restore(-1, -1) == 4u && !__builtin_memcmp(was, nor + 0xF8000u, sizeof was), "another firmware's: 4, nothing written");
+      static const uint8_t YES[] = {0xF0, 0x7D, 'R', 'L', 3, 1, 0xF7}; sw_groove = 1; ins = 0; send(YES, 7); CHECK(ins && in[ins - 1][4] == 0x13u && in[ins - 1][5] == 5u, "playing: 5"); sw_groove = 0;
+      ins = 0; send(YES, 7); CHECK(ins && in[ins - 1][4] == 0x13u && in[ins - 1][5] == 0u, "03 01: written over, from the chunks sent before");
+      for (j = 0, i = 0; i < sizeof saved; i++) j += nor[0xF8000u + i] != saved[i]; CHECK(!j, "  both sectors (%u bytes differ)", j); pr_restored = 1u; }
     /* a unit with presets only in MAIN: the file's LOW half is zeros, and a restore of it empties LOW */
     sim_erase(0xF8000u); sim_erase(0xF9000u); pr_at = 0; pr_used = 0; pr_boot();
     knob[K_FEEDBACK] = 33; pr_save(5);

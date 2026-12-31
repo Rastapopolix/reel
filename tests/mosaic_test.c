@@ -104,7 +104,7 @@ int main(void)
     ok(n == 6u && REC.k_page, "REEL 2: all six strips, each on its row");
     /* ATTACK and RELEASE stay what the screen says they are (Theo 2026-12-25: it went to another setting) */
     sw_page = PG_DECK; sw_turned = 0; run(9000); press(4); run(100);
-    ok(sw_page == PG_WEAR && REC.knobs_on && REC.k_tab_n == 3 && !REC.k_tab_on, "ENV: WEAR, AGEING, LAYERS (VOICE is EDIT's alone)");
+    ok(sw_page == PG_WEAR && REC.knobs_on && REC.k_tab_n == 4 && !REC.k_tab_on, "ENV: WEAR, AGEING, LAYERS, SHED (VOICE is EDIT's alone)");
     press(6); run(100); ok(sw_page == PG_VOICE, "EDIT: VOICE"); turn(3, 2); run(60); ok(REC.k_mark == 3 && !strcmp(REC.k_tabs[1], "ATTACK") && !strcmp(REC.k_label[2], "ATK"), "KNOB 3: ATTACK");
     n = knob[K_RL_RING]; fm1_in.enc_steps[1] += 1; run(60); ok(knob[K_RL_RING] == (n + 1u) % 6u, "ALGORITHM right: the next letter"); fm1_in.enc_steps[1] -= 1; run(60); ok(knob[K_RL_RING] == n, "left: the one before");
     rl_ring_turn(1); run(60); ok(!strncmp(REC.k_tabs[0], "REEL ", 5), "ALGORITHM turned: the reel named");

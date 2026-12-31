@@ -29,8 +29,8 @@
  * A slot (PR_SLOT_LEN): the sound (PR_SND_LEN, pr_pack: what INIT and UNDO swap), then the tape (pr_pack_tape):
  *     0  PS_TAG, how many settings (RL_ORDER's first n), 0, 0
  *     4  each reel's voice (the tape's, here for the room): TONE, ATTACK, RELEASE, ECHO SEND, REVERB SEND (5 B, six reels)
- *    34  CLICK and its level (its mode | (level + 1) << 2; 0: a slot from before it), 35 free (0)
- *    36  each reel's REEL ARP (RlReel.arp; 0: OFF), 42 their LAYERS (RlReel.lay; 0: OFF), 48 free (0)
+ *    34  CLICK and its level (its mode | (level + 1) << 2; 0: a slot from before it), 35 SHED (its amount | TO << 5; 0: OFF, and before it)
+ *    36  each reel's REEL ARP (RlReel.arp; 0: OFF), 42 their LAYERS (RlReel.lay; 0: OFF), 48 MEET's bell (0: OFF), 49 free (0)
  *    50  the macros' targets (K_ID), 78 their depths (int8)
  *   106  the pulse: 64 places of 18 bits (note 7, length - 1 4, velocity 0 .. 20 5, 1: a chord on it, 1 free), 250 free
  *   256  the settings: a byte each, in RL_ORDER's order (room for PS_N)
@@ -57,6 +57,8 @@ _Static_assert(PR_SLOT0 + (PR_SLOTS - PR_LOW_N) * PR_SLOT_LEN <= PR_LOG, "MAIN's
 #define PS_TAG_OLD 0x52u                                /* (Soft Wax's pages, the chord voice) */
 #define PS_VC 4u                                        /* the reels' voices */
 #define PS_CLICK 34u
+#define PS_SHED 35u
+#define PS_MEET 48u
 #define PS_ARP 36u
 #define PS_LAY 42u
 #define PS_MCT 50u
@@ -83,7 +85,7 @@ static const uint8_t RL_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 69, 70, 71, 72, 74, 75, 76, 98, 99, 100, 101, 106, 117, 118, 131, 134, 143, 144, 145, 146, 147, 148,
     149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173,
-    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the 2 B free at 48) */
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194};   /* (128: PS_N is full. The next: the one free at 49) */
 _Static_assert(sizeof RL_ORDER <= PS_N, "the settings fit a slot");
 /* FIXED as RL_ORDER: the IDs whose eighths a slot keeps (a new FINE setting: append its ID) */
 static const uint8_t RL_FINE[] = {
@@ -156,7 +158,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID. FIXED: an ID is never changed or used again. A new setting takes the next unused ID (and a line
  * here, and its ID appended to RL_ORDER); 0: not kept (the top reel's, which are the tape's; CLEAR, the STEPS place's
- * three, FADERS, MIDI, PRESETS; the mixer's, which are the reels' and MIX's; CLICK's two, in PS_CLICK: RL_ORDER is full). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
+ * three, FADERS, MIDI, PRESETS; the mixer's, which are the reels' and MIX's; CLICK's two, SHED's two and MEET's, in PS_CLICK, PS_SHED, PS_MEET: RL_ORDER is full). Next free: 195. The low ones are Soft Wax's, kept for the settings Reel took from it; the
  * IDs of settings that are gone are not used again (152 was never one) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_DK_SPEED] = 149, [K_DK_TONE] = 150, [K_ECHO] = 151, [K_REVERB] = 57,
@@ -190,6 +192,7 @@ static void pr_pack(uint8_t *s)                         /* the sound: s[0 .. PR_
     memset(s, 0, PR_SND_LEN);
     s[0] = PS_TAG; s[1] = (uint8_t)sizeof RL_ORDER;
     s[PS_CLICK] = (uint8_t)(knob[K_CLICK] % 3u | (knob[K_CK_LEVEL] + 1u) << 2);
+    s[PS_SHED] = (uint8_t)(knob[K_SHED] | knob[K_SHED_TO] << 5); s[PS_MEET] = knob[K_MEET];
     for (i = 0; i < MC_SLOTS * 4u; i++) {
         s[PS_MCT + i] = K_ID[mc_dest[i / 4u][i & 3u]];
         s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
@@ -263,6 +266,7 @@ static void pr_unpack(const uint8_t *s, uint32_t pulse) /* the sound, over the p
         pr_knob_in(pr_knob_id(id), s[PS_KNOB + i], f);
     }
     if (s[0] == PS_TAG && s[PS_CLICK]) { pr_knob_in(K_CLICK, (s[PS_CLICK] & 3u) % 3u, 0); pr_knob_in(K_CK_LEVEL, (s[PS_CLICK] >> 2) - 1u, 0); }
+    if (s[0] == PS_TAG) { pr_knob_in(K_SHED, s[PS_SHED] & 31u, 0); pr_knob_in(K_SHED_TO, s[PS_SHED] >> 5 & 1u, 0); pr_knob_in(K_MEET, s[PS_MEET], 0); }
     if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     for (i = 0; i < MC_SLOTS * 4u && s[0] == PS_TAG; i++) {
         uint32_t k = pr_knob_id(s[PS_MCT + i]);
@@ -559,8 +563,10 @@ static void pr_pend_frame(void)                         /* each frame: a save wa
  * message at a time; a chunk's number and a count are two bytes, the high seven bits first:
  *   01                  both sectors, please  -> 10 nh nl (n chunks follow; 0: nothing saved yet), then 11 ih il data each
  *   02 ih il data       chunk i of an image to restore  -> 12 ih il
- *   03                  written, if it is whole and sound -> 13 r (0 written; 1 not whole or not sound, nothing written;
- *                       2 the flash refused it, 3 no flash)
+ *   03 [1]              written, if it is whole and sound -> 13 r (0 written; 1 not whole or not sound, nothing written;
+ *                       2 the flash refused it, 3 no flash; 4 another firmware's data is where a half of it goes: 03 01 writes
+ *                       over it; 5 playing: stop first. After 4 and 5 the chunks are kept, and 03 can come again)
+ * The family's own (Carpincho's and Rinse's backup.c), but for the length: this one is both sectors, 138 chunks
  * The image: LOW's PR_LEN bytes, then MAIN's (a sector with nothing saved: zeros). A chunk: 56 bytes of it, packed 7
  * bits a byte, the lowest first (pack7 in the page's fm1ota.js): 64 bytes. A backup file is the restore's own messages
  * (02 .. 02, 03), so any SysEx tool can send it back. Written whole or not at all: each half's CRC checked first (a half
@@ -603,13 +609,15 @@ static int pr_half_ok(const uint8_t *h, uint32_t which, uint32_t *full)   /* a r
     for (i = 0; i < PR_LEN; i++) if (h[i]) return 0;
     return 1;
 }
+static void tp_message(const uint8_t *m, uint32_t n);    /* phrase.c */
 static void pr_sysex(void)                               /* main loop (pr_frame): a message waiting, the backup going out */
 {
     uint32_t n = sw_sx_n, i;
     if (n) {
         const uint8_t *m = sw_sx + 3;                    /* (after 7D 'R' 'L') */
         uint32_t cmd = n > 3u ? m[0] : 0u;
-        if (cmd == 0x01u) {
+        if (sw_sx[1] == 'T') { if (cmd) tp_message(m, n - 3u); }
+        else if (cmd == 0x01u) {
             uint8_t r[2] = {0, 0};
             uint32_t low = 0, main = 0;
             pr_bk_out = PR_BK_N;
@@ -637,13 +645,15 @@ static void pr_sysex(void)                               /* main loop (pr_frame)
             uint32_t low = 0, main = 0;
             for (i = 0; !r && i < PR_BK_N; i++) if (!(pr_bk_got[i >> 3] >> (i & 7u) & 1u)) r = 1;
             if (!r && (!pr_half_ok(pr_bk, 0, &low) || !pr_half_ok(pr_bk + PR_LEN, 1, &main) || (!low && !main))) r = 1;
+            if (!r && pr_playing()) r = 5;
+            if (!r && ((low && pr_alien & 1u) || (main && pr_alien & 2u)) && !(n > 4u && m[1] == 1u)) r = 4;
             if (!r) {
                 if (low ? !pr_put(PR_LOW, pr_bk) : !(pr_alien & 1u) && pr_erase(PR_LOW) != 0) r = 2;   /* (a half the backup lacks: emptied, but never another firmware's) */
                 else if (main ? !pr_write(pr_bk + PR_LEN) : !(pr_alien & 2u) && pr_erase(PR_MAIN) != 0) r = 2;
                 if (!main) { pr_at = 0; pr_log_n = 0; }
                 if (!r) { pr_used = 0; pr_boot(); pr_wait = 0; pr_restored++; }   /* (the sound playing stays, the tape too) */
             }
-            memset(pr_bk_got, 0, sizeof pr_bk_got);
+            if (r != 4u && r != 5u) memset(pr_bk_got, 0, sizeof pr_bk_got);
             pr_sx_send(0x13u, &r, 1);
         }
         RING_PUBLISH();
