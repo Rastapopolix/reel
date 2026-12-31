@@ -1092,6 +1092,8 @@ static void sw_list_label(void)                         /* a page button held: i
     REC.b_sel = (uint8_t)(at - top);
     str_cpy(REC.b_foot, "KNOBS: PAGE", 16);
 }
+#include "mon.c"
+static uint8_t ab_mon;                                  /* ABOUT: MONITOR shows (KNOB 1: the words, USB HOST's scan while it is on, this, the code) */
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 #if MELODEE_USB_HOST
 /* ABOUT, KNOB 1 right of the words while USB HOST is on: what the port found, the devices by name, then the platform's scan port by port
@@ -1113,13 +1115,6 @@ static void ab_usb_turn(int32_t st, uint32_t rows)      /* KNOB 2 */
     if (st > 0 && ab_top < top) ab_top++; else if (st < 0 && ab_top) ab_top--;
     if (ab_top > top) ab_top = (uint8_t)top;
 }
-static int ab_usb_step(int32_t st)                        /* KNOB 1: into it, or out of it; 0: not here */
-{
-    if (!uh.on) { ab_usb = 0; return 0; }
-    if (ab_usb) { ab_usb = 0; ab_view = st > 0; return 1; }
-    if (ab_view != (st < 0)) return 0;
-    ab_usb = 1; ab_view = 0; ab_top = 0; return 1;
-}
 static void ab_usb_card(void)
 {
     char b[25];
@@ -1131,13 +1126,36 @@ static void ab_usb_card(void)
         if (!ab_usb_line(ab_top + i, b)) b[0] = 0;
         str_cpy(REC.h_line[i], b, sizeof REC.h_line[i]);
     }
-    str_cpy(REC.h_foot, n > HELP_LINES ? "KNOB 2: MORE" : "MANUAL >", sizeof REC.h_foot);
+    str_cpy(REC.h_foot, n > HELP_LINES ? "KNOB 2: MORE" : "MONITOR >", sizeof REC.h_foot);
 }
 #else
 enum { ab_usb = 0 };
-static int ab_usb_step(int32_t st) { (void)st; return 0; }
 static void ab_usb_turn(int32_t st, uint32_t rows) { (void)st; (void)rows; }
 #endif
+static int ab_step(int32_t st)                           /* KNOB 1 between those four; 0: past them, or not on one */
+{
+    uint32_t at = ab_mon ? 2u : ab_usb ? 1u : !ab_view ? 0u : ab_view == 1 ? 3u : 9u;
+    if (at > 3u || (st < 0 ? !at : at == 3u)) return 0;
+    at = st > 0 ? at + 1u : at - 1u;
+#if MELODEE_USB_HOST
+    if (at == 1u && !uh.on) at = st > 0 ? 2u : 0u;
+    ab_usb = at == 1u; if (ab_usb) ab_top = 0;
+#else
+    if (at == 1u) at = st > 0 ? 2u : 0u;
+#endif
+    ab_mon = at == 2u; ab_view = at == 3u;
+    return 1;
+}
+static void ab_mon_card(void)                           /* what came and went last */
+{
+    char b[24];
+    str_cpy(REC.h_title, "MONITOR", sizeof REC.h_title);
+    str_cpy(REC.h_line[0], "MIDI IN", 21); str_cpy(REC.h_line[1], mon_says(b, mon_min), 21);
+    str_cpy(REC.h_line[2], "MIDI OUT", 21); str_cpy(REC.h_line[3], mon_says(b, mon_mout), 21);
+    str_cpy(REC.h_line[4], "TO, FROM CROW", 21);
+    str_cpy(REC.h_line[5], mon_out[0] ? mon_out : "-", 21); str_cpy(REC.h_line[6], mon_in[0] ? mon_in : "-", 21);
+    str_cpy(REC.h_foot, "MANUAL >", sizeof REC.h_foot);
+}
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
     char t[128];
@@ -1145,6 +1163,7 @@ static void sw_about(void)                              /* the name, the build, 
     if (!uh.on) ab_usb = 0;
     if (ab_usb && !ab_view) { ab_usb_card(); return; }
 #endif
+    if (ab_mon && !ab_view) { ab_mon_card(); return; }
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -1165,7 +1184,7 @@ static void sw_about(void)                              /* the name, the build, 
 #if MELODEE_USB_HOST
     if (uh.on) { str_cpy(REC.h_foot, "< MARK  HOST >", sizeof REC.h_foot); return; }
 #endif
-    str_cpy(REC.h_foot, "< MARK  MANUAL >", sizeof REC.h_foot);   /* (KNOB 1 either way; short enough for the foot) */
+    str_cpy(REC.h_foot, "< MARK  MONITOR >", sizeof REC.h_foot);   /* (KNOB 1 either way; short enough for the foot) */
 }
 static uint32_t st_shown = 999u;                        /* STEPS: the place its knobs show (999: to be read again) */
 static void sw_init(void);
@@ -2147,7 +2166,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
-            if (i < 4u && sw_page == PG_ABOUT) { if (i == 1u && ab_usb) ab_usb_turn(st, HELP_LINES); if (!i && !ab_usb_step(st)) { ab_view += st > 0 ? 1 : -1; if (ab_view > 1) ab_view = 1; if (ab_view < -1) ab_view = -1; } sw_turned = 0; continue; }
+            if (i < 4u && sw_page == PG_ABOUT) { if (i == 1u && ab_usb) ab_usb_turn(st, HELP_LINES); if (!i && !ab_step(st)) { ab_view += st > 0 ? 1 : -1; if (ab_view > 1) ab_view = 1; if (ab_view < -1) ab_view = -1; } sw_turned = 0; continue; }
             if (i < 4u && sw_page == PAGE_PERFORM) {    /* PERFORM: KEY, KNOB, TARGET, DEPTH */
                 mc_edit_turned = i + 1u;
                 if (i == 0u) { v = (int32_t)mc_edit_key + st; mc_edit_key = (uint32_t)(v < 0 ? 0 : v > (int32_t)MACROS - 1 ? (int32_t)MACROS - 1 : v); }
@@ -2373,9 +2392,10 @@ static uint32_t mo_bits(uint32_t dev)                   /* dev 0: all, 1 .. 4: D
 }
 static void mo_send_to(uint32_t to, uint32_t st, uint32_t d1, uint32_t d2)
 {
+    mon_midi(&mon_mout, st, d1, d2);
     midi_out_event((st >> 4) | (to & 15u) << 4 | st << 8 | (d1 & 127u) << 16 | (d2 & 127u) << 24);   /* (USB MIDI: cable, CIN, the bytes) */
 }
-static void mo_rt(uint32_t b) { midi_out_event(0x0Fu | b << 8); }   /* a realtime byte: clock, Start, Stop (to all) */
+static void mo_rt(uint32_t b) { mon_midi(&mon_mout, b, 0, 0); midi_out_event(0x0Fu | b << 8); }   /* a realtime byte: clock, Start, Stop (to all) */
 /* the notes sent and not yet off: the reels' and the pulse's off when due (blocks), a key's when it lets go (key) */
 #define RL_MO_N 32u
 static struct { uint32_t blocks; uint8_t note, ch, to, key; } rl_mo[RL_MO_N];
@@ -3202,7 +3222,7 @@ static void sw_midi(void)                               /* the events due by thi
         uint32_t src = midi_in_source[at] == 2u ? 2u : 1u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
         if (midi_render_timed && (int32_t)(t - midi_render_time) > 0)
             break;                                      /* (not yet: a later block's) */
-        mi_r++;
+        mi_r++; mon_midi(&mon_min, st, d1, d2);
         if (st == 0xF8u) mf_pulse(t, src);
         else if (st == 0xFAu || st == 0xFBu) {          /* Start, Continue */
             if (sw_sync && sw_sync != src && t - mf.last < MF_LOST) continue;

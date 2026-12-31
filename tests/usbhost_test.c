@@ -55,12 +55,16 @@ int main(void)
     ok(!strncmp(REC.h_line[0], "1 EP-40 RIDDIM", 14), "a device: its name first");
     if (strncmp(REC.h_line[0], "1 EP-40 RIDDIM", 14)) printf("  %s\n", REC.h_line[0]);
     { char was[24]; memcpy(was, REC.h_line[1], sizeof REC.h_line[1]); KNOB2(1); ok(!strcmp(REC.h_line[0], was), "KNOB 2 scrolls"); KNOB2(-1); }
-    KNOB1(1); ok(ab_view == 1 && !strcmp(REC.h_title, "MANUAL"), "KNOB 1 on: the manual's code");
-    KNOB1(-1); ok(!strcmp(REC.h_title, "USB HOST"), "and back through it");
+    KNOB1(1); ok(!strcmp(REC.h_title, "MONITOR"), "KNOB 1 on: MONITOR"); KNOB1(1); ok(ab_view == 1 && !strcmp(REC.h_title, "MANUAL"), "KNOB 1 on: the manual's code");
+    KNOB1(-1); KNOB1(-1); ok(!strcmp(REC.h_title, "USB HOST"), "and back through both");
     KNOB1(-1); ok(!ab_view && !ab_usb && strcmp(REC.h_title, "USB HOST"), "to the words");
     KNOB1(1); uh.on = 0; uh_d[0].addr = 0; frames(3);
-    ok(!strcmp(REC.h_foot, "< MARK  MANUAL >"), "the host off: the words, the scan gone");
-    KNOB1(1); ok(ab_view == 1, "and KNOB 1 goes straight to the code");
+    ok(!strcmp(REC.h_foot, "< MARK  MONITOR >"), "the host off: the words, the scan gone");
+    KNOB1(1); ok(!strcmp(REC.h_title, "MONITOR") && !strcmp(REC.h_line[1], "-") && !strcmp(REC.h_line[6], "-"), "and KNOB 1 goes straight to MONITOR: nothing yet");
+    mon_midi(&mon_min, 0x90, 61, 127); mon_midi(&mon_min, 0xF8, 0, 0); mon_midi(&mon_mout, 0xBF, 105, 127); mon_line(mon_out, "output[1].volts=0.5 output[2]()", 31); crow_in((const uint8_t *)"^^change(1,1)\n\r", 15); frames(3);
+    ok(!strcmp(REC.h_line[1], "C#4 ON 127 CH1") && !strcmp(REC.h_line[3], "CC 105 127 CH16") && !strcmp(REC.h_line[5], "output[1].volts=0.5") && !strcmp(REC.h_line[6], "change(1,1)"), "  what came and went last, not the clock");
+    { char b[24]; uint32_t bad = 0; for (uint32_t s = 0x80; s < 256; s++) for (uint32_t a = 0; a < 128; a++) for (uint32_t v = 0; v < 128; v += 127) bad += strlen(mon_says(b, s | a << 8 | v << 16)) > 16; ok(!bad, "  every message in sixteen letters"); }
+    KNOB1(1); ok(ab_view == 1 && !ab_mon, "then the code");
     printf("usbhost_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

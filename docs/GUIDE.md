@@ -331,10 +331,16 @@ A tap on a button you are already on moves to its next page as you let go.
 
 **ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, the battery (LOW, 1 to 3
 BARS, or ON USB POWER; BATTERY LOW comes up once by itself), and the credits. Turn
-KNOB 1 right for a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
+KNOB 1 right for MONITOR, then a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
 home, playing his flute.
 
-<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Reel, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned right: a QR code of the manual"> <img src="img/screen-about-mark.png" width="240" alt="ABOUT with KNOB 1 turned left: the maker's mark, a herdboy riding an ox and playing a flute"></p>
+<p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Reel, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned further right: a QR code of the manual"> <img src="img/screen-about-mark.png" width="240" alt="ABOUT with KNOB 1 turned left: the maker's mark, a herdboy riding an ox and playing a flute"></p>
+
+**MONITOR** is KNOB 1 one step right of ABOUT's words, or two while USB HOST is on: the last MIDI message in and out
+(a note with its velocity, a CC with its value, and the channel; never the clock's pulses), then the last line sent to crow and the
+last one from it. Look here first when something is silent: if a note you play shows under MIDI IN, it arrives.
+
+<p align="center"><img src="img/screen-monitor.png" width="240" alt="MONITOR: MIDI IN C3 ON 100 CH1, MIDI OUT C4 ON 96 CH2, and a line to and from crow"></p>
 
 | Control | What it does |
 | --- | --- |
