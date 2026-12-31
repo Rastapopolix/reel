@@ -49,7 +49,7 @@ static int rg_short(const char *v, char *o)
         {"MINOR", "MIN"}, {"DORIAN", "DOR"}, {"PHRYG", "PHRY"}, {"MAJOR", "MAJ"}, {"MIXOLYD", "MIXO"}, {"LYDIAN", "LYD"},
         {"HARMMIN", "HMIN"}, {"PENTMIN", "PMIN"}, {"PENTMAJ", "PMAJ"}, {"QUARTAL", "QUAR"}, {"CLOSE", "CLOS"}, {"DROP 2", "DRP2"},
         {"LEVEL", "LEVL"}, {"PITCH", "PTCH"}, {"CLOCK", "CLK"}, {"START", "STRT"}, {"ROUND", "RND"}, {"REELS", "ALL"}, {"PLUCK", "PLCK"},
-        {"FREEZE", "FRZE"}, {"ERASE", "ERAS"}, {"BEATS", "BEAT"}, {"CLEAR", "CLR"}, {"SURE?", "SURE"}, {"TURN >", "TURN"}, {"EMPTY", "NONE"}};
+        {"FREEZE", "FRZE"}, {"ERASE", "ERAS"}, {"BEATS", "BEAT"}, {"CLEAR", "CLR"}, {"SURE?", "SURE"}, {"REPLACE?", "RPL?"}, {"TURN >", "TURN"}, {"EMPTY", "NONE"}};
     static const char *const R[][2] = {{"PITCH ", "PT "}, {"GATE ", "GT "}, {"TRIG ", "TR "}, {"ROUND ", "RN "}, {"REEL ", ""}};   /* (and the reel's letter) */
     uint32_t i, n = 0, k, d = 0, dot = 0;
     if (v[0] == 'K' && v[1] == 'E' && v[2] == 'Y' && v[3]) { str_cpy(o, v + 3, 6); return 1; }   /* (KICK TUNE: KEY+5: +5) */
@@ -512,8 +512,8 @@ static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int re
         rg_text(px, y0, h, 1, 1, t, c);
         if (rec) { if (sel < 6) rg_text(px, y0, h, 92, 1, rl, c); rg_tag(px, y0, h, 102, 1, "REC", c, bg); }
         else { if (sel < 6) rg_tag(px, y0, h, 112 - sw, 1, rl, c, bg); rg_text(px, y0, h, 120 - sw, 1, r->corner[1], c); }
-        if (r->knobs_on && !r->k_name && r->k_tab_n > 1 && tw + 24 < 112 - sw) {
-            nm[0] = (char)('1' + r->k_tab_on); nm[1] = '/'; nm[2] = (char)('0' + r->k_tab_n); nm[3] = 0;
+        if (r->knobs_on && r->k_of > 1 && tw + 24 < 112 - sw) {
+            nm[0] = (char)('1' + r->k_at); nm[1] = '/'; nm[2] = (char)('0' + r->k_of); nm[3] = 0;
             x = 54; if (x < tw + 4) x = tw + 4; if (x > 112 - sw - 20) x = 112 - sw - 20;
             rg_text(px, y0, h, x, 1, nm, d);
         }
@@ -585,6 +585,8 @@ static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint1
             if (cut && t[0] == 'L' && t[1] == 'E') { t[1] = 'V'; t[2] = 'L'; t[3] = 'S'; }   /* (LEVELS: LVLS) */
             if (cut && rec_slen(r->k_tabs[k]) == 6u && r->k_tabs[k][4] == ' ') t[3] = r->k_tabs[k][5];   /* (AUTO 2: AUT2) */
             if (cut && rec_slen(r->k_tabs[k]) == 7u && r->k_tabs[k][4] == ' ') { t[2] = r->k_tabs[k][5]; t[3] = r->k_tabs[k][6]; }   /* (CROW IN: CRIN) */
+            if (cut && rec_slen(r->k_tabs[k]) == 8u && r->k_tabs[k][5] == 'A') { str_cpy(t, "ARP", 4); j = 3; }   /* (REEL ARP: not a second REEL) */
+            if (cut && t[3] == ' ') t[3] = r->k_tabs[k][4];     /* (USB IN: USBI) */
             if (k == r->k_tab_on) rg_tag(px, y0, h, x, 112, t, c, bg); else rg_text(px, y0, h, x, 112, t, d);
             x += 6 * j + 4;
         }

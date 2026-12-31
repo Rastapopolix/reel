@@ -787,6 +787,10 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
   at a low speed), G REEDS (one octave, swaying), H HEARTH (a slow pulse under the loops), I TIDE (levels swelling in
   turn round the ring), J GLASS (sines and bells, single notes). All but PHASES have AUTO on, so they build up by
   themselves and never repeat. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.
+- **Another firmware's work is safe.** Rinse, Strofa, Insular and others keep theirs in the same two places as Reel's presets. If
+  a save would write over it, KNOB 3 says whose it is (`RINSE REPLACE?`): turn right again within five seconds to replace it.
+  Until you do, nothing there changes, and Reel's own settings (MIDI OUT, the look) aren't kept while the second place is
+  another's. Presets 1 to 4 are in the first place, 5 to 7 in the second.
 - **What a preset holds:** every page's settings, the tempo, the macros, the pulse, and the tape: the six reels, each
   with its length, sound, settings, age and notes (88 notes in all, shared between the reels as they need).
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save

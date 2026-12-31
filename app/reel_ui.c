@@ -851,7 +851,8 @@ static uint8_t fr_seen[16], fr_at;
 static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's turn, below) */
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
-enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER };   /* (LATER: saved while playing, written on stop) */
+enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_OTHER };   /* (LATER: saved while playing, written on stop; OTHER: another firmware's data is there) */
+static const char *pr_over(void);                       /* whose data a save to this slot would write over; 0: nobody's (presets.c) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
 static uint8_t pr_cur = 0xFF;                            /* the preset last loaded or saved (PRESET shows LOADED); 0xFF: none, or undone */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
@@ -1016,10 +1017,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (k == pr_cur) str_cpy(v + str_len(v), " LOADED", 8);
         return;
     case K_PR_LOAD: case K_PR_SAVE: {
-        uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
+        uint32_t m = pr_msg && fm1_ms - pr_msg_ms < (pr_msg == PM_OTHER ? 5000u : 1500u) ? pr_msg : PM_NONE;
         if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
         else if (knob[K_PR_SLOT] >= PR_SLOTS) n = "LOCKED";   /* (a built-in sound: not written) */
-        else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
+        else n = m == PM_SURE ? "SURE?" : m == PM_OTHER ? "REPLACE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
         break;
     }
     case K_PR_START: n = k ? "LAST" : "INIT"; break;
@@ -1050,6 +1051,7 @@ static void sw_tabs(uint32_t pg)                        /* the foot: the pages o
             if (PB_LIST[b][n] == pg) REC.k_tab_on = (uint8_t)n;
             REC.k_tab_n = (uint8_t)(n + 1u);
         }
+    REC.k_at = REC.k_tab_on; REC.k_of = REC.k_tab_n;
     if (!REC.k_tab_n) { str_cpy(REC.k_tabs[0], PAGE_NAME[pg], 9); REC.k_tab_n = 1; }   /* PRESETS: SAVE's alone */
 }
 static void sw_pct(char *v, int32_t p)                  /* +60% */
@@ -1226,6 +1228,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     REC.k_page = (uint8_t)(k0 / 4u == PG_REEL ? 0u : k0 / 4u <= PG_MIXEF ? 3u : k0 / 4u >= PG_DRUMS && k0 / 4u <= PG_FEEL && rl_top_drums() ? 2u : 1u);   /* (MOSAIC: REEL has the chosen reel large) */
     if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
+        if (tk == K_PR_SAVE && pr_msg == PM_OTHER && fm1_ms - pr_msg_ms < 5000u) { const char *w = pr_over(); if (w) str_cpy(REC.k_tabs[1], w, 14); }   /* whose data a save would write over */
         REC.k_tab_n = 2; REC.k_tab_on = 1; REC.k_name = 1;
     }
 #if MELODEE_USB_HOST
