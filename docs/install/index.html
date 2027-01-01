@@ -311,7 +311,7 @@ const sayP = (t) => { $("pr-status").textContent = t; };
 /* the presets (app/presets.c pr_sysex): F0 7D 'R' 'L' cmd .. F7. 01 asks for them: 10 nh nl, then n chunks 11 ih il (56
  * bytes, 7 bits a byte; numbers in two bytes, the high seven bits first). A file is the restore's own messages: 02 ih il ..
  * for each chunk, then 03. The FM-1 answers 12 ih il to each, 13 r at the end (0 written, 1 not whole, 2 flash refused,
- * 3 no flash) */
+ * 3 no flash, 4 another firmware's save is where these go: 03 01 writes over it, 5 playing). After 4 and 5 it still has the chunks */
 const HDR = [0xF0, 0x7D, 0x52, 0x4C], num = (m) => m[5] << 7 | m[6];
 const ours = (m, cmd) => m && m.length >= 6 && HDR.every((b, i) => m[i] === b) && m[4] === cmd;
 async function findReel() {
@@ -386,9 +386,14 @@ $("rs-go").addEventListener("click", async () => {
     }
     sayP("Writing...");
     d.link.send(backup[parts]);
-    const r = await answer(d.link, 0x13, 4000);
+    let r = await answer(d.link, 0x13, 4000);
+    if (r && r[5] === 4) {
+      if (!confirm("Another firmware has a save on this FM-1, in the place these presets go. It may be Rinse, Strofa, Achuma, Insular, Carpincho, Ferric or Tessera MIDI.\n\nRestoring deletes that save, and it can't be brought back from here. To keep it, press Cancel, install that firmware again and back it up from its own install page first, if it has a BACK UP there.\n\nDelete it and restore these presets?")) throw new Error("Nothing was changed. The other firmware's save is still there.");
+      d.link.send([...HDR, 0x03, 0x01, 0xF7]); r = await answer(d.link, 0x13, 4000);
+    }
     const WHY = ["Restored. The FM-1 has the presets from this file.", "The FM-1 found the file damaged. Nothing was changed.",
-      "The FM-1's memory refused the write. Try again; if it keeps failing, switch the FM-1 off and on.", "The FM-1 has no memory to write to."];
+      "The FM-1's memory refused the write. Try again; if it keeps failing, switch the FM-1 off and on.", "The FM-1 has no memory to write to.",
+      "Another firmware's save is in the way. Nothing was changed.", "Reel is playing. Press PLAY to stop it, then restore again. Nothing was changed."];
     if (!r) throw new Error("The FM-1 didn't confirm. Load a preset to see whether they arrived.");
     sayP(WHY[r[5]] || `The FM-1 answered ${r[5]}.`);
     if (!r[5]) bar(100);
