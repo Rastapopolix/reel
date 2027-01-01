@@ -28,6 +28,7 @@
 _Static_assert(K_WS == K_JF + 4 && K_WS_HOLD == K_JF_HOLD + 4, "W/'s settings as JF's");
 #define CW_BURST 12u                                    /* JF's calls at once, then one each CW_RATE blocks (crow drops */
 #define CW_RATE 2u                                      /* ii messages past 16 waiting) */
+#define CW_REST 414u                                    /* blocks JF has to itself after mode(1), 0.3 s: it rings its voices, and crow gives a call up after two tries */
 #define CW_EVERY 24u                                    /* blocks between two values of SWAY (~17 ms) */
 static char cr_q[CR_Q] SW_POOL;
 static volatile uint32_t cr_qw, cr_qr;
@@ -46,7 +47,7 @@ static struct {
     uint32_t trig, round;                               /* the reels with a note, come round, this block (bits) */
     uint8_t was[4], known[4], owed[4];                  /* the outputs: the setting crow has; volts sent; a pulse owed */
     int16_t sent[4];
-    uint16_t blk, at[4];
+    uint16_t blk, at[4], rest;                          /* rest: blocks until JF takes calls */
     uint32_t clk;                                       /* blocks, for the voices */
 } cw SW_POOL;
 static struct {                                         /* crow's text, read by TIMER5 */
@@ -146,11 +147,20 @@ static void cw_ev(uint32_t m, uint32_t v, int32_t mv, int32_t lv)   /* (full: a 
     cw.ev[i].m = (uint8_t)m; cw.ev[i].v = (uint8_t)v; cw.ev[i].mv = (int16_t)mv; cw.ev[i].lv = (int16_t)lv;
     cw.nev++;
 }
+static int cw_late(uint32_t m, uint32_t v)              /* JF resting: voice v's note still waits for it. Out of the queue; 1 there was one */
+{
+    uint32_t i, j;
+    if (m || !cw.rest) return 0;
+    for (i = j = 0; i < cw.nev; i++) if (cw.ev[i].m || cw.ev[i].v != v + 1u) cw.ev[j++] = cw.ev[i];
+    i -= j; cw.nev = (uint8_t)j;
+    return i != 0;
+}
 static void cw_let(uint32_t m, uint32_t v)              /* module m's voice v let go */
 {
     cw_vo_t *o = &cw.vo[m][v];
     if (!o->on) return;
     o->on = 0; o->at = cw.clk;
+    if (cw_late(m, v)) return;                          /* (JF never heard of it) */
     if (cw.mode[m] && !sw_kv[K_JF_HOLD + 4u * m]) cw_ev(m, v + 1u, o->mv, 0);
 }
 static int32_t cw_tr(uint32_t m, int32_t mv) { return mv + ((int32_t)sw_kv[K_JF_TR + 4u * m] - 24) * 1000 / 12; }
@@ -168,6 +178,7 @@ static void cw_voice(uint32_t m, uint32_t reel, int32_t mv, float vel, uint32_t 
     }
     o = &cw.vo[m][at];
     o->mv = (int16_t)cw_tr(m, mv); o->left = blocks; o->on = 1; o->reel = (uint8_t)reel; o->at = cw.clk;
+    (void)cw_late(m, at);
     cw_ev(m, at + 1u, o->mv, lv);
 }
 static void cw_mods(void)                               /* each block: the modes, then the calls due */
@@ -182,6 +193,7 @@ static void cw_mods(void)                               /* each block: the modes
         if (cr_room() < 128u) return;
         for (i = j = 0; i < cw.nev; i++) if (cw.ev[i].m != m) cw.ev[j++] = cw.ev[i];
         cw.nev = (uint8_t)j;
+        if (!m) cw.rest = want ? CW_REST : 0u;
         if (!m) cr_line(b, cr_s(b, want ? "ii.pullup(true) ii.jf.mode(1)" : "ii.jf.play_voice(0,0,0) ii.jf.mode(0)"));
         else {
             if (cw.mode[m]) {                           /* (no call lets all of W/'s go at once) */
@@ -193,11 +205,12 @@ static void cw_mods(void)                               /* each block: the modes
         for (v = 0; v < 6u; v++) cw.vo[m][v].on = 0;
         cw.mode[m] = (uint8_t)want;
     }
+    if (cw.rest) cw.rest--;
     if (++cw.tb >= CW_RATE) { cw.tb = 0; cw.used -= cw.used > 0; }
     for (i = j = 0; i < cw.nev; i++) {                  /* the calls due, as the rate lets them, whole lines of a packet at most */
         char c[48], *e = c;
         uint32_t n;
-        if (cw.used >= CW_BURST || cr_room() < 128u) { cw.ev[j++] = cw.ev[i]; continue; }
+        if (cw.used >= CW_BURST || cr_room() < 128u || (!cw.ev[i].m && cw.rest)) { cw.ev[j++] = cw.ev[i]; continue; }
         e = cr_s(e, CW_II[cw.ev[i].m]); *e++ = (char)('0' + cw.ev[i].v); *e++ = ',';
         e = cr_volts(e, cw.ev[i].mv); *e++ = ',';
         e = cr_volts(e, cw.ev[i].lv); *e++ = ')';
