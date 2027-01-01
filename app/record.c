@@ -68,6 +68,7 @@ typedef struct {
     uint8_t dk_rec;                     /* REC armed onto a reel (its number + 1): the lamp on the capstan */
     uint8_t lw_on;                      /* LOOP and STEPS: the loop wheel over the deck (hit, hroot, view, bar_mark, cur_len as the record had them) */
     uint8_t dk_age[6], dk_frz;          /* each reel's age (255: worn out; its belt frays into gaps), FROZEN (a bit a reel: a brake on its spool) */
+    uint8_t dk_met;                     /* a bit a reel: it has just come round with another (shed.c) */
     char dk_count[6];                   /* the counter, in the capstan */
     uint8_t rg_run, k_page, k_name;     /* MOSAIC (rings.c): PLAY runs; the knob page's place under ARP (0: REEL; 3: the deck with its corners); the foot is one name, not pages */
     uint16_t rg_ph[6], rg_open;         /* .. each reel's place in its loop, an open loop's length so far: ticks */

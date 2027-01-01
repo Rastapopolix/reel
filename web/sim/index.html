@@ -774,7 +774,8 @@ const sx = (() => {
       const r = await answer(0x13, 4000);
       const WHY = [`Loaded ${f.name}: the presets are in the simulator, kept in this browser. LOAD on PRESETS plays one.`,
         `${f.name} is damaged. Nothing was changed.`, "The simulator's memory refused the write. Reload and try again.",
-        "The simulator has no memory to write to."];
+        "The simulator has no memory to write to.",
+        "Nothing was changed.", "Reel is playing. Press PLAY to stop it, then load again. Nothing was changed."];
       say(r ? WHY[r[5]] || `The simulator answered ${r[5]}.` : "The simulator didn't confirm. Load a preset to see whether they arrived.");
     } catch (e) { say(e.message); }
     busy = false;

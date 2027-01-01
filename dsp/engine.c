@@ -47,6 +47,7 @@ SW_HOT void engine_main(Engine *e, float *L, float *R)
         const float sg = e->echo_now * e->brake_now;    /* (BRAKE: nothing new into the echoes as they are emptied) */
         eb_sl[i] *= sg; eb_sr[i] *= sg;
     }
+    if (e->bell_on) for (int i = 0; i < BLOCK; i++) { const float b = e->bell[i]; eb_l[i] += b; eb_r[i] += b; eb_sl[i] += 0.4f * b; eb_sr[i] += 0.4f * b; rv[i] += 0.8f * b; }
     if (e->in_send > 0.0f || e->in_rev > 0.0f) {         /* USB IN: the outside input, its lows cut (one pole), sent */
         for (int i = 0; i < BLOCK; i++) {
             float ix = e->in_l[i], iy = e->in_r[i];

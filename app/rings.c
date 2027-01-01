@@ -194,7 +194,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
         uint8_t *m = map[s];
         uint32_t k;
         ink[s] = rg_ink(r, s, 0); dim[s] = rg_ink(r, s, 1); at[s] = 0;
-        wide[s] = !e->len ? 0 : s == sel || sel > 5 ? 2 : 1;
+        wide[s] = !e->len ? 0 : s == sel || sel > 5 || (r->dk_met >> s & 1u) ? 2 : 1;
         if (!e->len) {                                  /* empty: twelve faint dots; an open loop: the tape so far, back from the head */
             for (i = 0; i < n; i++) m[i] = RG_NONE;
             for (i = 0; i < 12; i++) m[(2 * i * n + 12) / 24 % n] = RG_DIM;
@@ -254,6 +254,7 @@ static void rg_deck(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
             else if (v == RG_OLD) on = s == sel || sel > 5 ? t <= 1 : t <= (i & 1);   /* (fading: thinner, then broken) */
             else if (v == RG_OLDER) on = t <= (s == sel || sel > 5 ? i & 1 : 0);
             else if (v != RG_NONE) on = t == 0;
+            if (!on && t <= 2 && (r->dk_met >> s & 1u) && rl_reel[s].len) on = 1;   /* (just met: the whole ring) */
             if (!on && clamp && (r->dk_frz >> s & 1u) && rl_reel[s].len) on = 1;   /* FROZEN: a clamp at the foot */
             if (on) rg_cell(px, y0, h, x, y, v == RG_DIM ? dim[s] : ink[s]);
         }
@@ -524,6 +525,33 @@ static void rg_top(const Record *r, uint16_t *px, int y0, int h, int sel, int re
     }
 }
 static void rg_foot(const Record *r, uint16_t *px, int y0, int h, int sel, uint16_t bg);
+static void rg_cent(uint16_t *px, int y0, int h, int y, const char *t, uint16_t c);
+/* MEET: when all the reels come round together, counting down, and the next two that do */
+static void rg_meet(uint16_t *px, int y0, int h, uint16_t c, uint16_t d, uint16_t acc)
+{
+    static MtSays s;
+    static char t[4][28];
+    const float beat = 4.0f * sw_step_s / rl_deck();
+    if (y0 == 0) {
+        memset(t, 0, sizeof t);
+        mt_ask(&s);
+        if (s.what == MT_FEW) { str_cpy(t[0], "TWO LOOPS OR MORE", 24); str_cpy(t[1], "TO MEET", 24); }
+        else if (s.what == MT_WHEN) {
+            static const char *const N[7] = {"", "", "BOTH", "ALL THREE", "ALL FOUR", "ALL FIVE", "ALL SIX"};
+            str_cpy(t[0], N[s.n % 7u], 12); str_cpy(t[0] + str_len(t[0]), " MEET IN", 12);
+            mt_num(t[1], s.beats); str_cpy(t[1] + str_len(t[1]), " BT", 4);
+            mt_time(t[2], (mt_float(s.beats) + s.part) * beat);
+        } else {
+            str_cpy(t[0], "THEY NEVER ALL MEET", 24);
+            if (s.what != MT_NEVER) { str_cpy(t[1], "  RUNS OFF THE BEAT", 24); t[1][0] = (char)('A' + s.reel); if (s.what == MT_SPEED) str_cpy(t[1] + 2, "HAS A SPEED", 20); if (s.what == MT_DRIFT) str_cpy(t[1] + 2, "DRIFTS", 20); }
+        }
+        if ((s.what == MT_WHEN || s.what == MT_NEVER) && s.n > 2u && s.pair < 0xFFFFFFFFu) {
+            str_cpy(t[3], "NEXT A+B ", 12); t[3][5] = (char)('A' + s.a); t[3][7] = (char)('A' + s.b);
+            mt_time(t[3] + 9, ((float)s.pair + s.part) * beat);
+        }
+    }
+    rg_cent(px, y0, h, 57, t[0], d); rg_cent(px, y0, h, 68, t[1], s.what == MT_WHEN ? acc : c); rg_cent(px, y0, h, 79, t[2], c); rg_cent(px, y0, h, 96, t[3], d);
+}
 static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
 {
     const int sel = r->dk_sel > 5 ? 0 : r->dk_sel;
@@ -532,6 +560,7 @@ static void rg_page(const Record *r, uint16_t *px, int y0, int h, uint16_t bg)
     if (y0 == 0) rg_groove();
     rg_top(r, px, y0, h, sel, r->dk_rec, bg);
     if (y0 + h <= 104) return;
+    if (sw_page == PG_MEET && !mc_held) { rg_meet(px, y0, h, c, d, acc); rg_foot(r, px, y0, h, sel, bg); return; }
     if (r->k_page == 0 || r->k_page == 2) {             /* REEL, and the drum pages: the chosen reel large, the other five thin under it */
         char rl[2] = {(char)('A' + sel), 0};
         int row = 0;
