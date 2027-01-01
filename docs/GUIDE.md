@@ -38,7 +38,7 @@ The install page shows the newest one's. Give the number when you report somethi
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The deck](#the-deck) ·
 [The keys](#the-keys) · [Making loops](#making-loops) · [Buttons and knobs](#buttons-and-knobs) ·
-[The pages](#the-pages) · [Presets](#presets) · [Performance macros](#performance-macros) · [MIDI](#midi) ·
+[The pages](#the-pages) · [Presets](#presets) · [A phrase that travels](#a-phrase-that-travels) · [Performance macros](#performance-macros) · [MIDI](#midi) ·
 [Tips](#tips) · [Back to Tessera](#back-to-tessera)
 
 ---
@@ -423,7 +423,7 @@ The deck as a whole, at power-on's page.
 | 1 | REELS LEVEL | All six reels together. Each one's own is REEL LEVEL. |
 | 2 | PULSE LEVEL | The pulse. OFF: its mute. |
 | 3 | KEYS LEVEL | What you play. |
-| 4 | USB LEVEL | The computer's sound as it comes in ([USB IN](#glo-perform-faders-usb-in-and-midi-out)). At OFF, only its echoes and reverb. |
+| 4 | USB LEVEL | The computer's sound as it comes in ([USB IN](#glo-perform-faders-usb-in-midi-out-crow-crow-in-jf-and-w)). At OFF, only its echoes and reverb. |
 
 ### HOME a third time: MIX A-D, and MIX E-F
 
@@ -846,7 +846,8 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
   a preset to keep them.
 - **Back them up:** the [install page](https://rastapopolix.github.io/reel/install/)'s BACK UP PRESETS saves all seven presets and the FADERS links to a `.syx` file. RESTORE puts a file back, and the simulator's LOAD PRESETS takes the same file. The FM-1 keeps presets 1-4 in one place
   and 5-7 (with the FADERS links) in another, one copy each, so a power cut during a save can lose the presets kept
-  beside it: keep a copy. A Soft Wax backup doesn't restore onto Reel, nor Reel's onto Soft Wax.
+  beside it: keep a copy. A Soft Wax backup doesn't restore onto Reel, nor Reel's onto Soft Wax. The install page also
+  [keeps them by itself](#what-the-install-page-keeps).
 - **While you play:** a load is made to leave the sound running. A save stops it for a moment, so save between songs.
 - **Safety:** each save is checked after it is written. Don't switch off during a save: a power cut in that moment can lose presets 1-4 or 5-7, whichever half the save
   was in (the other half, and the FM-1, are fine).
@@ -854,6 +855,37 @@ How loud you hear it as it comes in is USB LEVEL, on MIX.
 - **Older builds:** presets saved before Reel had these pages (up to build 206) still load: the reels and their notes,
   the pulse, the tempo and scale. The old chord voice and its delay are gone, so the rest is as at power-on. Builds
   before 2026-12-22 kept presets in another format, which doesn't load.
+
+### What the install page keeps
+
+**Before you install another firmware.** Achuma, Carpincho, Insular, Reel, Rinse and Strofa save in the same place on
+the FM-1, so a SAVE in one replaces what another kept there. Before it installs, each one's [install
+page](https://rastapopolix.github.io/reel/install/#saves) reads what is saved on the FM-1, whichever of the six it is
+from, and keeps it in your browser with the date. When you come back to Reel, the page offers to put your presets
+back. It asks first.
+
+The newest three saves of each firmware are in a list on that page, under Kept saves. **PUT BACK** puts one on the
+FM-1 at any time, on the page of the firmware it is from.
+
+**Keep a file as well.** The list is only in that browser, on that computer, and clearing the browser's data takes it
+away. **FILE** saves one as a `.syx` file. Only what you kept with SAVE is in it. The page can't read what Ferric or
+Tessera MIDI saved: back those up yourself before you install.
+
+## A phrase that travels
+
+A phrase can go from one firmware to another. Breed it in [Achuma](https://rastapopolix.github.io/achuma/), wear it out here,
+then grow what is left into a song in [Strofa](https://rastapopolix.github.io/strofa/). The FM-1 holds one firmware at a time,
+so a [web page](https://rastapopolix.github.io/achuma/phrase/) carries the phrase between them, in Chrome or Edge with the
+FM-1 on USB.
+
+- **Into Reel:** press GIVE IT THE PHRASE on that page. It goes onto the reel at the top if that one is empty, or the next
+  empty one, and the screen says which: `GOT B`. The loop is as long as the phrase. Undo takes it off again.
+- **Out of Reel:** turn the reel you want to the top and press TAKE THE PHRASE. It goes as it sounds now, with its SPEED
+  and REVERSE in it. Notes that have worn are fainter, and those that are gone are missing, so each time you take it from a
+  worn reel it can come out a little different.
+- **It doesn't fit** if all six reels are full, or there isn't room in the 88 notes. While REC is on, stop it first.
+- A phrase has 32 notes at most and is just under eight bars long at most. From a longer reel, the start goes.
+- **DRUMS** reels don't travel, and sounds don't either: only the notes do.
 
 ## Performance macros
 
