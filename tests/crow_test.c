@@ -51,7 +51,10 @@ int main(void)
     ok(at("ii.pullup(true) ii.jf.mode(1)\n") && cnt("mode(") == 1u, "JF's synth mode, once");
     off(); clr(); run(0.2f); ok(at("ii.jf.play_voice(0,0,0) ii.jf.mode(0)\n") && at("output[1].volts=0\n"), "OFF: every voice let go, its mode back; the output 0 V"); clr(); run(1.0f); ok(!gn, "then nothing");
     /* JF */
-    knob[K_JF] = 1; run(0.1f); clr(); sw_groove = 1; run(1.9f);
+    knob[K_JF] = 1; clr(); run(0.02f); sw_groove = 1; run(0.23f); ok(at("ii.jf.mode(1)\n") && !at("play_voice("), "JF just on, the reels already turning: nothing to it for 0.3 s");
+    run(0.15f); ok(cnt("ii.jf.play_voice(1,1,") == 1u && !at("play_voice(1,1,0)"), "then the note still sounding, once"); sw_groove = 0; run(0.2f);
+    knob[K_JF] = 0; run(0.1f); knob[K_JF] = 1; clr(); run(0.02f); sw_groove = 1; run(0.15f); sw_groove = 0; run(0.5f); ok(at("ii.jf.mode(1)\n") && !at("play_voice("), "a note over before that: never sent, nor its end");
+    clr(); sw_groove = 1; run(1.9f);
     a = at("ii.jf.play_voice(1,1,"); b = at("ii.jf.play_voice(1,1,0)"); ok(a && b && a < b && cnt("play_voice(1,") == 2u, "reel A: voice 1, C4 1 V; let go at its end");
     ok(at("ii.jf.play_voice(2,1.333,") && cnt("play_voice(2,") == 2u, "reel B: voice 2, E4 1.333 V");
     sw_groove = 0; run(0.2f); knob[K_JF_HOLD] = 1; frame(); clr(); sw_groove = 1; run(1.9f); ok(cnt("play_voice(1,") == 1u && !at(",0)"), "PLUCK: no note's end");
@@ -90,7 +93,7 @@ int main(void)
     /* chords: one reel alone, each note a voice of its own; W/ on four voices, gated or plucked */
     off(); knob[K_JF] = 0; run(0.3f); rl_clear(); knob[K_TEMPO] = 80; knob[K_RL_RING] = 0; frame();
     rl_reel[0].len = rl_reel[1].len = 4u * RL_TPB; for (i = 0; i < 4; i++) rl_add(0, 0, RL_TPB, 60u + 3u * (uint32_t)i, 25); rl_add(1, 2u * RL_TPB, RL_TPB, 72, 25);
-    knob[K_JF] = CV_TOP; knob[K_WS] = CV_REELS; frame(); clr(); run(0.2f);
+    knob[K_JF] = CV_TOP; knob[K_WS] = CV_REELS; frame(); clr(); run(0.4f);
     ok(at("ii.jf.mode(1)\n") && at("ii.pullup(true) ii.wsyn.ar_mode(0)\n"), "JF and W/ on: their modes, W/ gated");
     clr(); sw_groove = 1; run(0.4f); ok(cnt("ii.jf.play_voice(") == 4u && cnt("ii.wsyn.play_voice(") == 4u && !at(",0)"), "a chord on one reel: four voices of each");
     ok(at("ii.wsyn.play_voice(1,1,") && at("ii.wsyn.play_voice(2,1.25,") && at("ii.wsyn.play_voice(3,1.5,") && at("ii.wsyn.play_voice(4,1.75,"), "every note of it, 1 V an octave");
